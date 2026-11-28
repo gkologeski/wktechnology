@@ -3417,6 +3417,13 @@
       "when": 1795872377000,
       "tag": "0489_apollo_mobile_5000",
       "breakpoints": true
+    },
+    {
+      "idx": 488,
+      "version": "7",
+      "when": 1795894500000,
+      "tag": "0490_apollo_mobile_pilot_cap",
+      "breakpoints": true
     }
   ]
 }
