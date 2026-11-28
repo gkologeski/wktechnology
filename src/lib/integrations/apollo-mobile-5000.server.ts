@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { resolveActiveWorkspace } from "@/lib/active-workspace.server";
 import { assertSalesArea, assertSalesRecord } from "@/lib/access-control/sales-core.server";
+import { apolloRawRequest } from "./apollo-gateway.server";
 import { PermissionDeniedError } from "@/lib/access-control/enforce.server";
 import {
   confirmedMobile,
@@ -19,7 +20,6 @@ const TABLE = "apollo_mobile_5000_attempts";
 const CONTACTS = "id,job_title,company_id,linkedin_url,email,mobile_phone,updated_at";
 const COMPANIES = "id,size,domain,website";
 const PAGE = 500;
-const APOLLO = "https://api.apollo.io/api/v1";
 type Status = "reserved" | "pending" | "updated" | "skipped" | "uncertain";
 type Attempt = {
   contact_id: string;
@@ -70,14 +70,21 @@ export async function assertMobileCampaignAccess(
   return w;
 }
 
-function verifiedKey() {
-  const key = process.env.APOLLO_MOBILE_5000_DIRECT_KEY;
+function campaignConnection() {
   if (
-    !key ||
+    process.env.APOLLO_MOBILE_5000_VERIFIED_CONNECTION !== "techerp" ||
     process.env.APOLLO_MOBILE_5000_VERIFIED_UNIT_MAX !== String(MOBILE_CREDIT_PER_REQUEST)
   )
+    return null;
+  // Same configured connection as standard TechERP enrichment, without its cascade.
+  return process.env.APOLLO_API_KEY?.trim() || null;
+}
+
+function verifiedKey() {
+  const key = campaignConnection();
+  if (!key)
     throw new Error(
-      "Valide o plano padrão Apollo e a chave direta antes de liberar consultas pagas.",
+      "Valide a conexão do TechERP e a tarifa Apollo antes de liberar consultas pagas.",
     );
   return key;
 }
@@ -187,22 +194,34 @@ export async function mobileCampaignPreview(actor: Actor) {
     uncertain: (history.data ?? []).filter(
       (a) => a.status === "uncertain" || a.status === "reserved",
     ).length,
-    enabled:
-      Boolean(process.env.APOLLO_MOBILE_5000_DIRECT_KEY) &&
-      process.env.APOLLO_MOBILE_5000_VERIFIED_UNIT_MAX === String(MOBILE_CREDIT_PER_REQUEST),
+    enabled: campaignConnection() !== null,
   };
 }
 
-async function apollo(key: string, url: string, body?: unknown) {
-  const res = await fetch(APOLLO + url, {
+async function apollo(key: string, path: string, body?: unknown) {
+  const res = await apolloRawRequest("/api/v1" + path, key, {
     method: body ? "POST" : "GET",
-    headers: { "Content-Type": "application/json", Accept: "application/json", "X-Api-Key": key },
-    body: body ? JSON.stringify(body) : undefined,
+    body,
     redirect: "error",
     signal: AbortSignal.timeout(12_000),
   });
-  const json = (await res.json()) as ApolloResult;
+  let json: ApolloResult | null = null;
+  try {
+    const value = JSON.parse(res.text);
+    if (value && typeof value === "object" && !Array.isArray(value)) json = value as ApolloResult;
+  } catch {
+    /* Some provider errors return plain text; never echo it. */
+  }
   return { ok: res.ok, status: res.status, json };
+}
+
+function safeProviderFailure(status: number) {
+  if (status === 401 || status === 403) return "A conexão não autorizou a consulta.";
+  if (status === 429) return "A Apollo limitou a frequência das consultas.";
+  if (status === 402 || status === 422)
+    return "A Apollo recusou a consulta; confira o plano e os créditos.";
+  if (status === 400) return "A Apollo rejeitou os parâmetros da consulta.";
+  return "O Apollo não confirmou uma consulta.";
 }
 
 export async function dispatchMobileCampaign(actor: Actor, contactId: string) {
@@ -225,6 +244,7 @@ export async function dispatchMobileCampaign(actor: Actor, contactId: string) {
       .update({ status, ...fields })
       .eq("slot", reserved.data)
       .eq("status", "reserved");
+  let failure = "O Apollo não confirmou uma consulta.";
   try {
     const r = await apollo(key, "/people/match", {
       ...id,
@@ -234,7 +254,15 @@ export async function dispatchMobileCampaign(actor: Actor, contactId: string) {
       run_waterfall_email: false,
       run_waterfall_phone: false,
     });
-    if (!r.ok) throw new Error("Consulta não confirmada.");
+    if (!r.ok) {
+      failure = safeProviderFailure(r.status);
+      throw new Error(failure);
+    }
+    if (
+      !r.json ||
+      !["pending", "skipped", "not_attempted"].includes(r.json.phone_enrichment?.status ?? "")
+    )
+      throw new Error("Resposta sem status de enriquecimento reconhecido.");
     if (
       r.json.phone_enrichment?.status !== "pending" ||
       !r.json.person?.id ||
@@ -253,7 +281,7 @@ export async function dispatchMobileCampaign(actor: Actor, contactId: string) {
   } catch {
     check((await save("uncertain")).error);
     throw new Error(
-      "O Apollo não confirmou uma consulta. O crédito ficou reservado e não será repetido. Lote pausado.",
+      `${failure} O crédito ficou reservado e a consulta não será repetida. Lote pausado.`,
     );
   }
 }
@@ -300,11 +328,11 @@ export async function reconcileMobileCampaign(actor: Actor, contactId: string) {
   }
   const reply = await apollo(key, "/webhook_result/" + encodeURIComponent(attempt.request_id));
   if (!reply.ok) {
-    if (reply.status === 404 && reply.json.error_code === "result_pending")
+    if (reply.status === 404 && reply.json?.error_code === "result_pending")
       return "pending" as const;
     if (
       ["request_id_unknown", "request_id_expired", "invalid_request_id"].includes(
-        reply.json.error_code ?? "",
+        reply.json?.error_code ?? "",
       )
     ) {
       await save("uncertain");
@@ -314,7 +342,7 @@ export async function reconcileMobileCampaign(actor: Actor, contactId: string) {
       "Ainda não foi possível recuperar a resposta. Nenhuma nova consulta paga foi aberta.",
     );
   }
-  if (reply.json.request_type !== "phone" || reply.json.request_id !== attempt.request_id)
+  if (reply.json?.request_type !== "phone" || reply.json.request_id !== attempt.request_id)
     throw new Error("Resposta da Apollo não corresponde à consulta.");
   const matches = (reply.json.webhook_result?.people ?? []).filter(
     (p) => p.id === attempt.person_id,
