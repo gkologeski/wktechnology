@@ -21,6 +21,9 @@ const U = "10000000-0000-4000-8000-000000000002",
   P = "10000000-0000-4000-8000-000000000003";
 const R = "30000000-0000-4000-8000-0000000000a8";
 const RB = "30000000-0000-4000-8000-0000000000b8";
+const templateId = (n: number) => `70000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const LEGACY_PURCHASE = templateId(90),
+  LEGACY_SENT = templateId(91);
 const Q = "50000000-0000-4000-8000-000000000001",
   D = "50000000-0000-4000-8000-000000000002",
   L1 = "50000000-0000-4000-8000-000000000003",
@@ -181,6 +184,11 @@ beforeAll(async () => {
     CREATE POLICY source_quote_view ON quotes FOR SELECT TO authenticated USING(sales_context_access((SELECT sales_access_context()),workspace_id,'techsales.quotes','view',ARRAY[coalesce(assigned_to,owner_id)]));
     CREATE POLICY source_deal_view ON deals FOR SELECT TO authenticated USING(sales_context_access((SELECT sales_access_context()),workspace_id,'techsales.deals','view',ARRAY[coalesce(assigned_to,owner_id)]));
     CREATE TABLE proposal_approvals(proposal_id uuid,status text,reviewer_id uuid,requested_by uuid,review_version integer);
+    CREATE TABLE contract_templates(id uuid PRIMARY KEY,workspace_id uuid,role text,status text);
+    CREATE TABLE proposal_templates(id uuid PRIMARY KEY,workspace_id uuid,contract_template_id uuid);
+    ALTER TABLE proposal_templates ENABLE ROW LEVEL SECURITY;
+    GRANT SELECT ON proposal_templates TO authenticated;
+    CREATE POLICY template_view ON proposal_templates FOR SELECT TO authenticated USING(sales_context_access((SELECT sales_access_context()),workspace_id,'techsales.proposal_templates','view',ARRAY[]::uuid[]));
     INSERT INTO sales_resource_catalog VALUES('proposals','techsales.proposals',ARRAY['assigned_to','owner_id'],false,NULL,NULL,'id');
     GRANT SELECT,INSERT,UPDATE ON proposals TO authenticated;
     GRANT SELECT,UPDATE ON proposals TO service_role;
@@ -216,6 +224,12 @@ beforeAll(async () => {
   await db`insert into quote_line_items(id,workspace_id,quote_id,name,position,service_catalog_id) values(${L1},${W},${Q},'Mesmo serviço',1,${CAT}),(${L2},${W},${Q},'Mesmo serviço',2,${CAT}),(${FOREIGN},${B},${FOREIGN},'Outro workspace',1,${FOREIGN})`;
   await db`insert into deal_line_items(id,workspace_id,deal_id,name,position,service_catalog_id) values(${L3},${W},${D},'Serviço do negócio',1,${CAT})`;
   await db`insert into proposals(id,workspace_id,owner_id,title,body,version,status,locked,quote_id,deal_id,variables) values(${P},${W},${U},'Proposta','Corpo inicial',1,'draft',false,${Q},${D},${db.json({ scope_brief: { services: [{ billing: "R$ 900", answers: { rate_and_timesheet: "R$ 900/h" } }] }, unrelated: "preserve", purchase_private: "confidential" })})`;
+  await db`insert into contract_templates(id,workspace_id,role,status) values(${templateId(20)},${W},'provider','draft'),(${templateId(21)},${W},'client','published'),(${templateId(22)},${W},NULL,'published'),(${templateId(23)},${B},'provider','published')`;
+  await db`insert into proposal_templates(id,workspace_id,contract_template_id) values(${templateId(1)},${W},NULL),(${templateId(2)},${W},${templateId(20)}),(${templateId(3)},${W},${templateId(21)}),(${templateId(4)},${W},${templateId(22)}),(${templateId(5)},${W},${templateId(23)}),(${templateId(6)},${W},${templateId(99)}),(${templateId(7)},${B},NULL)`;
+  // Legacy records are seeded before the additive guard; migration must not rewrite them.
+  await db`insert into proposals(id,workspace_id,owner_id,title,body,version,status,locked,proposal_template_id,quote_id,deal_id,variables) values(${LEGACY_PURCHASE},${W},${U},'Legado compra','Texto legado',1,'draft',false,${templateId(3)},${Q},${D},'{}')`;
+  await db`insert into proposals(id,workspace_id,owner_id,title,body,version,status,locked,sent_at,proposal_template_id,quote_id,deal_id,variables) values(${LEGACY_SENT},${W},${U},'Legado enviado','Texto selado',1,'sent',true,now(),${templateId(3)},${Q},${D},'{}')`;
+  await db.unsafe(readFileSync("drizzle/migrations/0492_proposal_template_audience.sql", "utf8"));
 }, 120000);
 afterAll(async () => {
   if (db) await db.end();
@@ -262,6 +276,7 @@ type SubjectOptions = {
   readOnly?: boolean;
   ownOnly?: boolean;
   publisherOnly?: boolean;
+  noTemplateView?: boolean;
 };
 async function subject(
   fn: (tx: postgres.TransactionSql) => Promise<void>,
@@ -286,6 +301,8 @@ async function subject(
           await tx`insert into job_role_permission_overrides(workspace_id,role_id,permission_key,effect) values(${ws},${role},'techsales.proposal_send.manage.workspace','grant')`;
           for (const resource of ["quotes", "deals"])
             await tx`insert into job_role_permission_overrides(workspace_id,role_id,permission_key,effect) values(${ws},${role},${"techsales." + resource + ".view.workspace"},'grant')`;
+          if (!options.noTemplateView)
+            await tx`insert into job_role_permission_overrides(workspace_id,role_id,permission_key,effect) values(${ws},${role},'techsales.proposal_templates.view.workspace','grant')`;
         }
       }
       const session = randomUUID();
@@ -599,3 +616,177 @@ it("service scope SQL honors own scope when another person owns the proposal", a
     ),
   ).rejects.toThrow();
 });
+
+async function selectTemplate(tx: postgres.TransactionSql, id: string | null, proposal = P) {
+  const rows =
+    await tx`update proposals set proposal_template_id=${id} where id=${proposal} returning proposal_template_id,version`;
+  if (!rows.length) throw Error("No permitted row");
+  return rows[0]!;
+}
+it("sales template SQL permits an authorized active member without contract catalogue grants", () =>
+  subject(async (tx) => {
+    expect(
+      (
+        await tx`select has_table_privilege('authenticated','contract_templates','SELECT') allowed`
+      )[0]!.allowed,
+    ).toBe(false);
+    expect((await selectTemplate(tx, templateId(2))).proposal_template_id).toBe(templateId(2));
+    // Linked contract status is draft; audience alone governs proposal eligibility.
+    expect((await selectTemplate(tx, templateId(1))).proposal_template_id).toBe(templateId(1));
+  }));
+it("sales template SQL rejects missing permission", async () => {
+  await expect(
+    subject(
+      async (tx) => {
+        await selectTemplate(tx, templateId(2));
+      },
+      { keys: false },
+    ),
+  ).rejects.toThrow();
+});
+it("sales template SQL respects explicit deny", async () => {
+  await expect(
+    subject(
+      async (tx) => {
+        await selectTemplate(tx, templateId(2));
+      },
+      { deny: true },
+    ),
+  ).rejects.toThrow();
+});
+it("sales template SQL isolates another authorized workspace", async () => {
+  await expect(
+    subject(
+      async (tx) => {
+        await selectTemplate(tx, templateId(2));
+      },
+      { workspace: B },
+    ),
+  ).rejects.toThrow();
+});
+it("sales template SQL rejects inactive membership", async () => {
+  await expect(
+    subject(
+      async (tx) => {
+        await selectTemplate(tx, templateId(2));
+      },
+      { inactive: true },
+    ),
+  ).rejects.toThrow();
+});
+it("sales template SQL refuses a supplier purchasing model through direct writes", async () => {
+  await expect(
+    subject(async (tx) => {
+      await selectTemplate(tx, templateId(3));
+    }),
+  ).rejects.toThrow("Modelo de compra de fornecedora");
+});
+it("sales template SQL permits inserting a proposal with a provider template", () =>
+  subject(async (tx) => {
+    const rows =
+      await tx`insert into proposals(id,workspace_id,owner_id,title,body,version,status,locked,proposal_template_id,variables) values(${templateId(80)},${W},${U},'Proposta nova','Conteúdo de venda',1,'draft',false,${templateId(2)},'{}') returning proposal_template_id`;
+    expect(rows[0]!.proposal_template_id).toBe(templateId(2));
+  }));
+it("sales template SQL refuses inserting a proposal with a supplier purchasing template", async () => {
+  await expect(
+    subject(async (tx) => {
+      await tx`insert into proposals(id,workspace_id,owner_id,title,body,version,status,locked,proposal_template_id,variables) values(${templateId(81)},${W},${U},'Compra indevida','Conteúdo indevido',1,'draft',false,${templateId(3)},'{}')`;
+    }),
+  ).rejects.toThrow("Modelo de compra de fornecedora");
+});
+it("sales template SQL fails closed for unknown missing and foreign linked audiences", async () => {
+  for (const id of [4, 5, 6])
+    await expect(
+      subject(async (tx) => {
+        await selectTemplate(tx, templateId(id));
+      }),
+    ).rejects.toThrow("Audiência do modelo indisponível");
+});
+it("sales template SQL refuses a new template hidden by user RLS", async () => {
+  await expect(
+    subject(
+      async (tx) => {
+        await selectTemplate(tx, templateId(2));
+      },
+      { noTemplateView: true },
+    ),
+  ).rejects.toThrow("Modelo de proposta indisponível");
+});
+it("sales template SQL refuses a template from another workspace", async () => {
+  await expect(
+    subject(async (tx) => {
+      await selectTemplate(tx, templateId(7));
+    }),
+  ).rejects.toThrow("Modelo de proposta indisponível");
+});
+it("sales template SQL preserves manual authoring and the current hidden provider model", () =>
+  subject(
+    async (tx) => {
+      await saveScope(tx);
+      await admin(
+        tx,
+        () => tx`update proposals set proposal_template_id=${templateId(2)} where id=${P}`,
+      );
+      const changed = scope();
+      changed.general.objective = "Escopo atualizado";
+      await saveScope(tx, changed);
+      expect(
+        (await tx`select proposal_template_id from proposals where id=${P}`)[0]!
+          .proposal_template_id,
+      ).toBe(templateId(2));
+    },
+    { noTemplateView: true },
+  ));
+it("sales template SQL preserves unchanged legacy purchasing pointers without rewriting history", () =>
+  subject(async (tx) => {
+    const row = (
+      await tx`update proposals set body='Correção textual do legado' where id=${LEGACY_PURCHASE} returning proposal_template_id,version`
+    )[0]!;
+    expect(row.proposal_template_id).toBe(templateId(3));
+    expect(row.version).toBe(2);
+  }));
+it("sales template SQL blocks converting legacy purchasing content to structured sales scope", async () => {
+  await expect(
+    subject(async (tx) => {
+      await tx`update proposals set variables=jsonb_build_object('service_scope',${tx.json(scope())}) where id=${LEGACY_PURCHASE}`;
+    }),
+  ).rejects.toThrow("Modelo de compra de fornecedora");
+});
+it("sales template SQL blocks publishing a legacy purchasing template as a sales proposal", async () => {
+  await expect(
+    subject(async (tx) => {
+      await tx`update proposals set status='sent',locked=true,sent_at=now() where id=${LEGACY_PURCHASE}`;
+    }),
+  ).rejects.toThrow("Modelo de compra de fornecedora");
+});
+it("sales template SQL allows removing a legacy purchasing pointer", () =>
+  subject(async (tx) => {
+    expect((await selectTemplate(tx, null, LEGACY_PURCHASE)).proposal_template_id).toBeNull();
+  }));
+it("sales template SQL preserves sealed legacy client responses and document snapshots", () =>
+  subject(async (tx) => {
+    const before = (
+      await tx`select document from proposal_document_versions where proposal_id=${LEGACY_SENT} and version=1`
+    )[0]!.document;
+    await tx.unsafe("RESET ROLE");
+    await tx`select set_config('request.jwt.claims',${JSON.stringify({ role: "service_role" })},true)`;
+    await tx.unsafe("SET LOCAL ROLE service_role");
+    await tx`update proposals set status='accepted',decided_at=now() where id=${LEGACY_SENT}`;
+    expect(
+      (
+        await tx`select document from proposal_document_versions where proposal_id=${LEGACY_SENT} and version=1`
+      )[0]!.document,
+    ).toEqual(before);
+  }));
+it("sales template SQL does not grant direct execution of the private audience guards", () =>
+  subject(async (tx) => {
+    for (const signature of [
+      "proposal_sales_template_visibility_guard()",
+      "proposal_sales_template_audience_guard()",
+    ])
+      expect(
+        (
+          await tx`select has_function_privilege('authenticated',${signature},'EXECUTE') allowed`
+        )[0]!.allowed,
+      ).toBe(false);
+  }));
