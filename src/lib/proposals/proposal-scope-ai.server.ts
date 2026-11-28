@@ -1,5 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { assertSalesAnyArea, assertSalesReferences } from "@/lib/access-control/sales-core.server";
+import {
+  assertSalesAnyArea,
+  assertSalesArea,
+  assertSalesRecord,
+  assertSalesReferences,
+} from "@/lib/access-control/sales-core.server";
 import { resolveActiveWorkspace } from "@/lib/active-workspace.server";
 import { aiChatFetch } from "@/lib/ai/provider-resolver.server";
 import {
@@ -14,6 +19,11 @@ import {
   type GeneratedScopeSection,
   type ProposalScopeBrief,
 } from "./proposal-scope-forms";
+import {
+  hasServiceScopeInput,
+  serviceScopeSections,
+  type ProposalServiceScope,
+} from "./proposal-service-scope";
 
 const DEFAULT_MODEL = "google/gemini-2.5-flash";
 
@@ -32,7 +42,7 @@ export type ProposalScopeAiResult = {
 };
 
 export function buildScopePromptPayload(
-  brief: ProposalScopeBrief,
+  brief: ProposalScopeBrief | ProposalServiceScope,
   ctx: ProposalScopeAiContext,
 ): { system: string; user: string } {
   const system = [
@@ -47,6 +57,18 @@ export function buildScopePromptPayload(
     "6. No campo 'html', use apenas HTML semântico limpo (<h3>, <h4>, <p>, <ul>, <li>, <strong>), sem <html>, <head>, <body>, <style> ou markdown.",
     "7. No campo 'sections', devolva as mesmas seções em texto limpo (com marcadores '• ' para listas) prontas para diagramação em páginas A4.",
   ].join("\n");
+
+  if ("version" in brief && brief.version === 2) {
+    // New technical scopes have no prices, supplier terms or archived source items.
+    return {
+      system,
+      user: [
+        `## Escopo por item\n${ctx.title}`,
+        ...serviceScopeSections(brief).map((section) => `### ${section.title}\n${section.content}`),
+      ].join("\n\n"),
+    };
+  }
+  const legacy = brief as ProposalScopeBrief;
 
   const lines: string[] = [];
   lines.push("## Contexto da Proposta");
@@ -65,7 +87,7 @@ export function buildScopePromptPayload(
 
   const generalLines: string[] = [];
   for (const field of GENERAL_SCOPE_FIELDS) {
-    const val = brief.general[field.key]?.trim();
+    const val = legacy.general[field.key]?.trim();
     if (val) generalLines.push(`- ${field.label}: ${val}`);
   }
   if (generalLines.length > 0) {
@@ -74,7 +96,7 @@ export function buildScopePromptPayload(
   }
 
   lines.push("\n## Serviços e Respostas Específicas");
-  brief.services.forEach((svc, idx) => {
+  legacy.services.forEach((svc, idx) => {
     const typeMeta = SERVICE_SCOPE_TYPE_META[svc.serviceType];
     const modMeta = CONTRACTING_MODALITY_META[svc.modality];
     lines.push(
@@ -138,7 +160,7 @@ export async function generateProposalScopeServer(params: {
   proposalId?: string;
   quoteId?: string;
   dealId?: string;
-  brief: ProposalScopeBrief;
+  brief: ProposalScopeBrief | ProposalServiceScope;
   context: ProposalScopeAiContext;
 }): Promise<ProposalScopeAiResult> {
   await assertSalesAnyArea(params.supabase, "techsales.proposals", ["create", "update"]);
@@ -149,7 +171,22 @@ export async function generateProposalScopeServer(params: {
   });
   const workspaceId = await resolveActiveWorkspace(params.userId);
 
-  if (!hasAnyScopeInput(params.brief)) {
+  const structured = "version" in params.brief && params.brief.version === 2;
+  if (structured) {
+    await assertSalesArea(
+      params.supabase,
+      "techsales.proposals",
+      params.proposalId ? "update" : "create",
+    );
+    if (params.proposalId)
+      await assertSalesRecord(params.supabase, "proposals", params.proposalId, "update");
+  }
+
+  if (
+    !(structured
+      ? hasServiceScopeInput(params.brief as ProposalServiceScope)
+      : hasAnyScopeInput(params.brief as ProposalScopeBrief))
+  ) {
     throw new Error("Preencha ao menos um campo ou nota do escopo antes de gerar com IA.");
   }
 

@@ -3424,6 +3424,13 @@
       "when": 1795894500000,
       "tag": "0490_apollo_mobile_pilot_cap",
       "breakpoints": true
+    },
+    {
+      "idx": 489,
+      "version": "7",
+      "when": 1795894500001,
+      "tag": "0491_proposal_service_scope_atomic",
+      "breakpoints": true
     }
   ]
 }

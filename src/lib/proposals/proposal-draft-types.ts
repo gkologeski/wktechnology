@@ -1,6 +1,7 @@
 // Tipos do rascunho de proposta (compartilhados entre servidor e assistente).
 import type { ProposalScopeBrief } from "./proposal-scope-forms";
 import type { VisualDesign } from "./visual-design";
+import type { ProposalServiceScope } from "./proposal-service-scope";
 
 export type ProposalDraftSource = { quoteId?: string; dealId?: string; proposalId?: string };
 
@@ -9,9 +10,13 @@ export type ProposalDraftItem = {
   name: string;
   billing: string;
   service_catalog_id: string | null;
+  service_catalog_name?: string | null;
+  service_catalog_code?: string | null;
 };
 
 export type ProposalDraft = {
+  /** Null for a new proposal; the current version is required for an atomic edit. */
+  version: number | null;
   title: string;
   body: string;
   design_json?: VisualDesign | null;
@@ -49,6 +54,8 @@ export type ProposalDraft = {
   legal_entity_options?: import("./proposal-legal-entity").LegalEntityOption[];
   /** Respostas estruturadas do Copiloto de Escopo por serviço (salvas em proposals.variables). */
   scope_brief?: ProposalScopeBrief | null;
+  /** Technical scope per stable line-item ID; the original scope_brief remains untouched. */
+  service_scope?: ProposalServiceScope | null;
   /** Variáveis existentes da proposta preservadas ao gravar scope_brief. */
   variables?: import("@/integrations/supabase/types").Json | null;
 };

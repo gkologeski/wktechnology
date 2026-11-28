@@ -18,16 +18,21 @@ import type {
 import { tryParseVisualDesign } from "./visual-design";
 import { resolveCompanyLogoUrl } from "@/lib/sales/company-logo-token";
 import { parseScopeBrief } from "./proposal-scope-forms";
+import { parseProposalServiceScope } from "./proposal-service-scope";
 import { resolveCompanyLegalName } from "@/lib/companies/company-legal-name";
 
-const QUOTE_ITEM_COLUMNS = DEAL_LINE_ITEM_COLUMNS + ", position";
+const ITEM_COLUMNS = DEAL_LINE_ITEM_COLUMNS.replace(
+  "service:service_catalog(name)",
+  "service:service_catalog(name,code)",
+);
+const QUOTE_ITEM_COLUMNS = ITEM_COLUMNS + ", position";
 
 function money(v: number, currency: string) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency }).format(v);
 }
 
 type ItemRow = DealLineItemRow & {
-  service?: { name: string | null } | null;
+  service?: { name: string | null; code?: string | null } | null;
   preset?: { name: string | null } | null;
 };
 
@@ -42,6 +47,8 @@ function toItems(rows: ItemRow[], currency: string): ProposalDraftItem[] {
       name: label || li.name || "Item",
       billing: describeBilling(li, fmt),
       service_catalog_id: li.service_catalog_id,
+      service_catalog_name: li.service?.name ?? null,
+      service_catalog_code: li.service?.code ?? null,
     };
   });
 }
@@ -65,7 +72,7 @@ async function loadItems(
   if (dealId) {
     const { data, error } = await supabase
       .from("deal_line_items")
-      .select(DEAL_LINE_ITEM_COLUMNS)
+      .select(ITEM_COLUMNS)
       .eq("deal_id", dealId)
       .order("position");
     if (error) throw new Error(error.message);
@@ -157,6 +164,7 @@ export async function buildProposalDraft(
     return {
       reused: false,
       draft: {
+        version: null,
         title: q.title || `Proposta — ${q.number ?? "cotação"}`,
         body: "",
         total_amount: q.total != null ? Number(q.total) : null,
@@ -188,13 +196,14 @@ export async function buildProposalDraft(
     const { data: p, error } = await supabase
       .from("proposals")
       .select(
-        "id, title, body, design_json, variables, total_amount, currency, expires_at, assigned_to, locked, company_id, contact_id, deal_id, quote_id, proposal_template_id, installments_count, installments_due_day, validity_days, payment_method, payment_notes, payment_terms, legal_entity_id",
+        "id, version, status, title, body, design_json, variables, total_amount, currency, expires_at, assigned_to, locked, company_id, contact_id, deal_id, quote_id, proposal_template_id, installments_count, installments_due_day, validity_days, payment_method, payment_notes, payment_terms, legal_entity_id",
       )
       .eq("id", src.proposalId)
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!p) throw new Error("Proposta não encontrada");
-    if (p.locked) throw new Error("Proposta travada: não pode ser editada.");
+    if (p.locked || ["sent", "accepted", "rejected"].includes(p.status))
+      throw new Error("Proposta travada: não pode ser editada.");
     const currency = p.currency ?? "BRL";
     const { items, origin } = await loadItems(supabase, p.quote_id, p.deal_id, currency);
     const rawVars =
@@ -204,10 +213,12 @@ export async function buildProposalDraft(
     return {
       reused: false,
       draft: {
+        version: p.version,
         title: p.title,
         body: p.body ?? "",
         design_json: tryParseVisualDesign((p as { design_json?: unknown }).design_json),
         scope_brief: parseScopeBrief(rawVars?.["scope_brief"]),
+        service_scope: parseProposalServiceScope(rawVars?.["service_scope"]),
         variables: p.variables ?? null,
         total_amount: p.total_amount != null ? Number(p.total_amount) : null,
         currency,
@@ -250,6 +261,7 @@ export async function buildProposalDraft(
   return {
     reused: false,
     draft: {
+      version: null,
       title: `Proposta — ${deal.name}`,
       body: "",
       total_amount: deal.value != null ? Number(deal.value) : null,

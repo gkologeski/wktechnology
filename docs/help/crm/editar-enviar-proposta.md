@@ -2,13 +2,13 @@
 module_key: crm
 slug: editar-enviar-proposta
 title: Editar e enviar uma proposta
-summary: Revisar a proposta, solicitar aprovação e disponibilizar link público e PDF.
+summary: Revisar o escopo por item e as condições comerciais, solicitar aprovação e disponibilizar link público e PDF.
 article_type: howto
 route_pattern: /proposals/$id
 min_permission:
 audience: internal
 sort_order: 203
-version: 7
+version: 8
 is_published: true
 ---
 # Editar e enviar uma proposta
@@ -39,12 +39,14 @@ A edição atualiza a proposta. A solicitação de revisão mostra "Aprovação 
 - "Enviar ao cliente aprovar por e-mail" e "Copiar link para cliente aprovar" aparecem para propostas em rascunho ou aprovadas, conforme a permissão `techsales.proposal_send`. O e-mail sai pela sua conta de e-mail conectada e fica no histórico do negócio; só depois do envio a proposta é selada como "Enviada". Se o e-mail falhar, a proposta não muda de status. Sem conta conectada, a janela oferece o atalho para conectar.
 - O cliente só consegue aprovar ou recusar pelo link depois que a proposta estiver "Enviada".
 - Os itens não são alterados no assistente. Edite a cotação ou os itens de linha do negócio de origem.
+- Alterar o conteúdo ou o escopo de uma proposta editável gera uma nova versão em rascunho. Uma aprovação da versão anterior não aprova a nova versão.
 - Compartilhe o link público e o PDF apenas com os destinatários pretendidos.
 
 ## Erros comuns
 - "Informe o título.": preencha "Título *".
 - "Não foi possível carregar a proposta.": clique em "Tentar novamente".
 - "A origem não tem itens de linha.": confira a cotação ou o negócio de origem.
+- "A proposta mudou desde a abertura. Reabra o assistente antes de salvar.": feche e reabra a proposta para conferir a versão atual antes de tentar novamente.
 - Se "Enviar para revisão" estiver desabilitado, selecione um revisor.
 
 ## Relacionados
@@ -60,6 +62,12 @@ No passo **Dados** informe **Parcelas** e **Dia de vencimento** (obrigatórios p
 
 Além de parcelas, vencimento e vigência, informe **Forma de pagamento** (PIX, TED, Boleto bancário, Transferência bancária ou Outro) e, se quiser, **Observação do pagamento**. O texto da proposta ganha a seção **Condições comerciais**, atualizada sozinha sempre que você muda esses campos, com o valor de cada parcela. Na **Revisão**, um aviso mostra condições vazias e trechos "[Escreva aqui ...]" ainda não preenchidos (o aviso não impede salvar). A forma de pagamento também é copiada para o contrato.
 
-## Assistente de escopo por serviço (IA)
+## Conferir o escopo antes do envio
 
-Na etapa **Conteúdo**, abra **Assistente de escopo por serviço (IA)** para preencher campos específicos de cada serviço (Consultoria, Suporte e sustentação, Desenvolvimento, Alocação, Implantação ou Personalizado) e da modalidade de contratação (Preço fechado, Por hora ou Mensalidade), além de notas livres. Clique em **Gerar escopo técnico com IA** para obter uma redação técnica estruturada, revise a prévia e escolha **Inserir no escopo da proposta**, **Substituir texto atual** ou **Aplicar no modelo visual**. A geração exige permissão de criação ou edição de propostas (`techsales.proposals`) e respeita o provedor de IA configurado no workspace.
+1. Na etapa **Conteúdo**, abra **Escopo por item** e confira os dados gerais e o escopo de cada item. As famílias de Consultoria Técnica, Fábrica de Software, Outsourcing de TI, Alocação de Squad, Hunting de TI e Engenharia de IA & Governança têm campos próprios. Consulte [Escopo por item](/ajuda/crm/gerenciar-propostas#escopo-por-item) para saber o que preencher.
+2. Se os itens da cotação ou do negócio mudaram, revise os itens atuais e suas respostas. Os itens removidos ficam no histórico interno e não compõem o escopo ativo do documento.
+3. Na **Prévia**, confira os entregáveis, quantidades, horas, prazos e critérios de aceite. As respostas compõem uma seção própria do documento, sem substituir o conteúdo escrito manualmente. Revise também as condições comerciais na seção própria.
+4. Na etapa **Revisão**, confira o texto ou a prévia visual que será enviada ao cliente e salve a proposta. Editar o escopo exige atualização em `techsales.proposals`; preencher os dados pelo Comercial não equivale a aprovação da Área Técnica.
+5. Envie pelo fluxo já existente, conforme suas permissões. Depois do envio e do selo, o documento enviado fica preservado, inclusive seu escopo técnico. Mudanças posteriores na cotação ou no negócio não alteram essa versão.
+
+O documento do cliente deve conter apenas as condições de venda. A proposta técnica de compra, preparada no contrato da prestadora, mantém escopo, horas, prazos e condições próprios. Associar compra e venda internamente não compartilha documentos nem autoriza mostrar informações comerciais de uma parte à outra.

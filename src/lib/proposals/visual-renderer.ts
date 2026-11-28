@@ -247,7 +247,10 @@ function renderElementHtml(
   switch (el.type) {
     case "heading":
     case "text": {
-      const resolved = resolveTokens(el.props.text, tokens);
+      // Structured technical answers are literal text, never a second template language.
+      const resolved = el.id.startsWith("service-scope-v2-")
+        ? el.props.text
+        : resolveTokens(el.props.text, tokens);
       const typo = [
         `font-family:'${escHtml(font)}',system-ui,-apple-system,sans-serif`,
         `font-size:${s.fontSize ?? (el.type === "heading" ? 22 : 11)}pt`,

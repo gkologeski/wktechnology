@@ -12683,14 +12683,14 @@
         "src/lib/contracts/contract-create.server.ts": "773a356a646938842dcd1ab4d34984d5c64143bd0e77bb68b0f0032155bb84a3",
         "src/lib/contracts/template-merge.server.ts": "d567b977f2c1da91b711c4a5650f61f1621ad2b18dc7f2858e2b800322238df9",
         "src/lib/contracts/templates.functions.ts": "56ec7226789a5aff861cd6354e4102cc1d5c94189c47bd6caf86a534fbcda4ec",
-        "src/lib/proposals/proposal-document.server.ts": "7f800eb81b841f995f5bfd12efa0563abbe9ca99c1849cde4f67882246275ee7",
+        "src/lib/proposals/proposal-document.server.ts": "7caf6d85feeb81eb432f54b987bc1dd76ea2eb0844957d330ee40364b50d3994",
         "src/lib/sales-flow.server.ts": "a8995103874a5940e1c3a28d67dbba44a1395eeb2a0a1a6515442e2ce150ae82",
         "src/lib/contracts/accepted-proposal.server.ts": "470308e0533ce6343af484fb0d955fdfee12919fcaf2f1ffebdcf1dea3519f23",
         "drizzle/migrations/0334_contract_accepted_proposal.sql": "5273c83d4268d4c082c01df9943ec20a214f71549c693f6410211e720273229b",
         "src/components/contracts/contract-wizard.tsx": "acb9e2e990a5f17064c2756374f46aa20af8dfcac0473af85261ec2182625ca7",
         "src/lib/sales-flow.functions.ts": "05c7c1905198cb686d1d0b0b223f9cd2cf96b1bb1f10f687ddf866c0f9501c6e",
-        "src/components/proposals/proposal-wizard.tsx": "2da32570e1b478795a433e91143e96b9a93658b146a5ef3ce6f99deab068f44e",
-        "src/lib/proposals/proposal-draft.server.ts": "9bc7f93bf0b1f89caa5df8f6e7d9e501c3fe8314ff4f7ea29ea90797736a7bf7",
+        "src/components/proposals/proposal-wizard.tsx": "1773d4557c5c52b657e8139a048e6f403822341a1153d62181bf57665c08c2d8",
+        "src/lib/proposals/proposal-draft.server.ts": "61c75c1068f868188d668bc8ae5c34b9bbdace9c9bd22c33b97e6723a5bf5e0f",
         "drizzle/migrations/0320_proposal_contract_terms.sql": "6f14a18005010f97bac4e63c19af5cc7776c317e8583e40ca66179e289a9efa6",
         "drizzle/migrations/0321_proposal_versions_cascade.sql": "d74b28603f0279e6cb749f1af8ae34658c561ed0f659964fea8d6f4a2b257bcf",
         "drizzle/migrations/0323_proposal_payment_method.sql": "cf944cd4385707aeb616275a4e4a84839911ae49e6f3a50c3446c3f216bf9a99",
@@ -12876,7 +12876,7 @@
       "kind": "presentation",
       "rationale": "DADOS-CONTRATO/ROLAGEM-CONTRATO pure helpers: contract term defaults and clamps, proposal draft type fields, and the lazy editor wrapper forwarding maxHeight. No I/O, routes, actions or data access; writes stay under contract-accepted-proposal-mapping. TEXTO-PROPOSTA: pure proposal terms block helper. TEXTO-CONSULTORIA: pure signer choice helper. TABELA-FINAL: pure items-table placement helper and proposal document/PDF ordering (presentation only; same data, same token gate). PROPOSTA-COMPLETA: pure payment-terms completeness check; wizards require installments/due day (UI validation only, writes unchanged). EMPRESA-PROPOSTA: pure issuing legal entity preselection and friendly error message. CONTAS-A-PAGAR-COMPRA: pure purchase payables proposal and sum check (no I/O); generation stays under purchase-contract-payables.",
       "files": {
-        "src/lib/proposals/proposal-draft-types.ts": "c4f8cee4071b587f2b834baeaba460c1615d747f3238144fe108303a1d3e20c0",
+        "src/lib/proposals/proposal-draft-types.ts": "dd5173b45c11cb060bcfd695e39dfc585715f5e7b13be04d78c02ddc8dbbe248",
         "src/lib/proposals/proposal-scope-catalog.ts": "53328709c8ea558ff2690dae88651dabd662ed78003ffb3ebda1765e1c8f689b",
         "src/lib/proposals/proposal-scope-forms.ts": "e60004481bd4954fa13f2d0d878079a723c6a1cd32072e07b2e55e739914abd3",
         "src/lib/contracts/contract-terms-defaults.ts": "4243429565dc9b855faf2b73986e8044ef2ad746a9582ee841e0f85b42583463",
@@ -27799,14 +27799,17 @@
     {
       "id": "proposal-visual-pure-helpers",
       "kind": "presentation",
-      "rationale": "Pure schema validation (Zod), escaped HTML/print rendering, editorial starter template data, document DTO types and pure canvas geometry/layer/alignment helpers. No database client, no server functions, no authorization logic; callers enforce permissions and RLS.",
+      "rationale": "Pure schema validation (Zod), escaped HTML/print rendering, editorial starter template data, document DTO types and pure canvas geometry/layer/alignment helpers. No database client, no server functions, no authorization logic; callers enforce permissions and RLS. | Package5: strict technical-only per-line scope DTO, explicit active/public projection, deterministic escaped text and paginated visual rendering; archived and financial metadata excluded. No I/O or automatic technical approval.",
       "files": {
         "src/lib/proposals/visual-design.ts": "7605c574508bc7b1babb1f80623c5a272328c642ed728f3c705a224cd61bc842",
-        "src/lib/proposals/visual-renderer.ts": "3f96ff220ba5d7d222e58b6d077fab26c46bddb5e53fb0655cd426e58853cb39",
+        "src/lib/proposals/visual-renderer.ts": "36b53dd58ec68bf9d92690ac0dbf5a4b8a4018fbfb9bb9ea56b4ea2acecf8921",
         "src/lib/proposals/nexxus-starter-template.ts": "4f5dd700fb673eff7a44129f2efce99576047af8f213cb50fdfd16dffed9e965",
         "src/lib/proposals/consultoria-starter-template.ts": "aca76663e385755ba707f2dfad473bf373ba6dd3505550954abf69fa36a4ad11",
         "src/lib/proposals/proposal-document-types.ts": "7d13f14cc3aa57f2f405cb5ff901fd80e99b26f768df4f7c3feba0d0142e7e4e",
-        "src/components/proposals/visual-editor/visual-editor-state.ts": "144e94efbe63c6abec2c29172c3cd36cd5a1b5913a736a9b7f73ae1d251676dc"
+        "src/components/proposals/visual-editor/visual-editor-state.ts": "144e94efbe63c6abec2c29172c3cd36cd5a1b5913a736a9b7f73ae1d251676dc",
+        "src/lib/proposals/proposal-service-scope.ts": "69633cd1e18769e2c025450908af1118ae798cfc7877d670f866da1fc8463ff4",
+        "src/lib/proposals/proposal-service-scope-renderer.ts": "af49861a254d47022b91c136c58963914b9134db954c77ba3dd844720f82dad6",
+        "src/lib/proposals/proposal-draft-save.types.ts": "1f6a76e4dd80ca9d989569a7304c36223deb556aba496878a8cd8570900baff0"
       }
     },
     {
@@ -28241,12 +28244,12 @@
     {
       "id": "proposal-scope-copilot-ai",
       "kind": "business",
-      "rationale": "Proposal scope copilot lets active workspace members with TechSales proposal create/update access fill structured service-type and contracting-modality fields and generate technical scope drafts via workspace AI (aiChatFetch). generateProposalScope enforces requireSalesPermission(techsales.proposals, create/update), assertSalesAnyArea, assertSalesReferences (for referenced proposal/quote/deal under caller RLS), and resolveActiveWorkspace before invoking generateProposalScopeServer; ProposalScopeCopilot and ProposalScopeServiceCard also gate UI controls via usePermissions. Structured answers are stored only in proposals.variables under existing proposal update RLS and sales_proposal_guard; locked proposals remain immutable. No automatic sends, approvals or contract creation occur.",
+      "rationale": "Package5: structured per-source-line technical editing is independent of AI. Wizard and both child controls require the exact create/update action and a writable active session; the atomic writer retains row/RLS checks. Optional AI is only a sanitized, reviewable suggestion, invalidated when inputs change; v2 prompts exclude financial context and archives. The server checks exact update on the referenced existing proposal before invoking the workspace provider. Strict v2 input cannot downgrade into legacy schema. Legacy variables remain intact and legacy technical answers are readable without copying mixed financial fields. No send, approval, role grant or purchase/customer data sharing is added.",
       "files": {
-        "src/lib/proposals/proposal-scope-ai.functions.ts": "2bb6a20abcfbb933ebad0297a3e1e3544fadc54397cfcac8ad63fbac3cdaa166",
-        "src/lib/proposals/proposal-scope-ai.server.ts": "2250ee06a0c2e3157fa88a4f572d7502a38ec8b54d20978fc5e767067b529912",
-        "src/components/proposals/proposal-scope-copilot.tsx": "bd4d0de0199494deb0761afa087ed2be092f2dea62ded5881b87544c1a45ddc0",
-        "src/components/proposals/proposal-scope-service-card.tsx": "3f48b556f1fddd73efbc6c09a71171ac2fa18c8e8e332a2ea38970c5cf62ff08"
+        "src/lib/proposals/proposal-scope-ai.functions.ts": "fcdc4d99f6b649f6e6f6b42663ed27fdd7efa6a4f1a3a2bbe1cf57fd5f20667f",
+        "src/lib/proposals/proposal-scope-ai.server.ts": "f4579a2714592a7bd1fdf4b0199db84e5be7744de40037f540b3b9bc28a2b68d",
+        "src/components/proposals/proposal-scope-copilot.tsx": "2520101aadc074f1d49e4cb5b45f38e134bf424cc71e9451c80ca66ac200c5ec",
+        "src/components/proposals/proposal-scope-service-card.tsx": "fbbcff34d6f3948220fd34fcb0f1ff530e51cbf154a5f66d9f89c80266c2a19a"
       },
       "resources": [
         "techsales.proposals"
@@ -28292,6 +28295,14 @@
         {
           "file": "src/lib/access-control/use-permissions.tsx",
           "symbol": "usePermissions"
+        },
+        {
+          "file": "src/lib/access-control/sales-core.server.ts",
+          "symbol": "assertSalesArea"
+        },
+        {
+          "file": "src/lib/access-control/sales-core.server.ts",
+          "symbol": "assertSalesRecord"
         }
       ],
       "database": [
@@ -29579,6 +29590,98 @@
         "src/lib/contracts/purchase-proposal.types.ts": "5670b2d67a41c2c860721b372c66cc5bdf23c22230c85b3a38054c912d450b61",
         "src/lib/contracts/purchase-proposal-render.ts": "bf386e9c04b470682844882cba503e69d67a59644a93c6d51b15128a9e43e91e",
         "src/lib/contracts/purchase-proposal-amounts.ts": "91c2a7766a7f11b97ae6b84c2040528873f52b6a6e1920ea8d84220be8e77322"
+      }
+    },
+    {
+      "id": "proposal-service-scope-atomic",
+      "kind": "business",
+      "resources": [
+        "techsales.proposals"
+      ],
+      "actions": [
+        "create",
+        "update",
+        "view"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techsales.proposals.create.own",
+        "techsales.proposals.create.team",
+        "techsales.proposals.create.workspace",
+        "techsales.proposals.update.own",
+        "techsales.proposals.update.team",
+        "techsales.proposals.update.workspace",
+        "techsales.proposals.view.own",
+        "techsales.proposals.view.team",
+        "techsales.proposals.view.workspace"
+      ],
+      "rationale": "Package5: saves the complete proposal draft in one caller-RLS write, with active workspace/membership, operation-specific create/update, source-record visibility, active legal entity and optimistic version. Strict technical fields cannot carry billing; source line IDs remain distinct and removed items are archived only internally. SQL validates origins, field schema and immutable sent versions, and snapshots only active technical scope. No grants, cross-module access, send, approval or supplier/customer sharing is introduced. Publishing uses the existing SQL RPC; the canonical document hash now includes design and active scope, and excludes archived metadata. No public endpoint is changed.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/sales-permission.middleware.ts",
+          "symbol": "requireSalesPermission"
+        },
+        {
+          "file": "src/lib/access-control/sales-core.server.ts",
+          "symbol": "assertSalesRecord"
+        },
+        {
+          "file": "src/lib/access-control/sales-core.server.ts",
+          "symbol": "assertSalesArea"
+        },
+        {
+          "file": "src/lib/active-workspace.server.ts",
+          "symbol": "resolveActiveWorkspace"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0491_proposal_service_scope_atomic.sql",
+          "symbol": "public.sales_proposal_guard"
+        },
+        {
+          "file": "drizzle/migrations/0491_proposal_service_scope_atomic.sql",
+          "symbol": "public.proposal_source_visibility_guard"
+        },
+        {
+          "file": "drizzle/migrations/0491_proposal_service_scope_atomic.sql",
+          "symbol": "public.proposal_service_scope_validate"
+        },
+        {
+          "file": "drizzle/migrations/0491_proposal_service_scope_atomic.sql",
+          "symbol": "public.capture_proposal_document_version"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/proposals/proposal-draft-save.server.test.ts",
+          "name": "allows atomic save for an authorized member"
+        },
+        "missing_permission": {
+          "file": "src/lib/proposals/proposal-draft-save.server.test.ts",
+          "name": "rejects atomic save without permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/proposals/proposal-draft-save.server.test.ts",
+          "name": "rejects atomic save on explicit deny"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/proposals/proposal-draft-save.server.test.ts",
+          "name": "rejects atomic save for another workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/proposals/proposal-draft-save.server.test.ts",
+          "name": "rejects atomic save for inactive membership"
+        }
+      },
+      "files": {
+        "src/lib/proposals/proposal-draft-save.functions.ts": "a40d229bd5e8ef4fdc482688042e9b10930a818d3c2353879b363c2d9a0dc639",
+        "src/lib/proposals/proposal-draft-save.server.ts": "68acb60f03471e6535721b2a0243505aff0afdd70cf33e459f358b3aee973895",
+        "drizzle/migrations/0491_proposal_service_scope_atomic.sql": "4fa98fe113ddf0efb530c06b9417c0c72d167b5b3327b8773120c2c1b5d8d593"
       }
     }
   ],

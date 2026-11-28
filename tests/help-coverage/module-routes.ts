@@ -4,6 +4,8 @@ export const MODULE_ROUTES: Record<string, string[]> = {
   crm: [
     "/agents/sdr",
     "/analytics",
+    "/campaigns/calls",
+    "/campaigns/calls/$id",
     "/campaigns/email",
     "/campaigns/whatsapp",
     "/communications",
@@ -30,8 +32,6 @@ export const MODULE_ROUTES: Record<string, string[]> = {
     "/proposals",
     "/proposals/$id",
     "/prospecting",
-    "/prospecting/campaigns",
-    "/prospecting/campaigns/$id",
     "/prospecting/queues/$queueId/play",
     "/prospecting/sequences",
     "/reports",
