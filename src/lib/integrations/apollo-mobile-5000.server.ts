@@ -9,7 +9,7 @@ import {
   isITManager,
   matchesApolloIdentity,
   matchIdentity,
-  MOBILE_ATTEMPT_LIMIT,
+  MOBILE_PILOT_ATTEMPT_LIMIT,
   MOBILE_CREDIT_PER_REQUEST,
   staffFloor,
   type Identity,
@@ -143,7 +143,7 @@ export async function mobileCampaignPreview(actor: Actor) {
   check(all.error);
   const attempts = all.count;
   if (attempts === null) throw new Error("Não foi possível determinar o saldo da operação.");
-  const remaining = MOBILE_ATTEMPT_LIMIT - attempts;
+  const remaining = Math.max(0, MOBILE_PILOT_ATTEMPT_LIMIT - attempts);
   const past = new Set((history.data ?? []).map((r) => r.contact_id));
   const identities = new Set((history.data ?? []).map((r) => r.identity_hash));
   const candidateIds: string[] = [];

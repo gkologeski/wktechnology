@@ -16,7 +16,8 @@ import {
   runApolloMobileCampaign,
 } from "@/lib/integrations/apollo-mobile-5000.functions";
 import {
-  MOBILE_CREDIT_LIMIT,
+  MOBILE_PILOT_ATTEMPT_LIMIT,
+  MOBILE_PILOT_CREDIT_LIMIT,
   MOBILE_CREDIT_PER_REQUEST,
 } from "@/lib/integrations/apollo-mobile-5000";
 
@@ -33,7 +34,6 @@ export function ApolloMobileCampaignDialog() {
   const [state, setState] = useState<Awaited<ReturnType<typeof preview>> | null>(null);
   const [notice, setNotice] = useState("");
   const [progress, setProgress] = useState("");
-  const [pilot, setPilot] = useState(true);
   const stop = useRef(false);
   if (!permitted) return null;
   const load = async () => {
@@ -51,12 +51,7 @@ export function ApolloMobileCampaignDialog() {
   };
   const run = async (mode: "dispatch" | "reconcile") => {
     if (!state || running) return;
-    const ids =
-      mode === "dispatch"
-        ? pilot
-          ? state.candidateIds.slice(0, 10)
-          : state.candidateIds
-        : state.pendingIds;
+    const ids = mode === "dispatch" ? state.candidateIds : state.pendingIds;
     stop.current = false;
     setRunning(true);
     setNotice("");
@@ -84,11 +79,7 @@ export function ApolloMobileCampaignDialog() {
       setRunning(false);
     }
   };
-  const batchCount = state
-    ? pilot
-      ? Math.min(10, state.candidateIds.length)
-      : state.candidateIds.length
-    : 0;
+  const batchCount = state?.candidateIds.length ?? 0;
   return (
     <>
       <Button
@@ -125,22 +116,16 @@ export function ApolloMobileCampaignDialog() {
               </p>
               <p>
                 {state.reservedCredits.toLocaleString("pt-BR")} de até{" "}
-                {MOBILE_CREDIT_LIMIT.toLocaleString("pt-BR")} créditos reservados (não é o gasto
-                apurado).
+                {MOBILE_PILOT_CREDIT_LIMIT.toLocaleString("pt-BR")} créditos reservados (não é o
+                gasto apurado).
               </p>
               <p>
                 {state.pendingIds.length} aguardando resultado · {state.updated} atualizados ·{" "}
                 {state.uncertain} sem confirmação
               </p>
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={pilot}
-                  disabled={running}
-                  onChange={(event) => setPilot(event.currentTarget.checked)}
-                />
-                Lote piloto: limitar a 10 contatos
-              </label>
+              <p>
+                Piloto: até {MOBILE_PILOT_ATTEMPT_LIMIT} consultas no total, sem reiniciar a cota.
+              </p>
               {!state.enabled && (
                 <p>
                   A consulta paga está desativada até a validação da conexão e do preço do Apollo.

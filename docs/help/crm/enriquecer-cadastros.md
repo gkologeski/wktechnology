@@ -8,7 +8,7 @@ route_pattern: /settings/enrichment
 min_permission: techsales.prospecting_enrichment.view.own
 audience: internal
 sort_order: 161
-version: 5
+version: 6
 is_published: true
 ---
 # Enriquecer contatos, leads e empresas
@@ -40,8 +40,9 @@ e-mail pessoal. O saldo reservado é um teto, não o gasto medido pelo Apollo.
 Use **Recuperar resultados (0 créditos)** para buscar as respostas prontas. A
 rotina só grava um celular inequivocamente identificado no cadastro existente e
 não troca nenhum número preenchido. Se uma consulta falhar sem confirmação, a
-reserva permanece e a chamada não é repetida. Operação única, de até 5.000
-créditos, liberada somente no workspace autorizado.
+reserva permanece e a chamada não é repetida. Na fase piloto, o servidor limita
+a operação a 10 consultas no total (até 90 créditos), somente no workspace
+autorizado. A cota não reinicia ao fechar a tela ou trocar de sessão.
 
 ## Resultado esperado
 Os campos são preenchidos conforme o modo escolhido. Telefones pedidos ao Apollo podem chegar alguns minutos depois.
