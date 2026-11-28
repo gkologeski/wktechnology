@@ -147,7 +147,12 @@ export function AppSidebar() {
   }, [query, isAdmin, isManager, isPlatformAdmin, grantedPermissions, groupsSource, hrMenuReady]);
 
   const platformItems = SIDEBAR_PLATFORM_ITEMS.filter((i) => canSee(i.need, perms));
-  const generalItems = SIDEBAR_GENERAL_ITEMS.filter((i) => canSee(i.need, perms, i.permissionAny));
+  const generalItems = SIDEBAR_GENERAL_ITEMS.filter(
+    (i) =>
+      canSee(i.need, perms, i.permissionAny) &&
+      (!i.permissionAny ||
+        (hrMenuReady && i.permissionAny.some((key) => grantedPermissions.has(key)))),
+  );
 
   return (
     <Sidebar collapsible="icon" className="border-r-0">

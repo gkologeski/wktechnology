@@ -56,3 +56,23 @@ it("personal LinkedIn URL uses its own resource rather than integration administ
     ),
   ).toBe(false);
 });
+
+it("technical scope projection uses its own gate without granting broad deal access", () => {
+  const url = "/deals/11111111-1111-4111-8111-111111111111/technical-scope";
+  expect(salesRouteResources(url)).toEqual([
+    "techsales.technical_scope",
+    "techsales.technical_scope_reply",
+  ]);
+  expect(canViewSalesRoute(url, new Set(["techsales.technical_scope_reply.view.own"]), true)).toBe(
+    true,
+  );
+  expect(canViewSalesRoute(url, new Set(["techsales.deals.view.workspace"]), true)).toBe(false);
+  expect(canViewSalesRoute(url, new Set(["techsales.technical_scope_reply.view.own"]), false)).toBe(
+    false,
+  );
+  expect(salesRouteResources("/deals/11111111-1111-4111-8111-111111111111")).toEqual([
+    "techsales.deals",
+  ]);
+  expect(salesRouteResources(`${url}/anything`)).toEqual(["techsales.deals"]);
+  expect(salesRouteResources("/deals/not-a-uuid/technical-scope")).toEqual(["techsales.deals"]);
+});

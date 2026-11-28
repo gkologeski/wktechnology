@@ -8,7 +8,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { prettifySegment } from "@/lib/breadcrumb-labels";
+import { routeBreadcrumbs } from "@/lib/breadcrumb-labels";
 
 export function RouteBreadcrumbs() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -16,14 +16,8 @@ export function RouteBreadcrumbs() {
   // Hide on dashboard root
   if (pathname === "/" || pathname === "/dashboard") return null;
 
-  const segments = pathname.split("/").filter(Boolean);
-  if (segments.length === 0) return null;
-
-  const crumbs = segments.map((seg, i) => ({
-    label: prettifySegment(seg),
-    href: "/" + segments.slice(0, i + 1).join("/"),
-    isLast: i === segments.length - 1,
-  }));
+  const crumbs = routeBreadcrumbs(pathname);
+  if (!crumbs.length) return null;
 
   const last = crumbs[crumbs.length - 1];
 
