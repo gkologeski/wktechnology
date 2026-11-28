@@ -3,6 +3,7 @@ import { requireSalesPermission } from "@/lib/access-control/sales-permission.mi
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { ProposalScopeBriefSchema } from "./proposal-scope-forms";
+import { proposalServiceScopeSchema } from "./proposal-service-scope";
 
 export const generateProposalScope = createServerFn({ method: "POST" })
   .middleware([requireSalesPermission("techsales.proposals", ["create", "update"])])
@@ -12,7 +13,7 @@ export const generateProposalScope = createServerFn({ method: "POST" })
         proposalId: z.string().uuid().optional(),
         quoteId: z.string().uuid().optional(),
         dealId: z.string().uuid().optional(),
-        brief: ProposalScopeBriefSchema,
+        brief: z.union([proposalServiceScopeSchema, ProposalScopeBriefSchema]),
         context: z.object({
           title: z.string().max(300).default(""),
           companyName: z.string().max(300).nullable().optional(),

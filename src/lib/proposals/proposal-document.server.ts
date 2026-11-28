@@ -20,9 +20,11 @@ import {
   type CompanyLogoSourceRow,
 } from "@/lib/sales/company-logo-token";
 import { resolveCompanyLegalName } from "@/lib/companies/company-legal-name";
+import { parseProposalServiceScope } from "./proposal-service-scope";
+import { composeProposalServiceScope } from "./proposal-service-scope-renderer";
 
 const PROPOSAL_COLUMNS =
-  "id, workspace_id, title, body, design_json, status, locked, version, total_amount, currency, expires_at, sent_at, decided_at, created_at, owner_id, company_id, contact_id, deal_id, quote_id, legal_entity_id, payment_method, installments_count, validity_days, payment_terms";
+  "id, workspace_id, title, body, design_json, variables, status, locked, version, total_amount, currency, expires_at, sent_at, decided_at, created_at, owner_id, company_id, contact_id, deal_id, quote_id, legal_entity_id, payment_method, installments_count, validity_days, payment_terms";
 
 type ItemRow = DealLineItemRow & {
   service?: { name: string | null } | null;
@@ -156,7 +158,17 @@ export async function loadProposalDocument(
     (preserved?.proposal as { design_json?: unknown } | undefined)?.design_json ??
     (p as { design_json?: unknown }).design_json ??
     null;
-  const parsedDesign = tryParseVisualDesign(rawDesign);
+  // A sealed document uses its own technical snapshot. Never enrich an older snapshot
+  // with mutable live variables, archives, purchase data or a later scope revision.
+  const scopeRaw = p.locked
+    ? (preserved?.proposal as { service_scope?: unknown } | undefined)?.service_scope
+    : (p.variables as { service_scope?: unknown } | null)?.service_scope;
+  const composed = composeProposalServiceScope(
+    content.body ?? "",
+    tryParseVisualDesign(rawDesign),
+    parseProposalServiceScope(scopeRaw),
+  );
+  const parsedDesign = composed.design;
   let visualHtml: string | null = null;
   let visualOrientation: "portrait" | "landscape" | null = null;
   if (parsedDesign) {
@@ -200,7 +212,7 @@ export async function loadProposalDocument(
     visualOrientation = parsedDesign.orientation;
   }
 
-  let renderedBody = content.body ?? "";
+  let renderedBody = composed.body;
   if (
     !parsedDesign &&
     (renderedBody.includes("company.logo") || renderedBody.includes("provider.logo"))

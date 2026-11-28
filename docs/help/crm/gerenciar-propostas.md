@@ -2,13 +2,13 @@
 module_key: crm
 slug: gerenciar-propostas
 title: Gerenciar propostas
-summary: Criar propostas e consultar os registros por responsável, status e valor.
+summary: Criar propostas, preencher o escopo técnico de cada item e acompanhar a carteira comercial.
 article_type: howto
 route_pattern: /proposals
 min_permission:
 audience: internal
 sort_order: 202
-version: 7
+version: 8
 is_published: true
 ---
 # Gerenciar propostas
@@ -57,9 +57,30 @@ Na primeira etapa do assistente, escolha em **Empresa emissora (CNPJ)** qual emp
 - Se a empresa de origem estiver inativa, o campo vem vazio com o aviso "A empresa do negócio está inativa. Escolha a empresa emissora." Não dá para avançar nem salvar rascunho sem escolher.
 - A escolha vale só para a proposta. O negócio e a cotação mantêm a empresa original. O contrato gerado a partir da proposta usa a empresa escolhida.
 
-## Assistente de escopo por serviço (IA)
-Na etapa **Conteúdo** do assistente, você pode abrir o **Assistente de escopo por serviço (IA)** para estruturar propostas com um ou vários serviços (por exemplo, consultoria e suporte na mesma proposta):
-1. Preencha os **Dados gerais da proposta** (objetivo, resultado esperado, prazo/etapas, responsabilidades do cliente e exclusões).
-2. Para cada serviço (ou clicando em **Adicionar serviço**), escolha o **Tipo de serviço** (Consultoria, Suporte e sustentação, Desenvolvimento de software, Alocação de profissionais, Implantação e integração ou Personalizado) e a **Modalidade de contratação** (Preço fechado, Por hora ou Mensalidade).
-3. Responda aos campos específicos exibidos para aquele tipo de serviço e, se preferir, complemente com suas palavras em **Notas livres**.
-4. Clique em **Gerar escopo técnico com IA**, revise a prévia e aplique no texto da proposta (sem apagar o bloco de Condições comerciais) ou como páginas formatadas no modelo visual. As respostas preenchidas ficam salvas com a proposta para futuras revisões enquanto ela não estiver travada.
+## Escopo por item
+
+O Comercial pode preencher o escopo na etapa **Conteúdo**, com a mesma permissão usada para criar ou editar a proposta. O preenchimento pelo Comercial não representa aprovação da Área Técnica.
+
+1. Preencha os dados gerais: objetivo, resultado esperado, entregáveis, critérios de aceite, prazos, responsabilidades do cliente e exclusões.
+2. Confira os itens trazidos da cotação ou do negócio. Cada item tem seu próprio escopo, mesmo quando dois itens representam o mesmo serviço.
+3. Em cada item, confirme a família do serviço e a modalidade de contratação. Preencha os campos específicos e complemente as notas quando necessário.
+4. Na **Prévia**, confira a seção de escopo formada pelas respostas dos itens atuais. Ela é incorporada ao documento ao preencher e salvar; não é necessário gerar texto para gravar as respostas. O conteúdo escrito manualmente e as condições comerciais são preservados em suas próprias seções.
+5. Use **Salvar rascunho** para continuar depois. Ao reabrir uma proposta editável, confira os dados salvos e eventuais mudanças nos itens de origem.
+
+| Serviço | Informações do escopo |
+| --- | --- |
+| Consultoria Técnica | Metodologia, atividades e horas, participação do cliente. |
+| Fábrica de Software | Funcionalidades, entregas e marcos, esforço e equipe, critérios de aceite e mudanças de escopo. |
+| Outsourcing de TI | Perfil, senioridade, quantidade de profissionais, carga horária, modelo de atuação e substituição. |
+| Alocação de Squad | Composição e papéis, dedicação e capacidade, rituais e continuidade ou substituição. |
+| Hunting de TI | Perfil e requisitos, etapas de seleção, prazos, participação do cliente e substituição. |
+| Engenharia de IA & Governança | Objetivo, dados e acessos, critérios de sucesso, segurança e governança, entregáveis e sustentação. |
+
+Os tipos anteriores de suporte, implantação e serviço personalizado continuam disponíveis para compatibilidade. Confira a família sugerida antes de preencher; o nome do item pode ser diferente do nome da família.
+
+### Origem e confidencialidade
+
+- Alterar o escopo não altera quantidades, preços ou itens da cotação e do negócio. Para modificar esses itens, edite a origem e reabra a proposta.
+- Quando um item sai da origem, suas respostas ficam preservadas no histórico interno do escopo. Esse histórico não integra o escopo ativo enviado ao cliente.
+- O escopo da proposta de venda pertence à relação com o cliente. Ele não preenche nem compartilha automaticamente a proposta técnica de compra da prestadora. Horas, prazos e valores de compra podem ser diferentes dos de venda.
+- Confira o conteúdo antes de compartilhar. Não inclua custos da prestadora, margem interna ou informações comerciais da compra no documento do cliente.

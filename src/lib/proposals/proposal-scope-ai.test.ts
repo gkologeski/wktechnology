@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   resolveActiveWorkspace: vi.fn(),
   assertSalesAnyArea: vi.fn(),
+  assertSalesArea: vi.fn(),
+  assertSalesRecord: vi.fn(),
   assertSalesReferences: vi.fn(),
   aiChatFetch: vi.fn(),
 }));
@@ -22,6 +24,8 @@ vi.mock("@/lib/access-control/sales-permission.middleware", () => ({
 }));
 vi.mock("@/lib/access-control/sales-core.server", () => ({
   assertSalesAnyArea: mocks.assertSalesAnyArea,
+  assertSalesArea: mocks.assertSalesArea,
+  assertSalesRecord: mocks.assertSalesRecord,
   assertSalesReferences: mocks.assertSalesReferences,
 }));
 vi.mock("@/lib/active-workspace.server", () => ({
@@ -34,6 +38,7 @@ vi.mock("@/lib/ai/provider-resolver.server", () => ({
 import { generateProposalScope } from "./proposal-scope-ai.functions";
 import { buildScopePromptPayload, parseAiScopeResponse } from "./proposal-scope-ai.server";
 import type { ProposalScopeBrief } from "./proposal-scope-forms";
+import { buildInitialServiceScope, type ProposalServiceScope } from "./proposal-service-scope";
 
 const WS_ID = "11111111-1111-4111-8111-111111111111";
 const DEAL_ID = "22222222-2222-4222-8222-222222222222";
@@ -44,7 +49,7 @@ type GenerateHandler = (args: {
     proposalId?: string;
     quoteId?: string;
     dealId?: string;
-    brief: ProposalScopeBrief;
+    brief: ProposalScopeBrief | ProposalServiceScope;
     context: {
       title: string;
       companyName?: string | null;
@@ -83,6 +88,8 @@ describe("generateProposalScope", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.assertSalesAnyArea.mockResolvedValue(undefined);
+    mocks.assertSalesArea.mockResolvedValue(undefined);
+    mocks.assertSalesRecord.mockResolvedValue(undefined);
     mocks.assertSalesReferences.mockResolvedValue(undefined);
     mocks.resolveActiveWorkspace.mockResolvedValue(WS_ID);
     mocks.aiChatFetch.mockResolvedValue({
@@ -219,5 +226,39 @@ describe("generateProposalScope", () => {
     );
     expect(fallback.html).not.toContain("<script");
     expect(fallback.sections[0]?.title).toBe("Objetivo");
+  });
+
+  it("sends only active technical answers to optional AI, excluding archives and financial context", () => {
+    const brief = buildInitialServiceScope([
+      { id: DEAL_ID, name: "Hunting de TI", billing: "R$999" },
+    ]);
+    brief.services[0]!.answers.selection = "Entrevista técnica";
+    brief.archivedServices.push({
+      ...brief.services[0]!,
+      id: PROPOSAL_ID,
+      name: "ARQUIVO-PRIVADO",
+    });
+    const payload = buildScopePromptPayload(brief, {
+      title: "Proposta",
+      totalFormatted: "PREÇO-PRIVADO",
+      paymentTermsSummary: "CONDIÇÃO-PRIVADA",
+    });
+    expect(payload.user).toContain("Critérios e etapas de seleção");
+    expect(payload.user).toContain("Entrevista técnica");
+    expect(payload.user).not.toMatch(/PREÇO-PRIVADO|CONDIÇÃO-PRIVADA|ARQUIVO-PRIVADO|R\$999/);
+  });
+
+  it("requires proposal update on the actual record before AI when create alone would otherwise pass", async () => {
+    const brief = buildInitialServiceScope([]);
+    brief.general.objective = "Informações técnicas";
+    mocks.assertSalesRecord.mockRejectedValueOnce(new Error("Sem edição neste registro"));
+    await expect(
+      (generateProposalScope as unknown as GenerateHandler)({
+        data: { proposalId: PROPOSAL_ID, brief, context: { title: "Proposta" } },
+        context: { supabase: {}, userId: "user-allowed" },
+      }),
+    ).rejects.toThrow("Sem edição neste registro");
+    expect(mocks.assertSalesArea).toHaveBeenCalledWith({}, "techsales.proposals", "update");
+    expect(mocks.aiChatFetch).not.toHaveBeenCalled();
   });
 });
