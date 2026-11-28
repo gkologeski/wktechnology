@@ -12689,7 +12689,7 @@
         "drizzle/migrations/0334_contract_accepted_proposal.sql": "5273c83d4268d4c082c01df9943ec20a214f71549c693f6410211e720273229b",
         "src/components/contracts/contract-wizard.tsx": "acb9e2e990a5f17064c2756374f46aa20af8dfcac0473af85261ec2182625ca7",
         "src/lib/sales-flow.functions.ts": "05c7c1905198cb686d1d0b0b223f9cd2cf96b1bb1f10f687ddf866c0f9501c6e",
-        "src/components/proposals/proposal-wizard.tsx": "c3b4f85cba1377e04631daf67c3c297cbe191c738f067a4b7bf3b8f45110429d",
+        "src/components/proposals/proposal-wizard.tsx": "1773d4557c5c52b657e8139a048e6f403822341a1153d62181bf57665c08c2d8",
         "src/lib/proposals/proposal-draft.server.ts": "61c75c1068f868188d668bc8ae5c34b9bbdace9c9bd22c33b97e6723a5bf5e0f",
         "drizzle/migrations/0320_proposal_contract_terms.sql": "6f14a18005010f97bac4e63c19af5cc7776c317e8583e40ca66179e289a9efa6",
         "drizzle/migrations/0321_proposal_versions_cascade.sql": "d74b28603f0279e6cb749f1af8ae34658c561ed0f659964fea8d6f4a2b257bcf",
@@ -27807,7 +27807,7 @@
         "src/lib/proposals/consultoria-starter-template.ts": "aca76663e385755ba707f2dfad473bf373ba6dd3505550954abf69fa36a4ad11",
         "src/lib/proposals/proposal-document-types.ts": "7d13f14cc3aa57f2f405cb5ff901fd80e99b26f768df4f7c3feba0d0142e7e4e",
         "src/components/proposals/visual-editor/visual-editor-state.ts": "144e94efbe63c6abec2c29172c3cd36cd5a1b5913a736a9b7f73ae1d251676dc",
-        "src/lib/proposals/proposal-service-scope.ts": "07ee5483f8ee460fe7779ca4700fa233a0109fc18c1a1aa6da4dd2f6203ab12f",
+        "src/lib/proposals/proposal-service-scope.ts": "69633cd1e18769e2c025450908af1118ae798cfc7877d670f866da1fc8463ff4",
         "src/lib/proposals/proposal-service-scope-renderer.ts": "b65242327178937ddf6a7305cbc55439ec263ed4cde2f578d6b3919123720d2f",
         "src/lib/proposals/proposal-draft-save.types.ts": "1f6a76e4dd80ca9d989569a7304c36223deb556aba496878a8cd8570900baff0"
       }
@@ -28244,12 +28244,12 @@
     {
       "id": "proposal-scope-copilot-ai",
       "kind": "business",
-      "rationale": "Proposal scope copilot lets active workspace members with TechSales proposal create/update access fill structured service-type and contracting-modality fields and generate technical scope drafts via workspace AI (aiChatFetch). generateProposalScope enforces requireSalesPermission(techsales.proposals, create/update), assertSalesAnyArea, assertSalesReferences (for referenced proposal/quote/deal under caller RLS), and resolveActiveWorkspace before invoking generateProposalScopeServer; ProposalScopeCopilot and ProposalScopeServiceCard also gate UI controls via usePermissions. Structured answers are stored only in proposals.variables under existing proposal update RLS and sales_proposal_guard; locked proposals remain immutable. No automatic sends, approvals or contract creation occur.",
+      "rationale": "Package5: structured per-source-line technical editing is independent of AI. Wizard and both child controls require the exact create/update action and a writable active session; the atomic writer retains row/RLS checks. Optional AI is only a sanitized, reviewable suggestion, invalidated when inputs change; v2 prompts exclude financial context and archives. The server checks exact update on the referenced existing proposal before invoking the workspace provider. Strict v2 input cannot downgrade into legacy schema. Legacy variables remain intact and legacy technical answers are readable without copying mixed financial fields. No send, approval, role grant or purchase/customer data sharing is added.",
       "files": {
-        "src/lib/proposals/proposal-scope-ai.functions.ts": "09b461ee6cd9fadf55b3b4bab9957685884919d5643e1969b7ea6f74d99db7da",
+        "src/lib/proposals/proposal-scope-ai.functions.ts": "fcdc4d99f6b649f6e6f6b42663ed27fdd7efa6a4f1a3a2bbe1cf57fd5f20667f",
         "src/lib/proposals/proposal-scope-ai.server.ts": "f4579a2714592a7bd1fdf4b0199db84e5be7744de40037f540b3b9bc28a2b68d",
-        "src/components/proposals/proposal-scope-copilot.tsx": "c326410ea0a43a23d22dbaa4a7c4fc95321a552dfe0b8c80922edcaf08cc5d80",
-        "src/components/proposals/proposal-scope-service-card.tsx": "3335dcf10436593b4f622c144d0c5c5772af0971441d6647145eef8791ab1882"
+        "src/components/proposals/proposal-scope-copilot.tsx": "2520101aadc074f1d49e4cb5b45f38e134bf424cc71e9451c80ca66ac200c5ec",
+        "src/components/proposals/proposal-scope-service-card.tsx": "fbbcff34d6f3948220fd34fcb0f1ff530e51cbf154a5f66d9f89c80266c2a19a"
       },
       "resources": [
         "techsales.proposals"
@@ -28295,6 +28295,14 @@
         {
           "file": "src/lib/access-control/use-permissions.tsx",
           "symbol": "usePermissions"
+        },
+        {
+          "file": "src/lib/access-control/sales-core.server.ts",
+          "symbol": "assertSalesArea"
+        },
+        {
+          "file": "src/lib/access-control/sales-core.server.ts",
+          "symbol": "assertSalesRecord"
         }
       ],
       "database": [

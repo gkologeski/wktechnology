@@ -13,7 +13,7 @@ export const generateProposalScope = createServerFn({ method: "POST" })
         proposalId: z.string().uuid().optional(),
         quoteId: z.string().uuid().optional(),
         dealId: z.string().uuid().optional(),
-        brief: z.union([proposalServiceScopeSchema, ProposalScopeBriefSchema]),
+        brief: z.union([proposalServiceScopeSchema, ProposalScopeBriefSchema.strict()]),
         context: z.object({
           title: z.string().max(300).default(""),
           companyName: z.string().max(300).nullable().optional(),

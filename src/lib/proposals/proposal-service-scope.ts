@@ -409,3 +409,22 @@ export function serviceScopeSections(
   }
   return sections;
 }
+
+/** Read-only access to prior technical answers that have no exact v2 equivalent. */
+export function legacyScopeTechnicalSections(
+  brief: ProposalScopeBrief,
+): Array<{ title: string; content: string }> {
+  const sections: Array<{ title: string; content: string }> = [];
+  for (const field of GENERAL_SERVICE_SCOPE_FIELDS) {
+    const value = brief.general[field.key]?.trim();
+    if (value) sections.push({ title: field.label, content: value });
+  }
+  for (const service of brief.services) {
+    const parts = SERVICE_TYPE_FIELDS[service.serviceType]
+      .filter((field) => field.key !== "rate_and_timesheet" && service.answers[field.key]?.trim())
+      .map((field) => `${field.label}\n${service.answers[field.key]}`);
+    if (service.freeNotes.trim()) parts.push(service.freeNotes);
+    if (parts.length) sections.push({ title: service.name, content: parts.join("\n\n") });
+  }
+  return sections;
+}

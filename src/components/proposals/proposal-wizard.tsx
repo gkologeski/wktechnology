@@ -50,28 +50,22 @@ import {
   itemsTableHtml,
   normalizeProposalTemplateHtml,
 } from "@/lib/proposals/proposal-template-html";
-import { updateProposal } from "@/lib/proposals.functions";
-import { saveProposalVisualDesign } from "@/lib/proposals/proposal-assets.functions";
+import { saveProposalDraft } from "@/lib/proposals/proposal-draft-save.functions";
+import { readViewAs } from "@/lib/view-as-client";
 import { generateProposalScope } from "@/lib/proposals/proposal-scope-ai.functions";
 import {
-  appendScopePagesToVisualDesign,
-  buildInitialScopeBrief,
-  hasAnyScopeInput,
-  mergeScopeIntoProposalHtml,
-  type GeneratedScopeSection,
-  type ProposalScopeBrief,
-} from "@/lib/proposals/proposal-scope-forms";
-import {
-  createProposalWithEntity,
-  setProposalLegalEntity,
-} from "@/lib/proposals/proposal-entity.functions";
+  buildInitialServiceScope,
+  type ProposalServiceScope,
+} from "@/lib/proposals/proposal-service-scope";
+import type { ProposalScopeBrief } from "@/lib/proposals/proposal-scope-forms";
+import { composeProposalServiceScope } from "@/lib/proposals/proposal-service-scope-renderer";
 import {
   friendlyLegalEntityError,
   LEGAL_ENTITY_INACTIVE_HINT,
   LEGAL_ENTITY_REQUIRED_MESSAGE,
   pickInitialLegalEntity,
 } from "@/lib/proposals/proposal-legal-entity";
-import { createProposalFromQuote, getProposalDraft } from "@/lib/sales-flow.functions";
+import { getProposalDraft } from "@/lib/sales-flow.functions";
 import type { ProposalDraft, ProposalDraftResult } from "@/lib/proposals/proposal-draft-types";
 import {
   PAYMENT_METHOD_LABELS,
@@ -144,12 +138,8 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const getDraft = useServerFn(getProposalDraft);
-  const createFromQuote = useServerFn(createProposalFromQuote);
   const confirmingRef = useRef(false);
-  const createBlank = useServerFn(createProposalWithEntity);
-  const setEntity = useServerFn(setProposalLegalEntity);
-  const update = useServerFn(updateProposal);
-  const saveDesign = useServerFn(saveProposalVisualDesign);
+  const saveDraft = useServerFn(saveProposalDraft);
   const generateScope = useServerFn(generateProposalScope);
   const members = useWorkspaceMembers();
 
@@ -159,6 +149,8 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
     enabled: open,
     staleTime: 0,
     gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
   const templatesQ = useQuery({
     queryKey: ["proposal-templates"],
@@ -200,12 +192,23 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
   const [payTerms, setPayTerms] = useState<PaymentTerms | null>(null);
   const [entityId, setEntityId] = useState<string | null>(null);
   const [originInactive, setOriginInactive] = useState(false);
-  const [scopeBrief, setScopeBrief] = useState<ProposalScopeBrief>({ general: {}, services: [] });
-  const [scopeDirty, setScopeDirty] = useState(false);
-  const { can } = usePermissions();
-  const canEditTerms = ["own", "team", "workspace"].some((s) =>
-    can(`techsales.proposals.update.${s}`),
+  const [scopeBrief, setScopeBrief] = useState<ProposalServiceScope>(() =>
+    buildInitialServiceScope([]),
   );
+  const [scopeDirty, setScopeDirty] = useState(false);
+  const [openedVersion, setOpenedVersion] = useState<number | null>(null);
+  const [openedScope, setOpenedScope] = useState<ProposalServiceScope | null>(null);
+  const [openedLegacyScope, setOpenedLegacyScope] = useState<ProposalScopeBrief | null>(null);
+  const initializedSource = useRef<string | null>(null);
+  const { can } = usePermissions();
+  const viewAs = readViewAs();
+  const canEditDraft =
+    !viewAs?.readOnly &&
+    viewAs?.mode !== "role" &&
+    ["own", "team", "workspace"].some((scope) =>
+      can(`techsales.proposals.${editId ? "update" : "create"}.${scope}`),
+    );
+  const canEditTerms = canEditDraft;
 
   const res = draftQ.data;
   const draft: ProposalDraft | null = res && !res.reused ? res.draft : null;
@@ -227,7 +230,14 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
   }, [res, navigate, onOpenChange, onDone]);
 
   useEffect(() => {
+    if (!open) initializedSource.current = null;
     if (!draft) return;
+    const sourceKey = JSON.stringify(source);
+    if (initializedSource.current === sourceKey) return;
+    initializedSource.current = sourceKey;
+    setOpenedVersion(draft.version);
+    setOpenedScope(draft.service_scope ?? null);
+    setOpenedLegacyScope(draft.scope_brief ?? null);
     setStep(0);
     setTitle(draft.title);
     setBody(draft.body);
@@ -248,7 +258,7 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
     const pick = pickInitialLegalEntity(draft.legal_entity_id, draft.legal_entity_options ?? []);
     setEntityId(pick.id);
     setOriginInactive(pick.originInactive);
-    setScopeBrief(buildInitialScopeBrief(draft.items, draft.scope_brief));
+    setScopeBrief(buildInitialServiceScope(draft.items, draft.service_scope, draft.scope_brief));
     setScopeDirty(false);
     // Condições: as gravadas (da proposta ou da cotação) vencem; sem elas, parcelas antigas ou sugestão.
     const stored = parsePaymentTerms(draft.payment_terms);
@@ -264,7 +274,7 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
       setAmount(recurringTotal(draft.total_amount, suggested.plan.months));
     }
     setPayTerms(suggested);
-  }, [draft]);
+  }, [draft, open, source]);
 
   // Parcelas/dia continuam existindo para os modelos de contrato: derivados das condições.
   useEffect(() => {
@@ -344,6 +354,7 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
   }
 
   async function applyTemplate(t: Template) {
+    if (!canEditDraft) return;
     if ((body.trim() || designJson) && templateId !== t.id) {
       const { confirmDialog } = await import("@/components/ui/confirm-dialog");
       confirmingRef.current = true;
@@ -369,7 +380,7 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
 
   function goNext() {
     // Ao entrar em Conteúdo sem texto, aplica o modelo sugerido.
-    if (step === 1 && !body.trim() && !designJson) {
+    if (canEditDraft && step === 1 && !body.trim() && !designJson) {
       const t = suggested ?? templates.find((t) => !t.contract_template_id);
       if (t) {
         setTemplateId(t.id);
@@ -386,36 +397,21 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
     setStep((s) => Math.min(STEPS.length - 1, s + 1));
   }
 
+  const effectiveScope = scopeDirty || openedScope ? scopeBrief : null;
+  const composedPreview = useMemo(() => {
+    try {
+      return { ...composeProposalServiceScope(body, designJson, effectiveScope), error: null };
+    } catch (cause) {
+      return {
+        body,
+        design: designJson,
+        error:
+          cause instanceof Error ? cause.message : "Não foi possível preparar o escopo na prévia.",
+      };
+    }
+  }, [body, designJson, effectiveScope]);
+
   async function afterSave(id: string) {
-    const shouldSaveScope =
-      canEditTerms && (scopeDirty || (!editId && hasAnyScopeInput(scopeBrief)));
-    const existingVars =
-      draft?.variables && typeof draft.variables === "object" && !Array.isArray(draft.variables)
-        ? (draft.variables as Record<string, unknown>)
-        : {};
-    const mergedVariables = shouldSaveScope
-      ? { ...existingVars, scope_brief: scopeBrief }
-      : undefined;
-    const { error: afterSaveError } = await supabase
-      .from("proposals")
-      .update({
-        assigned_to: assignee,
-        proposal_template_id: templateId,
-        ...(mergedVariables ? { variables: mergedVariables as never } : {}),
-        // Condições contratuais: gravadas só por quem pode alterar propostas (RLS também valida).
-        ...(canEditTerms
-          ? {
-              installments_count: installments,
-              installments_due_day: dueDay,
-              validity_days: validityDays,
-              payment_method: paymentMethod,
-              payment_notes: paymentNotes.trim() || null,
-              ...(payTerms ? { payment_terms: payTerms as never } : {}),
-            }
-          : {}),
-      })
-      .eq("id", id);
-    if (afterSaveError) throw new Error(afterSaveError.message);
     void qc.invalidateQueries({ queryKey: ["deal-proposals"] });
     void qc.invalidateQueries({ queryKey: ["proposal", id] });
     void qc.invalidateQueries({ queryKey: ["proposal-doc", id] });
@@ -425,78 +421,52 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
   }
 
   async function submit(asDraft = false) {
-    if (!source || !draft) return;
-    // Rascunho: grava o que já foi preenchido, sem exigir condições completas.
-    if (canEditTerms && !asDraft) {
+    if (!source || !draft || !canEditDraft || saving) return;
+    if (composedPreview.error) return void toast.error(composedPreview.error);
+    if (!asDraft) {
       if (!payTerms) return void toast.error("Defina as condições de pagamento.");
       const termsErr = validatePaymentTerms(payTerms, amount ?? 0);
       if (termsErr.length) return void toast.error(termsErr.join(" "));
     }
     if (!entityId) return void toast.error(LEGAL_ENTITY_REQUIRED_MESSAGE);
+    if (editId && openedVersion == null)
+      return void toast.error("Reabra o assistente para carregar a versão atual da proposta.");
     setSaving(true);
     try {
-      const finalBody = designJson
-        ? body.trim() || extractPlainSummaryFromDesign(designJson)
-        : body;
-      if (editId) {
-        await update({
-          data: {
-            id: editId,
-            patch: {
-              title: title.trim(),
-              body: finalBody,
-              total_amount: amount,
-              expires_at: expires,
-            },
-          },
-        });
-        await saveDesign({ data: { proposalId: editId, designJson } });
-        if (entityId !== draft.legal_entity_id)
-          await setEntity({ data: { id: editId, legalEntityId: entityId } });
-        toast.success(asDraft ? "Rascunho salvo." : "Proposta atualizada.");
-        await afterSave(editId);
-      } else if ("quoteId" in source) {
-        const r = await createFromQuote({
-          data: {
-            quoteId: source.quoteId,
-            title: title.trim(),
-            body: finalBody,
-            design_json: designJson,
-            total_amount: amount,
-            expires_at: expires,
-            assigned_to: assignee,
-            proposal_template_id: templateId,
-            legal_entity_id: entityId,
-          },
-        });
-        toast.success(
-          r.reused
-            ? "Esta cotação já tem proposta."
-            : asDraft
-              ? "Rascunho salvo."
+      const saved = await saveDraft({
+        data: {
+          source,
+          ...(editId && openedVersion != null ? { expectedVersion: openedVersion } : {}),
+          title: title.trim(),
+          body: designJson ? body.trim() || extractPlainSummaryFromDesign(designJson) : body,
+          designJson,
+          totalAmount: amount,
+          currency,
+          expiresAt: expires,
+          assignedTo: assignee,
+          proposalTemplateId: templateId,
+          legalEntityId: entityId,
+          installmentsCount: installments,
+          installmentsDueDay: dueDay,
+          validityDays,
+          paymentMethod,
+          paymentNotes: paymentNotes.trim() || null,
+          paymentTerms: payTerms,
+          ...(effectiveScope ? { serviceScope: effectiveScope } : {}),
+        },
+      });
+      toast.success(
+        saved.reused
+          ? "Esta cotação já tem proposta."
+          : asDraft
+            ? "Rascunho salvo."
+            : editId
+              ? "Proposta atualizada."
               : "Proposta criada.",
-        );
-        await afterSave(r.id);
-      } else {
-        const row = await createBlank({
-          data: {
-            title: title.trim(),
-            body: finalBody,
-            designJson,
-            dealId: draft.deal_id,
-            companyId: draft.company_id,
-            contactId: draft.contact_id,
-            totalAmount: amount,
-            currency,
-            expiresAt: expires,
-            legalEntityId: entityId,
-          },
-        });
-        toast.success(asDraft ? "Rascunho salvo." : "Proposta criada.");
-        await afterSave(row.id);
-      }
-    } catch (e) {
-      toast.error(friendlyLegalEntityError((e as Error).message));
+      );
+      await afterSave(saved.id);
+    } catch (cause) {
+      toast.error(friendlyLegalEntityError((cause as Error).message));
     } finally {
       setSaving(false);
     }
@@ -505,13 +475,15 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
   const memberName = (id: string | null) => (id ? members.nameFor(id) : "Sem responsável");
   const chosen = templates.find((t) => t.id === templateId) ?? null;
 
-  function handleScopeBriefChange(next: ProposalScopeBrief) {
+  function handleScopeBriefChange(next: ProposalServiceScope) {
+    if (!canEditDraft) return;
     setScopeBrief(next);
     setScopeDirty(true);
   }
 
-  async function handleGenerateScope(brief: ProposalScopeBrief) {
-    const selectedEntity = draft?.legal_entity_options?.find((e) => e.id === entityId);
+  async function handleGenerateScope(brief: ProposalServiceScope) {
+    if (!canEditDraft) throw new Error("Sem permissão para editar este escopo.");
+    const selectedEntity = draft?.legal_entity_options?.find((entity) => entity.id === entityId);
     return generateScope({
       data: {
         ...(editId ? { proposalId: editId } : {}),
@@ -522,37 +494,9 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
           title: title.trim() || draft?.title || "",
           companyName: draft?.company_name ?? null,
           providerName: selectedEntity?.name ?? null,
-          totalFormatted: amount != null ? formatCurrency(amount, currency) : null,
-          paymentTermsSummary: payTerms ? describePaymentTerms(payTerms) : null,
-          items: (draft?.items ?? []).map((it) => ({ name: it.name, billing: it.billing })),
         },
       },
     });
-  }
-
-  async function handleApplyScopeHtml(html: string, mode: "insert" | "replace") {
-    if (mode === "replace" && body.trim()) {
-      const { confirmDialog } = await import("@/components/ui/confirm-dialog");
-      confirmingRef.current = true;
-      const ok = await confirmDialog({
-        title: "Substituir o texto atual?",
-        description:
-          "O texto atual da proposta será substituído pelo escopo gerado (as condições comerciais serão mantidas).",
-        confirmLabel: "Substituir texto",
-      });
-      window.setTimeout(() => (confirmingRef.current = false), 300);
-      if (!ok) return;
-    }
-    setBody((current) => mergeScopeIntoProposalHtml(current, html, mode));
-    toast.success("Escopo técnico aplicado ao documento.");
-  }
-
-  function handleApplyScopeVisual(sections: GeneratedScopeSection[]) {
-    if (!designJson) return;
-    const updated = appendScopePagesToVisualDesign(designJson, sections);
-    setDesignJson(updated);
-    setBody(extractPlainSummaryFromDesign(updated));
-    toast.success("Páginas de escopo técnico adicionadas ao modelo visual.");
   }
 
   const reviewVisualContext: VisualRenderContext = useMemo(() => {
@@ -693,7 +637,12 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
               <div className="space-y-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="pw-title">Título *</Label>
-                  <Input id="pw-title" value={title} onChange={(e) => setTitle(e.target.value)} />
+                  <Input
+                    id="pw-title"
+                    disabled={!canEditDraft}
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                  />
                   {!titleOk && <p className="text-xs text-destructive">Informe o título.</p>}
                 </div>
                 <div className="flex flex-col gap-1.5">
@@ -701,7 +650,7 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
                   <Select
                     value={entityId ?? undefined}
                     onValueChange={(v) => setEntityId(v)}
-                    disabled={entityOptions.length === 0}
+                    disabled={!canEditDraft || entityOptions.length === 0}
                   >
                     <SelectTrigger id="pw-entity" aria-invalid={!entityOk}>
                       <SelectValue
@@ -733,6 +682,7 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
                   <div className="flex flex-col gap-1.5">
                     <Label htmlFor="pw-assignee">Responsável</Label>
                     <Select
+                      disabled={!canEditDraft}
                       value={assignee ?? NONE}
                       onValueChange={(v) => setAssignee(v === NONE ? null : v)}
                     >
@@ -869,6 +819,7 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
                   <Label htmlFor="pw-amount">Valor total da proposta</Label>
                   <CurrencyInput
                     id="pw-amount"
+                    disabled={!canEditDraft}
                     value={amount}
                     onValueChange={setAmount}
                     currency={currency}
@@ -901,6 +852,7 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
                             type="button"
                             role="radio"
                             aria-checked={active}
+                            disabled={!canEditDraft}
                             onClick={() => void applyTemplate(t)}
                             className={cn(
                               "rounded-lg border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -936,30 +888,50 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
                 </div>
                 <ProposalScopeCopilot
                   brief={scopeBrief}
+                  canEdit={canEditDraft}
+                  action={editId ? "update" : "create"}
+                  persistedScope={openedScope}
+                  legacyScope={openedLegacyScope}
+                  onConfirmingChange={(confirming) => {
+                    confirmingRef.current = confirming;
+                  }}
+                  hasSourceItems={draft.items.length > 0}
+                  hasLegacyScope={!!openedLegacyScope && !openedScope}
                   onChange={handleScopeBriefChange}
                   onGenerate={handleGenerateScope}
-                  onApplyHtml={(html, mode) => void handleApplyScopeHtml(html, mode)}
-                  onApplyVisual={handleApplyScopeVisual}
-                  isVisualMode={!!designJson}
-                  hasExistingText={body.trim().length > 0}
-                  defaultOpen={!body.trim() && !designJson}
+                  defaultOpen
                 />
+                {composedPreview.error && (
+                  <p role="alert" className="text-xs text-destructive">
+                    {composedPreview.error}
+                  </p>
+                )}
                 {designJson ? (
                   <VisualProposalEditor
                     value={designJson}
-                    editable
+                    editable={canEditDraft}
                     onChange={setDesignJson}
                     previewContext={reviewVisualContext}
                     previewLabel={title.trim() || "Proposta atual"}
                   />
                 ) : (
-                  <WordEditor value={body} onChange={setBody} minHeight={300} />
+                  <WordEditor
+                    value={body}
+                    onChange={setBody}
+                    editable={canEditDraft}
+                    minHeight={300}
+                  />
                 )}
               </div>
             )}
 
             {step === 3 && (
               <div className="space-y-3 text-sm">
+                {composedPreview.error && (
+                  <p role="alert" className="text-destructive">
+                    {composedPreview.error}
+                  </p>
+                )}
                 <dl className="grid gap-2 sm:grid-cols-2">
                   <div>
                     <dt className="text-xs text-muted-foreground">Título</dt>
@@ -1023,8 +995,8 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
                   </div>
                 )}
                 <ProposalReviewPreview
-                  design={designJson}
-                  body={body}
+                  design={composedPreview.design}
+                  body={composedPreview.body}
                   context={reviewVisualContext}
                   workspaceLogoUrl={draft.workspace_logo_url ?? null}
                   draftLabel={title.trim() || "Proposta atual"}
@@ -1050,7 +1022,7 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
               <Button
                 variant="outline"
                 onClick={() => void submit(true)}
-                disabled={saving || !draft || !step0Ok}
+                disabled={saving || !draft || !step0Ok || !canEditDraft || !!composedPreview.error}
               >
                 {saving && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
                 Salvar rascunho
@@ -1061,7 +1033,10 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
                 Avançar <ChevronRight className="ml-1 h-4 w-4" />
               </Button>
             ) : (
-              <Button onClick={() => void submit()} disabled={saving || !step0Ok}>
+              <Button
+                onClick={() => void submit()}
+                disabled={saving || !step0Ok || !canEditDraft || !!composedPreview.error}
+              >
                 {saving && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
                 {editId ? "Salvar proposta" : "Criar proposta"}
               </Button>

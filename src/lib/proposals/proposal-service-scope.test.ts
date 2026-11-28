@@ -169,7 +169,7 @@ describe("structured proposal service scope", () => {
     const composed = composeProposalServiceScope("", createBlankVisualDesign(), value).design!;
     const html = renderVisualDesignPagesHtml(composed, {
       total: "PREÇO-PRIVADO",
-      payment_terms_summary: "CUSTO-FORNECEDOR",
+      paymentTermsSummary: "CUSTO-FORNECEDOR",
     });
     expect(html).toContain("{{total}}");
     expect(html).not.toMatch(/PREÇO-PRIVADO|CUSTO-FORNECEDOR/);
