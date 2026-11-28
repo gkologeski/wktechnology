@@ -6,6 +6,8 @@ export const MOBILE_CREDIT_LIMIT = 5_000;
 // https://docs.apollo.io/reference/people-enrichment
 export const MOBILE_CREDIT_PER_REQUEST = 9;
 export const MOBILE_ATTEMPT_LIMIT = Math.floor(MOBILE_CREDIT_LIMIT / MOBILE_CREDIT_PER_REQUEST);
+export const MOBILE_PILOT_ATTEMPT_LIMIT = 10;
+export const MOBILE_PILOT_CREDIT_LIMIT = MOBILE_PILOT_ATTEMPT_LIMIT * MOBILE_CREDIT_PER_REQUEST;
 
 const fold = (s: string | null | undefined) =>
   (s ?? "")
