@@ -4,9 +4,21 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ProposalDraft } from "@/lib/proposals/proposal-draft-types";
 import { buildInitialServiceScope } from "@/lib/proposals/proposal-service-scope";
+import { createBlankVisualDesign } from "@/lib/proposals/visual-design";
 
 const m = vi.hoisted(() => ({
   draft: null as ProposalDraft | null,
+  templatesLoading: false,
+  templates: [] as Array<{
+    id: string;
+    name: string;
+    description: string | null;
+    html: string;
+    services: string[];
+    contract_template_id: string | null;
+    layout_kind: "rich_text" | "visual";
+    design_json: unknown;
+  }>,
   save: vi.fn(),
   can: vi.fn(),
   readOnly: false,
@@ -21,7 +33,7 @@ vi.mock("@tanstack/react-query", () => ({
   useQuery: ({ queryKey }: { queryKey: string[] }) =>
     queryKey[0] === "proposal-draft"
       ? { data: { reused: false, draft: m.draft }, isLoading: false, isError: false }
-      : { data: [], isLoading: false },
+      : { data: m.templates, isLoading: m.templatesLoading, isError: false },
   useQueryClient: () => ({ invalidateQueries: m.invalidate }),
 }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => m.navigate }));
@@ -62,7 +74,8 @@ vi.mock("@/components/word-editor-lazy", () => ({
     createElement("div", { "data-testid": "raw-body" }, value),
 }));
 vi.mock("@/components/proposals/visual-editor/visual-proposal-editor", () => ({
-  VisualProposalEditor: () => null,
+  VisualProposalEditor: ({ value }: { value: unknown }) =>
+    createElement("div", { "data-testid": "raw-design" }, JSON.stringify(value)),
 }));
 vi.mock("@/components/proposals/proposal-review-preview", () => ({
   ProposalReviewPreview: ({ body }: { body: string }) =>
@@ -78,6 +91,7 @@ const ITEM = "40000000-0000-4000-8000-000000000001";
 function fixture(): ProposalDraft {
   return {
     version: 3,
+    eligible_sales_template_ids: [],
     title: "Proposta técnica",
     body: "<p>Texto manual preservado</p>",
     total_amount: 1000,
@@ -112,6 +126,8 @@ const source: ProposalSource = { proposalId: ID };
 beforeEach(() => {
   vi.clearAllMocks();
   m.draft = fixture();
+  m.templates = [];
+  m.templatesLoading = false;
   m.readOnly = false;
   m.can.mockReturnValue(true);
   m.save.mockResolvedValue({ id: ID, reused: false, version: 4 });
@@ -286,4 +302,161 @@ it("disponibiliza respostas técnicas anteriores sem expor billing ou valor mist
   expect(host.textContent).toContain("Nota técnica anterior");
   expect(host.textContent).not.toContain("SENTINELA_BILLING");
   expect(host.textContent).not.toContain("SENTINELA_VALOR");
+});
+
+const SALE_MODEL = "50000000-0000-4000-8000-000000000001";
+const PURCHASE_MODEL = "50000000-0000-4000-8000-000000000002";
+const CONTRACT_MODEL = "60000000-0000-4000-8000-000000000001";
+const CATALOG_SERVICE = "70000000-0000-4000-8000-000000000001";
+function template(id: string, name: string, html: string, contractId: string | null = null) {
+  return {
+    id,
+    name,
+    description: null,
+    html,
+    services: [CATALOG_SERVICE],
+    contract_template_id: contractId,
+    layout_kind: "rich_text" as const,
+    design_json: null,
+  };
+}
+
+it("mostra e sugere somente modelos de venda elegíveis mesmo com compra no catálogo", async () => {
+  m.draft!.body = "";
+  m.draft!.eligible_sales_template_ids = [SALE_MODEL];
+  m.draft!.items[0]!.service_catalog_id = CATALOG_SERVICE;
+  m.templates = [
+    template(PURCHASE_MODEL, "Modelo da prestadora", "<p>SENTINELA_COMPRA</p>", CONTRACT_MODEL),
+    template(SALE_MODEL, "Modelo do cliente", "<p>ESCOPO_VENDA</p>"),
+  ];
+  await render();
+  await content();
+  expect(host.textContent).toContain("Modelo do cliente");
+  expect(host.textContent).toContain("Sugerido");
+  expect(host.textContent).not.toContain("Modelo da prestadora");
+  expect(host.textContent).not.toContain("SENTINELA_COMPRA");
+  await click("Salvar rascunho");
+  expect(m.save.mock.calls[0]?.[0].data.proposalTemplateId).toBe(SALE_MODEL);
+  expect(m.save.mock.calls[0]?.[0].data.body).toContain("ESCOPO_VENDA");
+  expect(m.save.mock.calls[0]?.[0].data.body).not.toContain("SENTINELA_COMPRA");
+});
+
+it("não oferece ou aplica modelos sem a lista de elegibilidade do servidor", async () => {
+  delete (m.draft as unknown as Record<string, unknown>).eligible_sales_template_ids;
+  m.draft!.body = "";
+  m.templates = [
+    template(PURCHASE_MODEL, "Modelo da prestadora", "<p>SENTINELA_COMPRA</p>"),
+    template(SALE_MODEL, "Modelo do cliente", "<p>ESCOPO_VENDA</p>"),
+  ];
+  await render();
+  await content();
+  expect(host.querySelector('[role="radiogroup"]')).toBeNull();
+  expect(host.textContent).not.toContain("Modelo da prestadora");
+  expect(host.textContent).not.toContain("Modelo do cliente");
+  expect(host.querySelector('[data-testid="raw-body"]')?.textContent).toBe("");
+  await click("Salvar rascunho");
+  expect(m.save.mock.calls[0]?.[0].data.proposalTemplateId).toBeNull();
+});
+
+it("aceita modelo de venda elegível vinculado a contrato provider sem inferir pelo vínculo", async () => {
+  m.draft!.body = "";
+  m.draft!.eligible_sales_template_ids = [SALE_MODEL];
+  m.draft!.items[0]!.service_catalog_id = CATALOG_SERVICE;
+  m.templates = [
+    template(SALE_MODEL, "Modelo de venda vinculado", "<p>VENDA_PROVIDER</p>", CONTRACT_MODEL),
+  ];
+  await render();
+  await content();
+  expect(host.textContent).toContain("Modelo de venda vinculado");
+  expect(host.textContent).toContain("Sugerido");
+  await click("Salvar rascunho");
+  expect(m.save.mock.calls[0]?.[0].data.proposalTemplateId).toBe(SALE_MODEL);
+});
+
+it("preserva conteúdo com modelo anterior inelegível e exige remoção explícita antes de salvar", async () => {
+  m.draft!.proposal_template_id = PURCHASE_MODEL;
+  m.draft!.eligible_sales_template_ids = [SALE_MODEL];
+  m.templates = [
+    template(PURCHASE_MODEL, "Modelo da prestadora", "<p>Compra</p>", CONTRACT_MODEL),
+    template(SALE_MODEL, "Modelo do cliente", "<p>Venda</p>"),
+  ];
+  await render();
+  await content();
+  expect(host.textContent).not.toContain("Modelo da prestadora");
+  expect(host.textContent).toContain("O modelo vinculado não está disponível");
+  expect(host.querySelector('[data-testid="raw-body"]')?.textContent).toContain(
+    "Texto manual preservado",
+  );
+  expect(button("Salvar rascunho").disabled).toBe(true);
+  await click("Salvar rascunho");
+  expect(m.save).not.toHaveBeenCalled();
+  await click("Remover vínculo do modelo");
+  expect(button("Salvar rascunho").disabled).toBe(false);
+  expect(host.querySelector('[data-testid="raw-body"]')?.textContent).toContain(
+    "Texto manual preservado",
+  );
+  await click("Salvar rascunho");
+  expect(m.save.mock.calls[0]?.[0].data.proposalTemplateId).toBeNull();
+  expect(m.save.mock.calls[0]?.[0].data.body).toContain("Texto manual preservado");
+});
+
+it("preserva o vínculo atual de venda validado pelo servidor mesmo sem leitura do catálogo", async () => {
+  m.draft!.proposal_template_id = SALE_MODEL;
+  m.draft!.eligible_sales_template_ids = [SALE_MODEL];
+  m.templates = [template(PURCHASE_MODEL, "Modelo da prestadora", "<p>Compra</p>", CONTRACT_MODEL)];
+  await render();
+  await content();
+  expect(host.textContent).not.toContain("Modelo da prestadora");
+  expect(host.textContent).not.toContain("O modelo vinculado não está disponível");
+  expect(button("Salvar rascunho").disabled).toBe(false);
+  await click("Salvar rascunho");
+  expect(m.save.mock.calls[0]?.[0].data.proposalTemplateId).toBe(SALE_MODEL);
+  expect(m.save.mock.calls[0]?.[0].data.body).toContain("Texto manual preservado");
+});
+
+it("aguarda o carregamento do catálogo sem aplicar um modelo do cache", async () => {
+  m.draft!.body = "";
+  m.draft!.eligible_sales_template_ids = [SALE_MODEL];
+  m.templatesLoading = true;
+  m.templates = [template(SALE_MODEL, "Modelo em cache", "<p>CONTEUDO_CACHE</p>")];
+  await render();
+  await content();
+  expect(host.querySelector('[role="radiogroup"]')).toBeNull();
+  expect(host.textContent).not.toContain("Modelo em cache");
+  expect(host.textContent).not.toContain("CONTEUDO_CACHE");
+  await click("Salvar rascunho");
+  expect(m.save.mock.calls[0]?.[0].data.proposalTemplateId).toBeNull();
+});
+
+it("preserva o design manual ao remover explicitamente um vínculo inelegível", async () => {
+  const design = createBlankVisualDesign();
+  design.pages[0]!.name = "Arte manual preservada";
+  m.draft!.design_json = design;
+  m.draft!.proposal_template_id = PURCHASE_MODEL;
+  m.draft!.eligible_sales_template_ids = [];
+  m.templates = [template(PURCHASE_MODEL, "Modelo da prestadora", "<p>Compra</p>", CONTRACT_MODEL)];
+  await render();
+  await content();
+  expect(host.querySelector('[data-testid="raw-design"]')?.textContent).toContain(
+    "Arte manual preservada",
+  );
+  expect(button("Salvar rascunho").disabled).toBe(true);
+  await click("Remover vínculo do modelo");
+  await click("Salvar rascunho");
+  expect(m.save.mock.calls[0]?.[0].data.designJson).toEqual(design);
+  expect(m.save.mock.calls[0]?.[0].data.body).toContain("Texto manual preservado");
+  expect(m.save.mock.calls[0]?.[0].data.proposalTemplateId).toBeNull();
+});
+
+it("não troca automaticamente o modelo histórico indisponível quando seu corpo está vazio", async () => {
+  m.draft!.body = "";
+  m.draft!.proposal_template_id = PURCHASE_MODEL;
+  m.draft!.eligible_sales_template_ids = [SALE_MODEL];
+  m.templates = [template(SALE_MODEL, "Novo modelo de venda", "<p>NOVO_CONTEUDO</p>")];
+  await render();
+  await content();
+  expect(host.querySelector('[data-testid="raw-body"]')?.textContent).toBe("");
+  expect(host.textContent).not.toContain("NOVO_CONTEUDO");
+  expect(button("Salvar rascunho").disabled).toBe(true);
+  expect(host.textContent).toContain("O modelo vinculado não está disponível");
 });

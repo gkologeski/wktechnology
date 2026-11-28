@@ -12689,8 +12689,8 @@
         "drizzle/migrations/0334_contract_accepted_proposal.sql": "5273c83d4268d4c082c01df9943ec20a214f71549c693f6410211e720273229b",
         "src/components/contracts/contract-wizard.tsx": "acb9e2e990a5f17064c2756374f46aa20af8dfcac0473af85261ec2182625ca7",
         "src/lib/sales-flow.functions.ts": "05c7c1905198cb686d1d0b0b223f9cd2cf96b1bb1f10f687ddf866c0f9501c6e",
-        "src/components/proposals/proposal-wizard.tsx": "1773d4557c5c52b657e8139a048e6f403822341a1153d62181bf57665c08c2d8",
-        "src/lib/proposals/proposal-draft.server.ts": "61c75c1068f868188d668bc8ae5c34b9bbdace9c9bd22c33b97e6723a5bf5e0f",
+        "src/components/proposals/proposal-wizard.tsx": "8031b8c2c62acc2b563da656d30c7c97a4b687e198022d2e80855848f3e232de",
+        "src/lib/proposals/proposal-draft.server.ts": "73361e8a682cc91932c45277c7ffd8733e487aad12159384503f76eea2933a3d",
         "drizzle/migrations/0320_proposal_contract_terms.sql": "6f14a18005010f97bac4e63c19af5cc7776c317e8583e40ca66179e289a9efa6",
         "drizzle/migrations/0321_proposal_versions_cascade.sql": "d74b28603f0279e6cb749f1af8ae34658c561ed0f659964fea8d6f4a2b257bcf",
         "drizzle/migrations/0323_proposal_payment_method.sql": "cf944cd4385707aeb616275a4e4a84839911ae49e6f3a50c3446c3f216bf9a99",
@@ -12876,7 +12876,7 @@
       "kind": "presentation",
       "rationale": "DADOS-CONTRATO/ROLAGEM-CONTRATO pure helpers: contract term defaults and clamps, proposal draft type fields, and the lazy editor wrapper forwarding maxHeight. No I/O, routes, actions or data access; writes stay under contract-accepted-proposal-mapping. TEXTO-PROPOSTA: pure proposal terms block helper. TEXTO-CONSULTORIA: pure signer choice helper. TABELA-FINAL: pure items-table placement helper and proposal document/PDF ordering (presentation only; same data, same token gate). PROPOSTA-COMPLETA: pure payment-terms completeness check; wizards require installments/due day (UI validation only, writes unchanged). EMPRESA-PROPOSTA: pure issuing legal entity preselection and friendly error message. CONTAS-A-PAGAR-COMPRA: pure purchase payables proposal and sum check (no I/O); generation stays under purchase-contract-payables.",
       "files": {
-        "src/lib/proposals/proposal-draft-types.ts": "dd5173b45c11cb060bcfd695e39dfc585715f5e7b13be04d78c02ddc8dbbe248",
+        "src/lib/proposals/proposal-draft-types.ts": "e0ca5bb51aa7e965cd499bbac7baba985027eb3979af022d94fb88ac0c55d261",
         "src/lib/proposals/proposal-scope-catalog.ts": "53328709c8ea558ff2690dae88651dabd662ed78003ffb3ebda1765e1c8f689b",
         "src/lib/proposals/proposal-scope-forms.ts": "e60004481bd4954fa13f2d0d878079a723c6a1cd32072e07b2e55e739914abd3",
         "src/lib/contracts/contract-terms-defaults.ts": "4243429565dc9b855faf2b73986e8044ef2ad746a9582ee841e0f85b42583463",
@@ -29680,8 +29680,91 @@
       },
       "files": {
         "src/lib/proposals/proposal-draft-save.functions.ts": "a40d229bd5e8ef4fdc482688042e9b10930a818d3c2353879b363c2d9a0dc639",
-        "src/lib/proposals/proposal-draft-save.server.ts": "68acb60f03471e6535721b2a0243505aff0afdd70cf33e459f358b3aee973895",
+        "src/lib/proposals/proposal-draft-save.server.ts": "e830565cd47ea72ff40297bbaeec3bc477b8d6b991b2fa13ad6d64e0c42c660e",
         "drizzle/migrations/0491_proposal_service_scope_atomic.sql": "4fa98fe113ddf0efb530c06b9417c0c72d167b5b3327b8773120c2c1b5d8d593"
+      }
+    },
+    {
+      "id": "proposal-sales-template-audience",
+      "kind": "business",
+      "resources": [
+        "techsales.proposals",
+        "techsales.proposal_templates"
+      ],
+      "actions": [
+        "view",
+        "create",
+        "update"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techsales.proposals.view.own",
+        "techsales.proposals.view.team",
+        "techsales.proposals.view.workspace",
+        "techsales.proposals.create.own",
+        "techsales.proposals.create.team",
+        "techsales.proposals.create.workspace",
+        "techsales.proposals.update.own",
+        "techsales.proposals.update.team",
+        "techsales.proposals.update.workspace",
+        "techsales.proposal_templates.view.own",
+        "techsales.proposal_templates.view.team",
+        "techsales.proposal_templates.view.workspace"
+      ],
+      "rationale": "Package5 validation: Sales must not select a supplier purchasing model. Candidate proposal-template rows remain under caller RLS and active workspace. A bounded privileged metadata lookup returns only contract-template id/role for those visible references; no TechContracts document access or grants. An existing hidden provider pointer is derived from an authorized proposal update/read and may be retained without granting a new catalogue selection. Client/unknown/foreign linked models are excluded. SQL invoker/definer triggers independently protect direct writes and publishing; existing rows and sealed decisions are preserved without backfill. Native purchase catalogue and supplier/customer documents remain separate. Contract-model publication status is not a new requirement for proposal-model selection.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/sales-core.server.ts",
+          "symbol": "assertSalesAnyArea"
+        },
+        {
+          "file": "src/lib/access-control/sales-core.server.ts",
+          "symbol": "assertSalesRecord"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0492_proposal_template_audience.sql",
+          "symbol": "public.proposal_sales_template_visibility_guard"
+        },
+        {
+          "file": "drizzle/migrations/0492_proposal_template_audience.sql",
+          "symbol": "public.proposal_sales_template_audience_guard"
+        },
+        {
+          "file": "drizzle/migrations/0222_order4_sales_prepare.sql",
+          "symbol": "public.sales_context_access"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/proposals/proposal-sales-template.server.test.ts",
+          "name": "sales template lookup allows an authorized active member"
+        },
+        "missing_permission": {
+          "file": "src/lib/proposals/proposal-sales-template.server.test.ts",
+          "name": "sales template lookup rejects missing permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/proposals/proposal-sales-template.server.test.ts",
+          "name": "sales template lookup respects explicit deny"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/proposals/proposal-sales-template.server.test.ts",
+          "name": "sales template lookup isolates another workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/proposals/proposal-sales-template.server.test.ts",
+          "name": "sales template lookup rejects inactive membership"
+        }
+      },
+      "files": {
+        "src/lib/proposals/proposal-sales-template.server.ts": "fcee4300fd78265d9b2a8f0d9f50fb4732ad910ba6f26cf21ca3c3022397dfad",
+        "drizzle/migrations/0492_proposal_template_audience.sql": "aa7473dbb40f40d598ac9df9d8c33356ef980e23523665ddce90a9526c70b721"
       }
     }
   ],

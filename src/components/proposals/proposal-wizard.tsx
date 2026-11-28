@@ -123,9 +123,6 @@ function suggest(templates: Template[], serviceIds: string[]): Template | null {
   let best: Template | null = null;
   let score = 0;
   for (const t of templates) {
-    // Models with an explicit legal association require deliberate selection;
-    // sharing a service alone must never apply a purchasing model to a sale.
-    if (t.contract_template_id) continue;
     const s = t.services.filter((id) => serviceIds.includes(id)).length;
     if (s > score) [best, score] = [t, s];
   }
@@ -212,7 +209,26 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
 
   const res = draftQ.data;
   const draft: ProposalDraft | null = res && !res.reused ? res.draft : null;
-  const templates = templatesQ.data ?? [];
+  const eligibleTemplateIds = useMemo(
+    () => new Set(draft?.eligible_sales_template_ids ?? []),
+    [draft?.eligible_sales_template_ids],
+  );
+  const templatesReady =
+    Array.isArray(draft?.eligible_sales_template_ids) &&
+    !draftQ.isLoading &&
+    !templatesQ.isLoading &&
+    !templatesQ.isError;
+  const templates = useMemo(
+    () =>
+      templatesReady
+        ? (templatesQ.data ?? []).filter((template) => eligibleTemplateIds.has(template.id))
+        : [],
+    [eligibleTemplateIds, templatesQ.data, templatesReady],
+  );
+  const selectedTemplateUnavailable =
+    !!templateId &&
+    Array.isArray(draft?.eligible_sales_template_ids) &&
+    !eligibleTemplateIds.has(templateId);
   const serviceIds = useMemo(
     () => (draft?.items ?? []).map((i) => i.service_catalog_id).filter((v): v is string => !!v),
     [draft],
@@ -354,7 +370,7 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
   }
 
   async function applyTemplate(t: Template) {
-    if (!canEditDraft) return;
+    if (!canEditDraft || !templates.some((template) => template.id === t.id)) return;
     if ((body.trim() || designJson) && templateId !== t.id) {
       const { confirmDialog } = await import("@/components/ui/confirm-dialog");
       confirmingRef.current = true;
@@ -380,8 +396,8 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
 
   function goNext() {
     // Ao entrar em Conteúdo sem texto, aplica o modelo sugerido.
-    if (canEditDraft && step === 1 && !body.trim() && !designJson) {
-      const t = suggested ?? templates.find((t) => !t.contract_template_id);
+    if (canEditDraft && step === 1 && !templateId && !body.trim() && !designJson) {
+      const t = suggested ?? templates[0];
       if (t) {
         setTemplateId(t.id);
         if (t.layout_kind === "visual") {
@@ -423,6 +439,10 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
   async function submit(asDraft = false) {
     if (!source || !draft || !canEditDraft || saving) return;
     if (composedPreview.error) return void toast.error(composedPreview.error);
+    if (selectedTemplateUnavailable)
+      return void toast.error(
+        "Escolha um modelo de venda disponível ou remova o vínculo atual antes de salvar.",
+      );
     if (!asDraft) {
       if (!payTerms) return void toast.error("Defina as condições de pagamento.");
       const termsErr = validatePaymentTerms(payTerms, amount ?? 0);
@@ -615,6 +635,17 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
             );
           })}
         </ol>
+
+        {selectedTemplateUnavailable && (
+          <p
+            role="status"
+            className="rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground"
+          >
+            O modelo vinculado não está disponível para esta proposta. Na etapa Conteúdo, escolha um
+            modelo de venda disponível ou remova o vínculo para salvar. O texto e o conteúdo visual
+            existentes estão preservados.
+          </p>
+        )}
 
         {draftQ.isLoading || res?.reused ? (
           <div className="space-y-2" aria-busy="true">
@@ -832,11 +863,23 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
               <div className="space-y-3">
                 <div className="space-y-1.5">
                   <p className="text-xs font-medium text-muted-foreground">Modelo de proposta</p>
-                  {templatesQ.isLoading ? (
+                  {templateId && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={!canEditDraft}
+                      onClick={() => setTemplateId(null)}
+                    >
+                      Remover vínculo do modelo
+                    </Button>
+                  )}
+                  {!templatesReady ? (
                     <div className="h-16 animate-pulse rounded-md bg-muted" />
                   ) : templates.length === 0 ? (
                     <p className="text-xs text-muted-foreground">
-                      Nenhum modelo cadastrado. Crie em Configurações › Modelos de proposta.
+                      Nenhum modelo de venda disponível. Você pode continuar com o conteúdo da
+                      proposta.
                     </p>
                   ) : (
                     <div
@@ -971,7 +1014,7 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
                   </div>
                   <div>
                     <dt className="text-xs text-muted-foreground">Modelo</dt>
-                    <dd>{chosen?.name ?? "Nenhum"}</dd>
+                    <dd>{chosen?.name ?? (templateId ? "Modelo vinculado" : "Nenhum")}</dd>
                   </div>
                   <div>
                     <dt className="text-xs text-muted-foreground">Itens</dt>
@@ -1022,7 +1065,14 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
               <Button
                 variant="outline"
                 onClick={() => void submit(true)}
-                disabled={saving || !draft || !step0Ok || !canEditDraft || !!composedPreview.error}
+                disabled={
+                  saving ||
+                  !draft ||
+                  !step0Ok ||
+                  !canEditDraft ||
+                  selectedTemplateUnavailable ||
+                  !!composedPreview.error
+                }
               >
                 {saving && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
                 Salvar rascunho
@@ -1035,7 +1085,13 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
             ) : (
               <Button
                 onClick={() => void submit()}
-                disabled={saving || !step0Ok || !canEditDraft || !!composedPreview.error}
+                disabled={
+                  saving ||
+                  !step0Ok ||
+                  !canEditDraft ||
+                  selectedTemplateUnavailable ||
+                  !!composedPreview.error
+                }
               >
                 {saving && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
                 {editId ? "Salvar proposta" : "Criar proposta"}

@@ -8,7 +8,7 @@ route_pattern: /proposals/$id
 min_permission:
 audience: internal
 sort_order: 203
-version: 8
+version: 9
 is_published: true
 ---
 # Editar e enviar uma proposta
@@ -40,6 +40,8 @@ A edição atualiza a proposta. A solicitação de revisão mostra "Aprovação 
 - O cliente só consegue aprovar ou recusar pelo link depois que a proposta estiver "Enviada".
 - Os itens não são alterados no assistente. Edite a cotação ou os itens de linha do negócio de origem.
 - Alterar o conteúdo ou o escopo de uma proposta editável gera uma nova versão em rascunho. Uma aprovação da versão anterior não aprova a nova versão.
+- O seletor de modelos do TechSales oferece modelos de venda ao cliente. Modelos de compra, em que a WK contrata a prestadora, são utilizados no contrato de compra no TechContracts.
+- Se um rascunho antigo estiver vinculado a um modelo de compra, escolha um modelo de venda ou use **Remover vínculo do modelo**. O texto e o layout atuais são mantidos; confira as partes e as condições antes de salvar ou enviar.
 - Compartilhe o link público e o PDF apenas com os destinatários pretendidos.
 
 ## Erros comuns
@@ -52,6 +54,7 @@ A edição atualiza a proposta. A solicitação de revisão mostra "Aprovação 
 ## Relacionados
 - [Gerenciar propostas](/ajuda/crm/gerenciar-propostas)
 - [Gerenciar cotações e gerar propostas](/ajuda/crm/gerenciar-cotacoes)
+- [Gerar proposta técnica de compra](/ajuda/contracts/gerar-proposta-tecnica-compra)
 
 
 ## Condições para o contrato

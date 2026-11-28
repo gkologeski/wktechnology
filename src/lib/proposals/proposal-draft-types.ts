@@ -30,6 +30,8 @@ export type ProposalDraft = {
   quote_id: string | null;
   quote_number: string | null;
   proposal_template_id: string | null;
+  /** Sales catalogue IDs allowed by the user's RLS and the linked contract audience. */
+  eligible_sales_template_ids?: string[];
   company_name: string | null;
   company_legal_name?: string | null;
   company_cnpj?: string | null;
