@@ -27808,7 +27808,7 @@
         "src/lib/proposals/proposal-document-types.ts": "7d13f14cc3aa57f2f405cb5ff901fd80e99b26f768df4f7c3feba0d0142e7e4e",
         "src/components/proposals/visual-editor/visual-editor-state.ts": "144e94efbe63c6abec2c29172c3cd36cd5a1b5913a736a9b7f73ae1d251676dc",
         "src/lib/proposals/proposal-service-scope.ts": "69633cd1e18769e2c025450908af1118ae798cfc7877d670f866da1fc8463ff4",
-        "src/lib/proposals/proposal-service-scope-renderer.ts": "b65242327178937ddf6a7305cbc55439ec263ed4cde2f578d6b3919123720d2f",
+        "src/lib/proposals/proposal-service-scope-renderer.ts": "af49861a254d47022b91c136c58963914b9134db954c77ba3dd844720f82dad6",
         "src/lib/proposals/proposal-draft-save.types.ts": "1f6a76e4dd80ca9d989569a7304c36223deb556aba496878a8cd8570900baff0"
       }
     },

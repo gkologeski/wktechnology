@@ -23,7 +23,7 @@ export function renderServiceScopeHtml(scope: ProposalServiceScope): string {
   return `${START}<section aria-label="Escopo técnico por serviço"><h2>Escopo técnico por serviço</h2>${sections
     .map(
       (section) =>
-        `<h3>${esc(section.title)}</h3><p>${esc(section.content).replace(/\n/g, "<br>")}</p>`,
+        `<h3 style="overflow-wrap:anywhere;word-break:break-word">${esc(section.title)}</h3><p style="overflow-wrap:anywhere;word-break:break-word">${esc(section.content).replace(/\n/g, "<br>")}</p>`,
     )
     .join("")}</section>${END}`;
 }
