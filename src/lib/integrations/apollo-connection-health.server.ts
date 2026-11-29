@@ -41,7 +41,8 @@ export async function diagnoseApolloConnection(actor: Actor) {
     try {
       const payload: unknown = JSON.parse(reply.text);
       if (typeof payload === "object" && payload !== null && "is_logged_in" in payload) {
-        if (payload.is_logged_in === true) return "authenticated" as const;
+        if (payload.is_logged_in === true && "healthy" in payload && payload.healthy === true)
+          return "authenticated" as const;
         if (payload.is_logged_in === false) return "denied" as const;
       }
     } catch {

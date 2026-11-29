@@ -35,7 +35,9 @@ afterEach(() => {
 describe("Apollo health diagnosis", () => {
   it("usa exclusivamente a mesma conexão existente e o GET gratuito, sem incluir contato", async () => {
     const request = prepare();
-    request.mockResolvedValue(Response.json({ is_logged_in: true, raw: "not forwarded" }));
+    request.mockResolvedValue(
+      Response.json({ healthy: true, is_logged_in: true, raw: "not forwarded" }),
+    );
     expect(await canDiagnoseApolloConnection(actor)).toBe(true);
     expect(request).not.toHaveBeenCalled();
     expect(await diagnoseApolloConnection(actor)).toBe("authenticated");
@@ -91,6 +93,15 @@ describe("Apollo health diagnosis", () => {
     expect(await diagnoseApolloConnection(actor)).toBe(status);
     expect(request).toHaveBeenCalledOnce();
   });
+
+  it.each([{ healthy: false, is_logged_in: true }, { is_logged_in: true }, { healthy: true }])(
+    "não confirma autenticação sem os dois sinais positivos: %j",
+    async (body) => {
+      const request = prepare();
+      request.mockResolvedValue(Response.json(body));
+      expect(await diagnoseApolloConnection(actor)).toBe("unexpected_response");
+    },
+  );
 
   it("não confunde HTTP 200 com autenticação negada", async () => {
     const request = prepare();
