@@ -1015,7 +1015,7 @@ export function assertCiWiring(root: string): Finding[] {
       shardEnv.VERIFY_TYPES !== undefined ||
       shardEnv.GOMAXPROCS !== "2" ||
       // Pin the reviewed worker bound; do not accept unbounded or injected values.
-      shardEnv.VITEST_MAX_WORKERS !== "3" ||
+      shardEnv.VITEST_MAX_WORKERS !== "2" ||
       !shardCheckout ||
       shardCheckoutWith?.["fetch-depth"] !== 0 ||
       [shardCheckoutWith, typesCheckoutWith, checkoutWith].some(
