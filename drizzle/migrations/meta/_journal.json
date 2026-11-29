@@ -3529,6 +3529,13 @@
       "when": 1795979211506,
       "tag": "0503_financial_contract_reconciliation",
       "breakpoints": true
+    },
+    {
+      "idx": 504,
+      "version": "7",
+      "when": 1795979211507,
+      "tag": "0504_purchase_project_allocations",
+      "breakpoints": true
     }
   ]
 }

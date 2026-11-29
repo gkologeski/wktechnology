@@ -2894,7 +2894,9 @@
     "techservice.services.create_without_contract.workspace",
     "techservice.services.start_without_contract.workspace",
     "techservice.services.associate_contract.workspace",
-    "techfinance.entries.reconcile_contract.workspace"
+    "techfinance.entries.reconcile_contract.workspace",
+    "techcontracts.purchase_allocations.view.workspace",
+    "techcontracts.purchase_allocations.manage.workspace"
   ],
   "additions": {
     "system.communication.subscription_types.view.workspace": {
@@ -3358,6 +3360,12 @@
     },
     "techfinance.entries.reconcile_contract.workspace": {
       "migration": "drizzle/migrations/0503_financial_contract_reconciliation.sql"
+    },
+    "techcontracts.purchase_allocations.view.workspace": {
+      "migration": "drizzle/migrations/0504_purchase_project_allocations.sql"
+    },
+    "techcontracts.purchase_allocations.manage.workspace": {
+      "migration": "drizzle/migrations/0504_purchase_project_allocations.sql"
     }
   }
 }

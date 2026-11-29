@@ -8,7 +8,7 @@ route_pattern:
 min_permission:
 audience: internal
 sort_order: 3
-version: 5
+version: 6
 is_published: true
 ---
 # Permissões do TechContracts
@@ -59,3 +59,13 @@ O material preserva o comportamento existente. Diferenças entre menu, tela e co
 - [Concluir execução](/ajuda/contracts/concluir-execucao-servico)
 
 Associações posteriores são internas. A consulta dos títulos em **Vínculos posteriores** continua exigindo acesso próprio ao TechFinance; leitura de contratos ou serviços não concede esse acesso. A associação de títulos exige também `techfinance.entries.reconcile_contract.workspace` e atualização do lançamento.
+
+## Projetos atendidos e rateio interno
+
+Na compra, abra **Aditivos e vínculos > Projetos atendidos e rateio**. O quadro relaciona os projetos e negócios autorizados sem trocar as origens do contrato ou copiar documentos e preços entre cliente e prestadora. Na ficha do projeto, **Compras associadas ao projeto** oferece o retorno ao contrato, conforme acesso.
+
+A leitura da distribuição econômica e de seu histórico exige `techcontracts.purchase_allocations.view.workspace`. Alterar exige também `techcontracts.purchase_allocations.manage.workspace`, leitura e edição da compra no escopo do registro e acesso aos projetos e negócios escolhidos. Nenhuma chave é concedida automaticamente aos cargos. Membro ativo, workspace ativo, negação e modo somente leitura continuam obrigatórios. A consulta operacional não retorna percentuais, saldo a distribuir, motivo ou histórico financeiro quando falta a chave de leitura do rateio.
+
+Se algum destino deixar de estar disponível, a edição do plano completo fica bloqueada. Falha de consulta é exibida com nova tentativa, não como ausência de vínculos. Mudança de origem ou de vínculos pede revisão; nenhuma distribuição é completada pelas horas vendidas.
+
+[Veja o passo a passo de projetos e rateio](/ajuda/contracts/definir-projetos-rateio).

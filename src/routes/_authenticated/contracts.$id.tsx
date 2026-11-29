@@ -69,6 +69,7 @@ import { ContractServices } from "@/components/services/contract-services";
 import { ContractApprovalsPanel } from "@/components/contracts/contract-approvals-panel";
 import { ContractParentLink } from "@/components/contracts/contract-parent-link";
 import { PurchaseSalesPanel } from "@/components/contracts/purchase-sales-panel";
+import { PurchaseProjectAllocationsCard } from "@/components/contracts/purchase-project-allocations-card";
 import {
   ContractAmendmentsPanel,
   type AmendmentRow,
@@ -926,6 +927,12 @@ function ContractDetail() {
           />
 
           <PurchaseSalesPanel contractId={contract.id} role={role} canEdit={canUpdateContract} />
+
+          <PurchaseProjectAllocationsCard
+            purchaseId={contract.id}
+            role={role}
+            canEdit={canUpdateContract}
+          />
 
           <ContractAmendmentsPanel
             contractId={contract.id}
