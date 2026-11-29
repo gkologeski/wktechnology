@@ -63,6 +63,7 @@ export const createDealTechnicalScopeRequest = createServerFn({ method: "POST" }
         deliveryDueAt: date,
         urgent: z.boolean(),
         initialScope: proposalServiceScopeSchema,
+        parentRequestId: z.string().uuid().optional(),
       })
       .strict(),
   )

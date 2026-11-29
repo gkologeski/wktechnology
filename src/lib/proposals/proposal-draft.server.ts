@@ -22,6 +22,7 @@ import { parseProposalServiceScope } from "./proposal-service-scope";
 import { resolveCompanyLegalName } from "@/lib/companies/company-legal-name";
 import { workRpc } from "@/lib/access-control/work-core.server";
 import { listEligibleSalesTemplateIds } from "./proposal-sales-template.server";
+import type { ProposalTechnicalScopeReview } from "./proposal-technical-scope-types";
 
 const ITEM_COLUMNS = DEAL_LINE_ITEM_COLUMNS.replace(
   "service:service_catalog(name)",
@@ -296,5 +297,19 @@ export async function buildProposalDraft(
   const context = await workRpc<{ workspace?: string }>(supabase, "sales_access_context", {});
   if (!context.workspace) throw new Error("Workspace ativo indisponível.");
   const eligible = await listEligibleSalesTemplateIds(supabase, context.workspace, src.proposalId);
-  return { ...result, draft: { ...result.draft, eligible_sales_template_ids: eligible } };
+  const review = src.proposalId
+    ? await workRpc<ProposalTechnicalScopeReview | null>(
+        supabase,
+        "proposal_technical_scope_review",
+        { p_proposal: src.proposalId },
+      )
+    : null;
+  return {
+    ...result,
+    draft: {
+      ...result.draft,
+      eligible_sales_template_ids: eligible,
+      technical_scope_review: review,
+    },
+  };
 }

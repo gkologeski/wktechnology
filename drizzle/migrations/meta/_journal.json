@@ -3459,6 +3459,13 @@
       "when": 1795894500005,
       "tag": "0495_technical_scope_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 494,
+      "version": "7",
+      "when": 1795894500006,
+      "tag": "0496_proposal_technical_scope_authorship",
+      "breakpoints": true
     }
   ]
 }

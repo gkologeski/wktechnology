@@ -8,7 +8,7 @@ route_pattern: /technical-scope
 min_permission:
 audience: internal
 sort_order: 182
-version: 2
+version: 3
 is_published: true
 ---
 
@@ -69,3 +69,9 @@ O pedido mantém prazo, responsável, estado e autoria da resposta. A Área Téc
 - [Ativar avisos e acompanhamento do escopo técnico](/ajuda/core/ativar-avisos-tecnicos)
 - [Gerenciar propostas](/ajuda/crm/gerenciar-propostas)
 - [Editar e enviar uma proposta](/ajuda/crm/editar-enviar-proposta)
+
+## Revisões após uma resposta
+
+Se o Comercial alterar o conteúdo técnico de uma resposta utilizada na proposta, o assistente identifica a necessidade de nova revisão. O novo pedido tem prazos próprios e mantém a referência ao anterior; ele não reabre nem substitui a resposta já entregue. Acompanhe o novo pedido na mesma fila, com tarefa e avisos conforme as regras do workspace.
+
+A contribuição da Área Técnica e a última edição do Comercial são identificadas separadamente. A conclusão própria do Comercial, quando autorizada e justificada, não representa validação técnica. A visão técnica continua restrita ao escopo, às quantidades, às horas e aos prazos, sem preços ou condições da cliente e da prestadora.

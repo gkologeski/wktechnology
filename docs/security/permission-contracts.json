@@ -11980,7 +11980,6 @@
         }
       },
       "files": {
-        "src/components/proposals/send-proposal-email-dialog.tsx": "94819410afca51e1790c7126d716b556413eac83f47305501cede32ddeb07eb0",
         "src/lib/email-accounts.functions.ts": "5c6cb52bb68477a550dda2fe2242883e8b3805c6bab06cd91b107b27e148c877"
       }
     },
@@ -12705,8 +12704,6 @@
         "drizzle/migrations/0334_contract_accepted_proposal.sql": "5273c83d4268d4c082c01df9943ec20a214f71549c693f6410211e720273229b",
         "src/components/contracts/contract-wizard.tsx": "acb9e2e990a5f17064c2756374f46aa20af8dfcac0473af85261ec2182625ca7",
         "src/lib/sales-flow.functions.ts": "05c7c1905198cb686d1d0b0b223f9cd2cf96b1bb1f10f687ddf866c0f9501c6e",
-        "src/components/proposals/proposal-wizard.tsx": "07dfb81968cc004bfa5f68bb849bc1027bfaa020b9db2833253e30b635cc062e",
-        "src/lib/proposals/proposal-draft.server.ts": "73361e8a682cc91932c45277c7ffd8733e487aad12159384503f76eea2933a3d",
         "drizzle/migrations/0320_proposal_contract_terms.sql": "6f14a18005010f97bac4e63c19af5cc7776c317e8583e40ca66179e289a9efa6",
         "drizzle/migrations/0321_proposal_versions_cascade.sql": "d74b28603f0279e6cb749f1af8ae34658c561ed0f659964fea8d6f4a2b257bcf",
         "drizzle/migrations/0323_proposal_payment_method.sql": "cf944cd4385707aeb616275a4e4a84839911ae49e6f3a50c3446c3f216bf9a99",
@@ -12892,7 +12889,6 @@
       "kind": "presentation",
       "rationale": "DADOS-CONTRATO/ROLAGEM-CONTRATO pure helpers: contract term defaults and clamps, proposal draft type fields, and the lazy editor wrapper forwarding maxHeight. No I/O, routes, actions or data access; writes stay under contract-accepted-proposal-mapping. TEXTO-PROPOSTA: pure proposal terms block helper. TEXTO-CONSULTORIA: pure signer choice helper. TABELA-FINAL: pure items-table placement helper and proposal document/PDF ordering (presentation only; same data, same token gate). PROPOSTA-COMPLETA: pure payment-terms completeness check; wizards require installments/due day (UI validation only, writes unchanged). EMPRESA-PROPOSTA: pure issuing legal entity preselection and friendly error message. CONTAS-A-PAGAR-COMPRA: pure purchase payables proposal and sum check (no I/O); generation stays under purchase-contract-payables.",
       "files": {
-        "src/lib/proposals/proposal-draft-types.ts": "e0ca5bb51aa7e965cd499bbac7baba985027eb3979af022d94fb88ac0c55d261",
         "src/lib/proposals/proposal-scope-catalog.ts": "53328709c8ea558ff2690dae88651dabd662ed78003ffb3ebda1765e1c8f689b",
         "src/lib/proposals/proposal-scope-forms.ts": "e60004481bd4954fa13f2d0d878079a723c6a1cd32072e07b2e55e739914abd3",
         "src/lib/contracts/contract-terms-defaults.ts": "4243429565dc9b855faf2b73986e8044ef2ad746a9582ee841e0f85b42583463",
@@ -13536,7 +13532,6 @@
       },
       "files": {
         "src/lib/proposals/proposal-cancel.functions.ts": "49841b802ff018e2f78b399f17c6cb1c86cee025ec7a5aa2b9ad49b2a3d082d6",
-        "src/routes/_authenticated/proposals.$id.tsx": "3411b971106cb95f1f8c11810863a9f1d4e90f2af7a4f5980f6df44503cf6497",
         "src/components/deals/deal-proposals.tsx": "f6beffa75d6ff176bd52ca4a021d1928b730ce41557965cdda0e80aee31b6e10"
       }
     },
@@ -27824,8 +27819,7 @@
         "src/lib/proposals/proposal-document-types.ts": "7d13f14cc3aa57f2f405cb5ff901fd80e99b26f768df4f7c3feba0d0142e7e4e",
         "src/components/proposals/visual-editor/visual-editor-state.ts": "144e94efbe63c6abec2c29172c3cd36cd5a1b5913a736a9b7f73ae1d251676dc",
         "src/lib/proposals/proposal-service-scope.ts": "69633cd1e18769e2c025450908af1118ae798cfc7877d670f866da1fc8463ff4",
-        "src/lib/proposals/proposal-service-scope-renderer.ts": "af49861a254d47022b91c136c58963914b9134db954c77ba3dd844720f82dad6",
-        "src/lib/proposals/proposal-draft-save.types.ts": "1f6a76e4dd80ca9d989569a7304c36223deb556aba496878a8cd8570900baff0"
+        "src/lib/proposals/proposal-service-scope-renderer.ts": "af49861a254d47022b91c136c58963914b9134db954c77ba3dd844720f82dad6"
       }
     },
     {
@@ -29696,7 +29690,6 @@
       },
       "files": {
         "src/lib/proposals/proposal-draft-save.functions.ts": "a40d229bd5e8ef4fdc482688042e9b10930a818d3c2353879b363c2d9a0dc639",
-        "src/lib/proposals/proposal-draft-save.server.ts": "e830565cd47ea72ff40297bbaeec3bc477b8d6b991b2fa13ad6d64e0c42c660e",
         "drizzle/migrations/0491_proposal_service_scope_atomic.sql": "4fa98fe113ddf0efb530c06b9417c0c72d167b5b3327b8773120c2c1b5d8d593"
       }
     },
@@ -29924,14 +29917,10 @@
       },
       "files": {
         "src/components/deals/technical-scope-editor.tsx": "c97048107ceb54ddce775c306a1ced711f7c8816921b23c3c612eacbe9709e05",
-        "src/components/deals/technical-scope-forms.tsx": "fcdb2ed766db084b9ec161fde48147c7001fd1ac18f84aa0f8d656e77663e70c",
         "src/components/deals/technical-scope-history.tsx": "97730d21e90d8e36f43d5ae3d5b1b4d4c44b52b73d779117eeae0faa5a04c880",
         "src/components/deals/technical-scope-link.tsx": "842c92686a478174e6cf6d04a5f405afda0586aa16e3fbc858023cdf93e91eee",
-        "src/components/deals/technical-scope-proposal-support.tsx": "5066e8af9084e828bd2a01f0a9d86b74b1d705028a468a91158a499ee1b12a87",
         "src/components/deals/technical-scope-queue.tsx": "d6f9683ccdfc88fa14b0fd38f8dcb47d57aab82f052710f79964708a72c11d4b",
-        "src/components/deals/technical-scope-request.tsx": "754513a96ad1946c5cf6a0504ddd4ca13a433ff4e665032a8987633b183c01b7",
         "src/components/deals/technical-scope-workspace.tsx": "dea37d4388d1d05ffa46bc21cf40148b13ecb9e3d9dfc8cb23cd47a87c7f5f61",
-        "src/lib/deals/technical-scope.functions.ts": "4d3dabbf66af094e338c1ec923006352f4d52cbadc4889c393a95facad6a6896",
         "src/routes/_authenticated/deals.$id_.technical-scope.tsx": "21a3a1ce77f51a859a7c982a8cd519245760e3fe8dcaea9360bfc2a921d44d05",
         "src/routes/_authenticated/technical-scope.tsx": "207b919ee0c4441137af2e79ddb958770c2ad168eba6271fa95c69ca80c499e7",
         "drizzle/migrations/0493_deal_technical_scope_requests.sql": "1f963406585b7c0fe85276233fdc70df09965fe5d9deaf170e89a393c34f873b",
@@ -29943,7 +29932,6 @@
       "kind": "presentation",
       "rationale": "Client-safe type/status declarations and pure mapping of an already-authorized technical response to an in-memory draft. No I/O, endpoints, UI handlers, permissions resolution or automatic persistence. Runtime authorization belongs to the parent technical UI and authenticated SQL RPCs; the mapper additionally validates status, capability and exact source identities.",
       "files": {
-        "src/lib/deals/technical-scope-types.ts": "d8a71e3eea103dcfdd376af1d7f9d0e26315ce98bc47c1dce587f2d13c477905",
         "src/components/deals/technical-scope-apply.ts": "9e2f41e2fbf0f882153c049b433070e6c28533270b938aebd1cd50737e6291af"
       }
     },
@@ -30373,6 +30361,229 @@
       },
       "files": {
         "drizzle/migrations/0494_technical_scope_followups.sql": "f9a5cf1c80e4e4dbafdbc44dcee1dce9b1104f1b4aed35d40d15ad792d0b66ab"
+      }
+    },
+    {
+      "id": "proposal-technical-scope-revisions-runtime",
+      "kind": "business",
+      "resources": [
+        "techsales.deals",
+        "techsales.email_accounts",
+        "techsales.inbox.email",
+        "techsales.proposal_send",
+        "techsales.proposal_share",
+        "techsales.proposals",
+        "techsales.quotes",
+        "techsales.technical_scope",
+        "techsales.technical_scope_reply"
+      ],
+      "actions": [
+        "assign",
+        "create",
+        "manage",
+        "update",
+        "view"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techsales.technical_scope.assign.workspace",
+        "techsales.technical_scope.create.own",
+        "techsales.technical_scope.update.own",
+        "techsales.technical_scope.update.team",
+        "techsales.technical_scope.update.workspace",
+        "techsales.technical_scope.view.own",
+        "techsales.technical_scope.view.team",
+        "techsales.technical_scope.view.workspace",
+        "techsales.technical_scope_reply.update.own",
+        "techsales.technical_scope_reply.update.team",
+        "techsales.technical_scope_reply.update.workspace",
+        "techsales.technical_scope_reply.view.own",
+        "techsales.technical_scope_reply.view.team",
+        "techsales.technical_scope_reply.view.workspace",
+        "techsales.deals.view.own",
+        "techsales.deals.view.team",
+        "techsales.deals.view.workspace",
+        "techsales.quotes.view.own",
+        "techsales.quotes.view.team",
+        "techsales.quotes.view.workspace",
+        "techsales.proposals.view.own",
+        "techsales.proposals.view.team",
+        "techsales.proposals.view.workspace",
+        "techsales.proposals.create.own",
+        "techsales.proposals.create.team",
+        "techsales.proposals.create.workspace",
+        "techsales.proposals.update.own",
+        "techsales.proposals.update.team",
+        "techsales.proposals.update.workspace",
+        "techsales.proposal_send.manage.own",
+        "techsales.proposal_send.manage.team",
+        "techsales.proposal_send.manage.workspace",
+        "techsales.proposal_share.manage.own",
+        "techsales.proposal_share.manage.team",
+        "techsales.proposal_share.manage.workspace",
+        "techsales.inbox.email.create.own",
+        "techsales.inbox.email.create.team",
+        "techsales.inbox.email.create.workspace",
+        "techsales.email_accounts.view.own",
+        "techsales.email_accounts.view.team",
+        "techsales.email_accounts.view.workspace"
+      ],
+      "rationale": "Package8. Server-verified private attribution binds the real actor to a ready response, exact origin, version and current technical line quantities; never accepts a caller-selected technical author. Structured technical edits require a new source-bound request with explicit deadlines or an authorized and justified Commercial completion. Technical responses, commercial authorship, draft changes and sent snapshots stay distinct. All existing technical request operations preserve their active membership, selected tenant, own/team/workspace, current assignment, effective deny, read-only and optimistic/idempotent gates. Proposal edits retain canonical caller-RLS persistence and action-specific create/update; internal review reads revalidate actual proposal RLS and redact protected request history without technical view. No grants to human roles, public document enrichment, provider/customer sharing, credentials or financial notification content. UI uses workspace/user-scoped queries and discards stale identity results. Canonical sent/public documents remain immutable. New private tables also revoke the platform sandbox default table grant; legacy default ACLs and all existing objects remain unchanged.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/sales-permission.middleware.ts",
+          "symbol": "requireSalesPermission"
+        },
+        {
+          "file": "src/lib/access-control/sales-core.server.ts",
+          "symbol": "assertSalesArea"
+        },
+        {
+          "file": "src/lib/access-control/sales-core.server.ts",
+          "symbol": "assertSalesRecord"
+        },
+        {
+          "file": "src/integrations/supabase/auth-middleware.ts",
+          "symbol": "requireSupabaseAuth"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "workRpc"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "usePermissions"
+        },
+        {
+          "file": "src/components/deals/technical-scope-editor.tsx",
+          "symbol": "TechnicalScopeEditor"
+        },
+        {
+          "file": "src/components/proposals/proposal-scope-authorship.tsx",
+          "symbol": "changeCommercialCompletion"
+        },
+        {
+          "file": "src/components/sales-access.tsx",
+          "symbol": "SalesRecordAccess"
+        },
+        {
+          "file": "src/components/sales-access.tsx",
+          "symbol": "SalesAction"
+        },
+        {
+          "file": "src/lib/proposals.functions.ts",
+          "symbol": "sendProposal"
+        },
+        {
+          "file": "src/lib/access-control/sales-sharing.functions.ts",
+          "symbol": "getSalesPublicToken"
+        },
+        {
+          "file": "src/hooks/use-message-send-attempt.ts",
+          "symbol": "useEmailSendAttempt"
+        },
+        {
+          "file": "src/lib/email-send.functions.ts",
+          "symbol": "sendGmailEmail"
+        },
+        {
+          "file": "drizzle/migrations/0496_proposal_technical_scope_authorship.sql",
+          "symbol": "public.proposal_technical_scope_authorship_guard"
+        },
+        {
+          "file": "drizzle/migrations/0496_proposal_technical_scope_authorship.sql",
+          "symbol": "public.proposal_technical_scope_source"
+        },
+        {
+          "file": "drizzle/migrations/0496_proposal_technical_scope_authorship.sql",
+          "symbol": "public.proposal_technical_scope_review"
+        },
+        {
+          "file": "drizzle/migrations/0496_proposal_technical_scope_authorship.sql",
+          "symbol": "public.deal_technical_scope_create"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0496_proposal_technical_scope_authorship.sql",
+          "symbol": "public.proposal_technical_scope_authorship"
+        },
+        {
+          "file": "drizzle/migrations/0496_proposal_technical_scope_authorship.sql",
+          "symbol": "public.proposal_technical_scope_changes"
+        },
+        {
+          "file": "drizzle/migrations/0496_proposal_technical_scope_authorship.sql",
+          "symbol": "public.proposal_technical_scope_authorship_guard"
+        },
+        {
+          "file": "drizzle/migrations/0496_proposal_technical_scope_authorship.sql",
+          "symbol": "public.proposal_technical_scope_source"
+        },
+        {
+          "file": "drizzle/migrations/0496_proposal_technical_scope_authorship.sql",
+          "symbol": "public.proposal_technical_scope_review"
+        },
+        {
+          "file": "drizzle/migrations/0496_proposal_technical_scope_authorship.sql",
+          "symbol": "public.deal_technical_scope_create"
+        },
+        {
+          "file": "drizzle/migrations/0496_proposal_technical_scope_authorship.sql",
+          "symbol": "public.deal_technical_scope_document"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/proposals/proposal-technical-scope-revisions-postgres.test.ts",
+          "name": "technical revision SQL allows authorized source-bound attribution and consumes commands"
+        },
+        "missing_permission": {
+          "file": "src/lib/proposals/proposal-technical-scope-revisions-postgres.test.ts",
+          "name": "technical revision SQL rejects missing technical permission on an application"
+        },
+        "explicit_deny": {
+          "file": "src/lib/proposals/proposal-technical-scope-revisions-postgres.test.ts",
+          "name": "technical revision SQL respects explicit deny on attribution"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/proposals/proposal-technical-scope-revisions-postgres.test.ts",
+          "name": "technical revision SQL isolates another workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/proposals/proposal-technical-scope-revisions-postgres.test.ts",
+          "name": "technical revision SQL rejects an inactive member"
+        }
+      },
+      "files": {
+        "drizzle/migrations/0496_proposal_technical_scope_authorship.sql": "1139622d3d887cb7eed72f7d0e810aed1c1ac44421b79cb4cfc31e4eff9b666d",
+        "src/components/deals/technical-scope-forms.tsx": "92cfa2677d8c4acddf976634b0cb86a667f39944ce04158d382b5d12e51e9052",
+        "src/components/deals/technical-scope-proposal-support.tsx": "29c086d55b804f3bc288a57f928e65f10f19511583a0a394ddb18d03510fd1e4",
+        "src/components/deals/technical-scope-request.tsx": "4fa265253e587590b4e8cb205b5e9ecc53386f2f4fb06238722c193a1f52387c",
+        "src/components/proposals/proposal-scope-authorship-summary.tsx": "639527d881191afbf160a513b0b2a0ce83482abece6c56186b89232043e98d61",
+        "src/components/proposals/proposal-scope-authorship.tsx": "84950fefb511a5809e04fc98182f93a847b84db146df48a88f523f583ce4e363",
+        "src/components/proposals/proposal-wizard.tsx": "554fe1a7f0ede13a32971fb04a85e7635ab7151ba59f0db1de55f09bec628c56",
+        "src/components/proposals/send-proposal-email-dialog.tsx": "41af11787b12f8fa7decb4c0990d9588a35ac26dbc626f682c99b9ae5c3ee6c9",
+        "src/lib/deals/technical-scope.functions.ts": "c1aa8b24b972bead957469a505ce10b4bcd93d2b1ffa23aebecb8b05be5f72e5",
+        "src/lib/proposals/proposal-draft-save.server.ts": "1e0329ef50a3bdd8e185bda7abef4bc6396f6db48e02cc2f6bb98b033b6b3468",
+        "src/lib/proposals/proposal-draft.server.ts": "1d43a5e87a3a140db15a43ffa19d94dac7d26d5647d5dbb80cfb6714096bbbf5",
+        "src/lib/proposals/proposal-technical-scope.functions.ts": "8b2d66ad936bfac6a62c4c32ce9ad8b6f6766b49d71d88653bc95504624f2465",
+        "src/routes/_authenticated/proposals.$id.tsx": "c09b5f7d4ef6736a6236b5df2623303c09a318e5810a49373c0a8c3ac71f16e3"
+      }
+    },
+    {
+      "id": "proposal-technical-scope-revisions-static",
+      "kind": "presentation",
+      "rationale": "Pure DTO/schema declarations and deterministic comparison of structured technical fields. No endpoint, I/O, permission resolution or persistence. Runtime authority, authorship and source quantities are revalidated by the caller-RLS server/SQL contract; text and prices outside the structured technical scope do not claim a new technical response.",
+      "files": {
+        "src/lib/deals/technical-scope-types.ts": "c8b0f8a1d30bf666e8ec953218cf8984e3c9fe2ce01e9837c138c4af396fa8fb",
+        "src/lib/proposals/proposal-draft-save.types.ts": "acbbe7f4ddb828cab9c8026c9cd541df45033a3445e39982ed281d9288ea750f",
+        "src/lib/proposals/proposal-draft-types.ts": "867434dd72b54c3e4b5337e5f9437c7f7e1c29b007275931e3fbf7a33c332bf5",
+        "src/lib/proposals/proposal-technical-scope-types.ts": "df2feea0acc5784e426b936ba8e68ccafd6249af721d0912db66cd27f14d7051"
       }
     }
   ],

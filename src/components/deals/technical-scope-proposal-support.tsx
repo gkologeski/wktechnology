@@ -27,6 +27,7 @@ import {
 } from "@/lib/proposals/proposal-service-scope";
 import { TechnicalScopeRequestForm } from "./technical-scope-forms";
 import { applyTechnicalScopeResponse } from "./technical-scope-apply";
+import type { ProposalTechnicalScopeReference } from "@/lib/proposals/proposal-technical-scope-types";
 
 export function TechnicalScopeProposalSupport({
   source,
@@ -35,13 +36,19 @@ export function TechnicalScopeProposalSupport({
   canEdit,
   onApply,
   onConfirmingChange,
+  revisionParentId,
 }: {
   source: TechnicalScopeSource;
   requestId?: string;
   scope: ProposalServiceScope;
   canEdit: boolean;
-  onApply: (scope: ProposalServiceScope) => void;
+  onApply: (
+    scope: ProposalServiceScope,
+    reference: ProposalTechnicalScopeReference,
+    authorKind: "commercial" | "technical",
+  ) => void;
   onConfirmingChange?: (confirming: boolean) => void;
+  revisionParentId?: string | null;
 }) {
   const p = usePermissions();
   const { user } = useAuth();
@@ -72,6 +79,7 @@ export function TechnicalScopeProposalSupport({
     refetchOnWindowFocus: false,
   });
   const [open, setOpen] = useState(false);
+  const [revision, setRevision] = useState(false);
   const [creating, setCreating] = useState(false);
   const [applying, setApplying] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -91,6 +99,7 @@ export function TechnicalScopeProposalSupport({
     requestId ?? null,
     selectedRequestId ?? null,
     offset,
+    revisionParentId ?? null,
   ]);
   const latestIdentity = useRef(applyIdentity);
   latestIdentity.current = applyIdentity;
@@ -100,8 +109,10 @@ export function TechnicalScopeProposalSupport({
   useEffect(() => {
     epoch.current += 1;
     setApplying(null);
+    setCreating(false);
     setError(null);
     setOpen(false);
+    setRevision(false);
   }, [applyIdentity]);
   if (!allowed) return null;
   if (q.isLoading)
@@ -178,7 +189,11 @@ export function TechnicalScopeProposalSupport({
           throw new Error(
             "O escopo foi editado durante a conferência. Confira as alterações e tente usar a resposta novamente.",
           );
-        onApply(next);
+        onApply(
+          next,
+          { requestId: request.id, responseVersion: request.version },
+          request.responseAuthorKind === "technical" ? "technical" : "commercial",
+        );
         toast.success("Resposta copiada para o rascunho. Confira o escopo e salve a proposta.");
       }
     } catch (cause) {
@@ -201,9 +216,30 @@ export function TechnicalScopeProposalSupport({
           </p>
         </div>
         {canCreate && (
-          <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-            Solicitar apoio técnico
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {revisionParentId && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setRevision(true);
+                  setOpen(true);
+                }}
+              >
+                Solicitar nova revisão técnica
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setRevision(false);
+                setOpen(true);
+              }}
+            >
+              Solicitar apoio técnico
+            </Button>
+          </div>
         )}
       </div>
       {ready.map((request) => (
@@ -282,24 +318,45 @@ export function TechnicalScopeProposalSupport({
       >
         <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Solicitar apoio técnico</DialogTitle>
+            <DialogTitle>
+              {revision ? "Solicitar nova revisão técnica" : "Solicitar apoio técnico"}
+            </DialogTitle>
             <DialogDescription>
-              O escopo deste rascunho acompanha a solicitação. A proposta atual permanece aberta.
+              {revision
+                ? "Defina os prazos desta revisão. A resposta anterior permanece no histórico e a proposta atual continua aberta. Salve o rascunho para registrar também suas alterações na proposta."
+                : "O escopo deste rascunho acompanha a solicitação. A proposta atual permanece aberta."}
             </DialogDescription>
           </DialogHeader>
           <TechnicalScopeRequestForm
+            key={JSON.stringify([applyIdentity, revision, revisionParentId])}
             source={source}
             context={context}
             initialScope={scope}
-            disabled={!canEdit}
+            disabled={!effectiveEdit}
+            parentRequestId={revision ? (revisionParentId ?? undefined) : undefined}
+            initialTitle={revision ? "Revisão do escopo da proposta" : undefined}
+            initialQuestion={
+              revision
+                ? "Revise as alterações técnicas deste escopo em relação à resposta anterior."
+                : undefined
+            }
             close={() => setOpen(false)}
             submit={async (input) => {
+              const started = epoch.current;
+              const openedIdentity = applyIdentity;
               setCreating(true);
               try {
                 await create({ data: input });
+                if (started !== epoch.current || latestIdentity.current !== openedIdentity) return;
                 await qc.invalidateQueries({ queryKey: ["technical-scope"] });
+                if (started !== epoch.current || latestIdentity.current !== openedIdentity) return;
+                toast.success(
+                  revision
+                    ? "Nova revisão solicitada. A resposta anterior permanece no histórico."
+                    : "Solicitação técnica registrada.",
+                );
               } finally {
-                setCreating(false);
+                if (started === epoch.current) setCreating(false);
               }
             }}
           />

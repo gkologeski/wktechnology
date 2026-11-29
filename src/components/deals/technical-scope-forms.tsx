@@ -43,6 +43,9 @@ export function TechnicalScopeRequestForm({
   submit,
   disabled,
   close,
+  parentRequestId,
+  initialTitle,
+  initialQuestion,
 }: {
   context: DealTechnicalScopeContext;
   source: TechnicalScopeSource;
@@ -50,9 +53,12 @@ export function TechnicalScopeRequestForm({
   submit: (input: CreateDealTechnicalScopeInput) => Promise<void>;
   disabled: boolean;
   close: () => void;
+  parentRequestId?: string;
+  initialTitle?: string;
+  initialQuestion?: string;
 }) {
-  const [title, setTitle] = useState("Apoio técnico para proposta");
-  const [question, setQuestion] = useState("");
+  const [title, setTitle] = useState(initialTitle ?? "Apoio técnico para proposta");
+  const [question, setQuestion] = useState(initialQuestion ?? "");
   const [firstDue, setFirstDue] = useState<string | null>(null);
   const [deliveryDue, setDeliveryDue] = useState<string | null>(null);
   const [urgent, setUrgent] = useState(false);
@@ -104,6 +110,7 @@ export function TechnicalScopeRequestForm({
         deliveryDueAt: deliveryDue,
         urgent,
         initialScope: scope,
+        ...(parentRequestId ? { parentRequestId } : {}),
       });
       operation.current = crypto.randomUUID();
       close();

@@ -155,6 +155,12 @@ export function TechnicalScopeRequest({
         </div>
         <h2 className="text-lg font-semibold">{request.title}</h2>
         <p className="whitespace-pre-wrap text-sm">{request.question}</p>
+        {request.parentRequestId && (
+          <p className="text-xs text-muted-foreground">
+            Nova revisão vinculada a uma resposta anterior. A resposta e sua autoria permanecem
+            preservadas no histórico, conforme suas permissões de consulta.
+          </p>
+        )}
       </header>
       <dl className="grid gap-3 text-sm sm:grid-cols-2">
         <div>
