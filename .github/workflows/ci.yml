@@ -68,10 +68,12 @@ jobs:
         run: bunx vitest list --filesOnly --json .verification/test-inventory.json
       - run: bun run verify
         id: verify
-        # Real database suites run independently of the native type checker.
+        # Measured standard runners have 4 CPUs / 16 GiB. Three isolated test
+        # workers leave room for PostgreSQL; native types stay in their own job.
+        # Test inventory, four shards and the global 240-second budget are unchanged.
         env:
           GOMAXPROCS: "2"
-          VITEST_MAX_WORKERS: "2"
+          VITEST_MAX_WORKERS: "3"
           VERIFY_SHARD: ${{ matrix.shard }}/4
       # Verified lint data remains useful when a later build/performance check fails.
       # Never cache release evidence, test outcomes or build outputs.

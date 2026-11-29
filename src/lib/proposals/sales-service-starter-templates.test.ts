@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import { buildInitialServiceScope } from "./proposal-service-scope";
 import { composeProposalServiceScope } from "./proposal-service-scope-renderer";
 import {
+  createAiGovernanceSalesStarterDesign,
   createFactorySalesStarterDesign,
+  createHuntingSalesStarterDesign,
   createOutsourcingSalesStarterDesign,
+  createSquadSalesStarterDesign,
 } from "./sales-service-starter-templates";
 import {
   pageSizeMm,
@@ -30,7 +33,57 @@ const models = [
     service: "Outsourcing de TI",
     build: createOutsourcingSalesStarterDesign,
   },
+  {
+    family: "squad",
+    service: "Alocação de Squad",
+    build: createSquadSalesStarterDesign,
+  },
+  {
+    family: "hunting",
+    service: "Hunting de TI",
+    build: createHuntingSalesStarterDesign,
+  },
+  {
+    family: "ia_governanca",
+    service: "Engenharia de IA & Governança",
+    build: createAiGovernanceSalesStarterDesign,
+  },
 ] as const;
+
+const agreedAnswers = {
+  fabrica_software: {
+    features: "FUNCIONALIDADE-ACORDADA",
+    acceptance: "CRITERIO-VERIFICAVEL-DA-ENTREGA",
+    milestones: "MARCO-ACORDADO",
+  },
+  outsourcing: {
+    profile: "PERFIL-ACORDADO",
+    seniority: "SENIORIDADE-ACORDADA",
+    headcount: "3 profissionais",
+    workload: "CARGA-ESPECIFICA",
+    workmodel: "ATUACAO-REMOTA-ACORDADA",
+    replacement: "REGRA-ESPECIFICA-DE-SUBSTITUICAO",
+  },
+  squad: {
+    composition: "PAPEIS-E-COMPOSICAO-ACORDADOS",
+    capacity: "CAPACIDADE-DO-SQUAD-ACORDADA",
+    rituals: "RITOS-ESPECIFICOS-DO-CLIENTE",
+    replacement: "CONTINUIDADE-ACORDADA-DO-SQUAD",
+  },
+  hunting: {
+    profile: "REQUISITOS-DA-POSICAO-ACORDADOS",
+    selection: "ETAPAS-DA-SELECAO-ACORDADAS",
+    deadlines: "PRAZOS-E-DEVOLUTIVAS-ACORDADOS",
+    replacement: "REPOSICAO-SOMENTE-CONFORME-NEGOCIACAO",
+  },
+  ia_governanca: {
+    goal: "CASO-DE-USO-ACORDADO",
+    data: "FONTES-E-LIMITES-AUTORIZADOS",
+    evaluation: "METRICAS-DE-AVALIACAO-ACORDADAS",
+    security: "ACESSO-E-REVISAO-HUMANA-ACORDADOS",
+    deliverables: "ENTREGAVEIS-E-SUSTENTACAO-ACORDADOS",
+  },
+} as const;
 
 const brand: VisualBrandKit = {
   primaryColor: "#7A153C",
@@ -145,6 +198,14 @@ describe.each(models)("$service sale starter", ({ family, service, build }) => {
     expect(html).not.toContain('src="https://brand.example.test/logo.png"');
   });
 
+  it("leaves quantities, deadlines, fees and guarantees to the negotiated service scope", () => {
+    const text = elementsOf(build()).map(textOf).join("\n");
+    expect(text).not.toMatch(/\b\d+(?:[.,]\d+)?\s*(?:%|dias?\b|horas?\b|profissionais\b|meses\b)/i);
+    expect(text).not.toMatch(/R\$\s*\d|aceite t[aá]cito|aprova[çc][aã]o autom[aá]tica/i);
+    expect(text).not.toMatch(/reposi[çc][aã]o (?:gratuita|ilimitada|garantida)/i);
+    expect(text).toMatch(/escopo|condi[çc][oõ]es|acordad/i);
+  });
+
   it("uses only supported dynamic tokens and renders the sale's own parties, prices and terms safely", () => {
     const design = build();
     const supported = buildTokenMap(context, 0, design.pages.length);
@@ -191,18 +252,7 @@ describe.each(models)("$service sale starter", ({ family, service, build }) => {
     ]);
     expect(scope.services[0]!.serviceType).toBe(family);
     scope.general.objective = "RESULTADO-ESPECIFICO-DO-CLIENTE";
-    if (family === "fabrica_software") {
-      scope.services[0]!.answers.features = "FUNCIONALIDADE-ACORDADA";
-      scope.services[0]!.answers.acceptance = "CRITERIO-VERIFICAVEL-DA-ENTREGA";
-      scope.services[0]!.answers.milestones = "MARCO-ACORDADO";
-    } else {
-      scope.services[0]!.answers.profile = "PERFIL-ACORDADO";
-      scope.services[0]!.answers.seniority = "SENIORIDADE-ACORDADA";
-      scope.services[0]!.answers.headcount = "3 profissionais";
-      scope.services[0]!.answers.workload = "CARGA-ESPECIFICA";
-      scope.services[0]!.answers.workmodel = "ATUACAO-REMOTA-ACORDADA";
-      scope.services[0]!.answers.replacement = "REGRA-ESPECIFICA-DE-SUBSTITUICAO";
-    }
+    Object.assign(scope.services[0]!.answers, agreedAnswers[family]);
     scope.archivedServices = [
       {
         ...scope.services[0]!,
@@ -220,17 +270,7 @@ describe.each(models)("$service sale starter", ({ family, service, build }) => {
     for (const output of [html, print, result.body]) {
       expect(output).toContain("RESULTADO-ESPECIFICO-DO-CLIENTE");
       expect(output).not.toMatch(/FORNECEDORA-SIGILOSA|CUSTO-INTERNO/);
-      const expected =
-        family === "fabrica_software"
-          ? ["FUNCIONALIDADE-ACORDADA", "CRITERIO-VERIFICAVEL-DA-ENTREGA", "MARCO-ACORDADO"]
-          : [
-              "PERFIL-ACORDADO",
-              "SENIORIDADE-ACORDADA",
-              "3 profissionais",
-              "CARGA-ESPECIFICA",
-              "ATUACAO-REMOTA-ACORDADA",
-              "REGRA-ESPECIFICA-DE-SUBSTITUICAO",
-            ];
+      const expected = Object.values(agreedAnswers[family]);
       for (const value of expected) expect(output).toContain(value);
     }
   });

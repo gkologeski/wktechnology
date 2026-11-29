@@ -111,6 +111,26 @@ let root: Root;
 let qc: QueryClient;
 const FACTORY = "22222222-2222-4222-8222-222222222222";
 const OUTSOURCING = "33333333-3333-4333-8333-333333333333";
+const extendedStarters = [
+  {
+    menu: "Squad",
+    name: "[Venda/SQ/Alocação de Squad]",
+    service: "Alocação de Squad",
+    id: "10000000-0000-4000-8000-000000000001",
+  },
+  {
+    menu: "Hunting",
+    name: "[Venda/H/Hunting de TI]",
+    service: "Hunting de TI",
+    id: "10000000-0000-4000-8000-000000000002",
+  },
+  {
+    menu: "IA/Governança",
+    name: "[Venda/IA/Engenharia de IA & Governança]",
+    service: "Engenharia de IA & Governança",
+    id: "10000000-0000-4000-8000-000000000003",
+  },
+] as const;
 
 async function settle() {
   await act(async () => {
@@ -167,6 +187,7 @@ beforeEach(async () => {
   m.services = [
     { id: FACTORY, name: "Fábrica de Software" },
     { id: OUTSOURCING, name: "Outsourcing de TI" },
+    ...extendedStarters.map(({ id, service }) => ({ id, name: service })),
   ];
   m.templates = [];
   m.list.mockReset().mockImplementation(async () => m.templates);
@@ -243,15 +264,69 @@ it("outsourcing starter creates its own sale scope without inheriting an opened 
   expect(JSON.stringify(data)).not.toContain("66666666-6666-4666-8666-666666666666");
 });
 
+it.each(extendedStarters)(
+  "$menu starter saves its own branded sale model and discards a previously opened purchase linkage",
+  async ({ menu, name, id }) => {
+    const privateModel = {
+      ...storedTemplate("55555555-5555-4555-8555-555555555555", "Compra privada"),
+      html: "<p>FORNECEDORA-SIGILOSA CUSTO-INTERNO</p>",
+      services: [FACTORY],
+      contract_template_id: "66666666-6666-4666-8666-666666666666",
+    };
+    m.templates = [privateModel];
+    await act(async () => {
+      await qc.invalidateQueries({ queryKey: ["proposal-templates-admin"] });
+    });
+    await settle();
+    await click("Abrir Compra privada");
+    await click(menu);
+    expect(m.save).not.toHaveBeenCalled();
+    await click("Salvar modelo");
+    expect(m.save).toHaveBeenCalledOnce();
+    const data = m.save.mock.calls[0][0].data;
+    expect(data).toMatchObject({
+      id: null,
+      name,
+      services: [id],
+      contract_template_id: null,
+      layout_kind: "visual",
+    });
+    expect(data.design_json.pages).toHaveLength(6);
+    expect(data.design_json.brandKit).toMatchObject({
+      primaryColor: "#2C596A",
+      logoUrl: "https://example.test/workspace-logo.svg",
+    });
+    expect(JSON.stringify(data)).not.toMatch(/FORNECEDORA-SIGILOSA|CUSTO-INTERNO/);
+    expect(JSON.stringify(data)).not.toContain(privateModel.id);
+    expect(JSON.stringify(data)).not.toContain(privateModel.contract_template_id);
+  },
+);
+
+it.each(extendedStarters)(
+  "$menu starter leaves ambiguous catalogue labels for an explicit service selection",
+  async ({ menu, service }) => {
+    m.services.push({ id: "77777777-7777-4777-8777-777777777777", name: service });
+    await act(async () => {
+      await qc.invalidateQueries({ queryKey: ["service-catalog-min"] });
+    });
+    await settle();
+    await click(menu);
+    await click("Salvar modelo");
+    expect(m.save.mock.calls[0][0].data.services).toEqual([]);
+  },
+);
+
 it("starter choices and saving stay blocked without create permission", async () => {
   m.permissions.delete("techsales.proposal_templates.create.workspace");
   await act(async () => render());
   await settle();
-  const button = [...host.querySelectorAll("button")].find(
-    (el) => el.textContent?.trim() === "Fábrica de Software",
-  )!;
-  expect(button.disabled).toBe(true);
-  await click("Fábrica de Software");
+  for (const label of ["Fábrica de Software", ...extendedStarters.map(({ menu }) => menu)]) {
+    const button = [...host.querySelectorAll("button")].find(
+      (el) => el.textContent?.trim() === label,
+    )!;
+    expect(button.disabled).toBe(true);
+    await click(label);
+  }
   expect(host.querySelector("#pt-name")).toBeNull();
   expect(m.save).not.toHaveBeenCalled();
 });
