@@ -32,6 +32,7 @@ import {
 } from "@/lib/finance.functions";
 import { RegisterPaymentDialog } from "@/components/finance/register-payment-dialog";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { FinancialContractReconciliationCard } from "@/components/finance/financial-contract-reconciliation-card";
 
 export const Route = createFileRoute("/_authenticated/finance/entries/$id")({
   component: () => (
@@ -313,13 +314,15 @@ function EntryDetailsContent({
               </div>
             )}
             <Row
-              label="Contrato / Serviço"
+              label="Contrato / serviço de origem"
               value={
                 entry.contracts
-                  ? `Contrato ${entry.contracts.number ?? entry.contracts.title}`
+                  ? `Contrato de origem ${entry.contracts.number ?? entry.contracts.title}`
                   : entry.services
-                    ? `Serviço ${entry.services.name}`
-                    : "—"
+                    ? `Serviço de origem ${entry.services.name}`
+                    : entry.contract_id === null && entry.service_id === null
+                      ? "Sem vínculo de origem"
+                      : "Vínculo de origem indisponível"
               }
             />
             {entry.notes && (
@@ -330,6 +333,17 @@ function EntryDetailsContent({
             )}
           </CardContent>
         </Card>
+
+        {entry.origin_type === "manual" && !entry.contract_id && (
+          <FinancialContractReconciliationCard
+            entryId={entry.id}
+            direction={entry.direction}
+            existingServiceId={entry.service_id}
+            companyId={entry.counterparty_company_id}
+            companyLabel={entry.companies?.name}
+            disabled={revalidating || access.isError || !permitted.can_update}
+          />
+        )}
 
         {isInstallment && siblings && siblings.length > 0 && (
           <Card>

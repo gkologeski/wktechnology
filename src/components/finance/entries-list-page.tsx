@@ -172,7 +172,9 @@ function EntriesListContent({
                 </Badge>
               ) : null}
               {entry.contracts ? (
-                <span>Contrato {entry.contracts.number ?? entry.contracts.title}</span>
+                <span>Contrato de origem {entry.contracts.number ?? entry.contracts.title}</span>
+              ) : entry.contract_id ? (
+                <span>Contrato de origem indisponível</span>
               ) : null}
             </div>
           </>

@@ -206,6 +206,10 @@ export function describeFunctionality(action: string, resourceLabel: string): st
       return "Permite criar serviço sem contrato, com justificativa e acesso de criação e leitura. Não gera cobranças ou pagamentos automaticamente.";
     case "start_without_contract":
       return "Permite iniciar serviço sem contrato, com data real, justificativa e acesso à execução e edição do registro. Não libera faturamento ou pagamentos.";
+    case "associate_contract":
+      return "Permite vincular internamente um serviço avulso a um contrato visível, com justificativa e histórico. Preserva execução, assinatura e financeiro manual; exige também leitura e edição do serviço.";
+    case "reconcile_contract":
+      return "Permite associar um lançamento manual existente a um contrato visível, com justificativa. Exige leitura e edição do lançamento, preserva valores e baixas e bloqueia geração automática no contrato para evitar duplicidade.";
     case "update":
       return `Permite alterar registros de ${r}. ${SCOPE_HINT}`;
     case "delete":

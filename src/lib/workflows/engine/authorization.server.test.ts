@@ -21,10 +21,11 @@ function client(allow: boolean) {
       name: string,
       args: Record<string, unknown>,
     ): Promise<{ data: unknown; error: null }> => {
-      if (name === "sales_workflow_record") {
+      if (name === "sales_workflow_record" || name === "sales_workflow_record_reconciled") {
         writes.push(args.p_payload);
         return { data: { id: "lead-1" }, error: null };
       }
+      if (name === "finance_source_automation_blocked") return { data: false, error: null };
       return { data: allow, error: null };
     },
   );

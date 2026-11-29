@@ -8,7 +8,7 @@ route_pattern: /services/$id
 min_permission: techfinance.entries.view.own
 audience: internal
 sort_order: 280
-version: 2
+version: 3
 is_published: true
 ---
 # Consultar e operar serviço faturável
@@ -48,3 +48,10 @@ Se a tela ou ação estiver indisponível, confira permissões e acesso ao regis
 
 <!-- screenshot: Consultar e operar serviço faturável; capturar apenas ambiente demonstrativo sem dados pessoais ou credenciais. -->
 <!-- evidência: src/routes/_authenticated/services.$id.tsx -->
+
+## Regularizar vínculos sem gerar outra obrigação
+
+Um serviço operacional iniciado sem contrato pode receber uma associação posterior na própria ficha, sem perder a origem e o financeiro manual. Se a obrigação já foi registrada no TechFinance, abra o título existente e use **Associar ao contrato**, com a autorização própria. Não cadastre outro título para representar o mesmo valor. Associar um título bloqueia novas gerações automáticas de obrigações daquele contrato para evitar duplicidade, sem registrar baixa.
+
+- [Associar contrato ao serviço](/ajuda/contracts/associar-contrato-servico)
+- [Associar lançamento existente ao contrato](/ajuda/finance/associar-lancamento-contrato)

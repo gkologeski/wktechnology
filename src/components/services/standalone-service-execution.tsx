@@ -34,6 +34,32 @@ export function ManualServiceBadge() {
   return <Badge variant="outline">Financeiro manual</Badge>;
 }
 
+/** The native FK, rather than a permission-filtered join, determines the origin. */
+export function ServiceContractOrigin({
+  contractId,
+  contract,
+  showManualBadge = false,
+}: {
+  contractId: string | null | undefined;
+  contract?: { id: string; number?: string | null; title?: string | null } | null;
+  showManualBadge?: boolean;
+}) {
+  if (contractId === null)
+    return (
+      <span className="inline-flex flex-wrap items-center gap-1">
+        <span>Origem sem contrato</span>
+        {showManualBadge && <ManualServiceBadge />}
+      </span>
+    );
+  if (!contractId || !contract || contract.id !== contractId)
+    return <span>Contrato de origem indisponível</span>;
+  return (
+    <Link to="/contracts/$id" params={{ id: contract.id }} className="hover:underline">
+      Contrato de origem {contract.number ?? contract.title}
+    </Link>
+  );
+}
+
 const statusLabels: Record<StandaloneServiceRow["status"], string> = {
   pending: "Pendente",
   active: "Em execução",
@@ -44,12 +70,12 @@ const statusLabels: Record<StandaloneServiceRow["status"], string> = {
 
 /** The sales journey never renders a purchasing service, even if a stale caller supplied one. */
 export function StandaloneDealServices({ rows }: { rows: readonly StandaloneServiceRow[] }) {
-  const visible = rows.filter((row) => row.role === "provider" && row.contract_id == null);
+  const visible = rows.filter((row) => row.role === "provider" && row.contract_id === null);
   if (!visible.length) return null;
   return (
-    <section className="space-y-3" aria-label="Serviços sem contrato do negócio">
+    <section className="space-y-3" aria-label="Serviços criados sem contrato do negócio">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-sm font-semibold">Serviços sem contrato do negócio</h3>
+        <h3 className="text-sm font-semibold">Serviços criados sem contrato do negócio</h3>
         <ManualServiceBadge />
       </div>
       <p className="text-xs text-muted-foreground">
@@ -94,7 +120,7 @@ export function StandaloneServiceHistory({
     >
       <div className="flex flex-wrap items-center gap-2">
         <ManualServiceBadge />
-        <span className="font-medium">Serviço sem contrato</span>
+        <span className="font-medium">Serviço criado sem contrato</span>
       </div>
       <p>
         Esta execução não gera cobranças ou pagamentos automaticamente. Aceites, assinaturas e

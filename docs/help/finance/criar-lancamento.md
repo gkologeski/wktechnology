@@ -8,7 +8,7 @@ route_pattern: /finance/receivable
 min_permission: techfinance.entries.view.own
 audience: internal
 sort_order: 60
-version: 2
+version: 3
 is_published: true
 ---
 # Criar lançamento financeiro
@@ -50,3 +50,11 @@ Tipo; descrição; valor total (R$); categoria; competência; vencimento; empres
 
 ![Tela: Criar lançamento financeiro](/help-media/finance/criar-lancamento.webp)
 <!-- evidência: src/components/finance/quick-create-entry-dialog.tsx -->
+
+## Quando o título já existe
+
+Antes de criar outro lançamento, confira se a obrigação já está registrada. Para relacionar um título independente existente ao contrato, use **Associar lançamento existente** na ficha, com suas permissões próprias. Essa operação não duplica valores nem registra baixa; ela bloqueia novas gerações automáticas de obrigações daquele contrato para evitar duplicidade.
+
+- [Associar lançamento existente ao contrato](/ajuda/finance/associar-lancamento-contrato)
+
+Se um título manual foi criado sem a empresa cliente ou fornecedora, abra a ficha e use **Identificar empresa do lançamento** antes de associá-lo a um contrato. Busque um cadastro existente e salve explicitamente. Essa identificação altera somente a contraparte empresa, com suas permissões próprias, e não representa um novo lançamento ou pagamento.

@@ -8,7 +8,7 @@ route_pattern: /finance
 min_permission: 
 audience: internal
 sort_order: 330
-version: 1
+version: 2
 is_published: true
 ---
 # Permissões do TechFinance
@@ -36,3 +36,11 @@ finance_entry_access, finance_payment_access, finance_recurrence_access/capabili
 
 ## Para solicitar acesso
 Informe tela, ação desejada e contexto sem dados privados. O administrador deve revisar cargo, deny, membership, licença e escopo. Não conceda manage apenas para liberar leitura.
+
+## Associar títulos já existentes
+
+`techfinance.entries.reconcile_contract.workspace` permite a associação posterior de um título independente, junto com leitura e atualização do lançamento no escopo autorizado e acesso ao contrato escolhido. Escolher serviço também exige que ele já esteja associado ao contrato e disponível para leitura. Essa autoridade não concede baixa, pagamento, criação de títulos, conciliação bancária ou acesso aos dados de outra parte. A operação preserva o título e bloqueia novas gerações automáticas de obrigações daquele contrato para evitar duplicidade. Nenhuma permissão é concedida automaticamente a cargos por essa funcionalidade.
+
+Além das permissões, a operação exige empresa contraparte identificada e compatível. Um contrato PF identificado somente por contato não possui a mesma referência de identidade financeira e não é associado por este procedimento. Isso é uma restrição dos dados disponíveis, não uma permissão a ser ampliada.
+
+Identificar ou alterar a empresa do lançamento antes da associação usa a edição canônica do TechFinance: leitura e atualização de `techfinance.entries` no registro e leitura de `techsales.companies` no escopo da empresa selecionada. O banco valida a empresa através da RLS do usuário e do mesmo workspace. Essa edição normal não exige nem concede a permissão especial de conciliação; salvar a empresa e confirmar a associação são ações separadas. A empresa não é alterada automaticamente pela escolha do contrato.

@@ -8,7 +8,7 @@ route_pattern: /contracts
 min_permission:
 audience: internal
 sort_order: 20
-version: 4
+version: 5
 is_published: true
 ---
 # Consultar, filtrar e agrupar contratos
@@ -48,3 +48,12 @@ Contratos importados como legado aparecem na lista com o status que tinham. A si
 ## Disponibilidade das ações
 
 A consulta exige leitura autorizada no workspace ativo. A edição de cada linha depende da capacidade de atualização daquele contrato; a troca de responsável exige também capacidade de atribuição. Durante o carregamento ou em falha da verificação, os campos permanecem sem edição. Contratos legados descartados ficam somente para consulta.
+
+## Vínculos posteriores na ficha
+
+Na aba Visão geral, consulte **Vínculos posteriores** para abrir serviços operacionais e lançamentos existentes associados depois. Esse quadro é interno: não altera o corpo do contrato, documentos aceitos ou pacote de assinatura. Serviços e títulos são consultados separadamente, com suas próprias permissões e escopos. Indisponibilidade não significa ausência de registros; listas limitadas indicam quando há mais vínculos. Valores e baixas são conferidos na ficha do título no TechFinance.
+
+Quando há títulos associados por esse fluxo, novas gerações automáticas de obrigações desse contrato ficam bloqueadas para evitar duplicidade. O financeiro continua manual, com suas alçadas próprias.
+
+- [Associar contrato ao serviço](/ajuda/contracts/associar-contrato-servico)
+- [Associar lançamento existente ao contrato](/ajuda/finance/associar-lancamento-contrato)

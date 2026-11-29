@@ -50,7 +50,10 @@ import { useAuth } from "@/lib/auth";
 import { readViewAs } from "@/lib/view-as-client";
 import { STANDALONE_SERVICE_PERMISSIONS } from "@/lib/services/standalone-execution";
 import { StandaloneServiceDialog } from "@/components/services/standalone-service-dialog";
-import { ManualServiceBadge } from "@/components/services/standalone-service-execution";
+import {
+  ManualServiceBadge,
+  ServiceContractOrigin,
+} from "@/components/services/standalone-service-execution";
 import type { BulkField } from "@/components/bulk-edit-dialog";
 
 export const Route = createFileRoute("/_authenticated/services/")({
@@ -187,7 +190,7 @@ function ServicesPageContent() {
           <Link to="/services/$id" params={{ id: s.id }} className="font-medium hover:underline">
             {formatLineItemIdentity(s)}
           </Link>
-          {s.contract_id == null && (
+          {s.contract_id === null && (
             <p className="mt-1 text-xs text-muted-foreground">
               {s.role === "provider" ? "Prestadora ao cliente" : "Contratante de prestadora"}
             </p>
@@ -197,19 +200,11 @@ function ServicesPageContent() {
     },
     {
       key: "contract",
-      label: "Contrato",
+      label: "Contrato de origem",
       className: "text-xs text-muted-foreground",
-      render: (s) =>
-        s.contracts ? (
-          <Link to="/contracts/$id" params={{ id: s.contracts.id }} className="hover:underline">
-            {s.contracts.number ?? s.contracts.title}
-          </Link>
-        ) : (
-          <span className="inline-flex flex-wrap items-center gap-1">
-            <span>Sem contrato</span>
-            <ManualServiceBadge />
-          </span>
-        ),
+      render: (s) => (
+        <ServiceContractOrigin contractId={s.contract_id} contract={s.contracts} showManualBadge />
+      ),
     },
     {
       key: "type",
@@ -232,7 +227,7 @@ function ServicesPageContent() {
       className: "text-right tabular-nums",
       headerClassName: "text-right",
       render: (s) =>
-        s.contract_id == null
+        s.contract_id === null
           ? "Não definido nesta execução"
           : formatCurrency(Number(s.quantity) * Number(s.unit_price), s.currency),
     },
@@ -241,7 +236,7 @@ function ServicesPageContent() {
       label: "Próxima cobrança",
       className: "text-xs text-muted-foreground",
       render: (s) =>
-        s.contract_id == null
+        s.contract_id === null
           ? "Financeiro manual"
           : s.next_billing_at
             ? formatDateTime(s.next_billing_at as string).split(" ")[0]
@@ -455,14 +450,14 @@ function ServicesPageContent() {
                   {formatLineItemIdentity(s)}
                 </Link>
                 <p className="text-xs text-muted-foreground">{TYPE_LABEL[s.type] ?? s.type}</p>
-                {s.contract_id == null && (
+                {s.contract_id === null && (
                   <p className="text-xs text-muted-foreground">
                     {s.role === "provider" ? "Prestadora ao cliente" : "Contratante de prestadora"}
                   </p>
                 )}
                 <div className="flex items-center justify-between pt-1">
                   <span className="text-xs tabular-nums text-muted-foreground">
-                    {s.contract_id == null ? (
+                    {s.contract_id === null ? (
                       <ManualServiceBadge />
                     ) : (
                       formatCurrency(Number(s.quantity) * Number(s.unit_price), s.currency)

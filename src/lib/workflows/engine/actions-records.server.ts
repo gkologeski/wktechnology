@@ -1,5 +1,4 @@
 import { workflowRecord } from "./record-write.server";
-import { workRpc } from "@/lib/access-control/work-core.server";
 // Ações de registros genéricos e associações: associar, desassociar, criar,
 // atualizar e excluir registro. Extraído sem mudança de comportamento.
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -95,14 +94,7 @@ export async function handleRecordAction(
           payload.assigned_to = action.owner_id;
         else throw new Error("Use a ação específica de atribuição para outro responsável.");
       }
-      const inserted = await workRpc<{ id: string }>(supabase, "sales_workflow_record", {
-        p_workflow: ctx.workflowId,
-        p_version: ctx.workflowVersion ?? null,
-        p_table: action.table,
-        p_action: "create",
-        p_id: null,
-        p_payload: payload,
-      });
+      const inserted = await workflowRecord(supabase, ctx, action.table, "create", null, payload);
       return {
         at,
         ok: true,
@@ -124,14 +116,7 @@ export async function handleRecordAction(
       if (!targetId) throw new Error("target_id vazio");
       const { rendered } = renderActionValues(action.values, ctx);
       if (!ctx.workflowId) throw new Error("Workflow sem origem de autorização.");
-      await workRpc(supabase, "sales_workflow_record", {
-        p_workflow: ctx.workflowId,
-        p_version: ctx.workflowVersion ?? null,
-        p_table: action.table,
-        p_action: "update",
-        p_id: targetId,
-        p_payload: rendered,
-      });
+      await workflowRecord(supabase, ctx, action.table, "update", targetId, rendered);
       return {
         at,
         ok: true,
@@ -143,14 +128,7 @@ export async function handleRecordAction(
       const targetId = renderTokens(action.target_id, ctx.after, ctx.vars) as string;
       if (!targetId) throw new Error("target_id vazio");
       if (!ctx.workflowId) throw new Error("Workflow sem origem de autorização.");
-      await workRpc(supabase, "sales_workflow_record", {
-        p_workflow: ctx.workflowId,
-        p_version: ctx.workflowVersion ?? null,
-        p_table: action.table,
-        p_action: "delete",
-        p_id: targetId,
-        p_payload: {},
-      });
+      await workflowRecord(supabase, ctx, action.table, "delete", targetId);
       return {
         at,
         ok: true,

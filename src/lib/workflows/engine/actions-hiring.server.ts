@@ -474,6 +474,8 @@ export async function handleHiringAction(
           person_id: personId,
           origin: "workflow_hiring",
           workflow_id: ctx.workflowId ?? null,
+          source_entity: ctx.entity,
+          source_id: ctx.entityId,
         },
       };
       const rows = Array.from({ length: installments }, (_, i) => {

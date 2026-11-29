@@ -59,6 +59,13 @@ vi.mock("@/lib/services.functions", () => ({
 vi.mock("@/lib/services/standalone-execution.functions", () => ({
   startStandaloneServiceExecution: vi.fn(),
 }));
+vi.mock("@/lib/services/contract-association.functions", () => ({
+  getServiceContractAssociation: vi
+    .fn()
+    .mockResolvedValue({ linked: false, association: null, canManage: false }),
+  searchServiceAssociationContracts: vi.fn(),
+  associateServiceContract: vi.fn(),
+}));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: m.finance } }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/components/iso-date-picker", () => ({
@@ -245,4 +252,16 @@ it("service detail does not reuse another workspace response after switching ide
   await act(async () => resolve({ ...fixture(), name: "Sigilo do workspace anterior" }));
   expect(host.textContent).toContain("Outro workspace");
   expect(host.textContent).not.toContain("Sigilo do workspace anterior");
+});
+it("service detail distinguishes a contract hidden by RLS from an origin without contract", async () => {
+  m.get.mockResolvedValue({
+    ...fixture(),
+    contract_id: "contract-hidden",
+    contracts: null,
+    execution_context: null,
+  });
+  await render();
+  expect(host.textContent).toContain("Contrato de origem indisponível");
+  expect(host.textContent).not.toContain("Origem sem contrato");
+  expect(host.textContent).not.toContain("Financeiro manual");
 });

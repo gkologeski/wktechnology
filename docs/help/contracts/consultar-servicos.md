@@ -8,7 +8,7 @@ route_pattern: /services
 min_permission:
 audience: internal
 sort_order: 80
-version: 3
+version: 4
 is_published: true
 ---
 # Consultar serviços em execução
@@ -22,7 +22,7 @@ is_published: true
 2. Use "Buscar por nome…".
 3. Filtre por "Tipo", "Status" e "Responsável".
 4. Alterne entre tabela e kanban. Configure as colunas da tabela conforme necessário.
-5. Clique no nome para abrir o serviço ou na coluna "Contrato" para abrir o contrato. Serviços sem contrato exibem **Financeiro manual**.
+5. Clique no nome para abrir o serviço ou na coluna "Contrato de origem" para abrir o contrato. Serviços sem contrato exibem **Financeiro manual**.
 6. Para preparar uma nova execução antes da formalização, use **Novo serviço sem contrato**, quando autorizado, e siga o procedimento próprio.
 ![Tela: Consultar serviços em execução, sem dados pessoais reais](/help-media/contracts/consultar-servicos.webp)
 
@@ -45,3 +45,11 @@ Sem resultado: confira os filtros, a busca e seu acesso ao serviço.
 - [Editar serviço](/ajuda/contracts/editar-servico)
 - [Visão geral](/ajuda/contracts/visao-geral)
 - [Permissões](/ajuda/contracts/permissoes)
+
+## Associação posterior
+
+A coluna Contrato de origem representa a origem canônica do serviço. Para um serviço criado sem contrato, abra a ficha e consulte **Contrato associado posteriormente**. O vínculo interno não substitui a origem nem retira **Financeiro manual**. Na ficha do documento, **Vínculos posteriores** permite voltar ao serviço conforme seu acesso.
+
+- [Associar contrato ao serviço](/ajuda/contracts/associar-contrato-servico)
+
+**Origem sem contrato** descreve como o serviço foi criado e não significa que uma associação posterior tenha sido perdida. **Contrato de origem indisponível** indica que há uma referência original cuja consulta não pôde ser exibida; isso não classifica o serviço como financeiro manual. Confira o vínculo posterior no cartão próprio da ficha.

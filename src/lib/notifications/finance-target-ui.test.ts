@@ -72,6 +72,9 @@ vi.mock("@/lib/finance.functions", () => ({
   registerPayment: state.write,
 }));
 vi.mock("@/lib/finance-references.functions", () => ({ listBankReferences: async () => [] }));
+vi.mock("@/components/finance/financial-contract-reconciliation-card", () => ({
+  FinancialContractReconciliationCard: () => null,
+}));
 import { Route } from "@/routes/_authenticated/finance.entries.$id";
 const page = Route as unknown as { options: { component: ComponentType } };
 const entry = {
@@ -94,6 +97,8 @@ const entry = {
   companies: null,
   contracts: null,
   services: null,
+  contract_id: null,
+  service_id: null,
   financial_categories: null,
   origin_type: "manual",
 };
@@ -289,4 +294,36 @@ it("does not show cached installment rows until their separate authorized lookup
   await render();
   expect(host.textContent).not.toContain("PRIVATE_OLD_SIBLING");
   expect(host.textContent).not.toContain("999");
+});
+it("identifies a hidden native contract as unavailable rather than an absent origin", async () => {
+  state.get.mockResolvedValue({
+    ...entry,
+    contract_id: "eeeeeeee-1111-4111-8111-111111111111",
+    contracts: null,
+  });
+  await render();
+  expect(host.textContent).toContain("Contrato / serviço de origem");
+  expect(host.textContent).toContain("Vínculo de origem indisponível");
+  expect(host.textContent).not.toContain("Sem vínculo de origem");
+  expect(state.write).not.toHaveBeenCalled();
+});
+it("shows a genuinely empty native origin separately from private later associations", async () => {
+  await render();
+  expect(host.textContent).toContain("Sem vínculo de origem");
+  expect(host.textContent).not.toContain("Vínculo de origem indisponível");
+  expect(state.write).not.toHaveBeenCalled();
+});
+it("labels readable original contracts without claiming a later link rewrote their source", async () => {
+  state.get.mockResolvedValue({
+    ...entry,
+    contract_id: "eeeeeeee-1111-4111-8111-111111111111",
+    contracts: {
+      id: "eeeeeeee-1111-4111-8111-111111111111",
+      number: "C-321",
+      title: "Contrato original",
+    },
+  });
+  await render();
+  expect(host.textContent).toContain("Contrato de origem C-321");
+  expect(state.write).not.toHaveBeenCalled();
 });

@@ -8,7 +8,7 @@ route_pattern:
 min_permission:
 audience: internal
 sort_order: 3
-version: 4
+version: 5
 is_published: true
 ---
 # Permissões do TechContracts
@@ -30,6 +30,7 @@ Artigos internos usam o acesso ao módulo e às permissões efetivas do workspac
 | Criar serviço sem contrato | Leitura e criação de serviços no escopo permitido + techservice.services.create_without_contract.workspace; exige motivo e registra financeiro manual |
 | Iniciar sem contrato | Leitura e atualização do serviço + techservice.service_execution.manage.workspace + techservice.services.start_without_contract.workspace; exige início real e motivo, sem geração financeira |
 | Concluir execução | Atualização e leitura do serviço + techservice.service_execution.manage.workspace; não concede faturamento |
+| Associar contrato posteriormente ao serviço | Leitura e atualização do serviço + techservice.services.associate_contract.workspace + acesso ao contrato; preserva execução e financeiro manual |
 | Gerar link de aceite | Leitura e atualização do contrato + techcontracts.contract_acceptance.manage.workspace e techcontracts.esign_share.manage.workspace (Compartilhar links de assinaturas eletrônicas — workspace) |
 | Revogar links de aceite | Leitura e atualização do contrato + techcontracts.contract_acceptance.manage.workspace; retirar o acesso ao link não exige a autoridade adicional de compartilhamento |
 | Registrar aceite recebido | Leitura e atualização do contrato + techcontracts.contract_acceptance.approve.workspace, com evidência do cliente |
@@ -56,3 +57,5 @@ O material preserva o comportamento existente. Diferenças entre menu, tela e co
 - [Medições](/ajuda/contracts/preparar-medicao)
 - [Aceite comercial do contrato](/ajuda/contracts/aceitar-contrato)
 - [Concluir execução](/ajuda/contracts/concluir-execucao-servico)
+
+Associações posteriores são internas. A consulta dos títulos em **Vínculos posteriores** continua exigindo acesso próprio ao TechFinance; leitura de contratos ou serviços não concede esse acesso. A associação de títulos exige também `techfinance.entries.reconcile_contract.workspace` e atualização do lançamento.
