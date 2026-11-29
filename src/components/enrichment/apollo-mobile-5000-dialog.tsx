@@ -12,14 +12,27 @@ import {
 } from "@/components/ui/dialog";
 import { usePermissions } from "@/lib/access-control/use-permissions";
 import {
+  canTestApolloMobileConnection,
   previewApolloMobileCampaign,
   runApolloMobileCampaign,
+  testApolloMobileConnection,
 } from "@/lib/integrations/apollo-mobile-5000.functions";
 import {
   MOBILE_PILOT_ATTEMPT_LIMIT,
   MOBILE_PILOT_CREDIT_LIMIT,
   MOBILE_CREDIT_PER_REQUEST,
 } from "@/lib/integrations/apollo-mobile-5000";
+
+const HEALTH_MESSAGES = {
+  authenticated: "Autenticação OK. Isso não confirma acesso ao enriquecimento de celulares.",
+  denied: "A autenticação na conexão Apollo foi recusada.",
+  timeout: "O tempo para testar a conexão Apollo se esgotou.",
+  connection_error: "Não foi possível estabelecer conexão com o Apollo.",
+  unexpected_response: "A conexão respondeu, mas não confirmou a autenticação do Apollo.",
+  rate_limited: "A conexão atingiu um limite de chamadas. Tente mais tarde.",
+  not_configured: "A conexão Apollo ainda não está configurada no TechERP.",
+  forbidden: "O diagnóstico é restrito aos administradores do workspace autorizado.",
+};
 
 export function ApolloMobileCampaignDialog() {
   const { canAny } = usePermissions();
@@ -28,9 +41,14 @@ export function ApolloMobileCampaignDialog() {
   );
   const preview = useServerFn(previewApolloMobileCampaign);
   const execute = useServerFn(runApolloMobileCampaign);
+  const loadConnectionPermission = useServerFn(canTestApolloMobileConnection);
+  const checkConnection = useServerFn(testApolloMobileConnection);
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [running, setRunning] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [canDiagnose, setCanDiagnose] = useState(false);
+  const [healthMessage, setHealthMessage] = useState("");
   const [state, setState] = useState<Awaited<ReturnType<typeof preview>> | null>(null);
   const [notice, setNotice] = useState("");
   const [progress, setProgress] = useState("");
@@ -49,8 +67,20 @@ export function ApolloMobileCampaignDialog() {
       setRunning(false);
     }
   };
+  const testConnection = async () => {
+    if (!canDiagnose || testing) return;
+    setTesting(true);
+    setHealthMessage("");
+    try {
+      setHealthMessage(HEALTH_MESSAGES[await checkConnection()]);
+    } catch {
+      setHealthMessage("Não foi possível concluir o diagnóstico da conexão.");
+    } finally {
+      setTesting(false);
+    }
+  };
   const run = async (mode: "dispatch" | "reconcile") => {
-    if (!state || running) return;
+    if (!state || running || testing) return;
     const ids = mode === "dispatch" ? state.candidateIds : state.pendingIds;
     stop.current = false;
     setRunning(true);
@@ -87,6 +117,9 @@ export function ApolloMobileCampaignDialog() {
         variant="outline"
         onClick={() => {
           setOpen(true);
+          setCanDiagnose(false);
+          setHealthMessage("");
+          void loadConnectionPermission().then(setCanDiagnose, () => setCanDiagnose(false));
           void load();
         }}
       >
@@ -95,7 +128,7 @@ export function ApolloMobileCampaignDialog() {
       <Dialog
         open={open}
         onOpenChange={(v) => {
-          if (!running) setOpen(v);
+          if (!running && !testing) setOpen(v);
         }}
       >
         <DialogContent>
@@ -146,7 +179,17 @@ export function ApolloMobileCampaignDialog() {
           <p role="status" className="text-sm">
             {notice || progress || (running ? "Consultando prévia local…" : "")}
           </p>
+          {(testing || healthMessage) && (
+            <p role="status" className="text-sm">
+              {testing ? "Testando conexão Apollo…" : healthMessage}
+            </p>
+          )}
           <DialogFooter>
+            {canDiagnose && (
+              <Button variant="outline" disabled={testing} onClick={() => void testConnection()}>
+                Testar conexão Apollo
+              </Button>
+            )}
             {running ? (
               <Button
                 variant="outline"
@@ -158,18 +201,18 @@ export function ApolloMobileCampaignDialog() {
               </Button>
             ) : (
               <>
-                <Button variant="outline" onClick={() => void load()}>
+                <Button variant="outline" disabled={testing} onClick={() => void load()}>
                   Atualizar prévia
                 </Button>
                 <Button
                   variant="outline"
-                  disabled={!state?.enabled || !state.pendingIds.length}
+                  disabled={testing || !state?.enabled || !state.pendingIds.length}
                   onClick={() => void run("reconcile")}
                 >
                   Recuperar resultados (0 créditos)
                 </Button>
                 <Button
-                  disabled={!state?.enabled || !state.candidateIds.length}
+                  disabled={testing || !state?.enabled || !state.candidateIds.length}
                   onClick={() => void run("dispatch")}
                 >
                   {state?.singleTestEnabled

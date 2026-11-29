@@ -6,7 +6,8 @@
       "kind": "business",
       "resources": [
         "techsales.prospecting_enrichment",
-        "techsales.contacts"
+        "techsales.contacts",
+        "system.roles"
       ],
       "actions": [
         "manage",
@@ -23,9 +24,10 @@
         "techsales.prospecting_enrichment.manage.workspace",
         "techsales.contacts.update.own",
         "techsales.contacts.update.team",
-        "techsales.contacts.update.workspace"
+        "techsales.contacts.update.workspace",
+        "system.roles.manage.workspace"
       ],
-      "rationale": "CELULAR-5000. Preview reads contact/employer under the authenticated actor and active configured workspace. The manage gate applies in UI and server; every paid query and write rechecks the target update, field policy and trusted workspace. The caller-bound compare-and-set RPC explicitly rechecks CRM row authorization, actor, workspace, shared-field rules and matching pending attempt. It updates only a null mobile_phone and completes the ledger atomically. Attempt reservations are private service-only ledger operations, after the actor gate, globally capped and immutable against deletions. During the pilot an additive DB constraint and the existing service-only reservation RPC jointly enforce ten total attempts across all actors and sessions; neither actor gates nor grants change. Recovery is tied to the original actor and provider request/person. A separately approved single test can pin the exact actor/contact before reservation, keeps bulk disabled even if configured, and uses the same immutable atomic contact/identity reservation to prevent another charged attempt. The authenticated pilot reuses the standard TechERP Apollo transport only after explicit validation of that connection and unit cost, with no redirect or fallback request. The newly generated Help catalogue is an editorial part of the existing permission-filtered Help flow.",
+      "rationale": "CELULAR-5000. Preview reads contact/employer under the authenticated actor and active configured workspace. The manage gate applies in UI and server; every paid query and write rechecks the target update, field policy and trusted workspace. The caller-bound compare-and-set RPC explicitly rechecks CRM row authorization, actor, workspace, shared-field rules and matching pending attempt. It updates only a null mobile_phone and completes the ledger atomically. Attempt reservations are private service-only ledger operations, after the actor gate, globally capped and immutable against deletions. During the pilot an additive DB constraint and the existing service-only reservation RPC jointly enforce ten total attempts across all actors and sessions; neither actor gates nor grants change. Recovery is tied to the original actor and provider request/person. A separately approved single test can pin the exact actor/contact before reservation, keeps bulk disabled even if configured, and uses the same immutable atomic contact/identity reservation to prevent another charged attempt. The authenticated pilot reuses the standard TechERP Apollo transport only after explicit validation of that connection and unit cost, with no redirect or fallback request. Apollo connection health is a separate read-only probe: the CRM permission middleware and canonical active-admin gate must both pass, plus exact configured workspace match. Its only provider route is auth/health, without contact data, body, redirects, raw provider errors, credentials in results or ledger mutations. The newly generated Help catalogue is an editorial part of the existing permission-filtered Help flow.",
       "controls": [
         {
           "file": "src/lib/access-control/sales-permission.middleware.ts",
@@ -50,6 +52,10 @@
         {
           "file": "src/lib/integrations/apollo-gateway.server.ts",
           "symbol": "apolloHeaders"
+        },
+        {
+          "file": "src/lib/access-control/access-admin-guard.server.ts",
+          "symbol": "assertActiveWorkspaceAdmin"
         }
       ],
       "database": [
@@ -72,6 +78,10 @@
         {
           "file": "drizzle/migrations/0222_order4_sales_prepare.sql",
           "symbol": "sales_record_access"
+        },
+        {
+          "file": "drizzle/migrations/0216_work_core_prepare.sql",
+          "symbol": "work_access_context"
         }
       ],
       "tests": {
@@ -100,8 +110,9 @@
         "src/lib/integrations/apollo-mobile-5000.ts": "9d3c57e2c807c8735bf0439fc100547bb601ba879512e4066aa5be1ef3a2105b",
         "src/lib/integrations/apollo-mobile-5000.server.ts": "c40a2232ec6ccc7ccf22fbc091b2d8cfe545a35793f03280b194a172d528e636",
         "src/lib/integrations/apollo-gateway.server.ts": "fcb77314a2a0cbfb18a908ad7cfc6ba2a459d2b6d80083d11d0fbde15690ce6e",
-        "src/lib/integrations/apollo-mobile-5000.functions.ts": "e3b78b1fffc3193d4d931ab9d042a9986a865342f0c61fbea3806eb511b17b90",
-        "src/components/enrichment/apollo-mobile-5000-dialog.tsx": "69e5a5ce77e1b411fa10f78ca60a7722b45f06c1a29b59f88ef55be0f0e86b7e",
+        "src/lib/integrations/apollo-mobile-5000.functions.ts": "cc9d406d5f353e5180cf46a98e4263da181d4daa8b256f764a60e10ea40eaa4b",
+        "src/components/enrichment/apollo-mobile-5000-dialog.tsx": "daad4e37c8e2443e862c9798716cf14f6af409ef9f22b57e183f158e8f9a8428",
+        "src/lib/integrations/apollo-connection-health.server.ts": "862a50d36cce89f8bbd1d281414e8c0c42f2de0a6c9385a3ca91168a5fefe2c0",
         "drizzle/migrations/0489_apollo_mobile_5000.sql": "9ae8777d69842e4cdca94e2378b3227ab4da9ff8758a84f6ad74d6f279ca1d07",
         "drizzle/migrations/0490_apollo_mobile_pilot_cap.sql": "7f8fdafc1b1080921bc440b481ebf5aa1003cf3874152411aa8264009a4aa438"
       }
