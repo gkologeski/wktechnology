@@ -26957,11 +26957,11 @@
     {
       "id": "proposal-template-contract-model-catalogue",
       "kind": "business",
-      "rationale": "Reusable model configuration only. Existing TechSales create/update/delete/view permissions and user/RLS client remain mandatory; save explicitly gates the exact create or update action, and duplicateProposalTemplate enforces requireSalesPermission(create), assertSalesArea(create), assertSalesRecord(view) and caller RLS in the active workspace (rechecking published contract model visibility before insert). List action menu (ProposalTemplateList) exposes Editar/Duplicar/Excluir gated by effective permissions with disabled reasons. No proposal, contract, acceptance, notification, service or finance record is created. Role remains a property of the linked legal model; this association is not an executed contract or signature. Five executable SQL cases plus five duplicateProposalTemplate unit cases cover allowed, missing permission, explicit deny, foreign workspace and inactive membership.",
+      "rationale": "Reusable model configuration only. Existing TechSales create/update/delete/view permissions and user/RLS client remain mandatory; save explicitly gates the exact create or update action, and duplicateProposalTemplate enforces requireSalesPermission(create), assertSalesArea(create), assertSalesRecord(view) and caller RLS in the active workspace (rechecking published contract model visibility before insert). List action menu (ProposalTemplateList) exposes Editar/Duplicar/Excluir gated by effective permissions with disabled reasons. No proposal, contract, acceptance, notification, service or finance record is created. Role remains a property of the linked legal model; this association is not an executed contract or signature. Five executable SQL cases plus five duplicateProposalTemplate unit cases cover allowed, missing permission, explicit deny, foreign workspace and inactive membership. | Package9: choosing a sale visual base prepares only a new local draft, clears any prior purchase linkage and uses the existing canonical save action under the exact create permission and user/RLS. Workspace/user identity binds caches and draft lifetime; changing identity clears local edits and obsolete asynchronous callbacks. No bulk seeding, new grants or modification of existing models/documents.",
       "files": {
         "src/lib/proposals/proposal-templates.functions.ts": "772eca9296ff361ba7b72fcc723d4c5ed60f6606838af842ba155953d2eb3fa5",
         "src/components/proposals/proposal-template-list.tsx": "58a2f77700a08fa85c4d37f40f904031129fc66ba67bd9fc2aa4749ab0750c66",
-        "src/routes/_authenticated/settings.proposal-templates.tsx": "35fb9221996871a47073f309cf1cbbf371a5ae907e1037e1ca77cafc36e5120a",
+        "src/routes/_authenticated/settings.proposal-templates.tsx": "f18ec4eee83ba0679123aece9c93c33a39060c84d115f1d88c55f48e4d32b450",
         "drizzle/migrations/0456_proposal_template_contract_model.sql": "65e79b97e4585fef45390294a63311c9fa401138285fa90a825965c719c7bffb"
       },
       "resources": [
@@ -27693,7 +27693,7 @@
     {
       "id": "proposal-visual-templates-editor",
       "kind": "business",
-      "rationale": "Visual multi-page proposal templates (layout_kind='visual', design_json) and private proposal-assets image uploads. Reuses existing TechSales proposal_templates and proposals permissions with requireSalesPermission, assertSalesArea, assertSalesRecord, active workspace resolution and caller RLS. Editor components receive editable from permission-gated routes and invoke only gated server functions. Private storage bucket proposal-assets restricts read/write/delete to active workspace members with techsales.proposal_templates/proposals access via public.proposal_asset_storage_allowed and denies anon, cross-workspace paths, traversal and read-only View As writes. Server signed URLs only sign paths prefixed by the caller active workspace. Five executable unit tests cover allowed, missing permission, explicit deny, foreign workspace and inactive membership.",
+      "rationale": "Visual multi-page proposal templates (layout_kind='visual', design_json) and private proposal-assets image uploads. Reuses existing TechSales proposal_templates and proposals permissions with requireSalesPermission, assertSalesArea, assertSalesRecord, active workspace resolution and caller RLS. Editor components receive editable from permission-gated routes and invoke only gated server functions. Private storage bucket proposal-assets restricts read/write/delete to active workspace members with techsales.proposal_templates/proposals access via public.proposal_asset_storage_allowed and denies anon, cross-workspace paths, traversal and read-only View As writes. Server signed URLs only sign paths prefixed by the caller active workspace. Five executable unit tests cover allowed, missing permission, explicit deny, foreign workspace and inactive membership. | Package9: brand/preview caches are scoped by authenticated user and workspace; pending/error identity never enables queries or reuses a previous actor's assets/preview context. Existing read/create/update permission and user/RLS checks remain unchanged.",
       "files": {
         "drizzle/migrations/0472_proposal_visual_templates_schema.sql": "685dfe312963a52bfbef153a20b85167d82026671ccc819818c1d52dd8470049",
         "drizzle/migrations/0473_proposal_assets_storage_policies.sql": "b8fcbc0ff60d53a8cc088b7bb31c41681dcd01d83afadb4adf87c233d865da8b",
@@ -27705,8 +27705,8 @@
         "src/components/proposals/visual-editor/visual-inspector.tsx": "616b2ad35ec92b37e0c6e0d22b0116ed03869c1aec1f2a3afc134bd3824432b7",
         "src/components/proposals/visual-editor/visual-left-sidebar.tsx": "288a3a70a41926722b8795932ac84d22d5844f7d9b6b5a49f34e79797520ebad",
         "src/components/proposals/visual-editor/visual-page-strip.tsx": "e415ca149a54ea8d02a7bae911b342bdbf0eaefecf55f8138731288a2d4ea193",
-        "src/components/proposals/visual-editor/visual-preview-modal.tsx": "d6ea59e393e060dc4e9c24c0e9e1e980d7b3e42cf27578a9ab37cd7d5db9f7e5",
-        "src/components/proposals/visual-editor/visual-proposal-editor.tsx": "03d7326683f0f8392396b0b673a0e5a52e6d4cf49b04b2b6edee813031da3478",
+        "src/components/proposals/visual-editor/visual-preview-modal.tsx": "f952f4f7421b0470d26a09f1736bfbd1507795c08f2726ea385fada8f6543009",
+        "src/components/proposals/visual-editor/visual-proposal-editor.tsx": "5af07cf6a4d991b6d962f1921fe5636e70c2ea1fc3e4bbda52f29943eaec542a",
         "src/components/proposals/proposal-review-preview.tsx": "e4f823ed2ac1687ffe75ee89ea153e510cac98e523f6aa19690707069327bb60"
       },
       "resources": [
@@ -27821,16 +27821,18 @@
     {
       "id": "proposal-visual-pure-helpers",
       "kind": "presentation",
-      "rationale": "Pure schema validation (Zod), escaped HTML/print rendering, editorial starter template data, document DTO types and pure canvas geometry/layer/alignment helpers. No database client, no server functions, no authorization logic; callers enforce permissions and RLS. | Package5: strict technical-only per-line scope DTO, explicit active/public projection, deterministic escaped text and paginated visual rendering; archived and financial metadata excluded. No I/O or automatic technical approval.",
+      "rationale": "Pure schema validation (Zod), escaped HTML/print rendering, editorial starter template data, document DTO types and pure canvas geometry/layer/alignment helpers. No database client, no server functions, no authorization logic; callers enforce permissions and RLS. | Package5: strict technical-only per-line scope DTO, explicit active/public projection, deterministic escaped text and paginated visual rendering; archived and financial metadata excluded. No I/O or automatic technical approval. | Package9: pure sale-only Factory/Outsourcing editorial designs and deterministic selection over an already authorized catalogue. Opt-in item/condition pagination preserves unflagged document HTML, escapes resolved values once, rejects unsupported overflow and never queries purchase or financial data.",
       "files": {
-        "src/lib/proposals/visual-design.ts": "7605c574508bc7b1babb1f80623c5a272328c642ed728f3c705a224cd61bc842",
-        "src/lib/proposals/visual-renderer.ts": "36b53dd58ec68bf9d92690ac0dbf5a4b8a4018fbfb9bb9ea56b4ea2acecf8921",
+        "src/lib/proposals/visual-design.ts": "6ae5afe160facfc20cfd9eab0574092ddabd3dd330e8f4bb83f12fb45acfc305",
+        "src/lib/proposals/visual-renderer.ts": "620c289352f157ab399264e00ea562857f496627110e74f7ce31e723e28442a9",
         "src/lib/proposals/nexxus-starter-template.ts": "4f5dd700fb673eff7a44129f2efce99576047af8f213cb50fdfd16dffed9e965",
         "src/lib/proposals/consultoria-starter-template.ts": "aca76663e385755ba707f2dfad473bf373ba6dd3505550954abf69fa36a4ad11",
         "src/lib/proposals/proposal-document-types.ts": "7d13f14cc3aa57f2f405cb5ff901fd80e99b26f768df4f7c3feba0d0142e7e4e",
         "src/components/proposals/visual-editor/visual-editor-state.ts": "144e94efbe63c6abec2c29172c3cd36cd5a1b5913a736a9b7f73ae1d251676dc",
         "src/lib/proposals/proposal-service-scope.ts": "69633cd1e18769e2c025450908af1118ae798cfc7877d670f866da1fc8463ff4",
-        "src/lib/proposals/proposal-service-scope-renderer.ts": "af49861a254d47022b91c136c58963914b9134db954c77ba3dd844720f82dad6"
+        "src/lib/proposals/proposal-service-scope-renderer.ts": "af49861a254d47022b91c136c58963914b9134db954c77ba3dd844720f82dad6",
+        "src/lib/proposals/sales-service-starter-templates.ts": "e3de6ee793cade7e664779d2fc9decf39f823fa318d2315ec11a722bc9da55ad",
+        "src/lib/proposals/suggest-sales-template.ts": "41696581deef414402f0f9d6e3839e921e7295e56608fc022d7806c90be4bf16"
       }
     },
     {
@@ -30577,7 +30579,7 @@
         "src/components/deals/technical-scope-request.tsx": "4fa265253e587590b4e8cb205b5e9ecc53386f2f4fb06238722c193a1f52387c",
         "src/components/proposals/proposal-scope-authorship-summary.tsx": "639527d881191afbf160a513b0b2a0ce83482abece6c56186b89232043e98d61",
         "src/components/proposals/proposal-scope-authorship.tsx": "84950fefb511a5809e04fc98182f93a847b84db146df48a88f523f583ce4e363",
-        "src/components/proposals/proposal-wizard.tsx": "554fe1a7f0ede13a32971fb04a85e7635ab7151ba59f0db1de55f09bec628c56",
+        "src/components/proposals/proposal-wizard.tsx": "d70f1ccd2cd765a38b99634def46e51709a6939ac45658de83f524ea61f731fe",
         "src/components/proposals/send-proposal-email-dialog.tsx": "41af11787b12f8fa7decb4c0990d9588a35ac26dbc626f682c99b9ae5c3ee6c9",
         "src/lib/deals/technical-scope.functions.ts": "c1aa8b24b972bead957469a505ce10b4bcd93d2b1ffa23aebecb8b05be5f72e5",
         "src/lib/proposals/proposal-draft-save.server.ts": "1e0329ef50a3bdd8e185bda7abef4bc6396f6db48e02cc2f6bb98b033b6b3468",

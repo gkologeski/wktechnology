@@ -96,6 +96,10 @@ import {
   validatePaymentTerms,
   type PaymentTerms,
 } from "@/lib/sales/payment-terms";
+import {
+  firstUsableSalesTemplate,
+  suggestSalesTemplate,
+} from "@/lib/proposals/suggest-sales-template";
 
 const STEPS = [
   { key: "basics", label: "Identificação" },
@@ -126,17 +130,6 @@ type Props = {
   /** Chamado quando a proposta for criada/atualizada (ou já existir). */
   onDone?: (proposalId: string) => void;
 };
-
-/** Modelo sugerido: o que cobre mais serviços do catálogo presentes nos itens. */
-function suggest(templates: Template[], serviceIds: string[]): Template | null {
-  let best: Template | null = null;
-  let score = 0;
-  for (const t of templates) {
-    const s = t.services.filter((id) => serviceIds.includes(id)).length;
-    if (s > score) [best, score] = [t, s];
-  }
-  return best;
-}
 
 export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeRequestId }: Props) {
   const open = !!source;
@@ -286,7 +279,10 @@ export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeReq
     () => (draft?.items ?? []).map((i) => i.service_catalog_id).filter((v): v is string => !!v),
     [draft],
   );
-  const suggested = useMemo(() => suggest(templates, serviceIds), [templates, serviceIds]);
+  const suggested = useMemo(
+    () => suggestSalesTemplate(templates, serviceIds),
+    [templates, serviceIds],
+  );
 
   // Cotação que já tem proposta: abre o documento existente.
   useEffect(() => {
@@ -434,6 +430,13 @@ export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeReq
 
   async function applyTemplate(t: Template) {
     if (!canEditDraft || !templates.some((template) => template.id === t.id)) return;
+    const parsed = t.layout_kind === "visual" ? tryParseVisualDesign(t.design_json) : null;
+    if (t.layout_kind === "visual" && !parsed) {
+      toast.error(
+        "Modelo visual inválido. Escolha outro modelo ou corrija-o em Modelos de proposta.",
+      );
+      return;
+    }
     if ((body.trim() || designJson) && templateId !== t.id) {
       const { confirmDialog } = await import("@/components/ui/confirm-dialog");
       confirmingRef.current = true;
@@ -447,10 +450,9 @@ export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeReq
       if (!ok) return;
     }
     setTemplateId(t.id);
-    if (t.layout_kind === "visual") {
-      const parsed = tryParseVisualDesign(t.design_json);
-      setDesignJson(parsed ? structuredClone(parsed) : null);
-      setBody(parsed ? extractPlainSummaryFromDesign(parsed) : "");
+    if (parsed) {
+      setDesignJson(structuredClone(parsed));
+      setBody(extractPlainSummaryFromDesign(parsed));
     } else {
       setDesignJson(null);
       setBody(renderTemplate(t));
@@ -460,14 +462,17 @@ export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeReq
   function goNext() {
     // Ao entrar em Conteúdo sem texto, aplica o modelo sugerido.
     if (canEditDraft && step === 1 && !templateId && !body.trim() && !designJson) {
-      const t = suggested ?? templates[0];
+      const t = suggested ?? firstUsableSalesTemplate(templates);
       if (t) {
-        setTemplateId(t.id);
         if (t.layout_kind === "visual") {
           const parsed = tryParseVisualDesign(t.design_json);
-          setDesignJson(parsed ? structuredClone(parsed) : null);
-          setBody(parsed ? extractPlainSummaryFromDesign(parsed) : "");
+          if (parsed) {
+            setTemplateId(t.id);
+            setDesignJson(structuredClone(parsed));
+            setBody(extractPlainSummaryFromDesign(parsed));
+          }
         } else {
+          setTemplateId(t.id);
           setDesignJson(null);
           setBody(renderTemplate(t));
         }

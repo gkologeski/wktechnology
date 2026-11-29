@@ -223,6 +223,8 @@ export const VisualElementSchema = z.discriminatedUnion("type", [
     props: z.object({
       text: z.string().max(20_000),
       richHtml: z.string().max(40_000).optional(),
+      /** Opt-in for variable-length commercial conditions in new designs. */
+      paginateText: z.boolean().optional(),
     }),
   }),
   BaseElementSchema.extend({
@@ -274,6 +276,8 @@ export const VisualElementSchema = z.discriminatedUnion("type", [
       headerColor: ColorSchema.optional(),
       stripeBg: ColorSchema.optional(),
       borderColor: ColorSchema.optional(),
+      /** Opt-in: commercial items continue on additional pages instead of being clipped. */
+      paginateItems: z.boolean().optional(),
     }),
   }),
   BaseElementSchema.extend({
