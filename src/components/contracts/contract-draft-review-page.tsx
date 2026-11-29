@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { PageHeader, SectionHeader, EmptyState, Skeletons } from "@/components/techhire/ui";
 import { WordEditor } from "@/components/word-editor-lazy";
+import { StandaloneEntryHistory } from "./standalone-entry-history";
 import {
   getContractDraft,
   prepareContractDraftText,
@@ -264,6 +265,7 @@ function DraftReview({ id, embedded }: { id: string; embedded: boolean }) {
           </Link>
         </Button>
       )}
+      <StandaloneEntryHistory kind="draft" documentId={id} />
       <PageHeader
         eyebrow="Minuta de contrato"
         title={draft.title}
@@ -351,11 +353,11 @@ function DraftReview({ id, embedded }: { id: string; embedded: boolean }) {
       {editable && templateId && (
         <div className="space-y-3 rounded-md border bg-muted/40 p-4">
           <p className="text-sm">
-            Preencha as informações já existentes na proposta e nos cadastros, sem redigitar as
-            condições comerciais.
+            Preencha as informações disponíveis nos cadastros e, quando vinculada, na proposta, sem
+            redigitar as condições comerciais.
           </p>
           <Button variant="outline" onClick={() => void fillFromProposal()} disabled={busy}>
-            Preencher dados da proposta
+            {draft.proposal_id ? "Preencher dados da proposta" : "Preencher dados dos cadastros"}
           </Button>
           {missingGroups.length > 0 && (
             <div role="alert" className="space-y-1.5 text-sm text-destructive">

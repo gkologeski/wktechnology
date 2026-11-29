@@ -11,6 +11,12 @@ import { z } from "zod";
 import { requireWorkPermission } from "@/lib/access-control/work-permission.middleware";
 import { resolveActiveWorkspace } from "@/lib/active-workspace.server";
 import { assertAnyPermission } from "@/lib/access-control/enforce.server";
+import { standaloneReasonSchema } from "@/lib/sales/standalone-entry";
+
+const CONTRACT_CREATE = [
+  "techcontracts.contracts.create.own",
+  "techcontracts.contracts.create.workspace",
+];
 
 const roleEnum = z.enum(["provider", "client"]);
 const statusEnum = z.enum([
@@ -824,6 +830,7 @@ const createInput = z.object({
   copyLineItems: z.boolean().optional(),
   lineItemIds: z.array(z.string().uuid()).nullable().optional(),
   bodyHtml: z.string().nullable().optional(),
+  standaloneReason: standaloneReasonSchema.optional(),
 });
 
 export const createContract = createServerFn({ method: "POST" })
@@ -832,10 +839,17 @@ export const createContract = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const workspaceId = await resolveActiveWorkspace(userId);
-    await assertAnyPermission(supabase, userId, workspaceId, [
-      "techcontracts.contracts.create.own",
-    ]);
-    const { createContractShared } = await import("@/lib/contracts/contract-create.server");
+    await assertAnyPermission(supabase, userId, workspaceId, CONTRACT_CREATE);
+    const { createContractShared, assertManualContractEntry } =
+      await import("@/lib/contracts/contract-create.server");
+    const standaloneReason = await assertManualContractEntry(supabase, {
+      workspaceId,
+      userId,
+      kind: data.kind,
+      role: data.role,
+      proposalId: data.fields["proposal_id"],
+      standaloneReason: data.standaloneReason,
+    });
     const { contract } = await createContractShared(supabase, {
       workspaceId,
       userId,
@@ -846,6 +860,7 @@ export const createContract = createServerFn({ method: "POST" })
       copyLineItems: data.copyLineItems,
       lineItemIds: data.lineItemIds ?? null,
       bodyHtml: data.bodyHtml ?? null,
+      standaloneReason,
     });
     return contract;
   });
@@ -862,17 +877,22 @@ export const createContractFromDeal = createServerFn({ method: "POST" })
         dealId: z.string().uuid(),
         title: z.string().optional(),
         copyLineItems: z.boolean().optional(),
+        standaloneReason: standaloneReasonSchema.optional(),
       })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const workspaceId = await resolveActiveWorkspace(userId);
-    await assertAnyPermission(supabase, userId, workspaceId, [
-      "techcontracts.contracts.create.own",
-    ]);
-    const { createContractShared, loadDealForContract } =
+    await assertAnyPermission(supabase, userId, workspaceId, CONTRACT_CREATE);
+    const { createContractShared, loadDealForContract, assertManualContractEntry } =
       await import("@/lib/contracts/contract-create.server");
+    const standaloneReason = await assertManualContractEntry(supabase, {
+      workspaceId,
+      userId,
+      kind: "provider",
+      standaloneReason: data.standaloneReason,
+    });
     const { deal } = await loadDealForContract(supabase, data.dealId);
     const { contract } = await createContractShared(supabase, {
       workspaceId,
@@ -881,6 +901,7 @@ export const createContractFromDeal = createServerFn({ method: "POST" })
       fields: { title: data.title ?? `Contrato — ${deal.name ?? "negócio"}` },
       dealId: data.dealId,
       copyLineItems: data.copyLineItems,
+      standaloneReason,
     });
     return contract;
   });

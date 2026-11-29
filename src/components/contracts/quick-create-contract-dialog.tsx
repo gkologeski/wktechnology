@@ -1,6 +1,8 @@
 // Novo contrato: escolha do tipo de documento + formulário completo, já com os
 // padrões do workspace e os dados/serviços do negócio pré-carregados.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useAuth } from "@/lib/auth";
+import { readViewAs } from "@/lib/view-as-client";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -22,6 +24,9 @@ import { ContractKindPicker } from "./contract-form/contract-kind-picker";
 import { ContractFieldsForm } from "./contract-form/contract-fields-form";
 import { DealServicesPreview } from "./contract-form/deal-services-preview";
 import { useContractForm } from "./contract-form/use-contract-form";
+import { usePermissions } from "@/lib/access-control/use-permissions";
+import { standaloneReasonSchema, STANDALONE_ENTRY_PERMISSIONS } from "@/lib/sales/standalone-entry";
+import { ContractEntryReasonField } from "./contract-entry-reason-field";
 
 type Props = {
   open: boolean;
@@ -30,6 +35,8 @@ type Props = {
   initialCompanyId?: string | null;
   initialDealId?: string | null;
   initialRole?: "provider" | "client";
+  initialStandaloneReason?: string;
+  salesOnly?: boolean;
 };
 
 export function QuickCreateContractDialog({
@@ -39,23 +46,58 @@ export function QuickCreateContractDialog({
   initialCompanyId,
   initialDealId,
   initialRole = "provider",
+  initialStandaloneReason,
+  salesOnly = false,
 }: Props) {
   const create = useServerFn(createContract);
   const [saving, setSaving] = useState(false);
   const [copyServices, setCopyServices] = useState(true);
+  const [standaloneReason, setStandaloneReason] = useState(initialStandaloneReason ?? "");
+  const permissions = usePermissions();
+  const { user } = useAuth();
+  const viewAs = readViewAs();
+  const writable =
+    !permissions.isLoading &&
+    !permissions.isError &&
+    !!user?.id &&
+    !!permissions.workspaceId &&
+    !viewAs?.readOnly &&
+    viewAs?.mode !== "role";
+  const contextKey = `${user?.id}:${permissions.workspaceId}:${[...permissions.permissions].sort().join("|")}:${!!viewAs?.readOnly}:${viewAs?.mode}`;
+  const currentContext = useRef(contextKey);
+  currentContext.current = contextKey;
+  useEffect(() => {
+    if (open) setStandaloneReason(initialStandaloneReason ?? "");
+  }, [open, initialStandaloneReason, contextKey]);
 
   const form = useContractForm({
     open,
-    initialKind: initialRole as ContractKind,
+    initialKind: salesOnly ? "provider" : (initialRole as ContractKind),
     initialCompanyId,
     initialDealId,
+    contextKey,
   });
 
   const dealId = (form.values["deal_id"] as string | null) ?? null;
   const lineItems = form.prefill.data?.lineItems ?? [];
   const servicesDisabled = form.kind !== "provider";
+  const requiresStandaloneReason = form.kind === "provider";
+  const canCreateStandalone = writable && permissions.can(STANDALONE_ENTRY_PERMISSIONS.contract);
+  const canCreate =
+    writable &&
+    permissions.canAny([
+      "techcontracts.contracts.create.own",
+      "techcontracts.contracts.create.workspace",
+    ]);
+  const reasonResult = standaloneReasonSchema.safeParse(standaloneReason);
 
   async function submit() {
+    if (readViewAs()?.readOnly || readViewAs()?.mode === "role") return;
+    if (!canCreate) return toast.error("Sua conta não tem permissão para criar contratos.");
+    if (requiresStandaloneReason && !canCreateStandalone)
+      return toast.error("Sua conta não tem permissão para criar contrato sem proposta e minuta.");
+    if (requiresStandaloneReason && !reasonResult.success)
+      return toast.error(reasonResult.error.issues[0]?.message ?? "Informe o motivo.");
     const title = String(form.values["title"] ?? "").trim();
     if (!title) {
       toast.error("Informe um título.");
@@ -66,6 +108,7 @@ export function QuickCreateContractDialog({
       return;
     }
     setSaving(true);
+    const expectedContext = contextKey;
     try {
       const row = await create({
         data: {
@@ -74,13 +117,15 @@ export function QuickCreateContractDialog({
           dealId,
           copyLineItems: copyServices && !servicesDisabled,
           lineItemIds: form.selectedItemIds ?? null,
+          standaloneReason: requiresStandaloneReason ? standaloneReason.trim() : undefined,
         },
       });
+      if (currentContext.current !== expectedContext) return;
       toast.success("Contrato criado.");
       onOpenChange(false);
       onCreated?.(row.id);
     } catch (e) {
-      toast.error((e as Error).message);
+      if (currentContext.current === expectedContext) toast.error((e as Error).message);
     } finally {
       setSaving(false);
     }
@@ -98,7 +143,13 @@ export function QuickCreateContractDialog({
         </DialogHeader>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
-          <ContractKindPicker value={form.kind} onChange={form.setKind} />
+          {salesOnly ? (
+            <p className="text-sm text-muted-foreground">
+              Contrato de venda ao cliente deste negócio.
+            </p>
+          ) : (
+            <ContractKindPicker value={form.kind} onChange={form.setKind} />
+          )}
 
           {form.prefill.isLoading && dealId && (
             <div className="space-y-2">
@@ -119,6 +170,14 @@ export function QuickCreateContractDialog({
             onChange={form.setValue}
             hints={form.hints}
           />
+          {requiresStandaloneReason && (
+            <ContractEntryReasonField
+              id="quick-contract-standalone-reason"
+              value={standaloneReason}
+              onChange={setStandaloneReason}
+              allowed={canCreateStandalone}
+            />
+          )}
 
           {dealId && (
             <div className="space-y-2 rounded-lg border p-3">
@@ -153,7 +212,14 @@ export function QuickCreateContractDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
             Cancelar
           </Button>
-          <Button onClick={submit} disabled={saving}>
+          <Button
+            onClick={submit}
+            disabled={
+              saving ||
+              !canCreate ||
+              (requiresStandaloneReason && (!canCreateStandalone || !reasonResult.success))
+            }
+          >
             {saving ? "Criando…" : "Criar contrato"}
           </Button>
         </DialogFooter>

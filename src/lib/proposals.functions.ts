@@ -1,4 +1,6 @@
-import { assertSalesRecord } from "@/lib/access-control/sales-core.server";
+import { assertSalesRecord, assertSalesReferences } from "@/lib/access-control/sales-core.server";
+import { assertPermission } from "@/lib/access-control/enforce.server";
+import { standaloneReasonSchema, STANDALONE_ENTRY_PERMISSIONS } from "@/lib/sales/standalone-entry";
 import { requireSalesPermission } from "@/lib/access-control/sales-permission.middleware";
 import { workspaceOfSource } from "@/lib/workspace-source.server";
 import { createServerFn } from "@tanstack/react-start";
@@ -48,6 +50,7 @@ export const createProposal = createServerFn({ method: "POST" })
     z
       .object({
         title: z.string().min(1).max(255),
+        standaloneReason: standaloneReasonSchema,
         body: z.string().max(500_000).default(""),
         dealId: z.string().uuid().nullable().optional(),
         contactId: z.string().uuid().nullable().optional(),
@@ -57,11 +60,26 @@ export const createProposal = createServerFn({ method: "POST" })
         expiresAt: z.string().nullable().optional(),
         variables: z.record(z.string(), z.any()).optional(),
       })
+      .strict()
+      .refine(
+        (value) =>
+          !Object.prototype.hasOwnProperty.call(value.variables ?? {}, "__standalone_entry"),
+        {
+          path: ["variables"],
+          message: "A origem da proposta é registrada pelo sistema; informe apenas o motivo.",
+        },
+      )
       .parse(d),
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const workspaceId = await resolveWorkspaceFor(userId);
+    await assertPermission(supabase, userId, workspaceId, STANDALONE_ENTRY_PERMISSIONS.proposal);
+    await assertSalesReferences(supabase, {
+      deals: data.dealId,
+      contacts: data.contactId,
+      companies: data.companyId,
+    });
     const { data: prop, error } = await supabase
       .from("proposals")
       .insert({
@@ -75,7 +93,10 @@ export const createProposal = createServerFn({ method: "POST" })
         total_amount: data.totalAmount ?? null,
         currency: data.currency,
         expires_at: data.expiresAt ?? null,
-        variables: data.variables ?? {},
+        variables: {
+          ...(data.variables ?? {}),
+          __standalone_entry: { reason: data.standaloneReason },
+        },
       })
       .select("*")
       .single();
@@ -365,18 +386,21 @@ export const removeEsignAttachment = createServerFn({ method: "POST" })
 
 // ---------- Public verify (CA-14.5) ----------
 
+/** Existing public capability: a bounded hexadecimal document hash, no workspace input. */
+function parsePublicEsignHash(input: unknown) {
+  return z
+    .object({
+      hash: z
+        .string()
+        .min(16)
+        .max(128)
+        .regex(/^[a-f0-9]+$/i),
+    })
+    .parse(input);
+}
+
 export const verifyEsignHash = createServerFn({ method: "GET" })
-  .inputValidator((d: { hash: string }) =>
-    z
-      .object({
-        hash: z
-          .string()
-          .min(16)
-          .max(128)
-          .regex(/^[a-f0-9]+$/i),
-      })
-      .parse(d),
-  )
+  .inputValidator((d: { hash: string }) => parsePublicEsignHash(d))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: rows, error } = await supabaseAdmin.rpc("esign_verify_hash", {

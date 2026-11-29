@@ -20,6 +20,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { standaloneReasonSchema, STANDALONE_ENTRY_PERMISSIONS } from "@/lib/sales/standalone-entry";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import {
   Select,
@@ -126,12 +128,20 @@ type Template = {
 type Props = {
   source: ProposalSource | null;
   technicalScopeRequestId?: string;
+  /** Used once when opening a new proposal from the explicit standalone journey. */
+  initialStandaloneReason?: string;
   onOpenChange: (open: boolean) => void;
   /** Chamado quando a proposta for criada/atualizada (ou já existir). */
   onDone?: (proposalId: string) => void;
 };
 
-export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeRequestId }: Props) {
+export function ProposalWizard({
+  source,
+  onOpenChange,
+  onDone,
+  technicalScopeRequestId,
+  initialStandaloneReason,
+}: Props) {
   const open = !!source;
   const permissions = usePermissions();
   const { can } = permissions;
@@ -148,6 +158,7 @@ export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeReq
       : source;
   const editId =
     effectiveSource && "proposalId" in effectiveSource ? effectiveSource.proposalId : null;
+  const creatingWithoutQuote = !!effectiveSource && "dealId" in effectiveSource;
   const draftIdentity = JSON.stringify([identity, effectiveSource]);
   const currentDraftIdentity = useRef(draftIdentity);
   currentDraftIdentity.current = draftIdentity;
@@ -195,6 +206,7 @@ export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeReq
 
   const [step, setStep] = useState(0);
   const [title, setTitle] = useState("");
+  const [standaloneReason, setStandaloneReason] = useState("");
   const [body, setBody] = useState("");
   const [designJson, setDesignJson] = useState<VisualDesign | null>(null);
   const [amount, setAmount] = useState<number | null>(null);
@@ -236,6 +248,7 @@ export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeReq
     !!user &&
     !viewAs?.readOnly &&
     viewAs?.mode !== "role" &&
+    (!creatingWithoutQuote || can(STANDALONE_ENTRY_PERMISSIONS.proposal)) &&
     ["own", "team", "workspace"].some((scope) =>
       can(`techsales.proposals.${editId ? "update" : "create"}.${scope}`),
     );
@@ -315,6 +328,7 @@ export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeReq
     setSaving(false);
     setStep(0);
     setTitle(draft.title);
+    setStandaloneReason(creatingWithoutQuote ? (initialStandaloneReason ?? "") : "");
     setBody(draft.body);
     setDesignJson(tryParseVisualDesign(draft.design_json));
     setAmount(draft.total_amount);
@@ -349,7 +363,7 @@ export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeReq
       setAmount(recurringTotal(draft.total_amount, suggested.plan.months));
     }
     setPayTerms(suggested);
-  }, [draft, open, effectiveSource, identity]);
+  }, [draft, open, effectiveSource, identity, creatingWithoutQuote, initialStandaloneReason]);
 
   // Parcelas/dia continuam existindo para os modelos de contrato: derivados das condições.
   useEffect(() => {
@@ -363,7 +377,9 @@ export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeReq
   const titleOk = title.trim().length > 0;
   const entityOptions = draft?.legal_entity_options ?? [];
   const entityOk = !!entityId;
-  const step0Ok = titleOk && entityOk;
+  const standaloneReasonOk =
+    !creatingWithoutQuote || standaloneReasonSchema.safeParse(standaloneReason).success;
+  const step0Ok = titleOk && entityOk && standaloneReasonOk;
   const terms = useMemo(
     () => ({
       total: amount,
@@ -550,6 +566,10 @@ export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeReq
 
   async function submit(asDraft = false) {
     if (!effectiveSource || !draft || !canEditDraft || saving) return;
+    if (!standaloneReasonOk)
+      return void toast.error(
+        "Informe o motivo para criar a proposta sem cotação, com 10 a 2.000 caracteres.",
+      );
     if (composedPreview.error) return void toast.error(composedPreview.error);
     if (selectedTemplateUnavailable)
       return void toast.error(
@@ -577,6 +597,7 @@ export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeReq
       const saved = await saveDraft({
         data: {
           source: effectiveSource,
+          ...(creatingWithoutQuote ? { standaloneReason: standaloneReason.trim() } : {}),
           ...(editId && openedVersion != null ? { expectedVersion: openedVersion } : {}),
           title: title.trim(),
           body: designJson ? body.trim() || extractPlainSummaryFromDesign(designJson) : body,
@@ -812,6 +833,33 @@ export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeReq
           <>
             {step === 0 && (
               <div className="space-y-4">
+                {creatingWithoutQuote && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="pw-standalone-reason">
+                      Por que criar a proposta sem cotação? *
+                    </Label>
+                    <Textarea
+                      id="pw-standalone-reason"
+                      value={standaloneReason}
+                      disabled={!canEditDraft}
+                      maxLength={2000}
+                      onChange={(event) => setStandaloneReason(event.target.value)}
+                      aria-invalid={!standaloneReasonOk}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      O motivo fica no histórico interno. A cotação não será criada nem marcada como
+                      aceita; as aprovações da proposta continuam valendo.
+                    </p>
+                    {!standaloneReasonOk && (
+                      <p className="text-xs text-destructive">Informe de 10 a 2.000 caracteres.</p>
+                    )}
+                    {!can(STANDALONE_ENTRY_PERMISSIONS.proposal) && (
+                      <p role="alert" className="text-xs text-destructive">
+                        Você não tem permissão para criar proposta sem cotação.
+                      </p>
+                    )}
+                  </div>
+                )}
                 <div className="space-y-1.5">
                   <Label htmlFor="pw-title">Título *</Label>
                   <Input

@@ -18,11 +18,13 @@ export function useContractForm({
   initialKind,
   initialCompanyId,
   initialDealId,
+  contextKey,
 }: {
   open: boolean;
   initialKind: ContractKind;
   initialCompanyId?: string | null;
   initialDealId?: string | null;
+  contextKey?: string;
 }) {
   const prefillFn = useServerFn(getDealContractPrefill);
   const [kind, setKind] = useState<ContractKind>(initialKind);
@@ -34,9 +36,9 @@ export function useContractForm({
   const dealId = (values["deal_id"] as string | null) ?? null;
 
   const prefill = useQuery({
-    queryKey: ["contract-deal-prefill", dealId],
+    queryKey: ["contract-deal-prefill", contextKey, dealId],
     queryFn: () => prefillFn({ data: { dealId: dealId as string } }),
-    enabled: open && !!dealId,
+    enabled: open && !!dealId && kind !== "client",
     staleTime: 30_000,
   });
 
@@ -52,7 +54,7 @@ export function useContractForm({
 
   const companyId = (values["counterparty_company_id"] as string | null) ?? null;
   const companyQuery = useQuery({
-    queryKey: ["contract-form-company-name", companyId],
+    queryKey: ["contract-form-company-name", contextKey, companyId],
     queryFn: async () => {
       const { data } = await supabase
         .from("companies")
@@ -72,12 +74,12 @@ export function useContractForm({
     setKind(initialKind);
     setValues({
       counterparty_company_id: initialCompanyId ?? null,
-      deal_id: initialDealId ?? null,
+      deal_id: initialKind === "client" ? null : (initialDealId ?? null),
     });
     setHints({});
     setSelectedItemIds(null);
     lastSuggestion.current = null;
-  }, [open, initialKind, initialCompanyId, initialDealId]);
+  }, [open, initialKind, initialCompanyId, initialDealId, contextKey]);
 
   const setValue = useCallback((name: string, value: unknown) => {
     setValues((current) => ({ ...current, [name]: value }));
@@ -88,7 +90,7 @@ export function useContractForm({
   // usuário digitou.
   useEffect(() => {
     const data = prefill.data;
-    if (!data) return;
+    if (!data || kind === "client") return;
     const defaults = effectiveDefaults(data.defaults, kind);
     setValues((current) => {
       const next = { ...current };
@@ -131,11 +133,27 @@ export function useContractForm({
     });
   }, [open, kind, companyName, ownEntityName, values]);
 
-  const fields = useMemo(() => fieldsForKind(kind), [kind]);
+  const fields = useMemo(
+    () => fieldsForKind(kind).filter((field) => kind !== "client" || field.name !== "deal_id"),
+    [kind],
+  );
+  const changeKind = useCallback(
+    (next: ContractKind) => {
+      if ((kind === "client") !== (next === "client")) {
+        // A switch of party roles starts a separate document; sales amounts and parties do not carry over.
+        setValues({ counterparty_company_id: null, deal_id: null });
+        setHints({});
+        setSelectedItemIds(null);
+        lastSuggestion.current = null;
+      }
+      setKind(next);
+    },
+    [kind],
+  );
 
   return {
     kind,
-    setKind,
+    setKind: changeKind,
     fields,
     values,
     setValue,

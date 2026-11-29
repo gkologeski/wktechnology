@@ -12,6 +12,9 @@ import { assertAnyPermission } from "@/lib/access-control/enforce.server";
 import { mergeTemplateBody, templateFieldStatus } from "@/lib/contracts/template-tokens";
 import { buildMergeContext } from "@/lib/contracts/template-merge.server";
 import { deleteByIdGuarded } from "@/lib/db/delete-guarded";
+import { requireWorkPermission } from "@/lib/access-control/work-permission.middleware";
+import { standaloneReasonSchema } from "@/lib/sales/standalone-entry";
+import { assertPurchaseSourceSeparation } from "./contract-entry";
 
 const VIEW = [
   "techcontracts.contract_templates.view.own",
@@ -38,6 +41,10 @@ const DELETE = [
 
 const roleEnum = z.enum(["provider", "client"]);
 const statusEnum = z.enum(["draft", "published", "archived"]);
+const CONTRACT_CREATE = [
+  "techcontracts.contracts.create.own",
+  "techcontracts.contracts.create.workspace",
+];
 
 // ============= LIST =============
 
@@ -228,6 +235,7 @@ const applyInput = z.object({
   installmentsDueDay: z.number().int().min(1).max(31).optional(),
   serviceScope: z.string().max(5000).optional(),
   monthlyValue: z.number().min(0).max(1_000_000_000).optional(),
+  standaloneReason: standaloneReasonSchema.optional(),
 });
 
 /** Pré-visualização: devolve o corpo já mesclado sem criar contrato. */
@@ -247,6 +255,7 @@ export const previewContractFromTemplate = createServerFn({ method: "POST" })
     if (error) throw error;
     if (!template) throw new Error("Modelo não encontrado");
 
+    assertPurchaseSourceSeparation({ role: template.role ?? "provider", ...data });
     const { ctx, contract, source } = await buildMergeContext(
       supabase,
       workspaceId,
@@ -276,6 +285,7 @@ export const diagnoseContractTemplate = createServerFn({ method: "POST" })
       .maybeSingle();
     if (error) throw error;
     if (!template) throw new Error("Modelo não encontrado");
+    assertPurchaseSourceSeparation({ role: template.role ?? "provider", ...data });
     try {
       const { ctx, company } = await buildMergeContext(
         supabase,
@@ -300,15 +310,12 @@ export const diagnoseContractTemplate = createServerFn({ method: "POST" })
 
 /** Gera um contrato em rascunho a partir do modelo. */
 export const createContractFromTemplate = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireWorkPermission("techcontracts.contracts", "create")])
   .inputValidator((input) => applyInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const workspaceId = await resolveActiveWorkspace(userId);
-    await assertAnyPermission(supabase, userId, workspaceId, [
-      "techcontracts.contracts.create.own",
-      "techcontracts.contracts.create.workspace",
-    ]);
+    await assertAnyPermission(supabase, userId, workspaceId, CONTRACT_CREATE);
 
     const { data: template, error } = await supabase
       .from("contract_templates")
@@ -320,6 +327,15 @@ export const createContractFromTemplate = createServerFn({ method: "POST" })
 
     if (template.status !== "published")
       throw new Error("Publique o modelo antes de gerar o contrato.");
+    assertPurchaseSourceSeparation({ role: template.role ?? "provider", ...data });
+    const { assertManualContractEntry } = await import("./contract-create.server");
+    const standaloneReason = await assertManualContractEntry(supabase, {
+      workspaceId,
+      userId,
+      kind: template.role ?? "provider",
+      proposalId: data.proposalId,
+      standaloneReason: data.standaloneReason,
+    });
 
     const { ctx, contract, company, deal, entity, source } = await buildMergeContext(
       supabase,
@@ -362,7 +378,11 @@ export const createContractFromTemplate = createServerFn({ method: "POST" })
         governing_law: contract.governing_law,
         ...(contract.payment_terms ? { payment_terms: contract.payment_terms as never } : {}),
         body_html: mergeTemplateBody(template.body_html ?? "", ctx, { strict: !!source }),
-        metadata: { contract_template_id: template.id, contract_template_name: template.name },
+        metadata: {
+          contract_template_id: template.id,
+          contract_template_name: template.name,
+          ...(standaloneReason ? { __standalone_entry: { reason: standaloneReason } } : {}),
+        },
       })
       .select("id, title, number")
       .single();
@@ -381,10 +401,7 @@ export const listContractTemplateSources = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const workspaceId = await resolveActiveWorkspace(userId);
-    await assertAnyPermission(supabase, userId, workspaceId, [
-      "techcontracts.contracts.create.own",
-      "techcontracts.contracts.create.workspace",
-    ]);
+    await assertAnyPermission(supabase, userId, workspaceId, CONTRACT_CREATE);
     let query = supabase
       .from("proposals")
       .select("id, title, version, decided_at, company_id, deal_id")

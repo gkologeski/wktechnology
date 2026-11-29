@@ -687,6 +687,7 @@
     "techcontracts.contract_draft_client_bypass.approve.workspace",
     "techcontracts.contract_drafts.approve.workspace",
     "techcontracts.contract_drafts.create.workspace",
+    "techcontracts.contract_drafts.create_without_proposal.workspace",
     "techcontracts.contract_drafts.view.workspace",
     "techcontracts.contract_templates.assign.workspace",
     "techcontracts.contract_templates.create.own",
@@ -707,6 +708,7 @@
     "techcontracts.contracts.assign.workspace",
     "techcontracts.contracts.create.own",
     "techcontracts.contracts.create.workspace",
+    "techcontracts.contracts.create_without_origin.workspace",
     "techcontracts.contracts.delete.own",
     "techcontracts.contracts.delete.workspace",
     "techcontracts.contracts.export.workspace",
@@ -2372,6 +2374,7 @@
     "techsales.proposals.create.own",
     "techsales.proposals.create.team",
     "techsales.proposals.create.workspace",
+    "techsales.proposals.create_without_quote.workspace",
     "techsales.proposals.delete.own",
     "techsales.proposals.delete.team",
     "techsales.proposals.delete.workspace",
@@ -3330,6 +3333,15 @@
     },
     "techsales.technical_scope_reply.view.workspace": {
       "migration": "drizzle/migrations/0493_deal_technical_scope_requests.sql"
+    },
+    "techsales.proposals.create_without_quote.workspace": {
+      "migration": "drizzle/migrations/0498_standalone_sales_documents.sql"
+    },
+    "techcontracts.contract_drafts.create_without_proposal.workspace": {
+      "migration": "drizzle/migrations/0498_standalone_sales_documents.sql"
+    },
+    "techcontracts.contracts.create_without_origin.workspace": {
+      "migration": "drizzle/migrations/0498_standalone_sales_documents.sql"
     }
   }
 }

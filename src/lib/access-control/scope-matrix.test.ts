@@ -39,6 +39,32 @@ const catalog: ScopePermissionRow[] = [
 ];
 
 describe("buildScopeMatrixRows", () => {
+  it("não mistura a chave avulsa com criar nem remove concessões de outra ação", () => {
+    for (const [module, resource, action] of [
+      ["techsales", "proposals", "create_without_quote"],
+      ["techcontracts", "contract_drafts", "create_without_proposal"],
+      ["techcontracts", "contracts", "create_without_origin"],
+    ]) {
+      const ordinary = perm(module, resource, "create", "own");
+      const special = {
+        ...perm(module, resource, "create", "workspace"),
+        key: `${module}.${resource}.${action}.workspace`,
+      };
+      const result = buildScopeMatrixRows([ordinary, special]);
+      const ordinaryRow = result.find((row) => row.action === "create")!;
+      const specialRow = result.find((row) => row.action === action)!;
+      expect(result).toHaveLength(2);
+      expect(ordinaryRow.allKeys).toEqual([ordinary.key]);
+      expect(specialRow.allKeys).toEqual([special.key]);
+      expect(effectiveScope(specialRow, new Set([ordinary.key]))).toBeNull();
+      expect(keysForSelection(specialRow, "workspace")).toEqual({
+        grant: [special.key],
+        revoke: [],
+      });
+      expect(keysForSelection(specialRow, null).revoke).toEqual([special.key]);
+      expect(effectiveScope(ordinaryRow, new Set([special.key]))).toBeNull();
+    }
+  });
   const rows = buildScopeMatrixRows(catalog);
   const byId = new Map(rows.map((r) => [r.id, r]));
 

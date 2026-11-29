@@ -64,6 +64,49 @@ describe("resolveResources", () => {
 });
 
 describe("buildActionMatrix", () => {
+  it("separa as autorizações de entradas avulsas da criação comum sem concedê-las", () => {
+    const specials = [
+      ["techsales", "proposals", "create_without_quote", "Criar proposta sem cotação"],
+      [
+        "techcontracts",
+        "contract_drafts",
+        "create_without_proposal",
+        "Preparar minuta sem proposta",
+      ],
+      [
+        "techcontracts",
+        "contracts",
+        "create_without_origin",
+        "Criar contrato sem etapas anteriores",
+      ],
+    ];
+    for (const [module, resource, action, label] of specials) {
+      const ordinaryKey = `${module}.${resource}.create.own`;
+      const specialKey = `${module}.${resource}.${action}.workspace`;
+      const rows = buildActionMatrix(
+        [`${module}.${resource}`],
+        [
+          { key: ordinaryKey, module, resource, action: "create", scope: "own", label_pt: "Criar" },
+          {
+            key: specialKey,
+            module,
+            resource,
+            action: "create",
+            scope: "workspace",
+            label_pt: label,
+          },
+        ],
+        new Set([ordinaryKey]),
+      );
+      expect(rows).toHaveLength(2);
+      expect(rows.find((row) => row.action === action)).toMatchObject({
+        label,
+        effectiveScope: null,
+        grantedKey: null,
+      });
+      expect(rows.find((row) => row.action === "create")?.effectiveScope).toBe("own");
+    }
+  });
   it("retorna vazio quando o recurso não existe no catálogo", () => {
     expect(buildActionMatrix(["techsales.unknown"], catalog, new Set())).toEqual([]);
   });

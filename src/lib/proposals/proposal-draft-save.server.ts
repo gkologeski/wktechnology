@@ -6,6 +6,8 @@ import {
   assertSalesReferences,
 } from "@/lib/access-control/sales-core.server";
 import { resolveActiveWorkspace } from "@/lib/active-workspace.server";
+import { assertPermission } from "@/lib/access-control/enforce.server";
+import { STANDALONE_ENTRY_PERMISSIONS } from "@/lib/sales/standalone-entry";
 import { DEFAULT_VALIDITY_DAYS } from "@/lib/contracts/contract-terms-defaults";
 import { buildProposalDraft } from "./proposal-draft.server";
 import { parseVisualDesign } from "./visual-design";
@@ -24,6 +26,10 @@ function mergeScopeVariables(existing: unknown, data: ProposalDraftSaveInput): J
       ? { ...(existing as Record<string, Json | undefined>) }
       : {};
   if (data.serviceScope != null) variables.service_scope = data.serviceScope as Json;
+  delete variables.__standalone_entry;
+  // A one-use command, consumed by the database and never retained in the document.
+  if (data.source.dealId && data.standaloneReason)
+    variables.__standalone_entry = { reason: data.standaloneReason };
   // These are untrusted commands, consumed only after the database validates the
   // actual request, author, source and permissions. They never persist as provenance.
   if (data.technicalScopeReference) variables.technical_scope_apply = data.technicalScopeReference;
@@ -42,6 +48,8 @@ export async function saveProposalDraftAtomic(
   const editing = !!data.source.proposalId;
   await assertSalesArea(client, "techsales.proposals", editing ? "update" : "create");
   const workspaceId = await resolveActiveWorkspace(userId);
+  if (data.source.dealId)
+    await assertPermission(client, userId, workspaceId, STANDALONE_ENTRY_PERMISSIONS.proposal);
   await assertSalesReferences(client, {
     proposals: data.source.proposalId,
     quotes: data.source.quoteId,

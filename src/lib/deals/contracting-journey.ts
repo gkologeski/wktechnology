@@ -39,6 +39,7 @@ export type JourneyContract = JourneyDocument & {
   ends_at: string | null;
   /** Aprovação jurídica vigente do próprio contrato (usada quando não houve minuta). */
   legal_approved?: boolean;
+  accepted_draft_id?: string | null;
 };
 export type JourneyData = {
   quotes: JourneyQuote[];
@@ -57,6 +58,14 @@ export function journeyOrigins(d: JourneyData) {
     ...d.quotes
       .filter((q) => !d.proposals.some((p) => p.quote_id === q.id && p.status !== "canceled"))
       .map((q) => ({ id: `quote:${q.id}`, label: q.title || q.number || "Cotação" })),
+    ...d.drafts
+      .filter(
+        (draft) => !draft.proposal_id && !d.contracts.some((c) => c.accepted_draft_id === draft.id),
+      )
+      .map((draft) => ({
+        id: `draft:${draft.id}`,
+        label: `${draft.title || "Minuta"} · revisão ${draft.revision}`,
+      })),
     ...d.contracts
       .filter(
         (c) =>
@@ -65,7 +74,7 @@ export function journeyOrigins(d: JourneyData) {
       )
       .map((c) => ({
         id: `contract:${c.id}`,
-        label: `${c.title || c.number || "Contrato"} · origem histórica/restrita`,
+        label: `${c.title || c.number || "Contrato"} · origem própria/restrita`,
       })),
   ];
 }
@@ -84,16 +93,26 @@ export function selectJourney(d: JourneyData, origin: string | null) {
     ? chosen.slice(6)
     : (proposal?.quote_id ?? contract?.quote_id);
   const quote = d.quotes.find((q) => q.id === quoteId) ?? null;
-  const draft = proposal
-    ? (d.drafts.find(
-        (x) => x.proposal_id === proposal.id && !["canceled", "rejected"].includes(x.status),
-      ) ??
-      d.drafts.find((x) => x.proposal_id === proposal.id) ??
-      null)
-    : null;
-  const mainCandidates = proposal
-    ? d.contracts.filter((c) => c.proposal_id === proposal.id && c.document_kind !== "amendment")
-    : [];
+  const draftId = chosen?.startsWith("draft:") ? chosen.slice(6) : contract?.accepted_draft_id;
+  const draft = draftId
+    ? (d.drafts.find((x) => x.id === draftId) ?? null)
+    : proposal
+      ? (d.drafts.find(
+          (x) => x.proposal_id === proposal.id && !["canceled", "rejected"].includes(x.status),
+        ) ??
+        d.drafts.find((x) => x.proposal_id === proposal.id) ??
+        null)
+      : null;
+  const mainCandidates =
+    draft && !proposal
+      ? d.contracts.filter(
+          (c) => c.accepted_draft_id === draft.id && c.document_kind !== "amendment",
+        )
+      : proposal
+        ? d.contracts.filter(
+            (c) => c.proposal_id === proposal.id && c.document_kind !== "amendment",
+          )
+        : [];
   const amendmentCandidates = proposal
     ? d.contracts.filter((c) => c.proposal_id === proposal.id && c.document_kind === "amendment")
     : [];
@@ -112,7 +131,7 @@ export function selectJourney(d: JourneyData, origin: string | null) {
   const stage =
     contract || clausesApproved
       ? 3
-      : proposalSigned
+      : draft || proposalSigned
         ? 2
         : proposal
           ? 1

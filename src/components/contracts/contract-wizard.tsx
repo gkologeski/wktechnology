@@ -16,7 +16,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useAuth } from "@/lib/auth";
+import { readViewAs } from "@/lib/view-as-client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -57,6 +59,8 @@ import { ContractKindPicker } from "./contract-form/contract-kind-picker";
 import { ContractFieldsForm } from "./contract-form/contract-fields-form";
 import { DealServicesPreview } from "./contract-form/deal-services-preview";
 import { useContractForm } from "./contract-form/use-contract-form";
+import { ContractEntryReasonField } from "./contract-entry-reason-field";
+import { standaloneReasonSchema, STANDALONE_ENTRY_PERMISSIONS } from "@/lib/sales/standalone-entry";
 
 const STEPS = ["Origem", "Tipo", "Dados", "Serviços", "Revisão"] as const;
 
@@ -68,13 +72,16 @@ export type ContractWizardSource = {
   /** Pré-seleciona "aditivo deste contrato". */
   mainContractId?: string;
   initialKind?: ContractKind;
+  initialStandaloneReason?: string;
+  /** The deal journey creates a sale; supplier purchases have their own flow. */
+  salesOnly?: boolean;
 };
 
 type Origin =
   | { type: "blank" }
   | { type: "quote"; id: string; label: string }
   | { type: "proposal"; id: string; label: string }
-  | { type: "template"; id: string; label: string };
+  | { type: "template"; id: string; label: string; role: "provider" | "client" };
 
 const key = (o: Origin) => (o.type === "blank" ? "blank" : `${o.type}:${o.id}`);
 
@@ -97,24 +104,42 @@ export function ContractWizard({
   const listTemplates = useServerFn(listContractTemplates);
 
   const dealId = source?.dealId ?? null;
-  const initialKind: ContractKind = source?.mainContractId
-    ? "amendment"
-    : (source?.initialKind ?? "provider");
+  const salesOnly = source?.salesOnly === true;
+  const explicitStandalone = source?.initialStandaloneReason !== undefined;
+  const initialKind: ContractKind = salesOnly
+    ? "provider"
+    : source?.mainContractId
+      ? "amendment"
+      : (source?.initialKind ?? "provider");
+  const permissions = usePermissions();
+  const { user } = useAuth();
+  const viewAs = readViewAs();
+  const writable =
+    !permissions.isLoading &&
+    !permissions.isError &&
+    !!user?.id &&
+    !!permissions.workspaceId &&
+    !viewAs?.readOnly &&
+    viewAs?.mode !== "role";
+  const contextKey = `${user?.id}:${permissions.workspaceId}:${[...permissions.permissions].sort().join("|")}:${!!viewAs?.readOnly}:${viewAs?.mode}`;
+  const currentContext = useRef(contextKey);
+  currentContext.current = contextKey;
   const form = useContractForm({
     open,
     initialKind,
     initialCompanyId: source?.companyId ?? null,
     initialDealId: dealId,
+    contextKey,
   });
 
-  const permissions = usePermissions();
   const listSources = useServerFn(listContractTemplateSources);
   const [entityId, setEntityId] = useState("none");
   const [templateProposalId, setTemplateProposalId] = useState("none");
   const sourcesQ = useQuery({
-    queryKey: ["contract-template-sources", permissions.workspaceId, source?.companyId, dealId],
+    queryKey: ["contract-template-sources", contextKey, source?.companyId, dealId],
     enabled:
       open &&
+      writable &&
       permissions.canAny([
         "techcontracts.contracts.create.own",
         "techcontracts.contracts.create.workspace",
@@ -131,6 +156,7 @@ export function ContractWizard({
   const [templateTitle, setTemplateTitle] = useState("");
   const [copyServices, setCopyServices] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [standaloneReason, setStandaloneReason] = useState(source?.initialStandaloneReason ?? "");
   const [installmentsCount, setInstallmentsCount] = useState("");
   const [installmentsDueDay, setInstallmentsDueDay] = useState("");
   // DADOS-ADITIVO: valores só do contrato, informados no passo Dados.
@@ -146,13 +172,21 @@ export function ContractWizard({
   };
 
   const originsQ = useQuery({
-    queryKey: ["contract-wizard-origins", dealId, source?.quoteId, source?.proposalId],
-    enabled: open,
+    queryKey: [
+      "contract-wizard-origins",
+      contextKey,
+      dealId,
+      source?.quoteId,
+      source?.proposalId,
+      salesOnly,
+      explicitStandalone,
+    ],
+    enabled: open && writable,
     queryFn: async () => {
       const list: Origin[] = [{ type: "blank" }];
       const quoteIds = new Set<string>();
       const propIds = new Set<string>();
-      if (dealId) {
+      if (dealId && !explicitStandalone) {
         const [q, p] = await Promise.all([
           supabase.from("quotes").select("id, number, title").eq("deal_id", dealId),
           supabase
@@ -175,7 +209,7 @@ export function ContractWizard({
           list.push({ type: "quote", id: r.id, label: `${r.title || "Cotação"} · ${r.number}` });
         }
       }
-      if (source?.proposalId && !propIds.has(source.proposalId)) {
+      if (!explicitStandalone && source?.proposalId && !propIds.has(source.proposalId)) {
         const { data } = await supabase
           .from("proposals")
           .select("id, title, version")
@@ -190,7 +224,7 @@ export function ContractWizard({
             label: `${data.title || "Proposta Comercial"} — versão ${data.version}`,
           });
       }
-      if (source?.quoteId && !quoteIds.has(source.quoteId)) {
+      if (!explicitStandalone && source?.quoteId && !quoteIds.has(source.quoteId)) {
         const { data } = await supabase
           .from("quotes")
           .select("id, number, title")
@@ -204,11 +238,15 @@ export function ContractWizard({
           });
       }
       try {
-        const tpls = (await listTemplates({ data: { status: "published" } })) as Array<{
+        const tpls = (await listTemplates({
+          data: { status: "published", role: salesOnly || dealId ? "provider" : undefined },
+        })) as Array<{
           id: string;
           name: string;
+          role: "provider" | "client";
         }>;
-        for (const t of tpls) list.push({ type: "template", id: t.id, label: t.name });
+        for (const t of tpls)
+          list.push({ type: "template", id: t.id, label: t.name, role: t.role });
       } catch {
         /* sem permissão para modelos: segue sem eles */
       }
@@ -226,8 +264,12 @@ export function ContractWizard({
 
   // MINUTA-BLOQUEIO: contrato novo de proposta exige minuta aprovada e aceita (ou dispensada).
   const draftGateQ = useQuery({
-    queryKey: ["contract-wizard-draft-gate", origin.type === "proposal" ? origin.id : null],
-    enabled: open && origin.type === "proposal",
+    queryKey: [
+      "contract-wizard-draft-gate",
+      contextKey,
+      origin.type === "proposal" ? origin.id : null,
+    ],
+    enabled: open && writable && origin.type === "proposal",
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from("contract_drafts")
@@ -258,16 +300,17 @@ export function ContractWizard({
     setStep(0);
     setEntityId("none");
     setTemplateProposalId("none");
+    setStandaloneReason(source?.initialStandaloneReason ?? "");
     setOriginKey(
-      source?.proposalId
+      !explicitStandalone && source?.proposalId
         ? `proposal:${source.proposalId}`
-        : source?.quoteId
+        : !explicitStandalone && source?.quoteId
           ? `quote:${source.quoteId}`
           : "blank",
     );
     setChoice(source?.mainContractId ?? "new");
     setCopyServices(true);
-  }, [open, source]);
+  }, [open, source, explicitStandalone, contextKey]);
 
   // Aditivo a partir do painel do contrato: contrato principal pré-preenchido.
   useEffect(() => {
@@ -278,16 +321,24 @@ export function ContractWizard({
   useEffect(() => {
     if (origin.type === "template") setTemplateTitle(origin.label);
   }, [origin]);
+  useEffect(() => {
+    if (origin.type === "template" && (origin.role === "client" || explicitStandalone))
+      setTemplateProposalId("none");
+  }, [origin, explicitStandalone]);
 
   const activeQ = useQuery({
-    queryKey: ["contract-wizard-active", salesSource],
-    enabled: open && !!salesSource,
+    queryKey: ["contract-wizard-active", contextKey, salesSource],
+    enabled: open && writable && !!salesSource,
     queryFn: () => listActive({ data: salesSource! }),
   });
 
   const quoteItemsQ = useQuery({
-    queryKey: ["contract-wizard-quote-items", origin.type === "quote" ? origin.id : null],
-    enabled: open && origin.type === "quote",
+    queryKey: [
+      "contract-wizard-quote-items",
+      contextKey,
+      origin.type === "quote" ? origin.id : null,
+    ],
+    enabled: open && writable && origin.type === "quote",
     queryFn: async () => {
       const { data } = await supabase
         .from("quote_line_items")
@@ -306,8 +357,8 @@ export function ContractWizard({
         ? templateProposalId
         : null;
   const proposalTermsQ = useQuery({
-    queryKey: ["contract-wizard-proposal-terms", termsProposalId],
-    enabled: open && !!termsProposalId,
+    queryKey: ["contract-wizard-proposal-terms", contextKey, termsProposalId],
+    enabled: open && writable && !!termsProposalId,
     queryFn: async () => {
       const { data } = await supabase
         .from("proposals")
@@ -364,8 +415,8 @@ export function ContractWizard({
         }
       : null;
   const diagnoseQ = useQuery({
-    queryKey: ["contract-template-diagnose", templateInput],
-    enabled: open && step >= 2 && !!templateInput,
+    queryKey: ["contract-template-diagnose", contextKey, templateInput],
+    enabled: open && writable && step >= 2 && !!templateInput,
     queryFn: () => diagnose({ data: templateInput! }),
   });
   const missingFields = (diagnoseQ.data?.fields ?? []).filter((f) => f.missing);
@@ -377,8 +428,27 @@ export function ContractWizard({
   const fmtBRL = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const servicesDisabled = form.kind !== "provider";
   const blankTitle = String(form.values["title"] ?? "").trim();
+  const requiresStandaloneReason =
+    (origin.type === "blank" && form.kind === "provider") ||
+    (origin.type === "template" && origin.role !== "client" && templateProposalId === "none");
+  const canCreateStandalone = writable && permissions.can(STANDALONE_ENTRY_PERMISSIONS.contract);
+  const canCreateContract =
+    writable &&
+    permissions.canAny([
+      "techcontracts.contracts.create.own",
+      "techcontracts.contracts.create.workspace",
+    ]);
+  const reasonResult = standaloneReasonSchema.safeParse(standaloneReason);
+  const standaloneError = requiresStandaloneReason
+    ? !canCreateStandalone
+      ? "Sua conta não tem permissão para criar contrato sem proposta e minuta."
+      : !reasonResult.success
+        ? (reasonResult.error.issues[0]?.message ?? "Informe o motivo.")
+        : null
+    : null;
 
   function validate(): string | null {
+    if (step >= 2 && standaloneError) return standaloneError;
     if (step === 2 && origin.type === "blank") {
       if (!blankTitle) return "Informe um título.";
       if (form.kind === "amendment" && !form.values["parent_contract_id"])
@@ -411,7 +481,12 @@ export function ContractWizard({
   }
 
   async function submit() {
+    if (readViewAs()?.readOnly || readViewAs()?.mode === "role") return;
+    if (!canCreateContract) return toast.error("Sua conta não tem permissão para criar contratos.");
+    const error = validate();
+    if (error) return toast.error(error);
     setSaving(true);
+    const expectedContext = contextKey;
     try {
       let id: string;
       if (origin.type === "blank") {
@@ -422,6 +497,7 @@ export function ContractWizard({
             dealId: (form.values["deal_id"] as string | null) ?? null,
             copyLineItems: copyServices && !servicesDisabled,
             lineItemIds: form.selectedItemIds ?? null,
+            standaloneReason: requiresStandaloneReason ? standaloneReason.trim() : undefined,
           },
         });
         id = row.id;
@@ -436,6 +512,7 @@ export function ContractWizard({
             title: templateTitle.trim(),
             serviceScope: serviceScope.trim() || undefined,
             monthlyValue: monthlyNumber,
+            standaloneReason: requiresStandaloneReason ? standaloneReason.trim() : undefined,
             ...terms,
           },
         });
@@ -452,6 +529,7 @@ export function ContractWizard({
         if (r.reused) toast.info("Este documento já gerou um contrato — abrindo o existente.");
         id = r.contract.id;
       }
+      if (currentContext.current !== expectedContext) return;
       toast.success("Contrato criado.");
       void qc.invalidateQueries({ queryKey: ["deal-contracts"] });
       void qc.invalidateQueries({ queryKey: ["contracts"] });
@@ -459,7 +537,7 @@ export function ContractWizard({
       if (onCreated) onCreated(id);
       else void navigate({ to: "/contracts/$id", params: { id } });
     } catch (e) {
-      toast.error((e as Error).message);
+      if (currentContext.current === expectedContext) toast.error((e as Error).message);
     } finally {
       setSaving(false);
     }
@@ -556,7 +634,13 @@ export function ContractWizard({
 
           {step === 1 &&
             (origin.type === "blank" ? (
-              <ContractKindPicker value={form.kind} onChange={form.setKind} />
+              salesOnly ? (
+                <p className="text-sm text-muted-foreground">
+                  Contrato de venda ao cliente deste negócio.
+                </p>
+              ) : (
+                <ContractKindPicker value={form.kind} onChange={form.setKind} />
+              )
             ) : origin.type === "template" ? (
               <p className="text-sm text-muted-foreground">
                 O tipo (prestação ou compra) vem do modelo escolhido.
@@ -727,6 +811,15 @@ export function ContractWizard({
               </p>
             ))}
 
+          {step === 2 && requiresStandaloneReason && (
+            <ContractEntryReasonField
+              id="cw-standalone-reason"
+              value={standaloneReason}
+              onChange={setStandaloneReason}
+              allowed={canCreateStandalone}
+            />
+          )}
+
           {step === 2 && (origin.type === "template" || origin.type === "proposal") && (
             <div className="space-y-4">
               {sourcesQ.isError ? (
@@ -734,7 +827,7 @@ export function ContractWizard({
                   Não foi possível carregar as propostas e pessoas jurídicas.
                 </p>
               ) : null}
-              {origin.type === "template" && (
+              {origin.type === "template" && origin.role !== "client" && !explicitStandalone && (
                 <div className="space-y-1.5">
                   <Label htmlFor="cw-proposal">Proposta Comercial aceita</Label>
                   <Select value={templateProposalId} onValueChange={setTemplateProposalId}>
@@ -954,6 +1047,15 @@ export function ContractWizard({
               )}
             </dl>
           )}
+          {step === 4 && requiresStandaloneReason && (
+            <div className="space-y-1 text-sm">
+              <p className="font-medium">Criação sem proposta e minuta</p>
+              <p className="whitespace-pre-wrap text-muted-foreground">{standaloneReason}</p>
+              <p className="text-xs text-muted-foreground">
+                Motivo interno. Nenhum aceite ou assinatura será presumido.
+              </p>
+            </div>
+          )}
         </div>
 
         {draftBlocked && (
@@ -988,7 +1090,10 @@ export function ContractWizard({
               Avançar <ChevronRight className="ml-1 h-4 w-4" />
             </Button>
           ) : (
-            <Button onClick={() => void submit()} disabled={saving || draftBlocked}>
+            <Button
+              onClick={() => void submit()}
+              disabled={saving || !canCreateContract || draftBlocked || Boolean(standaloneError)}
+            >
               {saving && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
               Criar contrato
             </Button>

@@ -8,7 +8,7 @@ route_pattern: /contracts
 min_permission:
 audience: internal
 sort_order: 21
-version: 2
+version: 3
 is_published: true
 ---
 # Criar contrato em branco pelo assistente
@@ -42,3 +42,9 @@ is_published: true
 ## Relacionados
 - [Converter origem comercial](/ajuda/contracts/criar-da-origem-comercial)
 - [Associar serviço](/ajuda/contracts/associar-servico)
+
+## Contrato de venda sem proposta ou minuta
+
+O assistente permite criar o contrato de venda sem os documentos anteriores com `techcontracts.contracts.create_without_origin.workspace`, além das permissões normais de criação e leitura. Preencha **Motivo da criação sem proposta e minuta**, com pelo menos 10 caracteres. O registro de origem, motivo, autor e data aparece em **Histórico** e não integra o documento externo. O contrato nasce em preparação e mantém suas aprovações, aceite e assinaturas.
+
+Na ficha do negócio, a mesma operação fica em **Contratação → Abrir jornada e documentos → Começar por outra etapa**. A venda fica separada da compra: não são copiados para a prestadora negócio, cotação, proposta, itens ou condições do cliente. Aditivos, contratos de compra e regularização de legados mantêm seus fluxos próprios.

@@ -197,7 +197,11 @@ afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
 });
-async function render(from: ProposalSource = source, technicalScopeRequestId?: string) {
+async function render(
+  from: ProposalSource = source,
+  technicalScopeRequestId?: string,
+  initialStandaloneReason?: string,
+) {
   await act(async () =>
     root.render(
       createElement(ProposalWizard, {
@@ -205,6 +209,7 @@ async function render(from: ProposalSource = source, technicalScopeRequestId?: s
         onOpenChange: m.close,
         onDone: m.done,
         technicalScopeRequestId,
+        initialStandaloneReason,
       }),
     ),
   );
@@ -311,17 +316,81 @@ it("mantém a edição e o escopo visíveis após uma rejeição do salvamento",
 });
 
 it("usa permissão de criação em propostas novas e update em edições", async () => {
-  m.can.mockImplementation((key: string) => key.includes(".create."));
+  m.can.mockImplementation(
+    (key: string) =>
+      key.includes(".create.") || key === "techsales.proposals.create_without_quote.workspace",
+  );
   await render();
   expect(button("Salvar rascunho").disabled).toBe(true);
   await click("Salvar rascunho");
   expect(m.save).not.toHaveBeenCalled();
   m.draft = { ...fixture(), version: null };
-  await render({ dealId: DEAL });
+  await render({ dealId: DEAL }, undefined, "Cliente pediu uma proposta diretamente.");
   expect(button("Salvar rascunho").disabled).toBe(false);
   await click("Salvar rascunho");
   expect(m.save).toHaveBeenCalledOnce();
   expect(m.save.mock.calls[0]?.[0].data).not.toHaveProperty("expectedVersion");
+});
+
+it("exige o motivo explícito e mantém o motivo fora do conteúdo e escopo da proposta", async () => {
+  await render({ dealId: DEAL });
+  expect(button("Salvar rascunho").disabled).toBe(true);
+  await input("pw-standalone-reason", "curto");
+  expect(button("Salvar rascunho").disabled).toBe(true);
+  const reason = "Cliente solicitou proposta sem cotação anterior.";
+  await input("pw-standalone-reason", reason);
+  expect(button("Salvar rascunho").disabled).toBe(false);
+  await click("Salvar rascunho");
+  const data = m.save.mock.calls[0]?.[0].data;
+  expect(data.standaloneReason).toBe(reason);
+  expect(data.body).not.toContain(reason);
+  expect(JSON.stringify(data.serviceScope) ?? "").not.toContain(reason);
+});
+
+it("nega criação sem a chave específica mesmo com permissão normal de criar", async () => {
+  m.can.mockImplementation(
+    (key: string) => key !== "techsales.proposals.create_without_quote.workspace",
+  );
+  await render({ dealId: DEAL }, undefined, "Cliente solicitou proposta sem cotação anterior.");
+  expect(host.textContent).toContain("Você não tem permissão para criar proposta sem cotação.");
+  expect(button("Salvar rascunho").disabled).toBe(true);
+  await click("Salvar rascunho");
+  expect(m.save).not.toHaveBeenCalled();
+});
+
+it("não exige nova chave ou motivo na conversão da cotação nem na edição legada", async () => {
+  m.can.mockImplementation(
+    (key: string) => key !== "techsales.proposals.create_without_quote.workspace",
+  );
+  for (const from of [{ quoteId: ID }, source]) {
+    await render(from);
+    expect(host.querySelector("#pw-standalone-reason")).toBeNull();
+    expect(button("Salvar rascunho").disabled).toBe(false);
+    await click("Salvar rascunho");
+    expect(m.save.mock.lastCall?.[0].data).not.toHaveProperty("standaloneReason");
+  }
+});
+
+it("preserva motivo e edição locais diante de refetch e troca do motivo inicial", async () => {
+  await render({ dealId: DEAL }, undefined, "Motivo inicial informado na jornada.");
+  await input("pw-standalone-reason", "Motivo ajustado manualmente pelo vendedor.");
+  await input("pw-title", "Título manual");
+  m.draft = { ...fixture(), title: "Título do refetch" };
+  await render({ dealId: DEAL }, undefined, "Outro motivo não deve apagar a edição.");
+  expect((host.querySelector("#pw-standalone-reason") as HTMLTextAreaElement).value).toBe(
+    "Motivo ajustado manualmente pelo vendedor.",
+  );
+  expect((host.querySelector("#pw-title") as HTMLInputElement).value).toBe("Título manual");
+});
+
+it("reinicializa o motivo ao trocar o usuário ou workspace do rascunho", async () => {
+  await render({ dealId: DEAL });
+  await input("pw-standalone-reason", "Motivo privado do primeiro workspace.");
+  m.workspaceId = "outro-workspace";
+  m.userId = "outro-usuario";
+  await render({ dealId: DEAL });
+  expect((host.querySelector("#pw-standalone-reason") as HTMLTextAreaElement).value).toBe("");
+  expect(button("Salvar rascunho").disabled).toBe(true);
 });
 
 it("desabilita o salvamento e os campos do escopo em modo somente leitura", async () => {
@@ -400,7 +469,7 @@ it("sugere o visual elegível do serviço sem oferecer o visual de compra", asyn
     visualTemplate(PURCHASE_MODEL, "COMPRA_VISUAL_PRIVADA"),
     sale,
   ];
-  await render({ dealId: DEAL });
+  await render({ dealId: DEAL }, undefined, "Cliente solicitou a proposta diretamente.");
   await content();
   expect(host.textContent).not.toContain("COMPRA_VISUAL_PRIVADA");
   expect(host.querySelector('[data-testid="raw-design"]')?.textContent).toContain(sale.name);
