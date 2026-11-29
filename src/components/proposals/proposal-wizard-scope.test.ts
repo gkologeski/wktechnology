@@ -29,6 +29,13 @@ const m = vi.hoisted(() => ({
   invalidate: vi.fn(),
   error: vi.fn(),
   success: vi.fn(),
+  workspaceId: "workspace-one",
+  userId: "user-one",
+  applyResponse: null as null | {
+    scope: ReturnType<typeof buildInitialServiceScope>;
+    reference: { requestId: string; responseVersion: number };
+    authorKind: "commercial" | "technical";
+  },
 }));
 vi.mock("@tanstack/react-query", () => ({
   useQuery: ({ queryKey }: { queryKey: unknown[] }) =>
@@ -52,10 +59,36 @@ vi.mock("@tanstack/react-start", async (importOriginal) => {
 vi.mock("@/lib/sales-flow.functions", () => ({ getProposalDraft: vi.fn() }));
 vi.mock("@/lib/proposals/proposal-draft-save.functions", () => ({ saveProposalDraft: m.save }));
 vi.mock("@/lib/proposals/proposal-scope-ai.functions", () => ({ generateProposalScope: vi.fn() }));
-vi.mock("@/lib/access-control/use-permissions", () => ({ usePermissions: () => ({ can: m.can }) }));
+vi.mock("@/lib/access-control/use-permissions", () => ({
+  usePermissions: () => ({
+    can: m.can,
+    workspaceId: m.workspaceId,
+    isLoading: false,
+    isError: false,
+  }),
+}));
+vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: m.userId } }) }));
 vi.mock("@/lib/view-as-client", () => ({ readViewAs: () => ({ readOnly: m.readOnly }) }));
 vi.mock("@/components/deals/technical-scope-proposal-support", () => ({
-  TechnicalScopeProposalSupport: () => null,
+  TechnicalScopeProposalSupport: ({
+    onApply,
+  }: {
+    onApply: (scope: unknown, reference: unknown, kind: string) => void;
+  }) =>
+    m.applyResponse
+      ? createElement(
+          "button",
+          {
+            onClick: () =>
+              onApply(
+                m.applyResponse!.scope,
+                m.applyResponse!.reference,
+                m.applyResponse!.authorKind,
+              ),
+          },
+          "Usar resposta simulada",
+        )
+      : null,
 }));
 vi.mock("@/hooks/use-workspace-members", () => {
   const members = { options: [], members: [], nameFor: () => "Pessoa" };
@@ -141,6 +174,9 @@ beforeEach(() => {
   m.templates = [];
   m.templatesLoading = false;
   m.readOnly = false;
+  m.workspaceId = "workspace-one";
+  m.userId = "user-one";
+  m.applyResponse = null;
   m.can.mockReturnValue(true);
   m.save.mockResolvedValue({ id: ID, reused: false, version: 4 });
   host = document.createElement("div");
@@ -497,4 +533,173 @@ it("ordinary quotation reuse keeps the existing navigation behavior", async () =
   expect(m.navigate).toHaveBeenCalledWith({ to: "/proposals/$id", params: { id: ID } });
   expect(m.close).toHaveBeenCalledWith(false);
   expect(m.save).not.toHaveBeenCalled();
+});
+
+const REQUEST = "80000000-0000-4000-8000-000000000001";
+function reviewedDraft() {
+  const scope = buildInitialServiceScope(m.draft!.items);
+  scope.services[0]!.answers.methodology = "Diagnóstico informado pela Área Técnica";
+  m.draft!.service_scope = scope;
+  m.draft!.technical_scope_review = {
+    state: "technical",
+    actorName: "Comercial que aplicou a resposta",
+    authorKind: "technical",
+    sourceActorName: "Gestor técnico que respondeu",
+    requestId: REQUEST,
+    responseVersion: 4,
+    reviewedScope: structuredClone(scope),
+    updatedAt: "2026-11-29T12:00:00Z",
+    changedFields: [],
+  };
+  return scope;
+}
+
+it("mostra a contribuição técnica e o último editor real sem confundir os autores", async () => {
+  reviewedDraft();
+  await render();
+  await content();
+  const card = host.querySelector('[aria-label="Autoria e revisão do escopo"]');
+  expect(card?.textContent).toContain("Contribuição da Área Técnica");
+  expect(card?.textContent).toContain("Gestor técnico que respondeu");
+  expect(card?.textContent).toContain("Última alteração por Comercial que aplicou a resposta");
+  expect(card?.textContent).not.toContain("validado");
+  expect(card?.textContent).not.toContain("SENTINELA_FINANCEIRA");
+});
+
+it("editar título comercial não exige nova revisão nem envia metadados de autoria pelo cliente", async () => {
+  reviewedDraft();
+  await render();
+  await input("pw-title", "Redação comercial ajustada");
+  await content();
+  expect(host.textContent).not.toContain("Nova revisão técnica necessária");
+  await click("Salvar rascunho");
+  const data = m.save.mock.calls[0]?.[0].data;
+  expect(data.title).toBe("Redação comercial ajustada");
+  expect(data).not.toHaveProperty("technicalScopeReference");
+  expect(data).not.toHaveProperty("technicalScopeCommercialCompletion");
+  expect(data).not.toHaveProperty("technical_scope_review");
+});
+
+it("revisão técnica com baseline protegido não bloqueia uma edição comercial nem revela a referência", async () => {
+  reviewedDraft();
+  m.draft!.technical_scope_review = {
+    ...m.draft!.technical_scope_review!,
+    reviewedScope: null,
+    requestId: null,
+    sourceActorName: null,
+    responseVersion: null,
+  };
+  await render();
+  await input("pw-title", "Título ajustado sem acesso à solicitação técnica");
+  await content();
+  expect(host.textContent).not.toContain("Nova revisão técnica necessária");
+  expect(host.textContent).not.toContain("Gestor técnico que respondeu");
+  await input(`svc-${ITEM}-methodology`, "Mudança local detectável no escopo já visível");
+  expect(host.textContent).toContain("Nova revisão técnica necessária");
+  expect(host.textContent).not.toContain("Concluir este escopo pelo Comercial");
+  await click("Salvar rascunho");
+  expect(m.save.mock.calls[0]?.[0].data).not.toHaveProperty("technicalScopeReference");
+});
+
+it("mudança material sinaliza revisão pendente e salva o rascunho sem alegar nova resposta", async () => {
+  reviewedDraft();
+  await render();
+  await content();
+  await input(`svc-${ITEM}-methodology`, "Metodologia alterada pelo Comercial");
+  expect(host.textContent).toContain("Nova revisão técnica necessária");
+  expect(host.textContent).toContain("Detalhamento técnico dos serviços");
+  expect(host.textContent).not.toContain("Revisão solicitada");
+  await click("Salvar rascunho");
+  const data = m.save.mock.calls[0]?.[0].data;
+  expect(data.serviceScope.services[0].answers.methodology).toBe(
+    "Metodologia alterada pelo Comercial",
+  );
+  expect(data).not.toHaveProperty("technicalScopeCommercialCompletion");
+  expect(m.success).toHaveBeenCalledWith("Rascunho salvo com revisão técnica pendente.");
+});
+
+it("conclusão pelo Comercial exige ação e motivo explícitos, preservando a contribuição original", async () => {
+  reviewedDraft();
+  await render();
+  await content();
+  await input(`svc-${ITEM}-methodology`, "Metodologia alterada pelo Comercial");
+  await click("Concluir este escopo pelo Comercial");
+  await click("Salvar rascunho");
+  expect(m.save).not.toHaveBeenCalled();
+  expect(m.error).toHaveBeenCalledWith(expect.stringContaining("pelo menos 10 caracteres"));
+  await input(
+    "proposal-commercial-scope-reason",
+    "Informações confirmadas diretamente pelo Comercial.",
+  );
+  await click("Salvar rascunho");
+  const data = m.save.mock.calls[0]?.[0].data;
+  expect(data.technicalScopeCommercialCompletion).toEqual({
+    reason: "Informações confirmadas diretamente pelo Comercial.",
+  });
+  expect(data).not.toHaveProperty("authorKind");
+  expect(data).not.toHaveProperty("actorName");
+});
+
+it("não oferece conclusão pelo Comercial sem a permissão específica de escopo", async () => {
+  reviewedDraft();
+  m.can.mockImplementation((key: string) => key.startsWith("techsales.proposals."));
+  await render();
+  await content();
+  await input(`svc-${ITEM}-methodology`, "Método alterado sem permissão para concluir");
+  expect(host.textContent).toContain("Nova revisão técnica necessária");
+  expect(host.textContent).not.toContain("Concluir este escopo pelo Comercial");
+  await click("Salvar rascunho");
+  expect(m.save.mock.calls[0]?.[0].data).not.toHaveProperty("technicalScopeCommercialCompletion");
+});
+
+it("aplicar resposta e alterar antes do primeiro salvamento mantém referência e autoria para conferência atômica", async () => {
+  const scope = buildInitialServiceScope(m.draft!.items);
+  scope.services[0]!.answers.methodology = "Resposta técnica original";
+  m.applyResponse = {
+    scope,
+    reference: { requestId: REQUEST, responseVersion: 4 },
+    authorKind: "technical",
+  };
+  await render();
+  await content();
+  await click("Usar resposta simulada");
+  expect(host.textContent).toContain("Resposta selecionada para o rascunho");
+  await input(`svc-${ITEM}-methodology`, "Escopo ajustado antes de salvar");
+  expect(host.textContent).toContain("Nova revisão técnica necessária");
+  await click("Salvar rascunho");
+  const data = m.save.mock.calls[0]?.[0].data;
+  expect(data.technicalScopeReference).toEqual({ requestId: REQUEST, responseVersion: 4 });
+  expect(data.serviceScope.services[0].answers.methodology).toBe("Escopo ajustado antes de salvar");
+  expect(data.serviceScope).not.toHaveProperty("authorKind");
+});
+
+it("mudar de workspace descarta referência técnica e autoria carregadas na identidade anterior", async () => {
+  const scope = buildInitialServiceScope(m.draft!.items);
+  m.applyResponse = {
+    scope,
+    reference: { requestId: REQUEST, responseVersion: 4 },
+    authorKind: "technical",
+  };
+  await render();
+  await content();
+  await click("Usar resposta simulada");
+  expect(host.textContent).toContain("Resposta selecionada para o rascunho");
+  m.workspaceId = "workspace-two";
+  m.draft = fixture();
+  await render();
+  await click("Salvar rascunho");
+  expect(m.save.mock.calls[0]?.[0].data).not.toHaveProperty("technicalScopeReference");
+});
+
+it("uma nova alteração técnica desfaz a intenção local de conclusão comercial anterior", async () => {
+  reviewedDraft();
+  await render();
+  await content();
+  await input(`svc-${ITEM}-methodology`, "Primeira alteração");
+  await click("Concluir este escopo pelo Comercial");
+  await input("proposal-commercial-scope-reason", "Confirmação válida para a primeira alteração.");
+  await input(`svc-${ITEM}-methodology`, "Segunda alteração técnica ainda não assumida");
+  expect(host.querySelector("#proposal-commercial-scope-reason")).toBeNull();
+  await click("Salvar rascunho");
+  expect(m.save.mock.calls[0]?.[0].data).not.toHaveProperty("technicalScopeCommercialCompletion");
 });

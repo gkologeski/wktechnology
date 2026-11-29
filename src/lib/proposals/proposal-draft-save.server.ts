@@ -24,6 +24,11 @@ function mergeScopeVariables(existing: unknown, data: ProposalDraftSaveInput): J
       ? { ...(existing as Record<string, Json | undefined>) }
       : {};
   if (data.serviceScope != null) variables.service_scope = data.serviceScope as Json;
+  // These are untrusted commands, consumed only after the database validates the
+  // actual request, author, source and permissions. They never persist as provenance.
+  if (data.technicalScopeReference) variables.technical_scope_apply = data.technicalScopeReference;
+  if (data.technicalScopeCommercialCompletion)
+    variables.technical_scope_commercial_completion = data.technicalScopeCommercialCompletion;
   return variables;
 }
 

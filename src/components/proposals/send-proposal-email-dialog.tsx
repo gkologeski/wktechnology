@@ -1,6 +1,6 @@
 import { useEmailSendAttempt } from "@/hooks/use-message-send-attempt";
 // Janela "Enviar ao cliente aprovar por e-mail": envia pela conta Gmail do
-// usuário logado e, só depois do e-mail sair, sela a proposta (status Enviada).
+// usuário logado após o servidor selar a versão (status Enviada).
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -25,7 +25,7 @@ import { useCurrentUserId } from "@/hooks/use-current-user-id";
 import { listEmailAccounts } from "@/lib/email-accounts.functions";
 import { sendGmailEmail } from "@/lib/email-send.functions";
 import { getSalesPublicToken } from "@/lib/access-control/sales-sharing.functions";
-import { sendProposal } from "@/lib/proposals.functions";
+import { prepareProposalEmail } from "@/lib/proposals/proposal-technical-scope.functions";
 import { getPublicAppUrl } from "@/lib/app-url";
 import { parseEmailList } from "@/lib/email-address";
 import {
@@ -44,6 +44,8 @@ type Props = {
   contact: string | null;
   contactEmail: string | null;
   onSent: () => void;
+  technicalReviewBlocked: boolean;
+  sealed: boolean;
 };
 
 export function SendProposalEmailDialog(props: Props) {
@@ -51,7 +53,7 @@ export function SendProposalEmailDialog(props: Props) {
   const sendMail = useServerFn(sendGmailEmail);
   const emailAttempt = useEmailSendAttempt();
   const share = useServerFn(getSalesPublicToken);
-  const seal = useServerFn(sendProposal);
+  const prepare = useServerFn(prepareProposalEmail);
   const userId = useCurrentUserId();
   const accountsQ = useQuery({
     queryKey: ["email-accounts", "mine"],
@@ -68,6 +70,7 @@ export function SendProposalEmailDialog(props: Props) {
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [sealedProposalId, setSealedProposalId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!props.open) return;
@@ -82,6 +85,8 @@ export function SendProposalEmailDialog(props: Props) {
   }, [accounts, accountId]);
 
   const submit = async () => {
+    if (props.technicalReviewBlocked)
+      return void toast.error("Confira e conclua a revisão do escopo antes de enviar a proposta.");
     let toList: string[];
     let ccList: string[] = [];
     try {
@@ -93,7 +98,13 @@ export function SendProposalEmailDialog(props: Props) {
     }
     if (!toList.length) return toast.error("Informe ao menos um destinatário.");
     setBusy(true);
+    let sealedForAttempt = props.sealed || sealedProposalId === props.proposalId;
     try {
+      // This is the permission-checked atomic boundary, not a stale UI preflight.
+      // A retry checks an existing seal without changing the published version.
+      await prepare({ data: { id: props.proposalId } });
+      sealedForAttempt = true;
+      setSealedProposalId(props.proposalId);
       const token = await share({ data: { table: "proposals", id: props.proposalId } });
       const link = `${getPublicAppUrl()}/proposal/${token}`;
       const body = buildProposalEmail({
@@ -115,21 +126,18 @@ export function SendProposalEmailDialog(props: Props) {
         }),
       });
       emailAttempt.complete();
-      try {
-        await seal({ data: { id: props.proposalId } });
-      } catch (e) {
-        toast.error(
-          `E-mail enviado, mas a proposta não foi marcada como enviada: ${(e as Error).message}. Use "Copiar link para cliente aprovar" para concluir.`,
-        );
-        props.onSent();
-        props.onOpenChange(false);
-        return;
-      }
-      toast.success("Proposta enviada ao cliente por e-mail.");
+      toast.success("Proposta selada e e-mail enviado ao cliente.");
       props.onSent();
       props.onOpenChange(false);
     } catch (e) {
-      toast.error((e as Error).message);
+      if (sealedForAttempt) {
+        toast.error(
+          `Proposta selada; e-mail não confirmado. ${(e as Error).message}. A versão permanece preservada; confira a tentativa antes de reenviar.`,
+        );
+        props.onSent();
+      } else {
+        toast.error((e as Error).message);
+      }
     } finally {
       setBusy(false);
     }
@@ -141,11 +149,20 @@ export function SendProposalEmailDialog(props: Props) {
     <Dialog open={props.open} onOpenChange={(v) => !busy && props.onOpenChange(v)}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Enviar ao cliente aprovar por e-mail</DialogTitle>
+          <DialogTitle>
+            {props.sealed ? "Reenviar convite por e-mail" : "Enviar ao cliente aprovar por e-mail"}
+          </DialogTitle>
           <DialogDescription>
-            O e-mail sai pela sua conta conectada com o link para o cliente aprovar ou recusar.
+            A versão é selada antes do envio pela sua conta conectada. Se o e-mail falhar, o
+            documento permanece preservado e o convite pode ser reenviado, conforme sua permissão.
           </DialogDescription>
         </DialogHeader>
+        {props.technicalReviewBlocked && (
+          <p role="status" className="text-sm text-muted-foreground">
+            O envio está indisponível enquanto a revisão do escopo estiver pendente ou não puder ser
+            conferida. Sua mensagem permanece neste formulário.
+          </p>
+        )}
         {accountsQ.isLoading ? (
           <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Carregando sua conta de
@@ -226,6 +243,7 @@ export function SendProposalEmailDialog(props: Props) {
               onClick={() => void submit()}
               disabled={
                 !emailAttempt.canSend ||
+                props.technicalReviewBlocked ||
                 busy ||
                 noAccount ||
                 !accounts.length ||

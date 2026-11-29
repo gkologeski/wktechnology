@@ -140,6 +140,22 @@ it("technical scope creation rejects caller actor or workspace injection", async
   ).rejects.toThrow();
   expect(m.rpc).not.toHaveBeenCalled();
 });
+it("technical scope revision forwards only a validated parent ID without caller authorship", async () => {
+  await invoke(createDealTechnicalScopeRequest, { ...creation(), parentRequestId: quote });
+  expect(m.rpc.mock.calls[0]![1].p_data.parentRequestId).toBe(quote);
+  m.rpc.mockClear();
+  await expect(
+    invoke(createDealTechnicalScopeRequest, { ...creation(), parentRequestId: "not-a-uuid" }),
+  ).rejects.toThrow();
+  await expect(
+    invoke(createDealTechnicalScopeRequest, {
+      ...creation(),
+      parentRequestId: quote,
+      parentAuthorKind: "technical",
+    }),
+  ).rejects.toThrow();
+  expect(m.rpc).not.toHaveBeenCalled();
+});
 it("technical scope rejects financial metadata nested in a technical scope", async () => {
   const data = creation();
   const contaminated = { ...data, initialScope: { ...data.initialScope, totalAmount: 99999 } };

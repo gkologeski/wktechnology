@@ -4,7 +4,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { SalesRecordAccess, SalesAction } from "@/components/sales-access";
 import { useWorkspaceMembers } from "@/hooks/use-workspace-members";
 import { useCurrentUserId } from "@/hooks/use-current-user-id";
@@ -30,6 +30,10 @@ import { GenerateContractButton } from "@/components/contracts/generate-contract
 import { ProposalDocument } from "@/components/proposals/proposal-document";
 import { SendProposalEmailDialog } from "@/components/proposals/send-proposal-email-dialog";
 import { ProposalWizard, type ProposalSource } from "@/components/proposals/proposal-wizard";
+import {
+  ProposalScopeAuthorshipSummary,
+  type ProposalScopeReviewGate,
+} from "@/components/proposals/proposal-scope-authorship-summary";
 import {
   getProposal,
   sendProposal,
@@ -85,6 +89,17 @@ function ProposalContent({ id }: { id: string }) {
   const [comment, setComment] = useState("");
   const [wizard, setWizard] = useState<ProposalSource | null>(null);
   const [emailOpen, setEmailOpen] = useState(false);
+  const [scopeReview, setScopeReview] = useState<{ id: string; state: ProposalScopeReviewGate }>({
+    id,
+    state: "loading",
+  });
+  const onScopeReviewStatus = useCallback((proposalId: string, state: ProposalScopeReviewGate) => {
+    setScopeReview((current) =>
+      current.id === proposalId && current.state === state ? current : { id: proposalId, state },
+    );
+  }, []);
+  const canSendReviewedProposal =
+    scopeReview.id === id && ["none", "commercial", "technical"].includes(scopeReview.state);
 
   const docQ = useQuery({
     queryKey: ["proposal-doc", id],
@@ -96,10 +111,13 @@ function ProposalContent({ id }: { id: string }) {
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ["proposal-doc", id] });
     void qc.invalidateQueries({ queryKey: ["proposal", id] });
+    void qc.invalidateQueries({ queryKey: ["proposal-scope-review"] });
   };
 
   const sendM = useMutation({
     mutationFn: async () => {
+      if (!canSendReviewedProposal)
+        throw new Error("Confira e conclua a revisão do escopo antes de enviar a proposta.");
       // Gera o link antes de selar; o cliente só consegue aprovar após o selo.
       const token = await sharedToken();
       await send({ data: { id } });
@@ -283,19 +301,33 @@ function ProposalContent({ id }: { id: string }) {
               </Sheet>
             </SalesAction>
           )}
-          {(p.status === "approved" || p.status === "draft") && (
+          {(p.status === "approved" ||
+            p.status === "draft" ||
+            (p.status === "sent" && p.locked)) && (
             <SalesAction
               table="proposals"
               id={id}
               action="manage"
               resource="techsales.proposal_send"
             >
-              <Button onClick={() => setEmailOpen(true)}>
-                <Send className="mr-2 h-4 w-4" /> Enviar ao cliente aprovar por e-mail
+              <Button
+                disabled={!canSendReviewedProposal}
+                onClick={() => canSendReviewedProposal && setEmailOpen(true)}
+              >
+                <Send className="mr-2 h-4 w-4" />{" "}
+                {p.status === "sent"
+                  ? "Reenviar convite por e-mail"
+                  : "Enviar ao cliente aprovar por e-mail"}
               </Button>
-              <Button variant="outline" onClick={() => sendM.mutate()} disabled={sendM.isPending}>
-                <Copy className="mr-2 h-4 w-4" /> Copiar link para cliente aprovar
-              </Button>
+              {p.status !== "sent" && (
+                <Button
+                  variant="outline"
+                  onClick={() => sendM.mutate()}
+                  disabled={sendM.isPending || !canSendReviewedProposal}
+                >
+                  <Copy className="mr-2 h-4 w-4" /> Copiar link para cliente aprovar
+                </Button>
+              )}
               <SendProposalEmailDialog
                 open={emailOpen}
                 onOpenChange={setEmailOpen}
@@ -306,6 +338,8 @@ function ProposalContent({ id }: { id: string }) {
                 contact={doc.contact}
                 contactEmail={doc.contactEmail}
                 onSent={refresh}
+                technicalReviewBlocked={!canSendReviewedProposal}
+                sealed={p.status === "sent" && p.locked}
               />
             </SalesAction>
           )}
@@ -336,6 +370,13 @@ function ProposalContent({ id }: { id: string }) {
         </div>
       </div>
 
+      <ProposalScopeAuthorshipSummary id={id} onStatusChange={onScopeReviewStatus} />
+      {scopeReview.id === id && scopeReview.state === "requires_review" && !p.locked && (
+        <p className="text-sm text-muted-foreground">
+          Use <strong>Editar</strong> para solicitar e aplicar nova resposta ou concluir o escopo
+          pelo Comercial, conforme suas permissões. O rascunho pode ser salvo durante a revisão.
+        </p>
+      )}
       <ProposalDocument doc={doc} />
 
       {approvals.length > 0 && (

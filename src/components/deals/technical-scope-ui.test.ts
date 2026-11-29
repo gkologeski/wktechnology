@@ -23,6 +23,7 @@ const m = vi.hoisted(() => ({
   auth: vi.fn(),
   notificationSetup: vi.fn(),
   activateNotifications: vi.fn(),
+  dateFields: false,
 }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-router", async () => {
@@ -89,7 +90,25 @@ vi.mock("@/components/ui/select", async () => {
   };
 });
 vi.mock("@/components/activity/activity-date-time-picker", () => ({
-  ActivityDateTimePicker: () => null,
+  ActivityDateTimePicker: ({
+    ariaLabel,
+    value,
+    onChange,
+    disabled,
+  }: {
+    ariaLabel: string;
+    value: string | null;
+    onChange: (value: string) => void;
+    disabled: boolean;
+  }) =>
+    m.dateFields
+      ? createElement("input", {
+          "aria-label": ariaLabel,
+          value: value ?? "",
+          disabled,
+          onChange: (event: React.ChangeEvent<HTMLInputElement>) => onChange(event.target.value),
+        })
+      : null,
 }));
 import { TechnicalScopeWorkspace } from "./technical-scope-workspace";
 import { TechnicalScopeSettings } from "./technical-scope-forms";
@@ -206,6 +225,7 @@ beforeEach(() => {
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   m.permissions.mockReturnValue(permissions(allKeys));
+  m.dateFields = false;
   m.auth.mockReturnValue({ user: { id: ACTOR } });
   m.viewAs.mockReturnValue(null);
   m.confirm.mockResolvedValue(false);
@@ -442,6 +462,104 @@ it("technical scope UI revalidates ready response version before applying", asyn
   expect(m.get.mock.calls[1]?.[0].data.requestId).toBe(ready.requests[0]!.id);
   expect(onApply).not.toHaveBeenCalled();
   expect(host.textContent).toContain("A resposta foi atualizada");
+});
+
+it("technical response application passes only a source reference and real response category to the draft", async () => {
+  const ready = context();
+  ready.requests[0] = {
+    ...ready.requests[0]!,
+    status: "ready",
+    responseScope: scope(),
+    responseAuthorKind: "technical",
+  };
+  m.get.mockResolvedValue(ready);
+  m.confirm.mockResolvedValue(true);
+  const onApply = vi.fn();
+  await render(
+    createElement(TechnicalScopeProposalSupport, {
+      source: { dealId: DEAL },
+      scope: scope(),
+      canEdit: true,
+      onApply,
+    }),
+  );
+  const use = Array.from(host.querySelectorAll("button")).find(
+    (button) => button.textContent === "Usar resposta no rascunho",
+  )!;
+  await act(async () => use.click());
+  expect(onApply).toHaveBeenCalledWith(
+    scope(),
+    {
+      requestId: ready.requests[0]!.id,
+      responseVersion: ready.requests[0]!.version,
+    },
+    "technical",
+  );
+  expect(onApply.mock.calls[0]![0]).not.toHaveProperty("actorName");
+  expect(onApply.mock.calls[0]![1]).not.toHaveProperty("authorKind");
+});
+
+it("new technical revision keeps its parent, current scope and explicit deadlines in a separate request", async () => {
+  const ready = context();
+  const parent = ready.requests[0]!.id;
+  ready.assignees = [{ id: ACTOR, name: "Gestor técnico", active: true, eligible: true }];
+  ready.settings.manager = ready.assignees[0]!;
+  ready.requests[0] = {
+    ...ready.requests[0]!,
+    status: "ready",
+    responseScope: scope(),
+    responseAuthorKind: "technical",
+  };
+  m.get.mockResolvedValue(ready);
+  m.create.mockResolvedValue({
+    ...ready.requests[0],
+    id: "30000000-0000-4000-8000-000000000001",
+    status: "requested",
+    parentRequestId: parent,
+  });
+  m.dateFields = true;
+  const changed = scope();
+  changed.services[0]!.answers.features = "Funcionalidades alteradas para nova revisão";
+  await render(
+    createElement(TechnicalScopeProposalSupport, {
+      source: { dealId: DEAL },
+      scope: changed,
+      canEdit: true,
+      onApply: vi.fn(),
+      revisionParentId: parent,
+    }),
+  );
+  const revise = Array.from(host.querySelectorAll("button")).find(
+    (button) => button.textContent === "Solicitar nova revisão técnica",
+  )!;
+  await act(async () => revise.click());
+  expect(document.body.textContent).toContain("A resposta anterior permanece no histórico");
+  const register = Array.from(document.querySelectorAll("button")).find(
+    (button) => button.textContent === "Registrar solicitação",
+  )!;
+  await act(async () => register.click());
+  expect(m.create).not.toHaveBeenCalled();
+  for (const [label, value] of [
+    ["Primeira resposta até", "2030-12-01T10:00:00Z"],
+    ["Escopo pronto até", "2030-12-02T17:00:00Z"],
+  ]) {
+    const field = document.querySelector(`input[aria-label="${label}"]`)!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, value);
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  }
+  await act(async () => register.click());
+  expect(m.create).toHaveBeenCalledWith({
+    data: expect.objectContaining({
+      parentRequestId: parent,
+      dealId: DEAL,
+      initialScope: changed,
+      firstResponseDueAt: "2030-12-01T10:00:00Z",
+      deliveryDueAt: "2030-12-02T17:00:00Z",
+    }),
+  });
+  expect(m.manage).not.toHaveBeenCalled();
 });
 
 it("technical scope history reads older pages with the opened version", async () => {

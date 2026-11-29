@@ -65,6 +65,7 @@ export type TechnicalScopeTaskSummary = {
 };
 export type DealTechnicalScopeRequest = {
   id: string;
+  parentRequestId?: string | null;
   dealId: string;
   quoteId: string | null;
   proposalId: string | null;
@@ -109,6 +110,8 @@ export type DealTechnicalScopeContext = {
   capabilities: TechnicalScopeCapabilities;
 };
 export type CreateDealTechnicalScopeInput = TechnicalScopeSource & {
+  /** Previous completed request. The server validates tenant, source and visibility. */
+  parentRequestId?: string;
   operationId: string;
   title: string;
   question: string;

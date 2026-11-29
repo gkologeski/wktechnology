@@ -294,3 +294,35 @@ it("preserves an unchanged legacy template pointer without a scope conversion", 
   });
   expect(update).toHaveBeenCalledTimes(1);
 });
+it("passes only a response reference to the database proof boundary without asserted technical authorship", async () => {
+  await saveProposalDraftAtomic(client, U, {
+    ...input(),
+    technicalScopeReference: { requestId: E, responseVersion: 2 },
+  });
+  expect(update.mock.calls[0]![0].variables).toMatchObject({
+    technical_scope_apply: { requestId: E, responseVersion: 2 },
+  });
+  expect(update.mock.calls[0]![0].variables).not.toHaveProperty("technical_scope_review");
+});
+it("records the explicit commercial reason in the same draft write as the selected response", async () => {
+  await saveProposalDraftAtomic(client, U, {
+    ...input(),
+    technicalScopeReference: { requestId: E, responseVersion: 2 },
+    technicalScopeCommercialCompletion: { reason: "Comercial conferiu e assumiu este escopo." },
+  });
+  expect(update).toHaveBeenCalledTimes(1);
+  expect(update.mock.calls[0]![0].variables).toMatchObject({
+    technical_scope_apply: { requestId: E, responseVersion: 2 },
+    technical_scope_commercial_completion: { reason: "Comercial conferiu e assumiu este escopo." },
+  });
+});
+it("rejects caller-asserted authorship before any draft or database write", async () => {
+  await expect(
+    saveProposalDraftAtomic(client, U, {
+      ...input(),
+      technicalScopeReference: { requestId: E, responseVersion: 2, authorKind: "technical" },
+    } as unknown as ProposalDraftSaveInput),
+  ).rejects.toThrow();
+  expect(update).not.toHaveBeenCalled();
+  expect(mocks.draft).not.toHaveBeenCalled();
+});

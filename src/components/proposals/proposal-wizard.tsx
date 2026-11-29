@@ -34,6 +34,7 @@ import { VisualProposalEditor } from "@/components/proposals/visual-editor/visua
 import { ProposalReviewPreview } from "@/components/proposals/proposal-review-preview";
 import { TechnicalScopeProposalSupport } from "@/components/deals/technical-scope-proposal-support";
 import { ProposalScopeCopilot } from "@/components/proposals/proposal-scope-copilot";
+import { ProposalScopeAuthorship } from "@/components/proposals/proposal-scope-authorship";
 import { useWorkspaceMembers } from "@/hooks/use-workspace-members";
 import { supabase } from "@/integrations/supabase/client";
 import { formatCurrency } from "@/lib/crm";
@@ -45,6 +46,7 @@ import {
 import { cn } from "@/lib/utils";
 import { DEFAULT_VALIDITY_DAYS, clampInt } from "@/lib/contracts/contract-terms-defaults";
 import { usePermissions } from "@/lib/access-control/use-permissions";
+import { useAuth } from "@/lib/auth";
 import { renderQuoteTemplate } from "@/lib/quote-template-renderer";
 import { resolveProviderLogoUrl } from "@/lib/sales/company-logo-token";
 import {
@@ -59,6 +61,11 @@ import {
   type ProposalServiceScope,
 } from "@/lib/proposals/proposal-service-scope";
 import type { ProposalScopeBrief } from "@/lib/proposals/proposal-scope-forms";
+import {
+  changedTechnicalScopeFields,
+  type ProposalTechnicalScopeReference,
+  type ProposalTechnicalScopeReview,
+} from "@/lib/proposals/proposal-technical-scope-types";
 import { composeProposalServiceScope } from "@/lib/proposals/proposal-service-scope-renderer";
 import {
   friendlyLegalEntityError,
@@ -133,17 +140,24 @@ function suggest(templates: Template[], serviceIds: string[]): Template | null {
 
 export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeRequestId }: Props) {
   const open = !!source;
+  const permissions = usePermissions();
+  const { can } = permissions;
+  const { user } = useAuth();
+  const identity = JSON.stringify([permissions.workspaceId, user?.id ?? null]);
   const [reusedTechnicalSource, setReusedTechnicalSource] = useState<{
     key: string;
     id: string;
   } | null>(null);
-  const sourceKey = JSON.stringify(source);
+  const sourceKey = JSON.stringify([identity, source]);
   const effectiveSource =
     technicalScopeRequestId && reusedTechnicalSource?.key === sourceKey
       ? { proposalId: reusedTechnicalSource.id }
       : source;
   const editId =
     effectiveSource && "proposalId" in effectiveSource ? effectiveSource.proposalId : null;
+  const draftIdentity = JSON.stringify([identity, effectiveSource]);
+  const currentDraftIdentity = useRef(draftIdentity);
+  currentDraftIdentity.current = draftIdentity;
   const navigate = useNavigate();
   const qc = useQueryClient();
   const getDraft = useServerFn(getProposalDraft);
@@ -153,17 +167,19 @@ export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeReq
   const members = useWorkspaceMembers();
 
   const draftQ = useQuery({
-    queryKey: ["proposal-draft", effectiveSource],
+    queryKey: ["proposal-draft", effectiveSource, identity],
     queryFn: () => getDraft({ data: effectiveSource! }) as Promise<ProposalDraftResult>,
-    enabled: open,
+    enabled:
+      open && !!permissions.workspaceId && !!user && !permissions.isLoading && !permissions.isError,
     staleTime: 0,
     gcTime: 0,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
   const templatesQ = useQuery({
-    queryKey: ["proposal-templates"],
-    enabled: open,
+    queryKey: ["proposal-templates", identity],
+    enabled:
+      open && !!permissions.workspaceId && !!user && !permissions.isLoading && !permissions.isError,
     queryFn: async (): Promise<Template[]> => {
       const [t, s] = await Promise.all([
         supabase
@@ -208,16 +224,41 @@ export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeReq
   const [openedVersion, setOpenedVersion] = useState<number | null>(null);
   const [openedScope, setOpenedScope] = useState<ProposalServiceScope | null>(null);
   const [openedLegacyScope, setOpenedLegacyScope] = useState<ProposalScopeBrief | null>(null);
+  const [openedReview, setOpenedReview] = useState<ProposalTechnicalScopeReview | null>(null);
+  const [technicalReference, setTechnicalReference] =
+    useState<ProposalTechnicalScopeReference | null>(null);
+  const [selectedScopeBaseline, setSelectedScopeBaseline] = useState<ProposalServiceScope | null>(
+    null,
+  );
+  const [selectedAuthorKind, setSelectedAuthorKind] = useState<"commercial" | "technical" | null>(
+    null,
+  );
+  const [commercialCompletionReason, setCommercialCompletionReason] = useState<string | null>(null);
   const initializedSource = useRef<string | null>(null);
-  const { can } = usePermissions();
   const viewAs = readViewAs();
   const canEditDraft =
+    !permissions.isLoading &&
+    !permissions.isError &&
+    !!permissions.workspaceId &&
+    !!user &&
     !viewAs?.readOnly &&
     viewAs?.mode !== "role" &&
     ["own", "team", "workspace"].some((scope) =>
       can(`techsales.proposals.${editId ? "update" : "create"}.${scope}`),
     );
   const canEditTerms = canEditDraft;
+  const canReadTechnicalRequests =
+    !permissions.isLoading &&
+    !permissions.isError &&
+    ["own", "team", "workspace"].some((level) => can(`techsales.technical_scope.view.${level}`));
+  useEffect(() => {
+    if (!canReadTechnicalRequests) {
+      setTechnicalReference(null);
+      setSelectedScopeBaseline(null);
+      setSelectedAuthorKind(null);
+      setCommercialCompletionReason(null);
+    }
+  }, [canReadTechnicalRequests]);
 
   const res = draftQ.data;
   const draft: ProposalDraft | null = res && !res.reused ? res.draft : null;
@@ -264,12 +305,18 @@ export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeReq
   useEffect(() => {
     if (!open) initializedSource.current = null;
     if (!draft) return;
-    const sourceKey = JSON.stringify(effectiveSource);
+    const sourceKey = JSON.stringify([identity, effectiveSource]);
     if (initializedSource.current === sourceKey) return;
     initializedSource.current = sourceKey;
     setOpenedVersion(draft.version);
     setOpenedScope(draft.service_scope ?? null);
     setOpenedLegacyScope(draft.scope_brief ?? null);
+    setOpenedReview(draft.technical_scope_review ?? null);
+    setTechnicalReference(null);
+    setSelectedScopeBaseline(null);
+    setSelectedAuthorKind(null);
+    setCommercialCompletionReason(null);
+    setSaving(false);
     setStep(0);
     setTitle(draft.title);
     setBody(draft.body);
@@ -306,7 +353,7 @@ export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeReq
       setAmount(recurringTotal(draft.total_amount, suggested.plan.months));
     }
     setPayTerms(suggested);
-  }, [draft, open, effectiveSource]);
+  }, [draft, open, effectiveSource, identity]);
 
   // Parcelas/dia continuam existindo para os modelos de contrato: derivados das condições.
   useEffect(() => {
@@ -430,6 +477,49 @@ export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeReq
   }
 
   const effectiveScope = scopeDirty || openedScope ? scopeBrief : null;
+  const activeTechnicalReference = canReadTechnicalRequests ? technicalReference : null;
+  const visibleReview =
+    openedReview && !canReadTechnicalRequests
+      ? {
+          ...openedReview,
+          requestId: null,
+          responseVersion: null,
+          sourceActorName: null,
+          reviewedScope: null,
+        }
+      : openedReview;
+  // A proposal viewer may receive a neutral review state without access to the
+  // original request. Compare its already-visible draft, never a redacted null.
+  const reviewBaseline = activeTechnicalReference
+    ? selectedScopeBaseline
+    : (visibleReview?.reviewedScope ?? openedScope);
+  const technicalChanges = changedTechnicalScopeFields(reviewBaseline, effectiveScope);
+  const hasTechnicalBaseline = activeTechnicalReference
+    ? selectedAuthorKind === "technical"
+    : visibleReview?.state === "technical" || visibleReview?.state === "requires_review";
+  const requiresTechnicalReview =
+    (!activeTechnicalReference && visibleReview?.state === "requires_review") ||
+    (hasTechnicalBaseline && technicalChanges.length > 0);
+  const canCompleteCommercial =
+    canEditDraft &&
+    !!(activeTechnicalReference?.requestId ?? visibleReview?.requestId) &&
+    ["own", "team", "workspace"].some((level) => can(`techsales.technical_scope.update.${level}`));
+  const scopeAuthorship = (
+    <ProposalScopeAuthorship
+      review={visibleReview}
+      selectedReference={activeTechnicalReference}
+      changedFields={
+        requiresTechnicalReview
+          ? [...new Set([...(openedReview?.changedFields ?? []), ...technicalChanges])]
+          : []
+      }
+      requiresReview={requiresTechnicalReview}
+      canCompleteCommercial={canCompleteCommercial}
+      completionReason={commercialCompletionReason}
+      onCompletionChange={setCommercialCompletionReason}
+      disabled={!canEditDraft || saving}
+    />
+  );
   const composedPreview = useMemo(() => {
     try {
       return { ...composeProposalServiceScope(body, designJson, effectiveScope), error: null };
@@ -447,6 +537,7 @@ export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeReq
     void qc.invalidateQueries({ queryKey: ["deal-proposals"] });
     void qc.invalidateQueries({ queryKey: ["proposal", id] });
     void qc.invalidateQueries({ queryKey: ["proposal-doc", id] });
+    void qc.invalidateQueries({ queryKey: ["proposal-scope-review"] });
     onOpenChange(false);
     onDone?.(id);
     void navigate({ to: "/proposals/$id", params: { id } });
@@ -467,7 +558,16 @@ export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeReq
     if (!entityId) return void toast.error(LEGAL_ENTITY_REQUIRED_MESSAGE);
     if (editId && openedVersion == null)
       return void toast.error("Reabra o assistente para carregar a versão atual da proposta.");
+    if (
+      commercialCompletionReason !== null &&
+      requiresTechnicalReview &&
+      (!canCompleteCommercial || commercialCompletionReason.trim().length < 10)
+    )
+      return void toast.error(
+        "Informe o motivo da conclusão pelo Comercial com pelo menos 10 caracteres.",
+      );
     setSaving(true);
+    const savingIdentity = draftIdentity;
     try {
       const saved = await saveDraft({
         data: {
@@ -489,22 +589,34 @@ export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeReq
           paymentNotes: paymentNotes.trim() || null,
           paymentTerms: payTerms,
           ...(effectiveScope ? { serviceScope: effectiveScope } : {}),
+          ...(activeTechnicalReference
+            ? { technicalScopeReference: activeTechnicalReference }
+            : {}),
+          ...(requiresTechnicalReview && commercialCompletionReason !== null
+            ? { technicalScopeCommercialCompletion: { reason: commercialCompletionReason.trim() } }
+            : {}),
         },
       });
+      if (currentDraftIdentity.current !== savingIdentity) return;
       toast.success(
         saved.reused
           ? "Esta cotação já tem proposta."
-          : asDraft
-            ? "Rascunho salvo."
-            : editId
-              ? "Proposta atualizada."
-              : "Proposta criada.",
+          : requiresTechnicalReview && commercialCompletionReason === null
+            ? "Rascunho salvo com revisão técnica pendente."
+            : activeTechnicalReference || hasTechnicalBaseline
+              ? "Proposta salva. Confira a autoria e a revisão do escopo antes do envio."
+              : asDraft
+                ? "Rascunho salvo."
+                : editId
+                  ? "Proposta atualizada."
+                  : "Proposta criada.",
       );
       await afterSave(saved.id);
     } catch (cause) {
-      toast.error(friendlyLegalEntityError((cause as Error).message));
+      if (currentDraftIdentity.current === savingIdentity)
+        toast.error(friendlyLegalEntityError((cause as Error).message));
     } finally {
-      setSaving(false);
+      if (currentDraftIdentity.current === savingIdentity) setSaving(false);
     }
   }
 
@@ -515,6 +627,19 @@ export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeReq
     if (!canEditDraft) return;
     setScopeBrief(next);
     setScopeDirty(true);
+    setCommercialCompletionReason(null);
+  }
+
+  function handleTechnicalScopeApply(
+    next: ProposalServiceScope,
+    reference: ProposalTechnicalScopeReference,
+    authorKind: "commercial" | "technical",
+  ) {
+    if (!canEditDraft) return;
+    handleScopeBriefChange(next);
+    setTechnicalReference(reference);
+    setSelectedScopeBaseline(next);
+    setSelectedAuthorKind(authorKind);
   }
 
   async function handleGenerateScope(brief: ProposalServiceScope) {
@@ -951,12 +1076,16 @@ export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeReq
                     requestId={technicalScopeRequestId}
                     scope={scopeBrief}
                     canEdit={canEditDraft}
-                    onApply={handleScopeBriefChange}
+                    onApply={handleTechnicalScopeApply}
+                    revisionParentId={
+                      activeTechnicalReference?.requestId ?? visibleReview?.requestId
+                    }
                     onConfirmingChange={(confirming) => {
                       confirmingRef.current = confirming;
                     }}
                   />
                 )}
+                {scopeAuthorship}
                 <ProposalScopeCopilot
                   brief={scopeBrief}
                   canEdit={canEditDraft}
@@ -998,6 +1127,7 @@ export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeReq
 
             {step === 3 && (
               <div className="space-y-3 text-sm">
+                {scopeAuthorship}
                 {composedPreview.error && (
                   <p role="alert" className="text-destructive">
                     {composedPreview.error}

@@ -2,6 +2,7 @@
 import type { ProposalScopeBrief } from "./proposal-scope-forms";
 import type { VisualDesign } from "./visual-design";
 import type { ProposalServiceScope } from "./proposal-service-scope";
+import type { ProposalTechnicalScopeReview } from "./proposal-technical-scope-types";
 
 export type ProposalDraftSource = { quoteId?: string; dealId?: string; proposalId?: string };
 
@@ -58,6 +59,8 @@ export type ProposalDraft = {
   scope_brief?: ProposalScopeBrief | null;
   /** Technical scope per stable line-item ID; the original scope_brief remains untouched. */
   service_scope?: ProposalServiceScope | null;
+  /** Private server-derived authorship; excluded from the customer's document. */
+  technical_scope_review?: ProposalTechnicalScopeReview | null;
   /** Variáveis existentes da proposta preservadas ao gravar scope_brief. */
   variables?: import("@/integrations/supabase/types").Json | null;
 };

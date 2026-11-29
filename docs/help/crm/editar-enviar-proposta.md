@@ -8,7 +8,7 @@ route_pattern: /proposals/$id
 min_permission:
 audience: internal
 sort_order: 203
-version: 10
+version: 11
 is_published: true
 ---
 
@@ -27,7 +27,7 @@ is_published: true
 4. Revise o modelo e o conteúdo. Na etapa **Revisão**, propostas com modelo visual exibem a pré-visualização das páginas renderizadas com os dados reais e oferecem **Ver em tela cheia**; modelos em texto rico mostram o texto formatado. Avance pelas etapas e clique em "Salvar proposta".
 5. Para revisão interna de um rascunho, clique em "Enviar para aprovação".
 6. Escolha "Revisor", preencha "Comentário" se necessário e clique em "Enviar para revisão".
-7. Para enviar ao cliente, clique em "Enviar ao cliente aprovar por e-mail": confira o remetente (sua conta conectada), o destinatário (preenchido com o contato da proposta e editável), Cc, assunto e mensagem, e clique em "Enviar". O e-mail leva o botão "Ver e aprovar proposta".
+7. Para enviar ao cliente, clique em "Enviar ao cliente aprovar por e-mail": confira o remetente (sua conta conectada), o destinatário (preenchido com o contato da proposta e editável), Cc, assunto e mensagem, e clique em "Enviar". O sistema valida e sela a versão antes do envio; o e-mail leva o botão "Ver e aprovar proposta".
    Alternativa: clique em "Copiar link para cliente aprovar" para selar a proposta e copiar o link (por exemplo, para WhatsApp).
 8. Use "Copiar link" para compartilhar o endereço público ou "Baixar PDF" para obter o documento.
    ![Tela: proposta com status, versão, Editar, Copiar link, Baixar PDF e Enviar ao cliente](/help-media/crm/editar-enviar-proposta.webp)
@@ -41,7 +41,7 @@ A edição atualiza a proposta. A solicitação de revisão mostra "Aprovação 
 - "Editar" não aparece para uma proposta travada.
 - A solicitação de aprovação fica disponível para rascunhos não travados.
 - O revisor precisa de permissão de aprovação. Você não pode aprovar a própria solicitação.
-- "Enviar ao cliente aprovar por e-mail" e "Copiar link para cliente aprovar" aparecem para propostas em rascunho ou aprovadas, conforme a permissão `techsales.proposal_send`. O e-mail sai pela sua conta de e-mail conectada e fica no histórico do negócio; só depois do envio a proposta é selada como "Enviada". Se o e-mail falhar, a proposta não muda de status. Sem conta conectada, a janela oferece o atalho para conectar.
+- "Enviar ao cliente aprovar por e-mail" e "Copiar link para cliente aprovar" aparecem para propostas em rascunho ou aprovadas, conforme a permissão `techsales.proposal_send`. O sistema confere as permissões, as aprovações e o escopo técnico e sela a proposta antes de chamar sua conta de e-mail conectada. Se a validação falhar, o e-mail não é enviado. Se o transporte falhar depois do selo, a proposta continua selada: tente enviar o convite novamente, sem reabrir ou alterar a versão. A confirmação de e-mail é independente do estado da proposta; selo não significa entrega da mensagem, aceite ou assinatura. Sem conta conectada, a janela oferece o atalho para conectar.
 - O cliente só consegue aprovar ou recusar pelo link depois que a proposta estiver "Enviada".
 - Os itens não são alterados no assistente. Edite a cotação ou os itens de linha do negócio de origem.
 - Alterar o conteúdo ou o escopo de uma proposta editável gera uma nova versão em rascunho. Uma aprovação da versão anterior não aprova a nova versão.
@@ -90,3 +90,21 @@ Acompanhe o pedido em **Geral → Solicitações técnicas** ou pelo acesso **Es
 Quando houver uma resposta compatível, escolha **Usar resposta no rascunho** e confira a confirmação. O sistema verifica novamente o acesso, a versão e os itens da origem antes de aplicar. A ação substitui os campos do escopo no rascunho aberto; revise-os na etapa **Revisão** antes de salvar. Ela não envia a proposta nem altera um documento já selado.
 
 Consulte [Acompanhar solicitações técnicas](/ajuda/core/acompanhar-solicitacoes-tecnicas) e [Responder o escopo técnico](/ajuda/core/responder-escopo-tecnico). As permissões de solicitação e resposta são próprias e não concedem acesso às condições comerciais da cliente ou da prestadora.
+
+## Autoria e nova revisão do escopo
+
+No assistente, confira o quadro **Autoria e revisão do escopo**. Ao utilizar uma resposta, o servidor verifica a solicitação, a versão, a origem e os itens antes de registrar a contribuição. Selecionar uma resposta em memória ainda não grava essa autoria: é necessário salvar a proposta. O preenchimento assumido pelo Comercial não declara validação técnica. Documentos anteriores sem registro de autoria são identificados como autoria ainda não registrada; o sistema não inventa quem preencheu esses dados.
+
+- Ajustes no título, no texto comercial, no layout e nos preços seguem as aprovações comerciais já existentes. Eles não equivalem a uma nova resposta técnica.
+- Alterar campos estruturados do escopo, serviços, quantidades, horas, unidades, modalidade, entregáveis, prazos ou critérios de aceite pode exigir **nova revisão técnica**. Como esses campos contêm texto livre, o sistema não presume que uma alteração neles seja apenas de redação.
+- O rascunho pode ser salvo enquanto a revisão está pendente. Confira os campos indicados, solicite a nova revisão e informe os prazos desta demanda. O pedido anterior e sua resposta permanecem no histórico.
+- Depois da nova resposta, use-a no rascunho correspondente, confira o conteúdo e salve novamente.
+- Quando autorizado, o Comercial pode escolher **Concluir este escopo pelo Comercial**, registrar o motivo e salvar. Essa decisão assume a autoria comercial das alterações; não atribui aprovação à Área Técnica.
+
+Uma proposta com revisão técnica pendente não pode ser enviada como se o escopo atual já tivesse sido concluído: utilize a nova resposta ou registre a conclusão comercial permitida. A autorização é conferida novamente no servidor. A autoria e os vínculos das solicitações são registros internos e não integram o documento do cliente ou da prestadora. Propostas já enviadas e seladas permanecem preservadas; este fluxo não as reabre automaticamente.
+
+## Repetir um convite por e-mail
+
+Uma proposta já enviada e selada pode receber um novo convite por e-mail, se você ainda tiver permissão de envio sobre ela. Essa ação reutiliza a versão e o link existentes e não gera novo aceite, nova assinatura ou nova versão. Propostas aceitas ou recusadas não usam essa retentativa.
+
+Se o sistema não conseguir confirmar o resultado do transporte, siga o estado exibido na janela e consulte o histórico antes de repetir. Não crie novas tentativas automáticas para uma entrega de resultado incerto.
