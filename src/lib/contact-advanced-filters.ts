@@ -33,6 +33,7 @@ export const contactAdvancedSchema = z
   .strict();
 export type ContactAdvancedFilters = z.infer<typeof contactAdvancedSchema>;
 export const EMPTY_CONTACT_ADVANCED: ContactAdvancedFilters = { groups: [], groupsLogic: "or" };
+export const CONTACT_EXPORT_LIMIT = 5000;
 
 /** Invalid URL input never silently turns into an unfiltered list. */
 export function parseContactAdvanced(raw: unknown): ContactAdvancedFilters {

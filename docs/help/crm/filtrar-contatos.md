@@ -8,7 +8,7 @@ route_pattern: /contacts
 min_permission:
 audience: internal
 sort_order: 118
-version: 4
+version: 5
 is_published: true
 ---
 # Filtrar contatos

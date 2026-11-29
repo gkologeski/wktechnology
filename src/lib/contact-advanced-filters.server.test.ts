@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   assertContactFilterAccess,
-  resolveContactFilterIds,
+  searchContactsAdvancedPage,
   contactExportRows,
 } from "./contact-advanced-filters.server";
 import { FILTER_FIELDS } from "./whatsapp/campaign-audience";

@@ -11,15 +11,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { deleteRowsGuarded, partialDeleteMessage } from "@/lib/delete-guard";
 import { Can, usePermissions } from "@/lib/access-control/use-permissions";
+import { useServerFn } from "@tanstack/react-start";
 import { ContactAdvancedFiltersButton } from "@/components/contacts/contact-advanced-filters";
-import {
-  getContactExportRows,
-  resolveContactAdvancedFilterIds,
-} from "@/lib/contact-advanced-filters.functions";
+import { getContactExportRows } from "@/lib/contact-advanced-filters.functions";
+import { compileAudienceGroups } from "@/lib/whatsapp/campaign-audience-query";
 import {
   EMPTY_CONTACT_ADVANCED,
   parseContactAdvanced,
-  readContactIdBatches,
   type ContactAdvancedFilters,
 } from "@/lib/contact-advanced-filters";
 import { useAuth } from "@/lib/auth";
@@ -221,8 +219,16 @@ function ContactsHubspotView() {
       currentExportContext.current = { key: "unmounted", canExport: false };
     };
   }, [exportContext, canExport]);
-  const advancedSearch = Route.useSearch().advanced ?? "";
-  const resolveAdvanced = useServerFn(resolveContactAdvancedFilterIds);
+  const advancedRaw = Route.useSearch().advanced;
+  const advancedSearch = useMemo(
+    () =>
+      advancedRaw === undefined || advancedRaw === ""
+        ? ""
+        : typeof advancedRaw === "string"
+          ? advancedRaw
+          : JSON.stringify(advancedRaw),
+    [advancedRaw],
+  );
   const advancedParsed = useMemo(() => {
     try {
       return { value: parseContactAdvanced(advancedRaw), error: null };
@@ -395,29 +401,6 @@ function ContactsHubspotView() {
     }
     return ids;
   };
-  const loadFilteredRows = async (select: string, max = 50_000): Promise<Contact[]> => {
-    const out: Contact[] = [];
-    for (let offset = 0; offset < max; offset += 1000) {
-      const end = Math.min(offset + 999, max - 1);
-      const { data, error } = await buildFilteredQuery(select)
-        .order(sortKey, { ascending: sortDir === "asc" })
-        .order("id", { ascending: true })
-        .range(offset, end);
-      if (error) throw error;
-      const batch = (data ?? []) as unknown as Contact[];
-      out.push(...batch);
-      if (batch.length < end - offset + 1) break;
-    }
-    return out;
-  };
-  const loadContactRows = async (ids: string[], select: string): Promise<Contact[]> =>
-    readContactIdBatches(ids, async (batch) => {
-      let q = supabase.from("contacts").select(select).eq("audience", "sales").in("id", batch);
-      if (workspaceId) q = q.eq("workspace_id", workspaceId);
-      const { data, error } = await q;
-      if (error) throw error;
-      return (data ?? []) as unknown as Contact[];
-    });
   const listSelect = buildGridSelect(BASE_CONTACT_KEYS, projection.selectKeys, {
     customFields: projection.needsCustomFields,
     allowed: projection.knownColumns,

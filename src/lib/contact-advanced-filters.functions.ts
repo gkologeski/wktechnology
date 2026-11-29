@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSalesPermission } from "./access-control/sales-permission.middleware";
-import { CONTACT_ADVANCED_LIMIT, contactAdvancedSchema } from "./contact-advanced-filters";
+import { CONTACT_EXPORT_LIMIT } from "./contact-advanced-filters";
 
 /** Export is a separate action even when the rows were already visible in the grid. */
 export const getContactExportRows = createServerFn({ method: "POST" })
@@ -10,7 +10,7 @@ export const getContactExportRows = createServerFn({ method: "POST" })
     z
       .object({
         workspace: z.string().uuid(),
-        ids: z.array(z.string().uuid()).min(1).max(CONTACT_ADVANCED_LIMIT),
+        ids: z.array(z.string().uuid()).min(1).max(CONTACT_EXPORT_LIMIT),
       })
       .strict()
       .parse(input),

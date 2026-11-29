@@ -11,6 +11,7 @@ import {
   type AudienceBase,
 } from "./whatsapp/campaign-audience";
 import {
+  CONTACT_EXPORT_LIMIT,
   contactAdvancedSchema,
   validContactAdvanced,
   readContactIdBatches,
@@ -20,7 +21,7 @@ import { z } from "zod";
 
 const CONTACT_EXPORT_COLUMNS =
   "id,first_name,last_name,email,phone,job_title,cargo_resumido,area_atuacao,nivel_hierarquico,lifecyclestage,created_at,updated_at";
-const exportIdsSchema = z.array(z.string().uuid()).min(1).max(CONTACT_ADVANCED_LIMIT);
+const exportIdsSchema = z.array(z.string().uuid()).min(1).max(CONTACT_EXPORT_LIMIT);
 
 /** Fixed projection, caller/RLS/masking, and each row's actual export scope. Never a service-client read. */
 export async function contactExportRows(
