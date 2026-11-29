@@ -63,6 +63,8 @@ export const enrichWithApollo = createServerFn({ method: "POST" })
   .middleware([requireSalesPermission("techsales.prospecting_enrichment", "manage")])
   .inputValidator((input: unknown) => TargetSchema.parse(input))
   .handler(async ({ context, data }) => {
+    const { enrichmentCompanyContext, loadEnrichmentCompanyContexts } =
+      await import("./enrichment-company-context.server");
     const { recordEnrichmentJobItem } = await import("./enrichment-engine.server");
     const { supabase, userId } = context;
     const workspaceId = await resolveActiveWorkspace(userId);
@@ -70,8 +72,8 @@ export const enrichWithApollo = createServerFn({ method: "POST" })
 
     const cols =
       data.entity === "lead"
-        ? "id, first_name, last_name, email, phone, company_name, job_title"
-        : "id, first_name, last_name, email, phone, job_title";
+        ? "id, first_name, last_name, email, phone, company_name, job_title, linkedin_url"
+        : "id, first_name, last_name, email, phone, job_title, linkedin_url, company_name, company_id";
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: rows, error } = await (supabase as any)
       .from(table)
@@ -80,6 +82,7 @@ export const enrichWithApollo = createServerFn({ method: "POST" })
       .in("id", data.ids);
     if (error) throw new Error(error.message);
     const rowList = (rows ?? []) as Array<Record<string, unknown> & { id: string }>;
+    const companyContexts = await loadEnrichmentCompanyContexts(supabase, workspaceId, rowList);
 
     const { data: job, error: jobErr } = await supabase
       .from("enrichment_jobs")
@@ -108,11 +111,14 @@ export const enrichWithApollo = createServerFn({ method: "POST" })
         try {
           const r = row;
           const params: Record<string, unknown> = {};
-          if (r.email) params.email = r.email;
-          else if (r.first_name && r.company_name) {
+          const company = enrichmentCompanyContext(r, companyContexts);
+          if (r.linkedin_url) params.linkedin_url = r.linkedin_url;
+          else if (r.email) params.email = r.email;
+          else if (r.first_name && (company.company_name || company.domain)) {
             params.first_name = r.first_name;
             if (r.last_name) params.last_name = r.last_name;
-            params.organization_name = r.company_name;
+            if (company.company_name) params.organization_name = company.company_name;
+            if (company.domain) params.domain = company.domain;
           } else {
             failed++;
             continue;

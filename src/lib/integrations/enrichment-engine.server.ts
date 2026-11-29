@@ -7,6 +7,10 @@ import { assertSalesRecord, assertSalesArea } from "@/lib/access-control/sales-c
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { apolloPhoneWebhookUrl } from "./apollo-enrich.server";
 import { canAutoReplacePhoto } from "@/lib/people/person-photo";
+import {
+  enrichmentCompanyContext,
+  loadEnrichmentCompanyContexts,
+} from "./enrichment-company-context.server";
 
 export type EnrichProvider = "apollo" | "lusha";
 export type EnrichEntity = "lead" | "contact";
@@ -45,6 +49,7 @@ type ApolloPerson = {
 };
 
 export async function apolloMatch(input: {
+  domain?: string | null;
   email?: string | null;
   first_name?: string | null;
   last_name?: string | null;
@@ -67,10 +72,11 @@ export async function apolloMatch(input: {
 
   if (input.linkedin_url) params.linkedin_url = input.linkedin_url;
   else if (input.email) params.email = input.email;
-  else if (input.first_name && input.company_name) {
+  else if (input.first_name && (input.company_name || input.domain)) {
     params.first_name = input.first_name;
     if (input.last_name) params.last_name = input.last_name;
-    params.organization_name = input.company_name;
+    if (input.company_name) params.organization_name = input.company_name;
+    if (input.domain) params.domain = input.domain;
   } else {
     return null;
   }
@@ -252,7 +258,7 @@ export async function runEnrichmentBatch(opts: RunBatchOpts): Promise<RunBatchRe
   const cols =
     entity === "lead"
       ? "id, workspace_id, first_name, last_name, email, phone, company_name, job_title, linkedin_url, photo_url, photo_source"
-      : "id, workspace_id, first_name, last_name, email, phone, job_title, linkedin_url, company_name, photo_url, photo_source";
+      : "id, workspace_id, first_name, last_name, email, phone, job_title, linkedin_url, company_name, company_id, photo_url, photo_source";
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: rows, error } = await (supabase as any)
     .from(table)
@@ -261,6 +267,7 @@ export async function runEnrichmentBatch(opts: RunBatchOpts): Promise<RunBatchRe
     .in("id", ids);
   if (error) throw new Error(error.message);
   const rowList = (rows ?? []) as Array<Record<string, unknown> & { id: string }>;
+  const companyContexts = await loadEnrichmentCompanyContexts(supabase, workspaceId, rowList);
 
   // 1 job por provider (mantém histórico segmentado)
   const jobIds: string[] = [];
@@ -314,10 +321,10 @@ export async function runEnrichmentBatch(opts: RunBatchOpts): Promise<RunBatchRe
           await assertSalesRecord(supabase, table, row.id, dryRun ? "view" : "update");
           const fn = PROVIDER_FN[provider];
           const enriched = await fn({
+            ...enrichmentCompanyContext({ ...currentBefore, id: row.id }, companyContexts),
             email: currentBefore.email as string | null,
             first_name: currentBefore.first_name as string | null,
             last_name: currentBefore.last_name as string | null,
-            company_name: currentBefore.company_name as string | null,
             linkedin_url: currentBefore.linkedin_url as string | null,
           });
           if (!enriched) {

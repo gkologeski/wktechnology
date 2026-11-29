@@ -1,3 +1,10 @@
+# ENRIQUECIMENTO-EMPRESA-VINCULADA (P, 15–25 min)
+
+- [x] Usar razão social/nome e domínio da empresa vinculada quando faltar empresa textual, com leitura autenticada/RLS em lote, preservando cadastro e vínculos.
+- [x] Motor em lote e entradas Apollo/Lusha ajustados; 28 testes aprovados, permissions:check sem achados, lint sem erros (2 avisos de tamanho), Ajuda v12 aplicada (1 artigo, 449 preservados) e cobertura 258/258.
+- [x] Compilação/tipos automáticos OK; Playwright autenticado validou seleção de contato, abertura do enriquecimento e leitura da Ajuda. Nenhuma chamada de enriquecimento externo ou novo lote real executado.
+- [ ] Publicação e validação com provedor real aguardam autorização; perf:check global bloqueado por artefatos de verificação/build desatualizados ou incompletos. Relatório: docs/qa/enrichment-linked-company-2026-11-29.md.
+
 # FILTROS-CONTATOS-SEM-LIMITE (M, 60–90 min)
 
 - [x] Banco: função `contacts_advanced_search` (SECURITY INVOKER, `SETOF shared_fields_contacts`, GRANT somente `authenticated`) com `work_access_context`, `sales_area_authorize` por entidade, bloqueio de colunas internas/sensíveis, mascaramento via `shared_fields_*` e índices de apoio (migrations 0497/0498 aplicadas).

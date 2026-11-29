@@ -10,12 +10,27 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sourcePhone } from "@/lib/phone/phone-boundary";
 const LUSHA_BASE = "https://api.lusha.com";
 
-async function lushaPersonByEmail(email: string) {
+async function lushaPerson(input: {
+  email: unknown;
+  linkedin_url: unknown;
+  first_name: unknown;
+  last_name: unknown;
+  company_name: string | null;
+}) {
   const key = process.env.LUSHA_API_KEY;
   if (!key)
     throw new Error("Lusha não conectado: configure a LUSHA_API_KEY na tela de integrações.");
   const url = new URL(`${LUSHA_BASE}/v2/person`);
-  url.searchParams.set("email", email);
+  if (typeof input.linkedin_url === "string" && input.linkedin_url)
+    url.searchParams.set("linkedinUrl", input.linkedin_url);
+  else if (typeof input.email === "string" && input.email)
+    url.searchParams.set("email", input.email);
+  else if (typeof input.first_name === "string" && input.first_name && input.company_name) {
+    url.searchParams.set("firstName", input.first_name);
+    if (typeof input.last_name === "string" && input.last_name)
+      url.searchParams.set("lastName", input.last_name);
+    url.searchParams.set("companyName", input.company_name);
+  } else return {};
   const res = await fetch(url, { headers: { api_key: key, accept: "application/json" } });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(`Lusha erro [${res.status}]: ${JSON.stringify(data).slice(0, 300)}`);
@@ -44,6 +59,8 @@ export const enrichWithLusha = createServerFn({ method: "POST" })
   .middleware([requireSalesPermission("techsales.prospecting_enrichment", "manage")])
   .inputValidator((input: unknown) => Schema.parse(input))
   .handler(async ({ context, data }) => {
+    const { enrichmentCompanyContext, loadEnrichmentCompanyContexts } =
+      await import("./enrichment-company-context.server");
     const { recordEnrichmentJobItem } = await import("./enrichment-engine.server");
     const { supabase, userId } = context;
     const workspaceId = await resolveActiveWorkspace(userId);
@@ -51,8 +68,8 @@ export const enrichWithLusha = createServerFn({ method: "POST" })
 
     const cols =
       data.entity === "lead"
-        ? "id, first_name, last_name, email, phone, company_name"
-        : "id, first_name, last_name, email, phone, job_title";
+        ? "id, first_name, last_name, email, phone, company_name, linkedin_url"
+        : "id, first_name, last_name, email, phone, job_title, linkedin_url, company_name, company_id";
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: rows, error } = await (supabase as any)
       .from(table)
@@ -61,6 +78,7 @@ export const enrichWithLusha = createServerFn({ method: "POST" })
       .in("id", data.ids);
     if (error) throw new Error(error.message);
     const rowList = (rows ?? []) as Array<Record<string, unknown> & { id: string }>;
+    const companyContexts = await loadEnrichmentCompanyContexts(supabase, workspaceId, rowList);
 
     const { data: job, error: jobErr } = await supabase
       .from("enrichment_jobs")
@@ -88,11 +106,18 @@ export const enrichWithLusha = createServerFn({ method: "POST" })
       for (const row of rowList) {
         const r = row;
         try {
-          if (!r.email) {
+          const company = enrichmentCompanyContext(r, companyContexts);
+          if (!r.email && !r.linkedin_url && !(r.first_name && company.company_name)) {
             failed++;
             continue;
           }
-          const result = (await lushaPersonByEmail(r.email as string)) as LushaPerson;
+          const result = (await lushaPerson({
+            email: r.email,
+            linkedin_url: r.linkedin_url,
+            first_name: r.first_name,
+            last_name: r.last_name,
+            company_name: company.company_name,
+          })) as LushaPerson;
           const c = result.data?.contact;
           if (!c) {
             failed++;

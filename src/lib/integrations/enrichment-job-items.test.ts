@@ -16,6 +16,7 @@ vi.mock("@/lib/integrations/apollo-enrich.server", () => ({
 }));
 
 type ContactRow = {
+  company_id?: string | null;
   id: string;
   workspace_id: string;
   first_name: string | null;
@@ -36,6 +37,14 @@ type MockEnv = {
   deniedPermissions: Set<string>;
   readOnlyView?: boolean;
   contacts: ContactRow[];
+  companies?: Array<{
+    id: string;
+    workspace_id: string;
+    legal_name: string | null;
+    name: string;
+    domain: string | null;
+    website: string | null;
+  }>;
   failItemInsertForEntityId?: string;
   failContactUpdateForId?: string;
 };
@@ -111,6 +120,17 @@ function buildMockSupabase(env: MockEnv) {
       } = { op: "select", eqFilters: {} };
 
       const exec = () => {
+        if (table === "companies" && state.op === "select") {
+          const rows = (env.companies ?? []).filter(
+            (company) =>
+              env.memberActive &&
+              hasKey("techsales.companies.view.workspace") &&
+              company.workspace_id === env.activeWorkspaceId &&
+              company.workspace_id === state.eqFilters["workspace_id"] &&
+              state.inFilter?.vals.includes(company.id),
+          );
+          return Promise.resolve({ data: rows, error: null });
+        }
         if (table === "contacts") {
           if (state.op === "select") {
             let rows = env.contacts.filter((c) => c.workspace_id === env.activeWorkspaceId);
@@ -348,6 +368,64 @@ describe("enrichment_job_items RLS and batch resilience", () => {
     });
     expect(jobs[0]?.["status"]).toBe("done");
     expect(creditEntries).toHaveLength(1);
+  });
+
+  it("enriquece contato sem email ou empresa textual usando empresa vinculada sem alterar o vínculo", async () => {
+    apolloRawRequestMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: JSON.stringify({ person: { title: "Diretora" } }),
+    });
+    const contact = makeContact(CONTACT_1, WS_A, {
+      email: null,
+      company_name: null,
+      company_id: "company-1",
+    });
+    const { supabase, contactUpdates } = buildMockSupabase({
+      activeWorkspaceId: WS_A,
+      memberActive: true,
+      permissions: new Set([...FULL_ENRICH_KEYS, "techsales.companies.view.workspace"]),
+      deniedPermissions: new Set(),
+      contacts: [contact],
+      companies: [
+        {
+          id: "company-1",
+          workspace_id: WS_A,
+          legal_name: "EMPRESA LTDA",
+          name: "Empresa",
+          domain: "empresa.com.br",
+          website: null,
+        },
+      ],
+    });
+    const result = await runEnrichmentBatch({
+      supabase: supabase as never,
+      ownerId: USER_A,
+      workspaceId: WS_A,
+      providers: ["apollo"],
+      entity: "contact",
+      ids: [CONTACT_1],
+      mode: "fill_empty",
+      dryRun: false,
+    });
+    expect(result.succeeded).toBe(1);
+    expect(result.failed).toBe(0);
+    expect(apolloRawRequestMock).toHaveBeenCalledWith(
+      "/api/v1/people/match",
+      "test-apollo-key",
+      expect.objectContaining({
+        body: expect.objectContaining({
+          first_name: "Ana",
+          last_name: "Silva",
+          organization_name: "EMPRESA LTDA",
+          domain: "empresa.com.br",
+        }),
+      }),
+    );
+    expect(contactUpdates[0]?.patch).toMatchObject({ job_title: "Diretora" });
+    expect(contactUpdates[0]?.patch).not.toHaveProperty("company_name");
+    expect(contact.company_name).toBeNull();
+    expect(contact.company_id).toBe("company-1");
   });
 
   it("bloqueia enriquecimento e gravação de itens quando falta a chave de permissão", async () => {

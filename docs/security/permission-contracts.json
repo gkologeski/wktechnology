@@ -31364,6 +31364,77 @@
       }
     },
     {
+      "id": "enrichment-linked-company-context",
+      "kind": "business",
+      "resources": [
+        "techsales.companies",
+        "techsales.prospecting_enrichment"
+      ],
+      "actions": [
+        "view",
+        "manage"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techsales.companies.view.own",
+        "techsales.companies.view.team",
+        "techsales.companies.view.workspace",
+        "techsales.prospecting_enrichment.manage.own",
+        "techsales.prospecting_enrichment.manage.team",
+        "techsales.prospecting_enrichment.manage.workspace"
+      ],
+      "rationale": "Read-only context for existing authenticated enrichment actions. Uses the caller client, sales_area_authorize and existing companies RLS, selecting only linked IDs in the active workspace once per batch. Missing company permission/deny yields no company context; other read errors remain visible. No admin client, new grants, roles, permissions, external endpoints or data backfill. Existing enrichment action and target-record gates remain in their callers. Five negative/positive scenarios are exercised in controlled tests; these tests do not replace live multi-account RLS validation.",
+      "controls": [
+        {
+          "file": "src/lib/integrations/enrichment-company-context.server.ts",
+          "symbol": "canReadCompanyContext"
+        },
+        {
+          "file": "src/lib/access-control/sales-permission.middleware.ts",
+          "symbol": "requireSalesPermission"
+        },
+        {
+          "file": "src/lib/access-control/sales-core.server.ts",
+          "symbol": "assertSalesRecord"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0276_sales_rls_workspace_fast_path.sql",
+          "symbol": "sales_view"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/integrations/enrichment-company-context.test.ts",
+          "name": "allowed: usa razão social e domínio da empresa visível no workspace"
+        },
+        "missing_permission": {
+          "file": "src/lib/integrations/enrichment-company-context.test.ts",
+          "name": "missing_permission: não lê empresas nem usa seu nome sem chave"
+        },
+        "explicit_deny": {
+          "file": "src/lib/integrations/enrichment-company-context.test.ts",
+          "name": "explicit_deny: não lê empresas com deny mesmo quando a permissão existe"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/integrations/enrichment-company-context.test.ts",
+          "name": "foreign_workspace: não usa empresa de outro workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/integrations/enrichment-company-context.test.ts",
+          "name": "inactive_member: não lê empresas para membro inativo"
+        }
+      },
+      "files": {
+        "src/lib/integrations/enrichment-company-context.server.ts": "a7c96525d6c3e4c36913f040a69fb9bd4c0150f0900b0f7c2c5fc33407e1c75b"
+      }
+    },
+    {
       "id": "enrichment-job-items-rls-and-batch-resilience",
       "kind": "business",
       "resources": [
@@ -31418,7 +31489,7 @@
         "techsales.leads.update.team",
         "techsales.leads.update.workspace"
       ],
-      "rationale": "Restores authenticated INSERT and UPDATE RLS policies (sales_create, sales_update) plus restrictive read-only impersonation policies (view_as_ro_ins, view_as_ro_upd) on public.enrichment_job_items, inheriting workspace isolation, active membership, explicit deny precedence, provider resource mapping (system.hubspot_sync vs techsales.prospecting_enrichment) and own/team/workspace scope from the parent enrichment_jobs row while keeping DELETE disallowed for authenticated users. Enrichment server writers (enrichment-engine.server.ts, apollo.functions.ts, lusha.functions.ts) preserve requireSalesPermission/assertSalesArea/assertSalesRecord gates and handle per-item logging or row-update errors cleanly without aborting remaining contacts or leaving parent enrichment_jobs stuck in running. | Also persists contacts.enriched_at on matched contacts during non-dryRun enrichment batches and single Apollo/Lusha enrichments without altering permissions, RLS or dryRun isolation.",
+      "rationale": "Restores authenticated INSERT and UPDATE RLS policies (sales_create, sales_update) plus restrictive read-only impersonation policies (view_as_ro_ins, view_as_ro_upd) on public.enrichment_job_items, inheriting workspace isolation, active membership, explicit deny precedence, provider resource mapping (system.hubspot_sync vs techsales.prospecting_enrichment) and own/team/workspace scope from the parent enrichment_jobs row while keeping DELETE disallowed for authenticated users. Enrichment server writers (enrichment-engine.server.ts, apollo.functions.ts, lusha.functions.ts) preserve requireSalesPermission/assertSalesArea/assertSalesRecord gates and handle per-item logging or row-update errors cleanly without aborting remaining contacts or leaving parent enrichment_jobs stuck in running. | Also persists contacts.enriched_at on matched contacts during non-dryRun enrichment batches and single Apollo/Lusha enrichments without altering permissions, RLS or dryRun isolation. | Linked-company context is now resolved once per batch through the authenticated caller and existing companies view authorization/RLS; contact fields and company links are not overwritten. Apollo receives the linked company domain and name only when the direct company name is empty; legacy Apollo/Lusha entry points use the same context.",
       "controls": [
         {
           "file": "src/lib/access-control/sales-permission.middleware.ts",
@@ -31483,9 +31554,9 @@
       },
       "files": {
         "drizzle/migrations/0499_enrichment_job_items_rls_write_policies.sql": "e1e4b3f92546bd8b5ae790adc28eaad6681d01237f54aac7847e05ca4576cd02",
-        "src/lib/integrations/enrichment-engine.server.ts": "552c2840df06462849caf66b8673760b6263451fa966c4d94e667325fc3199ac",
-        "src/lib/integrations/apollo.functions.ts": "289e5661f99be8839a660057a6fb060570ad71db05789b3a70584df069f3ad8d",
-        "src/lib/integrations/lusha.functions.ts": "08caff904d74520d3085c5140124cd3c427f6c92d95d229d8bc35861bdbafc25"
+        "src/lib/integrations/enrichment-engine.server.ts": "6afede5c6a2a9e1758aa49ca78100c04f9c545d01d21f61fe67039e8b104e306",
+        "src/lib/integrations/apollo.functions.ts": "6b24792c0f8e7fffcc9300caa214a8887380fef0ca9ecbd00b993e405cfe5490",
+        "src/lib/integrations/lusha.functions.ts": "eeaa3470df6732742244262ab51a5f6697ff8702dbd93e60e1a3fecb46e621eb"
       }
     },
     {
