@@ -438,11 +438,11 @@ describe("mandatory permission impact gate", () => {
         ),
       (source: string) => source.replace("shard: [1, 2, 3, 4]", "shard: [1]"),
       (source: string) => source.replace("fail-fast: false", "fail-fast: true"),
-      ...["0", "2", "4", "100%", "${{ matrix.workers }}"].map(
+      ...["0", "3", "4", "100%", "${{ matrix.workers }}"].map(
         (workers) => (source: string) =>
-          source.replace('VITEST_MAX_WORKERS: "3"', `VITEST_MAX_WORKERS: "${workers}"`),
+          source.replace('VITEST_MAX_WORKERS: "2"', `VITEST_MAX_WORKERS: "${workers}"`),
       ),
-      (source: string) => source.replace('VITEST_MAX_WORKERS: "3"', ""),
+      (source: string) => source.replace('VITEST_MAX_WORKERS: "2"', ""),
       (source: string) => source.replace("if: ${{ always() }}", "if: ${{ success() }}"),
       (source: string) => source.replace('VERIFY_AGGREGATE: "1"', 'VERIFY_AGGREGATE: "0"'),
       (source: string) =>

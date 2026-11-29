@@ -437,6 +437,8 @@ function ContactsHubspotView() {
     queryFn: async () => {
       let q = buildFilteredQuery(listSelect);
       q = q.order(sortKey, { ascending: sortDir === "asc" });
+      // Imported rows often share timestamps; every page needs a unique final ordering.
+      if (sortKey !== "id") q = q.order("id", { ascending: true });
       q = q.range(page * pageSize, page * pageSize + pageSize - 1);
 
       const { data, error, count } = await q;
