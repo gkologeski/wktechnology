@@ -27,7 +27,7 @@
         "techsales.contacts.update.workspace",
         "system.roles.manage.workspace"
       ],
-      "rationale": "CELULAR-5000. Preview reads contact/employer under the authenticated actor and active configured workspace. The manage gate applies in UI and server; every paid query and write rechecks the target update, field policy and trusted workspace. The caller-bound compare-and-set RPC explicitly rechecks CRM row authorization, actor, workspace, shared-field rules and matching pending attempt. It updates only a null mobile_phone and completes the ledger atomically. Attempt reservations are private service-only ledger operations, after the actor gate, globally capped and immutable against deletions. During the pilot an additive DB constraint and the existing service-only reservation RPC jointly enforce ten total attempts across all actors and sessions; neither actor gates nor grants change. Recovery is tied to the original actor and provider request/person. A separately approved single test can pin the exact actor/contact before reservation, keeps bulk disabled even if configured, and uses the same immutable atomic contact/identity reservation to prevent another charged attempt. The authenticated pilot reuses the standard TechERP Apollo transport only after explicit validation of that connection and unit cost, with no redirect or fallback request. Apollo connection health is a separate read-only probe: the CRM permission middleware and canonical active-admin gate must both pass, plus exact configured workspace match. Its only provider route is auth/health, without contact data, body, redirects, raw provider errors, credentials in results or ledger mutations. The newly generated Help catalogue is an editorial part of the existing permission-filtered Help flow.",
+      "rationale": "Retires the dedicated Apollo credit pilot. Historical SQL migrations remain immutable; the forward migration withdraws and drops both pilot RPCs, moves attempts to sales_private and removes application table/column privileges. No permission key, CRM record, or legacy Apollo, prospecting or contact controls are changed. Existing TechSales contact authorization scenarios remain covered; a disposable PostgreSQL smoke verifies removed RPCs, private ACLs and retained audit.",
       "controls": [
         {
           "file": "src/lib/access-control/sales-permission.middleware.ts",
@@ -36,26 +36,6 @@
         {
           "file": "src/lib/access-control/sales-core.server.ts",
           "symbol": "assertSalesRecord"
-        },
-        {
-          "file": "src/lib/integrations/apollo-mobile-5000.server.ts",
-          "symbol": "assertMobileCampaignAccess"
-        },
-        {
-          "file": "src/lib/access-control/use-permissions.tsx",
-          "symbol": "usePermissions"
-        },
-        {
-          "file": "src/lib/prospecting/linkedin-url.ts",
-          "symbol": "linkedinUrlOrNull"
-        },
-        {
-          "file": "src/lib/integrations/apollo-gateway.server.ts",
-          "symbol": "apolloHeaders"
-        },
-        {
-          "file": "src/lib/access-control/access-admin-guard.server.ts",
-          "symbol": "assertActiveWorkspaceAdmin"
         }
       ],
       "database": [
@@ -80,41 +60,42 @@
           "symbol": "sales_record_access"
         },
         {
-          "file": "drizzle/migrations/0216_work_core_prepare.sql",
-          "symbol": "work_access_context"
+          "file": "drizzle/migrations/0497_retire_apollo_mobile_5000.sql",
+          "symbol": "public.apply_apollo_mobile_5000",
+          "sql_surface": "function_acl"
+        },
+        {
+          "file": "drizzle/migrations/0497_retire_apollo_mobile_5000.sql",
+          "symbol": "public.reserve_apollo_mobile_5000",
+          "sql_surface": "function_acl"
         }
       ],
       "tests": {
         "allowed": {
-          "file": "src/lib/integrations/apollo-mobile-5000.test.ts",
-          "name": "permite membro ativo no workspace configurado"
+          "file": "src/lib/access-control/sales-rls-fast-path.test.ts",
+          "name": "sales fast path allows an active member with the workspace view key"
         },
         "missing_permission": {
-          "file": "src/lib/integrations/apollo-mobile-5000.test.ts",
-          "name": "nega sem permissão de enriquecimento"
+          "file": "src/lib/access-control/sales-rls-fast-path.test.ts",
+          "name": "sales fast path refuses a member without the view key"
         },
         "explicit_deny": {
-          "file": "src/lib/integrations/apollo-mobile-5000.test.ts",
-          "name": "nega deny explícito antes de consultar dados"
+          "file": "src/lib/access-control/sales-rls-fast-path.test.ts",
+          "name": "sales fast path keeps an explicit deny of the workspace key"
         },
         "foreign_workspace": {
-          "file": "src/lib/integrations/apollo-mobile-5000.test.ts",
-          "name": "nega outro workspace antes de acessar a operação"
+          "file": "src/lib/access-control/sales-rls-fast-path.test.ts",
+          "name": "sales fast path refuses rows from a foreign workspace"
         },
         "inactive_member": {
-          "file": "src/lib/integrations/apollo-mobile-5000.test.ts",
-          "name": "nega membro inativo sem workspace resolvido"
+          "file": "src/lib/access-control/sales-rls-fast-path.test.ts",
+          "name": "sales fast path refuses an inactive member"
         }
       },
       "files": {
-        "src/lib/integrations/apollo-mobile-5000.ts": "9d3c57e2c807c8735bf0439fc100547bb601ba879512e4066aa5be1ef3a2105b",
-        "src/lib/integrations/apollo-mobile-5000.server.ts": "c40a2232ec6ccc7ccf22fbc091b2d8cfe545a35793f03280b194a172d528e636",
-        "src/lib/integrations/apollo-gateway.server.ts": "fcb77314a2a0cbfb18a908ad7cfc6ba2a459d2b6d80083d11d0fbde15690ce6e",
-        "src/lib/integrations/apollo-mobile-5000.functions.ts": "cc9d406d5f353e5180cf46a98e4263da181d4daa8b256f764a60e10ea40eaa4b",
-        "src/components/enrichment/apollo-mobile-5000-dialog.tsx": "daad4e37c8e2443e862c9798716cf14f6af409ef9f22b57e183f158e8f9a8428",
-        "src/lib/integrations/apollo-connection-health.server.ts": "38a5f0a0ede4f7413eeb295da8e4d7f0a5612ac0ec97a184bfa57467a49f0ea0",
         "drizzle/migrations/0489_apollo_mobile_5000.sql": "9ae8777d69842e4cdca94e2378b3227ab4da9ff8758a84f6ad74d6f279ca1d07",
-        "drizzle/migrations/0490_apollo_mobile_pilot_cap.sql": "7f8fdafc1b1080921bc440b481ebf5aa1003cf3874152411aa8264009a4aa438"
+        "drizzle/migrations/0490_apollo_mobile_pilot_cap.sql": "7f8fdafc1b1080921bc440b481ebf5aa1003cf3874152411aa8264009a4aa438",
+        "drizzle/migrations/0497_retire_apollo_mobile_5000.sql": "475809d7923a6b4bd25b0685d72a060cc6ae93c7455692abbb940557019566ef"
       }
     },
     {
@@ -4844,7 +4825,7 @@
         "src/components/integrations/pages/contaazul-integration-page.tsx": "e8815ac5d78669f0cc29445296c53adfef5ca6eb79f1b0c541b9473b500a17a7",
         "drizzle/migrations/0256_contaazul_people_audience.sql": "5b0a152fd663227562994854d3f7c9957646265850b2591b24137d5d95c37e1a",
         "src/routes/_authenticated/companies.tsx": "bf43410ae2cdb347d72a31b27d7b0d164359194cb53f45941d30604bd72de638",
-        "src/routes/_authenticated/contacts.tsx": "eb5920d250c6649b1de247b7e3a711794feff72635faae3818e854ba98233148",
+        "src/routes/_authenticated/contacts.tsx": "663d1d5b1fa1043739b9f8030df4c342990e1d39212ba2426dd06750b97dc9ac",
         "src/lib/prospecting-audience.functions.ts": "addebddb6a429506e919e0bdf0c6dd8a83387767213e76b5cb8da105d1fb4bf7"
       }
     },
@@ -30601,6 +30582,26 @@
     }
   ],
   "retired": {
+      "src/components/enrichment/apollo-mobile-5000-dialog.tsx": {
+        "sha256": "daad4e37c8e2443e862c9798716cf14f6af409ef9f22b57e183f158e8f9a8428",
+        "rationale": "Removes the dedicated credit pilot and its diagnostic at owner request. The previous Apollo enrichment, webhook and CRM permission boundaries are preserved."
+      },
+      "src/lib/integrations/apollo-connection-health.server.ts": {
+        "sha256": "38a5f0a0ede4f7413eeb295da8e4d7f0a5612ac0ec97a184bfa57467a49f0ea0",
+        "rationale": "Removes the dedicated credit pilot and its diagnostic at owner request. The previous Apollo enrichment, webhook and CRM permission boundaries are preserved."
+      },
+      "src/lib/integrations/apollo-mobile-5000.functions.ts": {
+        "sha256": "cc9d406d5f353e5180cf46a98e4263da181d4daa8b256f764a60e10ea40eaa4b",
+        "rationale": "Removes the dedicated credit pilot and its diagnostic at owner request. The previous Apollo enrichment, webhook and CRM permission boundaries are preserved."
+      },
+      "src/lib/integrations/apollo-mobile-5000.server.ts": {
+        "sha256": "c40a2232ec6ccc7ccf22fbc091b2d8cfe545a35793f03280b194a172d528e636",
+        "rationale": "Removes the dedicated credit pilot and its diagnostic at owner request. The previous Apollo enrichment, webhook and CRM permission boundaries are preserved."
+      },
+      "src/lib/integrations/apollo-mobile-5000.ts": {
+        "sha256": "9d3c57e2c807c8735bf0439fc100547bb601ba879512e4066aa5be1ef3a2105b",
+        "rationale": "Removes the dedicated credit pilot and its diagnostic at owner request. The previous Apollo enrichment, webhook and CRM permission boundaries are preserved."
+      },
     "src/components/agents/agents-prototype.tsx": {
       "sha256": "bd5463b8bc932708fd1e1829c7d2f4abe8999ddc2b2d0b42f23307e4bec47a1f",
       "rationale": "Prototype screen removed at the user's request (REMOVE-PROTOTIPOS); demo-only local state, no data access or permissions to retire."

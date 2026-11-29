@@ -11,9 +11,6 @@ export type ApolloRequestInit = {
   method?: "GET" | "POST";
   query?: Record<string, string | undefined>;
   body?: unknown;
-  /** Optional controls for callers that must never follow a redirect or retry. */
-  signal?: AbortSignal;
-  redirect?: RequestRedirect;
 };
 
 export function apolloEndpoint(path: string, query?: Record<string, string | undefined>) {
@@ -47,8 +44,6 @@ export async function apolloRawRequest(
   const method = init.method ?? "GET";
   const res = await fetch(apolloEndpoint(path, init.query), {
     method,
-    ...(init.signal ? { signal: init.signal } : {}),
-    ...(init.redirect ? { redirect: init.redirect } : {}),
     headers: apolloHeaders(connectionKey, method),
     ...(method === "POST" && init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
   });
