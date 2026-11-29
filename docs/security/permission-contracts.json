@@ -9996,7 +9996,7 @@
           "symbol": "public.sales_worker_authorize"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.protect_standalone_service"
         }
       ],
@@ -13392,7 +13392,7 @@
           "symbol": "WorkRecordAccess"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.protect_standalone_service"
         }
       ],
@@ -13414,55 +13414,55 @@
           "symbol": "public.service_execution_complete"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.standalone_service_entries"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.execution_starts"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.standalone_service_insert_tickets"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.protect_standalone_service"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.operational_service_authorized"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.prevent_derived_standalone_link"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_standalone_create"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_execution_start"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_execution_context"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_standalone_for_deal"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.work_service_billing_guard"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_bill_checked"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_activate_with_terms"
         }
       ],
@@ -14981,7 +14981,7 @@
           "symbol": "WorkAction"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.protect_standalone_service"
         }
       ],
@@ -15007,55 +15007,55 @@
           "symbol": "contract_draft_ready_guard"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.standalone_service_entries"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.execution_starts"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.standalone_service_insert_tickets"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.protect_standalone_service"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.operational_service_authorized"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.prevent_derived_standalone_link"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_standalone_create"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_execution_start"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_execution_context"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_standalone_for_deal"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.work_service_billing_guard"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_bill_checked"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_activate_with_terms"
         }
       ],
@@ -29244,7 +29244,7 @@
           "symbol": "WorkAction"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.protect_standalone_service"
         }
       ],
@@ -29286,55 +29286,55 @@
           "symbol": "public.service_execution_complete"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.standalone_service_entries"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.execution_starts"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.standalone_service_insert_tickets"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.protect_standalone_service"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.operational_service_authorized"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.prevent_derived_standalone_link"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_standalone_create"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_execution_start"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_execution_context"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_standalone_for_deal"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.work_service_billing_guard"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_bill_checked"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_activate_with_terms"
         }
       ],
@@ -31087,7 +31087,7 @@
           "symbol": "WorkAction"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.protect_standalone_service"
         }
       ],
@@ -31125,55 +31125,55 @@
           "symbol": "contract_draft_reopen"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.standalone_service_entries"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.execution_starts"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.standalone_service_insert_tickets"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.protect_standalone_service"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.operational_service_authorized"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.prevent_derived_standalone_link"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_standalone_create"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_execution_start"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_execution_context"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_standalone_for_deal"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.work_service_billing_guard"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_bill_checked"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_activate_with_terms"
         }
       ],
@@ -31578,66 +31578,66 @@
           "symbol": "WorkAction"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.protect_standalone_service"
         }
       ],
       "database": [
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.standalone_service_entries"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.execution_starts"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.standalone_service_insert_tickets"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.protect_standalone_service"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.operational_service_authorized"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.prevent_derived_standalone_link"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_standalone_create"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_execution_start"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_execution_context"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_standalone_for_deal"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.work_service_billing_guard"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_bill_checked"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_activate_with_terms"
         }
       ],
       "files": {
-        "drizzle/migrations/0500_standalone_service_execution.sql": "942f45d5af19e86c2d9975de57e40b6cbe6dfe6b2f9d06f6fc2100b129b25a4d",
+        "drizzle/migrations/0501_standalone_service_execution.sql": "942f45d5af19e86c2d9975de57e40b6cbe6dfe6b2f9d06f6fc2100b129b25a4d",
         "src/lib/services/standalone-execution.functions.ts": "39d9edb4c146a078b02b3e5a6dd2e4d69de77bf18422a4eb4bf43a5644b574f7",
         "src/components/services/standalone-service-dialog.tsx": "50a2480606d52e9200a9f59be1fa78f93dfaa74f4af7b4117e9e23cbed63735a",
         "src/components/services/standalone-service-execution.tsx": "8062709235c58678b7709314d9aa64a034e70106d0be6fde0f9e22f4cbf49852",
@@ -31735,7 +31735,7 @@
           "symbol": "public.sales_worker_authorize"
         },
         {
-          "file": "drizzle/migrations/0500_standalone_service_execution.sql",
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.protect_standalone_service"
         }
       ],
@@ -31763,7 +31763,7 @@
       },
       "exception": {
         "mechanism": "Internal deny-only predicate called after assertSalesWorker proves current workflow, executor, version and source permissions; service-role transport does not grant an independent entry point.",
-        "boundary": "One fresh source read projected to id/workspace_id/contract_id and constrained by canonical source id and workspace; no source data returned or mutated. Only built-in financial writes from proven service sources are classified. NULL contract origin is private-ledger guarded by migration 0500.",
+        "boundary": "One fresh source read projected to id/workspace_id/contract_id and constrained by canonical source id and workspace; no source data returned or mutated. Only built-in financial writes from proven service sources are classified. NULL contract origin is private-ledger guarded by migration 0501.",
         "revocation": "Canonical per-step active membership, selected workspace, effective permissions, deny and source checks run before this helper; current source read fails closed on error, absence or mismatch. No event snapshot or cache authorizes financial writes.",
         "review_by": "2027-02-28"
       },

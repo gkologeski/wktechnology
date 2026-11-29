@@ -294,7 +294,7 @@ beforeAll(async () => {
   await db`insert into contracts(id,workspace_id,owner_id,role,title,status,signed_at) values(${IDs[2]},${W},${U},'provider','Existing signed contract','active',now())`;
   await db`insert into services(id,workspace_id,owner_id,contract_id,role,name,type,status,quantity,unit_price) values('60000000-0000-4000-8000-000000000001',${W},${U},${IDs[2]},'provider','Existing service','one_time','pending',3,25)`;
   const [before] = await db`select contract_service_commercial_signature_hash(${IDs[2]}) hash`;
-  await db.unsafe(readFileSync("drizzle/migrations/0500_standalone_service_execution.sql", "utf8"));
+  await db.unsafe(readFileSync("drizzle/migrations/0501_standalone_service_execution.sql", "utf8"));
   const [after] = await db`select contract_service_commercial_signature_hash(${IDs[2]}) hash`;
   expect(after.hash).toBe(before.hash);
   for (const key of NORMAL)

@@ -3346,10 +3346,10 @@
       "migration": "drizzle/migrations/0498_standalone_sales_documents.sql"
     },
     "techservice.services.create_without_contract.workspace": {
-      "migration": "drizzle/migrations/0500_standalone_service_execution.sql"
+      "migration": "drizzle/migrations/0501_standalone_service_execution.sql"
     },
     "techservice.services.start_without_contract.workspace": {
-      "migration": "drizzle/migrations/0500_standalone_service_execution.sql"
+      "migration": "drizzle/migrations/0501_standalone_service_execution.sql"
     }
   }
 }
