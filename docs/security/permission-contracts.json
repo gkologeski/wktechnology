@@ -30803,6 +30803,114 @@
       "controls": [],
       "database": [],
       "tests": {}
+    },
+    {
+      "id": "contacts-advanced-filters",
+      "kind": "business",
+      "resources": [
+        "techsales.contacts"
+      ],
+      "actions": [
+        "view"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techsales.contacts.view.own",
+        "techsales.contacts.view.team",
+        "techsales.contacts.view.workspace"
+      ],
+      "rationale": "Advanced contact-list filtering shares the campaign editor but uses contact-authorized RPCs. Caller work_access_context requires active membership, actor and exact selected workspace; assertSalesArea denies absent permission and explicit deny. Related entities require their own view gate; SECURITY INVOKER audience RPC retains RLS and masked field views. No campaigns permission required and no campaign recipient exclusions. All list/count/queue/global selection/export reads share criteria and reject over-limit results rather than silently truncate. Existing list mutations remain under existing Can and RLS boundaries; no grants or schema changes.",
+      "controls": [
+        {
+          "file": "src/lib/contact-advanced-filters.server.ts",
+          "symbol": "assertContactFilterAccess"
+        },
+        {
+          "file": "src/lib/access-control/sales-permission.middleware.ts",
+          "symbol": "requireSalesPermission"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "Can"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "usePermissions"
+        },
+        {
+          "file": "src/lib/contact-advanced-filters.ts",
+          "symbol": "validContactAdvanced"
+        },
+        {
+          "file": "src/lib/whatsapp/campaign-audience.ts",
+          "symbol": "isAllowedFilter"
+        },
+        {
+          "file": "src/components/whatsapp/audience-groups-editor.tsx",
+          "symbol": "AudienceGroupsEditor"
+        },
+        {
+          "file": "src/components/whatsapp/audience-value-combobox.tsx",
+          "symbol": "AudienceValueCombobox"
+        },
+        {
+          "file": "src/components/whatsapp/audience-groups-editor.tsx",
+          "symbol": "defaultFilter"
+        },
+        {
+          "file": "src/lib/whatsapp-campaigns.functions.ts",
+          "symbol": "listAudienceFieldValues"
+        },
+        {
+          "file": "src/components/whatsapp/audience-terms-input.tsx",
+          "symbol": "addTerm"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0288_wa_campaign_audience_ids_array.sql",
+          "symbol": "wa_campaign_audience_ids"
+        },
+        {
+          "file": "drizzle/migrations/0222_order4_sales_prepare.sql",
+          "symbol": "sales_area_authorize"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/contact-advanced-filters.server.test.ts",
+          "name": "permite leitura autorizada no workspace ativo"
+        },
+        "missing_permission": {
+          "file": "src/lib/contact-advanced-filters.server.test.ts",
+          "name": "nega sem chave de leitura antes da consulta"
+        },
+        "explicit_deny": {
+          "file": "src/lib/contact-advanced-filters.server.test.ts",
+          "name": "nega deny explícito sem fallback de dados"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/contact-advanced-filters.server.test.ts",
+          "name": "nega outro workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/contact-advanced-filters.server.test.ts",
+          "name": "nega membro inativo"
+        }
+      },
+      "files": {
+        "src/lib/contact-advanced-filters.ts": "56104b61662b3c50a320ef1cfdceca27a0d61698873a213f1dc3a9f45d977010",
+        "src/lib/contact-advanced-filters.server.ts": "3d4b972de4ec38fd2e606093d2052cbdabd0477f813490e31d1e9aa3018627d7",
+        "src/lib/contact-advanced-filters.functions.ts": "81923c4d56fe3e13681f9e1f4bdad093d33ea13c9f7170435dac3491e78f14ce",
+        "src/components/contacts/contact-advanced-filters.tsx": "2256f6cecbabc6324f8e174d1c8b7c6f8530839c61130710b520eafc0e0cc00d",
+        "src/components/whatsapp/audience-groups-editor.tsx": "0ed8e6fb04a781096b8071e4167dc9e27ebeb0ce2fc8ce7b4ad4aa5304f47ff3",
+        "src/components/whatsapp/audience-value-combobox.tsx": "71336219facf5b430793d59b10142b96ab46fc351cc578ee6d7b33a473e453f4",
+        "src/routes/_authenticated/contacts.tsx": "0805b83516a2c03e0a506db6ff834e8072f451d69e4c0eb9069814d95a6ff891"
+      }
     }
   ],
   "retired": {
