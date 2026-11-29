@@ -26,6 +26,37 @@ describe("contact advanced filters", () => {
       op: "is_not_null",
     });
   });
+  it("aceita filtro de Contato Enriquecido em (preenchido, vazio e período)", () => {
+    const enrichedFilters: ContactAdvancedFilters = {
+      groupsLogic: "or",
+      groups: [
+        {
+          logic: "and",
+          filters: [
+            { entity: "contacts", column: "enriched_at", op: "is_not_null", value: "" },
+            { entity: "contacts", column: "enriched_at", op: "gte", value: "2026-11-01" },
+            { entity: "contacts", column: "enriched_at", op: "lte", value: "2026-11-30" },
+          ],
+        },
+        {
+          logic: "and",
+          filters: [{ entity: "contacts", column: "enriched_at", op: "is_null", value: "" }],
+        },
+      ],
+    };
+    expect(validContactAdvanced(enrichedFilters, FILTER_FIELDS)).toBe(true);
+    const compiled = compileAudienceGroups("contacts", enrichedFilters.groups);
+    expect(compiled[0]?.filters[0]).toMatchObject({
+      entity: "contacts",
+      column: "enriched_at",
+      op: "is_not_null",
+    });
+    expect(compiled[1]?.filters[0]).toMatchObject({
+      entity: "contacts",
+      column: "enriched_at",
+      op: "is_null",
+    });
+  });
   it("preserva grupos e entidades na URL", () => {
     expect(parseContactAdvanced(JSON.stringify(whatsapp))).toEqual(whatsapp);
     expect(parseContactAdvanced(whatsapp)).toEqual(whatsapp);

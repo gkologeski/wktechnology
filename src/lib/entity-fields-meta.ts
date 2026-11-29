@@ -37,6 +37,7 @@ export const LABELS: Record<string, string> = {
   legal_name: "Razão social",
   trade_name: "Nome fantasia",
   cnpj_enriched_at: "CNPJ enriquecido em",
+  enriched_at: "Enriquecido em",
   industry: "Setor",
   size: "Porte",
   annualrevenue: "Receita anual",

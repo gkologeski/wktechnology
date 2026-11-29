@@ -106,6 +106,7 @@ export const enrichWithLusha = createServerFn({ method: "POST" })
             update.job_title = c.jobTitle;
           if (data.entity === "lead" && !r.company_name && result.data?.company?.name)
             update.company_name = result.data.company.name;
+          if (data.entity === "contact") update.enriched_at = new Date().toISOString();
           if (Object.keys(update).length > 0) {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const { error: upErr } = await (supabase as any)

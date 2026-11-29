@@ -33,7 +33,7 @@ export function useRecentEnrichment(entity: EnrichEntity, ids: Array<string | nu
             return;
           }
           const table = entity === "lead" ? "leads" : "contacts";
-          const [items, photos] = await Promise.all([
+          const [items, photos, enrichedRows] = await Promise.all([
             supabase
               .from("enrichment_job_items")
               .select("entity_id, created_at, enrichment_jobs!inner(entity)")
@@ -47,9 +47,17 @@ export function useRecentEnrichment(entity: EnrichEntity, ids: Array<string | nu
               .in("id", batch)
               .eq("photo_source", "linkedin")
               .gte("photo_updated_at", since),
+            entity === "contact"
+              ? supabase
+                  .from("contacts")
+                  .select("id, enriched_at")
+                  .in("id", batch)
+                  .gte("enriched_at", since)
+              : Promise.resolve({ data: null, error: null }),
           ]);
           if (items.error) throw items.error;
           if (photos.error) throw photos.error;
+          if (enrichedRows.error) throw enrichedRows.error;
           (items.data ?? []).forEach(
             (r) => r.entity_id && mergeLatest(map, r.entity_id, r.created_at),
           );
@@ -57,6 +65,7 @@ export function useRecentEnrichment(entity: EnrichEntity, ids: Array<string | nu
             if (isRecentAutoPhoto(r.photo_source, r.photo_updated_at))
               mergeLatest(map, r.id, r.photo_updated_at);
           });
+          (enrichedRows.data ?? []).forEach((r) => mergeLatest(map, r.id, r.enriched_at));
         }),
       );
       return map;

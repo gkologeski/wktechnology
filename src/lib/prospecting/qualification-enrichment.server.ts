@@ -227,7 +227,9 @@ export async function applyEnrichmentToRecords(
       patch[key] = next;
     }
     if (Object.keys(patch).length === 0) return;
-    const { error } = await client.from(table).update(patch).eq("id", id);
+    const dbPatch =
+      table === "contacts" ? { ...patch, enriched_at: new Date().toISOString() } : patch;
+    const { error } = await client.from(table).update(dbPatch).eq("id", id);
     // Enriquecimento é complementar: bloqueio de RLS não deve derrubar o fluxo.
     if (error) {
       console.warn(`[apollo] falha ao gravar ${table}: ${error.message}`);

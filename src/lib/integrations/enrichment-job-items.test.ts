@@ -514,7 +514,7 @@ describe("enrichment_job_items RLS and batch resilience", () => {
       }),
     });
 
-    const { supabase, jobs } = buildMockSupabase({
+    const { supabase, jobs, contactUpdates } = buildMockSupabase({
       activeWorkspaceId: WS_A,
       memberActive: true,
       permissions: new Set(FULL_ENRICH_KEYS),
@@ -537,6 +537,65 @@ describe("enrichment_job_items RLS and batch resilience", () => {
     expect(res.unchanged).toBe(1);
     expect(res.failed).toBe(0);
     expect(jobs[0]?.["status"]).toBe("done");
+    expect(contactUpdates).toHaveLength(1);
+    expect(contactUpdates[0]?.id).toBe(CONTACT_1);
+    expect(typeof contactUpdates[0]?.patch["enriched_at"]).toBe("string");
+  });
+
+  it("grava enriched_at ao atualizar contato e não grava em simulação (dryRun)", async () => {
+    apolloRawRequestMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: JSON.stringify({
+        person: {
+          email: "ana@empresa.com.br",
+          title: "Head de Operações",
+        },
+      }),
+    });
+
+    const dryHarness = buildMockSupabase({
+      activeWorkspaceId: WS_A,
+      memberActive: true,
+      permissions: new Set(FULL_ENRICH_KEYS),
+      deniedPermissions: new Set(),
+      contacts: [makeContact(CONTACT_1, WS_A)],
+    });
+    const dryRes = await runEnrichmentBatch({
+      supabase: dryHarness.supabase as never,
+      ownerId: USER_A,
+      workspaceId: WS_A,
+      providers: ["apollo"],
+      entity: "contact",
+      ids: [CONTACT_1],
+      mode: "fill_empty",
+      dryRun: true,
+    });
+    expect(dryRes.succeeded).toBe(1);
+    expect(dryHarness.contactUpdates).toHaveLength(0);
+    expect(dryRes.preview?.[0]?.update).not.toHaveProperty("enriched_at");
+
+    const realHarness = buildMockSupabase({
+      activeWorkspaceId: WS_A,
+      memberActive: true,
+      permissions: new Set(FULL_ENRICH_KEYS),
+      deniedPermissions: new Set(),
+      contacts: [makeContact(CONTACT_1, WS_A)],
+    });
+    const realRes = await runEnrichmentBatch({
+      supabase: realHarness.supabase as never,
+      ownerId: USER_A,
+      workspaceId: WS_A,
+      providers: ["apollo"],
+      entity: "contact",
+      ids: [CONTACT_1],
+      mode: "fill_empty",
+      dryRun: false,
+    });
+    expect(realRes.succeeded).toBe(1);
+    expect(realHarness.contactUpdates).toHaveLength(1);
+    expect(realHarness.contactUpdates[0]?.patch["job_title"]).toBe("Head de Operações");
+    expect(typeof realHarness.contactUpdates[0]?.patch["enriched_at"]).toBe("string");
   });
 
   it("captura erro de recordEnrichmentJobItem sem lançar exceção quando RLS bloqueia", async () => {
@@ -574,5 +633,23 @@ describe("enrichment_job_items RLS and batch resilience", () => {
     expect(sql).toContain("techsales.prospecting_enrichment");
     expect(sql).toContain("NOT public.is_read_only_view()");
     expect(sql).not.toMatch(/FOR\s+DELETE/i);
+  });
+
+  it("migration 0500 cria contacts.enriched_at com grants por coluna e visão shared_fields_contacts", () => {
+    const sql = readFileSync(
+      resolve(
+        process.cwd(),
+        "drizzle/migrations/0500_contacts_enriched_at_column_and_backfill.sql",
+      ),
+      "utf8",
+    );
+    expect(sql).toContain("ADD COLUMN IF NOT EXISTS enriched_at timestamptz");
+    expect(sql).toContain(
+      "GRANT SELECT (enriched_at), INSERT (enriched_at), UPDATE (enriched_at) ON public.contacts TO authenticated",
+    );
+    expect(sql).toContain("GRANT SELECT (enriched_at) ON public.contacts TO techerp_shared_fields");
+    expect(sql).toContain("CREATE OR REPLACE VIEW public.shared_fields_contacts");
+    expect(sql).toContain("b.enriched_at");
+    expect(sql).not.toMatch(/TO\s+anon/i);
   });
 });

@@ -64,6 +64,47 @@ describe("contact filter authorization", () => {
       { count: "exact" },
     );
   });
+  it("filtra por Contato Enriquecido em (is_not_null/is_null) respeitando autorização", async () => {
+    const enrichedInput = {
+      groupsLogic: "or" as const,
+      groups: [
+        {
+          logic: "and" as const,
+          filters: [
+            {
+              entity: "contacts" as const,
+              column: "enriched_at",
+              op: "is_not_null" as const,
+              value: "",
+            },
+          ],
+        },
+      ],
+    };
+    const { db, rpc } = client({ workspace: "wk", actor: "user" });
+    expect(await searchContactsAdvancedPage(db, "user", "wk", enrichedInput)).toEqual({
+      rows: [{ id: "contact-1" }],
+      count: 1,
+    });
+    expect(rpc).toHaveBeenCalledWith(
+      "contacts_advanced_search",
+      expect.objectContaining({
+        p_workspace: "wk",
+        p_groups: [
+          expect.objectContaining({
+            filters: [
+              expect.objectContaining({
+                entity: "contacts",
+                column: "enriched_at",
+                op: "is_not_null",
+              }),
+            ],
+          }),
+        ],
+      }),
+      { count: "exact" },
+    );
+  });
   it("nega sem chave de leitura antes da consulta", async () => {
     const { db, rpc } = client({ workspace: "wk", actor: "user" }, { denied: true });
     await expect(searchContactsAdvancedPage(db, "user", "wk", input)).rejects.toThrow("denied");

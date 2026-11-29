@@ -2834,7 +2834,7 @@
         "drizzle/migrations/0287_wa_campaign_audience_ids.sql": "10b88936a1dc30f8b95d9cb2a228bb5b88ca21ace204fd80fc0ea3121166c54a",
         "drizzle/migrations/0288_wa_campaign_audience_ids_array.sql": "11ee5282e7d64a30bd16f340a6566076a3d3cefc555fcd01d6732c49ba81ae93",
         "drizzle/migrations/0289_sales_row_guard_child_skip_context.sql": "7dc5c38b2dac757557e99dec6373570dc37b96cedb5ffb8e57ec55b63a59ae0e",
-        "src/lib/whatsapp/campaign-audience.ts": "e204fc3bea329059ab6ba9e2beee8dc1719a0c9db77292100fb81c77d5233c13",
+        "src/lib/whatsapp/campaign-audience.ts": "aa8013598a4163b64dbb9c16ac423d4bd048dfcf23ca2415dcc97448f0b15cb2",
         "src/components/whatsapp/campaign-audience-panel.tsx": "e77a981f32e8c84a3a84e8f7e0d27ac5d2fe711cad3688675fc9ae813822a797",
         "src/lib/whatsapp/campaign-rotation-guard.server.ts": "f873d45f43b285c981e780fc7eae9a5faf68d100f159be95d14a12344cc9a8f2",
         "src/components/inbox/unified-inbox-page.tsx": "615fc2ca58aca7310225ffb905df0700f2a1d06ce53c378ab4284a128cc07539",
@@ -12139,7 +12139,7 @@
       "kind": "presentation",
       "rationale": "Generated database type declarations (regenerated after schema migrations, incl. contract drafts). Types only; no runtime I/O, routes or actions. Generated types regenerated after additive proposal columns; previewAuthStorage is generated client storage, no authorization logic. | 14/11/2026: regenerated types reviewed for migration 0356 (draft revisions, prepared terms and four authorized RPC signatures); types only, no runtime grants. | ETAPA-ASSINA 14/11/2026: etapa selecionada com círculo vazado (apresentação); documento de assinatura guarda o HTML do contrato (0358 recria hiring_contract_native_prepare com os mesmos gates; helper hiring_contract_esign_body só service_role/definer) e telas renderizam via sanitizeTemplateHtml. Sem nova ação, chave ou grant. VOZ-AUDIO-FILA 16/11/2026: presentation-only update (recent calls exclude queue; recording plays through the RLS-checked signed-link function); no access change. INBOX-SO-WHATSAPP 16/11/2026: 0370 adds last_wa_message_at/preview (trigger definer, revoked from PUBLIC/anon/authenticated) and the WhatsApp tab list/history exclude call rows; same RLS (RPC stays invoker), no new key or grant. | PACOTE-4 audit 19/11/2026: reviewed 588 generated declaration lines for applied 0375–0380 (six hiring tables, contract/draft origins, restricted RPC signatures). Types only, no runtime or grants. | PACOTE-4 release 19/11/2026: native generation for applied 0381–0384 independently reviewed: 17 additive tables, 60 additive functions, no removed tables/views/functions; hiring_engagements adds request origin and nullable ATS job/model columns as reviewed. Typecheck passed; declarations only, no runtime or grants. | LEGADO/PACOTE-5 19/11/2026: native types from applied 0385–0387 reviewed: four additive legacy tables and fourteen additive function declarations, no removed declarations; private helpers appearing in types do not grant EXECUTE. No runtime behavior or grants. | 21/11/2026: reviewed Lovable-generated NOTIFICA-CENTRAL tables/RPC declarations after 0391–0401 and the exact Json-returning 0402 sender RPC signature. Compile-time schema compatibility only; no runtime I/O, permission grant, private table access or channel activation. Revisão 21/11/2026: central Meta de modelos no workspace; navegação e ações exigem as novas permissões específicas, preservando gates anteriores e consumidores de envio aprovados. Credenciais privadas e perfis restritos permanecem protegidos. Inbox package2 generated schema reviewed through0444: new private occurrence/receipt/queue fields and RPC signatures are type declarations only, not grants or public serializer fields. Current main PostgREST14.5 metadata is preserved across the isolated generator version; trailing blank line normalized. No credential values, user records or hand-edited business permissions. Native451 adds only service recovery RPC type declarations; existing PostgREST14.5 metadata is preserved. | Model-only supplier factory configuration reviewed22Nov: explicit proposal-to-contract model reference, selected WK entity name/CNPJ variables; no business records or finance activation. Linked models require explicit selection, never service-only automatic suggestion. | 23/11/2026 CONTAS-A-PAGAR-COMPRA: generated types add only the contract_purchase_payables_generate RPC signature; no table/grant change. 23/11/2026: regenerated for contract_purchase_sales table and contract_purchase_sale_set RPC (no new grants). | 24/11/2026 EMPRESA-PRESTADORA: contract_draft_merge_source returns legal_entity_id/legal_entity with draft->supplier->proposal->quote->workspace-default fallback; contract_draft_open inherits proposal/quote legal_entity_id; editable drafts/contracts/quotes allow changing active workspace legal entity via authorized RPCs (contract_draft_set_legal_entity requires listed active approver; contract_set_legal_entity requires work_area_authorize update + unsigned + no accepted_contract_draft) with audit events; accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts remain immutable; UI uses LegalEntityField backed by finance_reference_list (no direct legal_entities RLS bypass). | 26/11/2026: reviewed the additive generated declarations already present on main c031bf155 after imports 0479–0482. Compile-time types only; no runtime permission or grant change. | 27/11/2026: regenerated after additive project_updates.progress_value column (0483_project_updates_decimal_progress); compile-time types only, no runtime permission or grant change. | 27/11/2026: regenerated after private helper hiring_contract_esign_body_without_attachments_purchase_v2 (0484_purchase_contract_esign_header); compile-time declaration only, EXECUTE revoked from PUBLIC/anon/authenticated/service_role/techerp_request_writer. | 29/11/2026: reviewed concurrent Lovable regeneration: 1302 additive declaration lines for already-applied 0487–0496, 15 tables,70RPCs and four0488attachment fields; no removed declaration and the sole runtime Constants object is byte-identical. Type declarations do not grant access; existing RPC ACLs, RLS and private-helper revocations remain unchanged. | 29/11/2026: regenerated after additive contacts_advanced_search RPC returning SETOF shared_fields_contacts (0497/0498); compile-time declaration only, runtime access enforced in contacts-advanced-filters.",
       "files": {
-        "src/integrations/supabase/types.ts": "c1da941f74b2b0bf7dcca87cb4a7d3f12a8524d274f4458a6a299bd829bba254",
+        "src/integrations/supabase/types.ts": "0cc1cbfb10cea83a4d51b9329f08231f1515ef922328031f62232716b2150c3b",
         "src/integrations/supabase/previewAuthStorage.ts": "03dd0ffe0501fa1f0b055d8644e079c573e7197a36e2e08fd494e70831484d18"
       }
     },
@@ -28079,7 +28079,7 @@
       "files": {
         "src/lib/companies/company-legal-name.ts": "9d1e2ce6989605faa63cf1845bb4ef37d8b9ae0c6d257e661e23db190eec2bd6",
         "src/lib/timeline/property-labels.ts": "7511f96f980b657f60ae4af4a18e2b8a5aefa30e531814f72fb3e13f513ca78e",
-        "src/lib/entity-fields-meta.ts": "2ef99fb54ea9c7a6b9f49bb64892741428d6eca467965f137c21ea61353188b3"
+        "src/lib/entity-fields-meta.ts": "aeddf38c5b65e31ccca03b90f74377c7e7343bb4b3fa7460be6b93ab55941c6d"
       }
     },
     {
@@ -30993,7 +30993,7 @@
         "techsales.leads.update.team",
         "techsales.leads.update.workspace"
       ],
-      "rationale": "Restores authenticated INSERT and UPDATE RLS policies (sales_create, sales_update) plus restrictive read-only impersonation policies (view_as_ro_ins, view_as_ro_upd) on public.enrichment_job_items, inheriting workspace isolation, active membership, explicit deny precedence, provider resource mapping (system.hubspot_sync vs techsales.prospecting_enrichment) and own/team/workspace scope from the parent enrichment_jobs row while keeping DELETE disallowed for authenticated users. Enrichment server writers (enrichment-engine.server.ts, apollo.functions.ts, lusha.functions.ts) preserve requireSalesPermission/assertSalesArea/assertSalesRecord gates and handle per-item logging or row-update errors cleanly without aborting remaining contacts or leaving parent enrichment_jobs stuck in running.",
+      "rationale": "Restores authenticated INSERT and UPDATE RLS policies (sales_create, sales_update) plus restrictive read-only impersonation policies (view_as_ro_ins, view_as_ro_upd) on public.enrichment_job_items, inheriting workspace isolation, active membership, explicit deny precedence, provider resource mapping (system.hubspot_sync vs techsales.prospecting_enrichment) and own/team/workspace scope from the parent enrichment_jobs row while keeping DELETE disallowed for authenticated users. Enrichment server writers (enrichment-engine.server.ts, apollo.functions.ts, lusha.functions.ts) preserve requireSalesPermission/assertSalesArea/assertSalesRecord gates and handle per-item logging or row-update errors cleanly without aborting remaining contacts or leaving parent enrichment_jobs stuck in running. | Also persists contacts.enriched_at on matched contacts during non-dryRun enrichment batches and single Apollo/Lusha enrichments without altering permissions, RLS or dryRun isolation.",
       "controls": [
         {
           "file": "src/lib/access-control/sales-permission.middleware.ts",
@@ -31058,9 +31058,110 @@
       },
       "files": {
         "drizzle/migrations/0499_enrichment_job_items_rls_write_policies.sql": "e1e4b3f92546bd8b5ae790adc28eaad6681d01237f54aac7847e05ca4576cd02",
-        "src/lib/integrations/enrichment-engine.server.ts": "d528457ce947ed8f668333223ff7d52c959471ba3b6297daf8de6d0bb6e77894",
-        "src/lib/integrations/apollo.functions.ts": "44483bcd13cc5356fd16156994b63de907123764108045a888ffe167c42656fa",
-        "src/lib/integrations/lusha.functions.ts": "d03485244015d522631cfc44be23bd14d02cdc21db95218a02bd5acea5ee6ad9"
+        "src/lib/integrations/enrichment-engine.server.ts": "552c2840df06462849caf66b8673760b6263451fa966c4d94e667325fc3199ac",
+        "src/lib/integrations/apollo.functions.ts": "289e5661f99be8839a660057a6fb060570ad71db05789b3a70584df069f3ad8d",
+        "src/lib/integrations/lusha.functions.ts": "08caff904d74520d3085c5140124cd3c427f6c92d95d229d8bc35861bdbafc25"
+      }
+    },
+    {
+      "id": "contacts-enriched-at-tracking-and-filter",
+      "kind": "business",
+      "resources": [
+        "techsales.contacts",
+        "techsales.prospecting_enrichment"
+      ],
+      "actions": [
+        "view",
+        "update"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techsales.contacts.view.own",
+        "techsales.contacts.view.team",
+        "techsales.contacts.view.workspace",
+        "techsales.contacts.update.own",
+        "techsales.contacts.update.team",
+        "techsales.contacts.update.workspace",
+        "techsales.prospecting_enrichment.view.own",
+        "techsales.prospecting_enrichment.view.team",
+        "techsales.prospecting_enrichment.view.workspace",
+        "techsales.prospecting_enrichment.update.own",
+        "techsales.prospecting_enrichment.update.team",
+        "techsales.prospecting_enrichment.update.workspace"
+      ],
+      "rationale": "Adds dedicated contacts.enriched_at timestamptz column with column-level SELECT/INSERT/UPDATE grants exclusively to authenticated and SELECT to techerp_shared_fields (no anon grants), exposes enriched_at on security_barrier view shared_fields_contacts without weakening field masking or RLS, backfills historical enrichment timestamps inside the migration transaction without firing workflow or audit side effects, and keeps enriched_at synchronized across contact enrichment writers (batch engine, Apollo/Lusha single enrichers, signed Apollo phone webhook, qualification enrichment, and LinkedIn auto-photo) as well as the recent-enrichment badge hook and Contacts Advanced Filters.",
+      "controls": [
+        {
+          "file": "src/lib/contact-advanced-filters.server.ts",
+          "symbol": "assertContactFilterAccess"
+        },
+        {
+          "file": "src/lib/access-control/sales-core.server.ts",
+          "symbol": "assertSalesArea"
+        },
+        {
+          "file": "src/lib/access-control/sales-core.server.ts",
+          "symbol": "assertSalesRecord"
+        },
+        {
+          "file": "src/lib/enrichment/recent-enrichment.ts",
+          "symbol": "recentEnrichmentSince"
+        },
+        {
+          "file": "src/lib/phone/phone-boundary.ts",
+          "symbol": "sourcePhone"
+        },
+        {
+          "file": "src/lib/people/person-photo.ts",
+          "symbol": "canAutoReplacePhoto"
+        },
+        {
+          "file": "src/lib/prospecting/qualification-enrichment.server.ts",
+          "symbol": "updateRow"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0500_contacts_enriched_at_column_and_backfill.sql",
+          "symbol": "shared_fields_contacts"
+        },
+        {
+          "file": "drizzle/migrations/0498_contacts_advanced_search_shared_fields.sql",
+          "symbol": "contacts_advanced_search"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/contact-advanced-filters.server.test.ts",
+          "name": "filtra por Contato Enriquecido em (is_not_null/is_null) respeitando autorização"
+        },
+        "missing_permission": {
+          "file": "src/lib/contact-advanced-filters.server.test.ts",
+          "name": "nega sem chave de leitura antes da consulta"
+        },
+        "explicit_deny": {
+          "file": "src/lib/contact-advanced-filters.server.test.ts",
+          "name": "nega deny explícito sem fallback de dados"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/contact-advanced-filters.server.test.ts",
+          "name": "nega outro workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/contact-advanced-filters.server.test.ts",
+          "name": "nega membro inativo"
+        }
+      },
+      "files": {
+        "drizzle/migrations/0500_contacts_enriched_at_column_and_backfill.sql": "d93b1e558daf1a14c5220cc837579e525eb5ad7c71561cf62fbbecdcb336fb75",
+        "src/hooks/use-recent-enrichment.ts": "97646deb0b95839bdc41fcbe41175d9e78ea47f3ca032d8677ac63e2cfc3972b",
+        "src/lib/integrations/apollo-phone-webhook.server.ts": "724b64c6f1abdbee8bba7208bf8d7a3b34ed8fafdc9a112734456bc75b1b6d86",
+        "src/lib/people/person-photo.server.ts": "3babd0aa3e41a067c40d687fc718eeb968946062dce308de6a6a9b5a4f7edd1a",
+        "src/lib/prospecting/qualification-enrichment.server.ts": "29b3f18a6f7e1cca93f22ed1dd18ea2e55cb1efafe5ddefad19fbfa105662b1d"
       }
     }
   ],

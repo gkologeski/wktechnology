@@ -94,12 +94,14 @@ export async function applyLinkedinPhoto(
     if (!probe.data?.length) return false;
     const path = await storeRemotePersonPhoto(workspaceId, entity, id, url);
     if (!path) return false;
+    const now = new Date().toISOString();
     const { data } = await supabase
       .from(table)
       .update({
         photo_url: path,
         photo_source: "linkedin",
-        photo_updated_at: new Date().toISOString(),
+        photo_updated_at: now,
+        ...(entity === "contact" ? { enriched_at: now } : {}),
       })
       .eq("id", id)
       .select("id");

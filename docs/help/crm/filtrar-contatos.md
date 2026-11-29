@@ -8,7 +8,7 @@ route_pattern: /contacts
 min_permission:
 audience: internal
 sort_order: 118
-version: 6
+version: 7
 is_published: true
 ---
 # Filtrar contatos
@@ -24,8 +24,9 @@ is_published: true
 5. Clique em **Filtros avançados** para abrir **Todos os filtros**.
 6. Adicione um grupo e escolha a entidade e o campo. Os campos de Empresa, Negócio e Lead são dos registros associados ao contato, não de qualquer cadastro do workspace.
 7. Para listar contatos com WhatsApp preenchido, escolha **Contato › WhatsApp › não está vazio** e clique em **Aplicar**.
-8. Combine condições com **E** ou **OU**, duplique ou remova filtros e grupos quando necessário. Para um período, use duas condições em E: **a partir de** e **até**.
-9. **Limpar tudo** no painel remove apenas os filtros avançados. Limpar a barra lateral remove os critérios laterais e os avançados.
+8. Para separar contatos já enriquecidos dos ainda não enriquecidos, escolha **Contato › Enriquecido em › não está vazio** (já enriquecidos), **está vazio** (não enriquecidos) ou combine **a partir de** e **até** para filtrar por período.
+9. Combine condições com **E** ou **OU**, duplique ou remova filtros e grupos quando necessário. Para um período, use duas condições em E: **a partir de** e **até**.
+10. **Limpar tudo** no painel remove apenas os filtros avançados. Limpar a barra lateral remove os critérios laterais e os avançados.
 ![Tela: Filtrar contatos](/help-media/crm/filtrar-contatos.webp)
 ## Resultado esperado
 A lista mostra apenas os resultados que atendem aos critérios e ao seu acesso.
