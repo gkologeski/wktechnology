@@ -26,3 +26,17 @@ export const runApolloMobileCampaign = createServerFn({ method: "POST" })
       ? mod.dispatchMobileCampaign(context, data.id)
       : mod.reconcileMobileCampaign(context, data.id);
   });
+
+export const canTestApolloMobileConnection = createServerFn({ method: "GET" })
+  .middleware([requireSalesPermission("techsales.prospecting_enrichment", "manage")])
+  .handler(async ({ context }) => {
+    const { canDiagnoseApolloConnection } = await import("./apollo-connection-health.server");
+    return canDiagnoseApolloConnection(context);
+  });
+
+export const testApolloMobileConnection = createServerFn({ method: "POST" })
+  .middleware([requireSalesPermission("techsales.prospecting_enrichment", "manage")])
+  .handler(async ({ context }) => {
+    const { diagnoseApolloConnection } = await import("./apollo-connection-health.server");
+    return diagnoseApolloConnection(context);
+  });

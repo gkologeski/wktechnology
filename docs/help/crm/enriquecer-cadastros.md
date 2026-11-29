@@ -8,7 +8,7 @@ route_pattern: /settings/enrichment
 min_permission: techsales.prospecting_enrichment.view.own
 audience: internal
 sort_order: 161
-version: 8
+version: 9
 is_published: true
 ---
 # Enriquecer contatos, leads e empresas
@@ -37,6 +37,10 @@ Registros sem porte confiável ficam fora.
 Quando um teste único for autorizado separadamente, a tela só libera o cadastro
 escolhido, uma vez, e mantém o lote desligado. A reserva estimada não é garantia
 do custo real desse teste. O resultado pode ser consultado sem novo enriquecimento.
+
+Administradores autorizados podem clicar em **Testar conexão Apollo**. O teste
+usa a mesma conexão do TechERP, não envia dados de contatos, não gasta créditos
+e não libera o lote. Autenticação OK não confirma permissão para o enriquecimento.
 
 O piloto reaproveita a conexão Apollo do TechERP, sem executar o enriquecimento
 geral. Ele só pode ser liberado depois que essa conexão e seu custo forem validados.
