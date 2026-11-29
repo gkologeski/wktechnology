@@ -12003,7 +12003,7 @@
         "techcontracts.contract_drafts.approve.workspace",
         "techcontracts.contract_draft_approvers.manage.workspace"
       ],
-      "rationale": "ACEITE-MINUTA Entrega 2. New catalogue keys granted to no role. Tables contract_drafts/contract_draft_approvers/contract_draft_events: SELECT-only grants for authenticated under RLS (active member + effective key; approvers must be listed), writes only via SECURITY DEFINER RPCs. contract_draft_open is service_role only (workflow engine, after authorizeWorkflowStep). contract_draft_review/template_body/templates require contract_draft_is_approver (listed + active member + effective approve key, deny removed by user_effective_permissions); review is CAS by revision. contract_draft_set_approvers requires the manage key in work_access_context and active members. UI gates (menu + screen) mirror the keys only. 0311_0334 file is an accidental no-op (DO block) migration with no effect. Entrega 3: issue_link/mark_sent require contract_draft_is_approver and an approved draft; deal substatus move is best-effort under the caller's own row guard. | Jornada aprovada 14/11/2026: preservação da minuta aceita; nova revisão revoga aceite/link, requer aprovador jurídico listado e CAS; preenchimento usa fontes do mesmo workspace sob RLS, histórico limitado e corpo carregado por revisão. UI de serviços aplica capacidade real de update e sessão gravável. | Jornada aprovada 14/11/2026: preservação da minuta aceita; nova revisão revoga aceite/link, requer aprovador jurídico listado e CAS; preenchimento usa fontes do mesmo workspace sob RLS, histórico limitado e corpo carregado por revisão. UI de serviços aplica capacidade real de update e sessão gravável. | 15/11/2026: same guarded approver/handoff screen moved into /contracts/contracting-flow; no grants, tables, RPCs or saved settings change. Legacy /settings/contract-draft-approvers only redirects with history replacement. Menu requires the same manage key; handoff panel still independently requires handoffs.manage. Inbox package2: the existing authenticated email action adds a local scoped attempt UUID and coarse email-create visibility. Retry retains its UUID; confirmed email acceptance clears it before the existing independent seal/mark phase. Approval/row/source gates and document permissions are unchanged; this UUID is not authorization or provider acceptance. | 24/11/2026 EMPRESA-PRESTADORA: contract_draft_merge_source returns legal_entity_id/legal_entity with draft->supplier->proposal->quote->workspace-default fallback; contract_draft_open inherits proposal/quote legal_entity_id; editable drafts/contracts/quotes allow changing active workspace legal entity via authorized RPCs (contract_draft_set_legal_entity requires listed active approver; contract_set_legal_entity requires work_area_authorize update + unsigned + no accepted_contract_draft) with audit events; accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts remain immutable; UI uses LegalEntityField backed by finance_reference_list (no direct legal_entities RLS bypass).",
+      "rationale": "ACEITE-MINUTA Entrega 2. New catalogue keys granted to no role. Tables contract_drafts/contract_draft_approvers/contract_draft_events: SELECT-only grants for authenticated under RLS (active member + effective key; approvers must be listed), writes only via SECURITY DEFINER RPCs. contract_draft_open is service_role only (workflow engine, after authorizeWorkflowStep). contract_draft_review/template_body/templates require contract_draft_is_approver (listed + active member + effective approve key, deny removed by user_effective_permissions); review is CAS by revision. contract_draft_set_approvers requires the manage key in work_access_context and active members. UI gates (menu + screen) mirror the keys only. 0311_0334 file is an accidental no-op (DO block) migration with no effect. Entrega 3: issue_link/mark_sent require contract_draft_is_approver and an approved draft; deal substatus move is best-effort under the caller's own row guard. | Jornada aprovada 14/11/2026: preservação da minuta aceita; nova revisão revoga aceite/link, requer aprovador jurídico listado e CAS; preenchimento usa fontes do mesmo workspace sob RLS, histórico limitado e corpo carregado por revisão. UI de serviços aplica capacidade real de update e sessão gravável. | Jornada aprovada 14/11/2026: preservação da minuta aceita; nova revisão revoga aceite/link, requer aprovador jurídico listado e CAS; preenchimento usa fontes do mesmo workspace sob RLS, histórico limitado e corpo carregado por revisão. UI de serviços aplica capacidade real de update e sessão gravável. | 15/11/2026: same guarded approver/handoff screen moved into /contracts/contracting-flow; no grants, tables, RPCs or saved settings change. Legacy /settings/contract-draft-approvers only redirects with history replacement. Menu requires the same manage key; handoff panel still independently requires handoffs.manage. Inbox package2: the existing authenticated email action adds a local scoped attempt UUID and coarse email-create visibility. Retry retains its UUID; confirmed email acceptance clears it before the existing independent seal/mark phase. Approval/row/source gates and document permissions are unchanged; this UUID is not authorization or provider acceptance. | 24/11/2026 EMPRESA-PRESTADORA: contract_draft_merge_source returns legal_entity_id/legal_entity with draft->supplier->proposal->quote->workspace-default fallback; contract_draft_open inherits proposal/quote legal_entity_id; editable drafts/contracts/quotes allow changing active workspace legal entity via authorized RPCs (contract_draft_set_legal_entity requires listed active approver; contract_set_legal_entity requires work_area_authorize update + unsigned + no accepted_contract_draft) with audit events; accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts remain immutable; UI uses LegalEntityField backed by finance_reference_list (no direct legal_entities RLS bypass). P11 standalone entry preserves this existing boundary; new exception operations and negative SQL cases are declared in standalone-sales-documents-runtime.",
       "controls": [
         {
           "file": "src/integrations/supabase/auth-middleware.ts",
@@ -12114,8 +12114,8 @@
         "drizzle/migrations/0311_0334_contract_draft_legal_review.sql": "34b15156ef6dd6be975fd1d42cfa7b47ef5fc1db73ab35486abe755b8a36a427",
         "drizzle/migrations/0312_contract_draft_legal_review.sql": "13ce7aa0ddad44bc26c81cccd662b1fb5a12f6cf606e87554beea542faed7e82",
         "src/components/contracts/contract-draft-approvers-page.tsx": "fd9f5b3f844bd1c641ae8f5cc67ee45bd354f9ef06ea3200e27f4027a7007376",
-        "src/components/contracts/contract-draft-review-page.tsx": "9dc46b18677f6b5ec14f0619b7991ec1e7a94f0ade519877e02cbfff8b903d2d",
-        "src/lib/contracts/contract-drafts.functions.ts": "9bfe32a9bc61be2832f729bf4ff12c1c0b82ba0fee559acfa06f7904fce6d938",
+        "src/components/contracts/contract-draft-review-page.tsx": "a415804f2eed01ffd7775be0ccfbe48683f26e24c08e7d340c314bf9d2e299db",
+        "src/lib/contracts/contract-drafts.functions.ts": "764eb81e5c47eb44b0e5b9fb10d5eff289bf7329002dbbe226550d18e22835fd",
         "src/lib/workflows/engine/actions-contracts.server.ts": "ce77a960a2356639cd80d3245608044a2dabe2ef8d0dcd2dffa33f22ffb0c1d2",
         "src/routes/_authenticated/contracts.drafts.$id.tsx": "154ab4c2eb14d4003eadd589b90b7af808169de961cf7e5ac21554a8973daea2",
         "src/routes/_authenticated/settings.contract-draft-approvers.tsx": "da7a3d3851d63c0e4409355465670d75feea86c2da22708494bc3851962b6d08",
@@ -12561,7 +12561,8 @@
         "view",
         "create",
         "update",
-        "delete"
+        "delete",
+        "create_without_origin"
       ],
       "scopes": [
         "own",
@@ -12576,9 +12577,10 @@
         "techsales.proposals.view.workspace",
         "techcontracts.contracts.update.own",
         "techcontracts.contracts.update.team",
-        "techcontracts.contracts.update.workspace"
+        "techcontracts.contracts.update.workspace",
+        "techcontracts.contracts.create_without_origin.workspace"
       ],
-      "rationale": "Map the reviewed hunting template to the explicitly selected customer-accepted proposal. User-client RLS gates all origin reads; sent specifications are preserved without fabricating legacy history. Insert/update triggers validate tenant, company and source and seal the accepted version in contract metadata. No new grants, public tokens or business status bypasses. DADOS-CONTRATO: additive proposal columns (installments, due day, validity_days default 90) with CHECK limits and no grant/RLS change; the wizard writes them through the existing user-RLS proposals update. Merge reads proposal terms and the single legal signer contact under user RLS filtered by workspace (ambiguous signers are not chosen), applies penalty 2%/Florianópolis-SC defaults, and fills an empty legal-entity address from public BrasilAPI CNPJ data via a user-RLS update guarded by empty address_json; counterparty address fallback is document-only. No new action or permission key. Proposal terms are written by the wizard only when usePermissions grants techsales.proposals.update (inputs disabled otherwise) and through the user client, so proposals RLS still decides; the edit draft now asserts sales update access before reading terms. EXCLUI-PROPOSTA: proposal document versions cascade on proposal delete; proposal delete remains gated by existing proposals RLS, no grant change. TEXTO-PROPOSTA: additive proposals.payment_method/payment_notes with CHECK limits, no grant/RLS change; written by the wizard only when techsales.proposals.update is granted and through the user client (proposals RLS decides); merge copies payment_method under user RLS. The terms block helper is pure presentation; proposal template variable hints add no action. TEXTO-CONSULTORIA: proposal draft reads the company's single legal signer contact under user RLS (no new action) for template variables counterparty/signer. Reviewed current main: existing permission/record boundaries retained; newly added contract data/signatory form does not change suppressions or proposal access. Reviewed concurrent ENDERECO-ATUAL change: cep added to the same workspace-filtered user/RLS company projection, pure party merge retains commercial snapshot values. | Jornada aprovada 14/11/2026: preservação da minuta aceita; nova revisão revoga aceite/link, requer aprovador jurídico listado e CAS; preenchimento usa fontes do mesmo workspace sob RLS, histórico limitado e corpo carregado por revisão. UI de serviços aplica capacidade real de update e sessão gravável. TERMOS-MODELO 16/11/2026: template contracts copy payment_terms from the accepted proposal already read with the user client (RLS) under the existing create check; no access change. | Model-only supplier factory configuration reviewed22Nov: explicit proposal-to-contract model reference, selected WK entity name/CNPJ variables; no business records or finance activation. Linked models require explicit selection, never service-only automatic suggestion. | 23/11/2026 Fase 1 contratos unificados: contrato de compra (role client) pode referenciar a proposta aceita da venda como anexo técnico (mesmo workspace, negócio e cotação; empresa do fornecedor livre); venda mantém empresa igual. Nova contraparte PF/PJ (counterparty_kind, counterparty_contact_id) validada no mesmo workspace/empresa. Sem novas chaves ou grants; RLS de contracts inalterada. | COMPRA-VENDA 23/11/2026: 'Contratar fornecedor' on a sale contract creates a draft purchase contract (PJ company or PF contact) nested under the sale, reusing the sale's accepted proposal as technical annex. Server fn requires techcontracts.contracts create + view of the sale record; helper re-asserts create, reads sale/company/contact under user RLS filtered by active workspace; DB triggers (0461) validate contact workspace/company and proposal origin. Counterparty search is create-gated, user-RLS, workspace-filtered, limited to 20 rows. No new grants or keys. COMPRA-MODELO: purchase draft body fill (fillPurchaseContractBody) requires techcontracts.contracts update middleware plus assertWorkRecord update on the record and assertAnyPermission; reads contract/template/company/contact under user RLS filtered by active workspace, only role=client drafts and published client templates; update is user-RLS guarded by status=draft. PF counterparty must be a contact without company. UI hides the control without update permission. 0462 grants column SELECT on non-sensitive counterparty_kind/counterparty_contact_id to authenticated (row access still by RLS); writes go through contract_mutate. | 24/11/2026 EMPRESA-PRESTADORA: contract_draft_merge_source returns legal_entity_id/legal_entity with draft->supplier->proposal->quote->workspace-default fallback; contract_draft_open inherits proposal/quote legal_entity_id; editable drafts/contracts/quotes allow changing active workspace legal entity via authorized RPCs (contract_draft_set_legal_entity requires listed active approver; contract_set_legal_entity requires work_area_authorize update + unsigned + no accepted_contract_draft) with audit events; accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts remain immutable; UI uses LegalEntityField backed by finance_reference_list (no direct legal_entities RLS bypass).",
+      "rationale": "Map the reviewed hunting template to the explicitly selected customer-accepted proposal. User-client RLS gates all origin reads; sent specifications are preserved without fabricating legacy history. Insert/update triggers validate tenant, company and source and seal the accepted version in contract metadata. No new grants, public tokens or business status bypasses. DADOS-CONTRATO: additive proposal columns (installments, due day, validity_days default 90) with CHECK limits and no grant/RLS change; the wizard writes them through the existing user-RLS proposals update. Merge reads proposal terms and the single legal signer contact under user RLS filtered by workspace (ambiguous signers are not chosen), applies penalty 2%/Florianópolis-SC defaults, and fills an empty legal-entity address from public BrasilAPI CNPJ data via a user-RLS update guarded by empty address_json; counterparty address fallback is document-only. No new action or permission key. Proposal terms are written by the wizard only when usePermissions grants techsales.proposals.update (inputs disabled otherwise) and through the user client, so proposals RLS still decides; the edit draft now asserts sales update access before reading terms. EXCLUI-PROPOSTA: proposal document versions cascade on proposal delete; proposal delete remains gated by existing proposals RLS, no grant change. TEXTO-PROPOSTA: additive proposals.payment_method/payment_notes with CHECK limits, no grant/RLS change; written by the wizard only when techsales.proposals.update is granted and through the user client (proposals RLS decides); merge copies payment_method under user RLS. The terms block helper is pure presentation; proposal template variable hints add no action. TEXTO-CONSULTORIA: proposal draft reads the company's single legal signer contact under user RLS (no new action) for template variables counterparty/signer. Reviewed current main: existing permission/record boundaries retained; newly added contract data/signatory form does not change suppressions or proposal access. Reviewed concurrent ENDERECO-ATUAL change: cep added to the same workspace-filtered user/RLS company projection, pure party merge retains commercial snapshot values. | Jornada aprovada 14/11/2026: preservação da minuta aceita; nova revisão revoga aceite/link, requer aprovador jurídico listado e CAS; preenchimento usa fontes do mesmo workspace sob RLS, histórico limitado e corpo carregado por revisão. UI de serviços aplica capacidade real de update e sessão gravável. TERMOS-MODELO 16/11/2026: template contracts copy payment_terms from the accepted proposal already read with the user client (RLS) under the existing create check; no access change. | Model-only supplier factory configuration reviewed22Nov: explicit proposal-to-contract model reference, selected WK entity name/CNPJ variables; no business records or finance activation. Linked models require explicit selection, never service-only automatic suggestion. | 23/11/2026 Fase 1 contratos unificados: contrato de compra (role client) pode referenciar a proposta aceita da venda como anexo técnico (mesmo workspace, negócio e cotação; empresa do fornecedor livre); venda mantém empresa igual. Nova contraparte PF/PJ (counterparty_kind, counterparty_contact_id) validada no mesmo workspace/empresa. Sem novas chaves ou grants; RLS de contracts inalterada. | COMPRA-VENDA 23/11/2026: 'Contratar fornecedor' on a sale contract creates a draft purchase contract (PJ company or PF contact) nested under the sale, reusing the sale's accepted proposal as technical annex. Server fn requires techcontracts.contracts create + view of the sale record; helper re-asserts create, reads sale/company/contact under user RLS filtered by active workspace; DB triggers (0461) validate contact workspace/company and proposal origin. Counterparty search is create-gated, user-RLS, workspace-filtered, limited to 20 rows. No new grants or keys. COMPRA-MODELO: purchase draft body fill (fillPurchaseContractBody) requires techcontracts.contracts update middleware plus assertWorkRecord update on the record and assertAnyPermission; reads contract/template/company/contact under user RLS filtered by active workspace, only role=client drafts and published client templates; update is user-RLS guarded by status=draft. PF counterparty must be a contact without company. UI hides the control without update permission. 0462 grants column SELECT on non-sensitive counterparty_kind/counterparty_contact_id to authenticated (row access still by RLS); writes go through contract_mutate. | 24/11/2026 EMPRESA-PRESTADORA: contract_draft_merge_source returns legal_entity_id/legal_entity with draft->supplier->proposal->quote->workspace-default fallback; contract_draft_open inherits proposal/quote legal_entity_id; editable drafts/contracts/quotes allow changing active workspace legal entity via authorized RPCs (contract_draft_set_legal_entity requires listed active approver; contract_set_legal_entity requires work_area_authorize update + unsigned + no accepted_contract_draft) with audit events; accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts remain immutable; UI uses LegalEntityField backed by finance_reference_list (no direct legal_entities RLS bypass). P11 standalone entry preserves this existing boundary; new exception operations and negative SQL cases are declared in standalone-sales-documents-runtime.",
       "controls": [
         {
           "file": "src/lib/access-control/enforce.server.ts",
@@ -12687,14 +12689,14 @@
       },
       "files": {
         "src/components/contracts/apply-contract-template-dialog.tsx": "f1b8f344a6a5bbc22cc7d8aa43c04bdd0b680fbf579de229b7da056b3025ef3c",
-        "src/lib/contracts/contract-create.server.ts": "773a356a646938842dcd1ab4d34984d5c64143bd0e77bb68b0f0032155bb84a3",
+        "src/lib/contracts/contract-create.server.ts": "abe3c037ac5206fb958acae4b6859cbdfc5dfe45ba61011a19701b1a2857b8af",
         "src/lib/contracts/template-merge.server.ts": "d567b977f2c1da91b711c4a5650f61f1621ad2b18dc7f2858e2b800322238df9",
-        "src/lib/contracts/templates.functions.ts": "56ec7226789a5aff861cd6354e4102cc1d5c94189c47bd6caf86a534fbcda4ec",
+        "src/lib/contracts/templates.functions.ts": "a0dce7365bf07f13523a87d82a4f72ef90157aaf35b1d7923becd66aecd5fba3",
         "src/lib/proposals/proposal-document.server.ts": "7caf6d85feeb81eb432f54b987bc1dd76ea2eb0844957d330ee40364b50d3994",
         "src/lib/sales-flow.server.ts": "a8995103874a5940e1c3a28d67dbba44a1395eeb2a0a1a6515442e2ce150ae82",
         "src/lib/contracts/accepted-proposal.server.ts": "470308e0533ce6343af484fb0d955fdfee12919fcaf2f1ffebdcf1dea3519f23",
         "drizzle/migrations/0334_contract_accepted_proposal.sql": "5273c83d4268d4c082c01df9943ec20a214f71549c693f6410211e720273229b",
-        "src/components/contracts/contract-wizard.tsx": "acb9e2e990a5f17064c2756374f46aa20af8dfcac0473af85261ec2182625ca7",
+        "src/components/contracts/contract-wizard.tsx": "2e7121819273a7731d0f62130a70683fccbd28768120151299c13149b694e615",
         "src/lib/sales-flow.functions.ts": "05c7c1905198cb686d1d0b0b223f9cd2cf96b1bb1f10f687ddf866c0f9501c6e",
         "drizzle/migrations/0320_proposal_contract_terms.sql": "6f14a18005010f97bac4e63c19af5cc7776c317e8583e40ca66179e289a9efa6",
         "drizzle/migrations/0321_proposal_versions_cascade.sql": "d74b28603f0279e6cb749f1af8ae34658c561ed0f659964fea8d6f4a2b257bcf",
@@ -13546,7 +13548,7 @@
         "techsales.proposals.create.workspace",
         "techsales.proposals.update.workspace"
       ],
-      "rationale": "EMPRESA-PROPOSTA: issuing legal entity chosen on proposal create/update. Reuses techsales.proposals create/update (requireSalesPermission + assertSalesRecord, RLS client). Column grants: SELECT(legal_entity_id) on deals/quotes/proposals and INSERT/UPDATE(legal_entity_id) on proposals only; row RLS unchanged and trigger record_legal_entity_guard rejects inactive or foreign-workspace entities. Active entity options (id,name,cnpj) read server-side only after the permission check, scoped to the active workspace.",
+      "rationale": "EMPRESA-PROPOSTA: issuing legal entity chosen on proposal create/update. Reuses techsales.proposals create/update (requireSalesPermission + assertSalesRecord, RLS client). Column grants: SELECT(legal_entity_id) on deals/quotes/proposals and INSERT/UPDATE(legal_entity_id) on proposals only; row RLS unchanged and trigger record_legal_entity_guard rejects inactive or foreign-workspace entities. Active entity options (id,name,cnpj) read server-side only after the permission check, scoped to the active workspace. P11 standalone entry preserves this existing boundary; new exception operations and negative SQL cases are declared in standalone-sales-documents-runtime.",
       "controls": [
         {
           "file": "src/lib/access-control/sales-permission.middleware.ts",
@@ -13598,7 +13600,7 @@
         }
       },
       "files": {
-        "src/lib/proposals/proposal-entity.functions.ts": "3ac053238cdbdb339dea3ea0e55ae72701b8fb08b1656b4f3e16aa4d0c27c264",
+        "src/lib/proposals/proposal-entity.functions.ts": "fba10f0eafb380d659ebd00c33c73148cb152e9830c191db07ffeeca0874111f",
         "drizzle/migrations/0331_proposal_legal_entity_choice.sql": "0d93fa11f76988c8e6f30fc55fce7430c482560499d365acdc29e4d2c206acbb",
         "drizzle/migrations/0332_deal_legal_entity_for_proposal.sql": "222dbe3d4cf5959a615edaf8df9f3f0e90079645aefce6307e18bbc222680075"
       }
@@ -14746,7 +14748,10 @@
         "create",
         "approve",
         "update",
-        "manage"
+        "manage",
+        "create_without_quote",
+        "create_without_proposal",
+        "create_without_origin"
       ],
       "scopes": [
         "own",
@@ -14764,9 +14769,12 @@
         "techcontracts.approvals.view.workspace",
         "techcontracts.approvals.manage.workspace",
         "techcontracts.approvals.approve.workspace",
-        "techcontracts.audit.view.workspace"
+        "techcontracts.audit.view.workspace",
+        "techsales.proposals.create_without_quote.workspace",
+        "techcontracts.contract_drafts.create_without_proposal.workspace",
+        "techcontracts.contracts.create_without_origin.workspace"
       ],
-      "rationale": "Ficha aprovada: resumo somente de negócio autorizado, consultas opcionais precedidas por gate de cada área e filtradas por workspace/negócio sob RLS. Não retorna corpos, tokens ou arquivos. Uma origem explícita por jornada. Abertura de minuta manual exige create próprio, membro ativo e proposta/negócio visíveis e aceitos; advisory row lock e workflow interno idempotente. Nenhuma concessão automática. Novos contratos principais de proposta exigem minuta juridicamente aprovada e aceita; gatilho preserva corpo e proveniência e proíbe alterações posteriores. Contratos históricos preservados. Assinatura real via hiring_contract_signature_context; status ativo não basta. Ações existentes mantêm seus gates (sales/work capabilities, send/share/approve/esign/serviços); readonly nega novas ações. Textos anteriores capturados por trigger e SELECT RLS do pai, sem reconstruir histórico; carregamento de um corpo por vez. Revisão jurídica continua exigindo aprovador listado, CAS e nova aprovação do cliente; chamadas diretas sujeitas às mesmas invariantes. | ETAPA-ASSINA 14/11/2026: etapa selecionada com círculo vazado (apresentação); documento de assinatura guarda o HTML do contrato (0358 recria hiring_contract_native_prepare com os mesmos gates; helper hiring_contract_esign_body só service_role/definer) e telas renderizam via sanitizeTemplateHtml. Sem nova ação, chave ou grant. | JORNADA-ASSINA 15/11/2026: resumo da contratação marca cláusulas pela aprovação jurídica vigente do contrato quando não há minuta (leitura de contract_approvals pelo usuário/RLS no mesmo workspace) e mostra o progresso ForSign já lido por getContractOps; sem nova ação, chave ou grant. | 24/11/2026 EMPRESA-PRESTADORA: contract_draft_merge_source returns legal_entity_id/legal_entity with draft->supplier->proposal->quote->workspace-default fallback; contract_draft_open inherits proposal/quote legal_entity_id; editable drafts/contracts/quotes allow changing active workspace legal entity via authorized RPCs (contract_draft_set_legal_entity requires listed active approver; contract_set_legal_entity requires work_area_authorize update + unsigned + no accepted_contract_draft) with audit events; accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts remain immutable; UI uses LegalEntityField backed by finance_reference_list (no direct legal_entities RLS bypass). | 26/11/2026: approval panel only adds PT-BR labels for commercial acceptance and execution audit events. Existing approval/audit reads, manage/approve and parent capabilities are unchanged; no new action or recipient. New execution/acceptance summaries hide cached results immediately when the current read gate is denied; permission scope is part of the query key and cached-data regressions cover allowed-to-restricted transitions. | Explicit approval substitution in this panel is separately governed by contract-approval-supervised-substitution; it does not decide for the previous reviewer. | 27/11/2026: loadDealContractingJourney includes provider amendments of the same workspace/deal under the same techcontracts.contracts view gate and RLS so proposals already formalized as an amendment open in the contract panel instead of a blank sheet; fallback UI shows link/retry without bypassing contract view RLS and hides main-only supplier purchase on amendments.",
+      "rationale": "Ficha aprovada: resumo somente de negócio autorizado, consultas opcionais precedidas por gate de cada área e filtradas por workspace/negócio sob RLS. Não retorna corpos, tokens ou arquivos. Uma origem explícita por jornada. Abertura de minuta manual exige create próprio, membro ativo e proposta/negócio visíveis e aceitos; advisory row lock e workflow interno idempotente. Nenhuma concessão automática. Novos contratos principais de proposta exigem minuta juridicamente aprovada e aceita; gatilho preserva corpo e proveniência e proíbe alterações posteriores. Contratos históricos preservados. Assinatura real via hiring_contract_signature_context; status ativo não basta. Ações existentes mantêm seus gates (sales/work capabilities, send/share/approve/esign/serviços); readonly nega novas ações. Textos anteriores capturados por trigger e SELECT RLS do pai, sem reconstruir histórico; carregamento de um corpo por vez. Revisão jurídica continua exigindo aprovador listado, CAS e nova aprovação do cliente; chamadas diretas sujeitas às mesmas invariantes. | ETAPA-ASSINA 14/11/2026: etapa selecionada com círculo vazado (apresentação); documento de assinatura guarda o HTML do contrato (0358 recria hiring_contract_native_prepare com os mesmos gates; helper hiring_contract_esign_body só service_role/definer) e telas renderizam via sanitizeTemplateHtml. Sem nova ação, chave ou grant. | JORNADA-ASSINA 15/11/2026: resumo da contratação marca cláusulas pela aprovação jurídica vigente do contrato quando não há minuta (leitura de contract_approvals pelo usuário/RLS no mesmo workspace) e mostra o progresso ForSign já lido por getContractOps; sem nova ação, chave ou grant. | 24/11/2026 EMPRESA-PRESTADORA: contract_draft_merge_source returns legal_entity_id/legal_entity with draft->supplier->proposal->quote->workspace-default fallback; contract_draft_open inherits proposal/quote legal_entity_id; editable drafts/contracts/quotes allow changing active workspace legal entity via authorized RPCs (contract_draft_set_legal_entity requires listed active approver; contract_set_legal_entity requires work_area_authorize update + unsigned + no accepted_contract_draft) with audit events; accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts remain immutable; UI uses LegalEntityField backed by finance_reference_list (no direct legal_entities RLS bypass). | 26/11/2026: approval panel only adds PT-BR labels for commercial acceptance and execution audit events. Existing approval/audit reads, manage/approve and parent capabilities are unchanged; no new action or recipient. New execution/acceptance summaries hide cached results immediately when the current read gate is denied; permission scope is part of the query key and cached-data regressions cover allowed-to-restricted transitions. | Explicit approval substitution in this panel is separately governed by contract-approval-supervised-substitution; it does not decide for the previous reviewer. | 27/11/2026: loadDealContractingJourney includes provider amendments of the same workspace/deal under the same techcontracts.contracts view gate and RLS so proposals already formalized as an amendment open in the contract panel instead of a blank sheet; fallback UI shows link/retry without bypassing contract view RLS and hides main-only supplier purchase on amendments. P11 standalone entry preserves this existing boundary; new exception operations and negative SQL cases are declared in standalone-sales-documents-runtime.",
       "controls": [
         {
           "file": "src/lib/deals/contracting-journey.server.ts",
@@ -14847,9 +14855,9 @@
       },
       "files": {
         "drizzle/migrations/0356_deal_contracting_journey.sql": "8fc0fa2805b2c5ae3f9508242532cb01fe3bf62cb0411d3f78eded6ac6bd5f6f",
-        "src/components/deals/deal-contracting-journey.tsx": "248ed828f488a4361d72c757b0b5f89aff81048638397e2768efc6ab2af04733",
+        "src/components/deals/deal-contracting-journey.tsx": "b2542f689b0e1211321de48c5cdd77ae2d8131adf9dd5a5b8919ca3c2bae11d7",
         "src/lib/deals/contracting-journey.functions.ts": "20e51a0e73599b7462b188572d108e1a28cf23256a11e7dd78a68b9584a7897d",
-        "src/lib/deals/contracting-journey.server.ts": "753422088e1c3af6124c9887771401acd163d41f120cc8451a67174e6e090651",
+        "src/lib/deals/contracting-journey.server.ts": "31fc7c62036590142028e029e0cc682fb68bb3d68171eb95d08888417ef238b5",
         "src/routes/_authenticated/deals.$id.tsx": "cff38517e99886a4cd832a33b8d9884a6b934af536fcaed4fb163711bd838678",
         "src/components/contracts/deal-contracts.tsx": "798d83688f028c055dd9fa1553079663f29b088746855fb5afd3efd75c96b4ac",
         "src/components/services/contract-services.tsx": "2e0fa984c420744b1413d33396c96a56166becd9ed53130437c5c35e1326eb19",
@@ -14860,9 +14868,9 @@
     {
       "id": "deal-contracting-journey-display-model",
       "kind": "presentation",
-      "rationale": "Pure types, lineage selection and display stage derivation; no I/O, permission grants or mutation. Backend/RLS remains authoritative. | JORNADA-ASSINA 15/11/2026: resumo da contratação marca cláusulas pela aprovação jurídica vigente do contrato quando não há minuta (leitura de contract_approvals pelo usuário/RLS no mesmo workspace) e mostra o progresso ForSign já lido por getContractOps; sem nova ação, chave ou grant. | 24/11/2026 EMPRESA-PRESTADORA: contract_draft_merge_source returns legal_entity_id/legal_entity with draft->supplier->proposal->quote->workspace-default fallback; contract_draft_open inherits proposal/quote legal_entity_id; editable drafts/contracts/quotes allow changing active workspace legal entity via authorized RPCs (contract_draft_set_legal_entity requires listed active approver; contract_set_legal_entity requires work_area_authorize update + unsigned + no accepted_contract_draft) with audit events; accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts remain immutable; UI uses LegalEntityField backed by finance_reference_list (no direct legal_entities RLS bypass). | 27/11/2026: selectJourney prefers main contracts for a proposal and falls back to an amendment linked to the same proposal when no main contract exists; journeyOrigins ignores standalone proposal-less amendments.",
+      "rationale": "Pure types, lineage selection and display stage derivation; no I/O, permission grants or mutation. Backend/RLS remains authoritative. | JORNADA-ASSINA 15/11/2026: resumo da contratação marca cláusulas pela aprovação jurídica vigente do contrato quando não há minuta (leitura de contract_approvals pelo usuário/RLS no mesmo workspace) e mostra o progresso ForSign já lido por getContractOps; sem nova ação, chave ou grant. | 24/11/2026 EMPRESA-PRESTADORA: contract_draft_merge_source returns legal_entity_id/legal_entity with draft->supplier->proposal->quote->workspace-default fallback; contract_draft_open inherits proposal/quote legal_entity_id; editable drafts/contracts/quotes allow changing active workspace legal entity via authorized RPCs (contract_draft_set_legal_entity requires listed active approver; contract_set_legal_entity requires work_area_authorize update + unsigned + no accepted_contract_draft) with audit events; accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts remain immutable; UI uses LegalEntityField backed by finance_reference_list (no direct legal_entities RLS bypass). | 27/11/2026: selectJourney prefers main contracts for a proposal and falls back to an amendment linked to the same proposal when no main contract exists; journeyOrigins ignores standalone proposal-less amendments. P11 standalone entry preserves this existing boundary; new exception operations and negative SQL cases are declared in standalone-sales-documents-runtime.",
       "files": {
-        "src/lib/deals/contracting-journey.ts": "fb4e2643708cda7da246d67d05dde8c16f49ae2d1ea9ac4e4dbb6918bb93faa6"
+        "src/lib/deals/contracting-journey.ts": "bcaf8855f64ac53180ca8264f3c305b36761f35c1dcc910a4732bdd642c4e80d"
       }
     },
     {
@@ -26810,7 +26818,7 @@
         "techcontracts.contracts.delete.workspace",
         "techcontracts.contracts.delete.own"
       ],
-      "rationale": "DESCARTA-LEGADO: administrative soft-discard is equivalent to removing a pending contract from use, so canonical contract delete is reused (not a new broader permission), additionally requiring contract view/update and private legacy-view. All previous actions in the touched legacy/contract files retain their user/RLS gates. No role grants, physical deletion, legal status change, billing release or source/evidence deletion. An immutable private receipt binds actor, workspace, confirmed reason, revision, fingerprint and stable operation id. Only pending draft legacies with no governed origin or operational FK are eligible. Current FK child writes serialize on the parent and reject discarded records. Canonical mutations/regularization are blocked afterwards. List returns only authorized discarded ids, never reasons or private paths. Current generated types only describe this additive schema. New dialog requires explicit confirmation and has no side effect on cancel. | 23/11/2026 CONTAS-A-PAGAR-COMPRA: contract detail overview renders PurchasePayablesPanel (purchase contracts only); generation gated by usePermissions techfinance.entries.create and enforced again in the SQL RPC; no change to legacy discard. | 24/11/2026 EMPRESA-PRESTADORA: contract_draft_merge_source returns legal_entity_id/legal_entity with draft->supplier->proposal->quote->workspace-default fallback; contract_draft_open inherits proposal/quote legal_entity_id; editable drafts/contracts/quotes allow changing active workspace legal entity via authorized RPCs (contract_draft_set_legal_entity requires listed active approver; contract_set_legal_entity requires work_area_authorize update + unsigned + no accepted_contract_draft) with audit events; accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts remain immutable; UI uses LegalEntityField backed by finance_reference_list (no direct legal_entities RLS bypass).",
+      "rationale": "DESCARTA-LEGADO: administrative soft-discard is equivalent to removing a pending contract from use, so canonical contract delete is reused (not a new broader permission), additionally requiring contract view/update and private legacy-view. All previous actions in the touched legacy/contract files retain their user/RLS gates. No role grants, physical deletion, legal status change, billing release or source/evidence deletion. An immutable private receipt binds actor, workspace, confirmed reason, revision, fingerprint and stable operation id. Only pending draft legacies with no governed origin or operational FK are eligible. Current FK child writes serialize on the parent and reject discarded records. Canonical mutations/regularization are blocked afterwards. List returns only authorized discarded ids, never reasons or private paths. Current generated types only describe this additive schema. New dialog requires explicit confirmation and has no side effect on cancel. | 23/11/2026 CONTAS-A-PAGAR-COMPRA: contract detail overview renders PurchasePayablesPanel (purchase contracts only); generation gated by usePermissions techfinance.entries.create and enforced again in the SQL RPC; no change to legacy discard. | 24/11/2026 EMPRESA-PRESTADORA: contract_draft_merge_source returns legal_entity_id/legal_entity with draft->supplier->proposal->quote->workspace-default fallback; contract_draft_open inherits proposal/quote legal_entity_id; editable drafts/contracts/quotes allow changing active workspace legal entity via authorized RPCs (contract_draft_set_legal_entity requires listed active approver; contract_set_legal_entity requires work_area_authorize update + unsigned + no accepted_contract_draft) with audit events; accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts remain immutable; UI uses LegalEntityField backed by finance_reference_list (no direct legal_entities RLS bypass). P11 standalone entry preserves this existing boundary; new exception operations and negative SQL cases are declared in standalone-sales-documents-runtime.",
       "controls": [
         {
           "file": "src/integrations/supabase/auth-middleware.ts",
@@ -26930,7 +26938,7 @@
         "src/components/contracts/legacy/contract-legacy-panel.tsx": "c434e08ea45d5f0f37678bb05e87e9053df7e09f2ea23b9b516b119e1f666b0a",
         "src/lib/contracts/legacy.functions.ts": "29e306393c0daf2590d88a720bfd89bbe5683e9400af3efc0ebd85f04c3736a6",
         "src/lib/contracts/legacy.server.ts": "fdb7b015d3ccd7f3a081bb38900b362ab097d65a118d20420a4ea1a274dc5f47",
-        "src/routes/_authenticated/contracts.$id.tsx": "da2b2a1e07e8cffd5e3e1fc4961ca9323928e30e0df656b3e8f161772ab784a9",
+        "src/routes/_authenticated/contracts.$id.tsx": "41562b54462379f585b3870aa81391862b05149450b53a0a5e6c4b9e7fb85717",
         "drizzle/migrations/0454_contract_legacy_discard_pending.sql": "7ee86112069b893634b01b4babc64a3339947bf9b02524cbc8152a35ad8fbe72",
         "drizzle/migrations/0455_contract_legacy_discard_list_batch.sql": "255ab07053c066122545fc1c0a1f856a52241d543f95e055b3c90213a17621ab"
       }
@@ -27045,9 +27053,9 @@
     {
       "id": "contract-list-and-bulk-permission-completion",
       "kind": "business",
-      "rationale": "Completes three previously unreviewed current-main sources before releasing reusable model configuration. All sixteen server handlers now use the canonical exact-action work permission middleware before any query; existing per-record, field, transition, linking and RLS gates remain intact. The middleware delegates to work_area_authorize, whose context validates active membership, active workspace and effective keys with deny precedence. Bulk and inline UI default to denied until useWorkCapabilities confirms each selected row; assign additionally requires can_assign, export additionally requires the export key, and discarded legacy rows cannot mutate. No grants, members, roles or business records are changed. Unit tests execute the real middleware and server handler against allowed/denied RPC responses and assert no data access on denial; existing PostgreSQL RBAC/RLS suites remain mandatory in full verify. 23/11/2026: getContract (view gate unchanged) also returns read-only consolidated terms of active amendments (pure effective-terms.ts) and hour line items of the caller-visible deals via user RLS; no new action. | 24/11/2026 EMPRESA-PRESTADORA: contract_draft_merge_source returns legal_entity_id/legal_entity with draft->supplier->proposal->quote->workspace-default fallback; contract_draft_open inherits proposal/quote legal_entity_id; editable drafts/contracts/quotes allow changing active workspace legal entity via authorized RPCs (contract_draft_set_legal_entity requires listed active approver; contract_set_legal_entity requires work_area_authorize update + unsigned + no accepted_contract_draft) with audit events; accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts remain immutable; UI uses LegalEntityField backed by finance_reference_list (no direct legal_entities RLS bypass).",
+      "rationale": "Completes three previously unreviewed current-main sources before releasing reusable model configuration. All sixteen server handlers now use the canonical exact-action work permission middleware before any query; existing per-record, field, transition, linking and RLS gates remain intact. The middleware delegates to work_area_authorize, whose context validates active membership, active workspace and effective keys with deny precedence. Bulk and inline UI default to denied until useWorkCapabilities confirms each selected row; assign additionally requires can_assign, export additionally requires the export key, and discarded legacy rows cannot mutate. No grants, members, roles or business records are changed. Unit tests execute the real middleware and server handler against allowed/denied RPC responses and assert no data access on denial; existing PostgreSQL RBAC/RLS suites remain mandatory in full verify. 23/11/2026: getContract (view gate unchanged) also returns read-only consolidated terms of active amendments (pure effective-terms.ts) and hour line items of the caller-visible deals via user RLS; no new action. | 24/11/2026 EMPRESA-PRESTADORA: contract_draft_merge_source returns legal_entity_id/legal_entity with draft->supplier->proposal->quote->workspace-default fallback; contract_draft_open inherits proposal/quote legal_entity_id; editable drafts/contracts/quotes allow changing active workspace legal entity via authorized RPCs (contract_draft_set_legal_entity requires listed active approver; contract_set_legal_entity requires work_area_authorize update + unsigned + no accepted_contract_draft) with audit events; accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts remain immutable; UI uses LegalEntityField backed by finance_reference_list (no direct legal_entities RLS bypass). P11 standalone entry preserves this existing boundary; new exception operations and negative SQL cases are declared in standalone-sales-documents-runtime.",
       "files": {
-        "src/lib/contracts.functions.ts": "f1dd1200a22acb8442897b306231f08589f896a11e83ec01cf055836e72081f9",
+        "src/lib/contracts.functions.ts": "c7306584fedd9702decf294d925520ab314f8e9c84073fbbf1ae90db0acba0e7",
         "src/components/contracts/contracts-bulk-bar.tsx": "f733ab87754b4a9432a06450da1f5cd8d57a495c9eebebda9f31b1bb7c56fe20",
         "src/components/contracts/contracts-grouped-list.tsx": "32e88c99298ff76506805e4dc7f6791c7938f6f3792df9de7925ed8aff034ec6"
       },
@@ -27061,7 +27069,8 @@
         "update",
         "delete",
         "export",
-        "assign"
+        "assign",
+        "create_without_origin"
       ],
       "scopes": [
         "own",
@@ -27080,7 +27089,8 @@
         "techcontracts.contracts.delete.own",
         "techcontracts.contracts.delete.workspace",
         "techcontracts.contracts.export.workspace",
-        "techcontracts.contracts.assign.workspace"
+        "techcontracts.contracts.assign.workspace",
+        "techcontracts.contracts.create_without_origin.workspace"
       ],
       "controls": [
         {
@@ -27401,7 +27411,7 @@
         "techsales.quotes.update.workspace",
         "techsales.proposals.update.workspace"
       ],
-      "rationale": "EMPRESA-PRESTADORA 24/11/2026: fixes Sabrina Brooks merge error by returning resolved legal_entity_id/legal_entity from contract_draft_merge_source (draft->supplier->proposal->quote->workspace default) and inheriting proposal/quote legal_entity_id in contract_draft_open. Allows authorized editors to change active workspace legal entity across quotes, unlocked proposals, editable drafts, and editable contracts via user/RLS or SECURITY DEFINER RPCs (contract_draft_set_legal_entity checks active member, workspace, listed approver, read-only view, pending_legal/changes_requested; contract_set_legal_entity checks work_area_authorize update, active member, workspace, read-only view, draft/in_review/in_negotiation, unsigned, no accepted_contract_draft). Audit triggers log legal_entity_changed. Accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts stay immutable. No new permission keys or automatic role grants; REVOKE ALL FROM PUBLIC, anon on new RPCs.",
+      "rationale": "EMPRESA-PRESTADORA 24/11/2026: fixes Sabrina Brooks merge error by returning resolved legal_entity_id/legal_entity from contract_draft_merge_source (draft->supplier->proposal->quote->workspace default) and inheriting proposal/quote legal_entity_id in contract_draft_open. Allows authorized editors to change active workspace legal entity across quotes, unlocked proposals, editable drafts, and editable contracts via user/RLS or SECURITY DEFINER RPCs (contract_draft_set_legal_entity checks active member, workspace, listed approver, read-only view, pending_legal/changes_requested; contract_set_legal_entity checks work_area_authorize update, active member, workspace, read-only view, draft/in_review/in_negotiation, unsigned, no accepted_contract_draft). Audit triggers log legal_entity_changed. Accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts stay immutable. No new permission keys or automatic role grants; REVOKE ALL FROM PUBLIC, anon on new RPCs. P11 standalone entry preserves this existing boundary; new exception operations and negative SQL cases are declared in standalone-sales-documents-runtime.",
       "controls": [
         {
           "file": "src/integrations/supabase/auth-middleware.ts",
@@ -27507,7 +27517,7 @@
       "files": {
         "drizzle/migrations/0470_legal_entity_merge_and_edit_everywhere.sql": "8639bbcd2c0f99b9174ad01833ee873d74b70ab81b1c206b6ec9d7b8a7cb5324",
         "drizzle/migrations/0471_contract_draft_open_and_proposal_entity_guard.sql": "db48f076a6b9533c4d9c5a4a66183c8ad123e2013541ff0b8282fbde2ef25675",
-        "src/components/contracts/contract-form/use-contract-form.ts": "4146cb6f52a6badcf15b6ecc573821a86f1d4d59ca1bba0f0dca7a3a9c87f4e4",
+        "src/components/contracts/contract-form/use-contract-form.ts": "7d887433f111cb8af7e68df2e9b194365da7f83f7c02bcc3c17bf9c028890df7",
         "src/components/finance/legal-entity-select.tsx": "fbed075385de5611b2b9bd32380d8f27eae6dd8cbac6630993bd6e75b3906f22",
         "src/lib/finance-references.functions.ts": "c92bbbdfd38e7dadb918e6fc8e439266c7b1d5ed89307dc2103bc692204b3448",
         "src/lib/quotes.functions.ts": "2841add00cf6870487efe1033d6de347cb127ff32f7f47426cce95ea69cf9e18",
@@ -30376,7 +30386,8 @@
         "create",
         "manage",
         "update",
-        "view"
+        "view",
+        "create_without_quote"
       ],
       "scopes": [
         "own",
@@ -30424,9 +30435,10 @@
         "techsales.inbox.email.create.workspace",
         "techsales.email_accounts.view.own",
         "techsales.email_accounts.view.team",
-        "techsales.email_accounts.view.workspace"
+        "techsales.email_accounts.view.workspace",
+        "techsales.proposals.create_without_quote.workspace"
       ],
-      "rationale": "Package8. Server-verified private attribution binds the real actor to a ready response, exact origin, version and current technical line quantities; never accepts a caller-selected technical author. Structured technical edits require a new source-bound request with explicit deadlines or an authorized and justified Commercial completion. Technical responses, commercial authorship, draft changes and sent snapshots stay distinct. All existing technical request operations preserve their active membership, selected tenant, own/team/workspace, current assignment, effective deny, read-only and optimistic/idempotent gates. Proposal edits retain canonical caller-RLS persistence and action-specific create/update; internal review reads revalidate actual proposal RLS and redact protected request history without technical view. No grants to human roles, public document enrichment, provider/customer sharing, credentials or financial notification content. UI uses workspace/user-scoped queries and discards stale identity results. Canonical sent/public documents remain immutable. New private tables also revoke the platform sandbox default table grant; legacy default ACLs and all existing objects remain unchanged.",
+      "rationale": "Package8. Server-verified private attribution binds the real actor to a ready response, exact origin, version and current technical line quantities; never accepts a caller-selected technical author. Structured technical edits require a new source-bound request with explicit deadlines or an authorized and justified Commercial completion. Technical responses, commercial authorship, draft changes and sent snapshots stay distinct. All existing technical request operations preserve their active membership, selected tenant, own/team/workspace, current assignment, effective deny, read-only and optimistic/idempotent gates. Proposal edits retain canonical caller-RLS persistence and action-specific create/update; internal review reads revalidate actual proposal RLS and redact protected request history without technical view. No grants to human roles, public document enrichment, provider/customer sharing, credentials or financial notification content. UI uses workspace/user-scoped queries and discards stale identity results. Canonical sent/public documents remain immutable. New private tables also revoke the platform sandbox default table grant; legacy default ACLs and all existing objects remain unchanged. P11 standalone entry preserves this existing boundary; new exception operations and negative SQL cases are declared in standalone-sales-documents-runtime.",
       "controls": [
         {
           "file": "src/lib/access-control/sales-permission.middleware.ts",
@@ -30560,48 +30572,261 @@
         "src/components/deals/technical-scope-request.tsx": "4fa265253e587590b4e8cb205b5e9ecc53386f2f4fb06238722c193a1f52387c",
         "src/components/proposals/proposal-scope-authorship-summary.tsx": "639527d881191afbf160a513b0b2a0ce83482abece6c56186b89232043e98d61",
         "src/components/proposals/proposal-scope-authorship.tsx": "84950fefb511a5809e04fc98182f93a847b84db146df48a88f523f583ce4e363",
-        "src/components/proposals/proposal-wizard.tsx": "d70f1ccd2cd765a38b99634def46e51709a6939ac45658de83f524ea61f731fe",
+        "src/components/proposals/proposal-wizard.tsx": "a515a3cb4b1b73a0559bc4155017d66d2878337554cb628d9dba5e6b32c7d34c",
         "src/components/proposals/send-proposal-email-dialog.tsx": "41af11787b12f8fa7decb4c0990d9588a35ac26dbc626f682c99b9ae5c3ee6c9",
         "src/lib/deals/technical-scope.functions.ts": "c1aa8b24b972bead957469a505ce10b4bcd93d2b1ffa23aebecb8b05be5f72e5",
-        "src/lib/proposals/proposal-draft-save.server.ts": "1e0329ef50a3bdd8e185bda7abef4bc6396f6db48e02cc2f6bb98b033b6b3468",
+        "src/lib/proposals/proposal-draft-save.server.ts": "60abfdca1ca86b50141c4dd649e333be09f5a64281e6e6929bee797c5534defe",
         "src/lib/proposals/proposal-draft.server.ts": "1d43a5e87a3a140db15a43ffa19d94dac7d26d5647d5dbb80cfb6714096bbbf5",
         "src/lib/proposals/proposal-technical-scope.functions.ts": "8b2d66ad936bfac6a62c4c32ce9ad8b6f6766b49d71d88653bc95504624f2465",
-        "src/routes/_authenticated/proposals.$id.tsx": "c09b5f7d4ef6736a6236b5df2623303c09a318e5810a49373c0a8c3ac71f16e3"
+        "src/routes/_authenticated/proposals.$id.tsx": "3c2541a139a8aa7e5ed53a7522ec9a5b822743df69ddf04b6daf9df2b43cacc4"
       }
     },
     {
       "id": "proposal-technical-scope-revisions-static",
       "kind": "presentation",
-      "rationale": "Pure DTO/schema declarations and deterministic comparison of structured technical fields. No endpoint, I/O, permission resolution or persistence. Runtime authority, authorship and source quantities are revalidated by the caller-RLS server/SQL contract; text and prices outside the structured technical scope do not claim a new technical response.",
+      "rationale": "Pure DTO/schema declarations and deterministic comparison of structured technical fields. No endpoint, I/O, permission resolution or persistence. Runtime authority, authorship and source quantities are revalidated by the caller-RLS server/SQL contract; text and prices outside the structured technical scope do not claim a new technical response. P11 standalone entry preserves this existing boundary; new exception operations and negative SQL cases are declared in standalone-sales-documents-runtime.",
       "files": {
         "src/lib/deals/technical-scope-types.ts": "c8b0f8a1d30bf666e8ec953218cf8984e3c9fe2ce01e9837c138c4af396fa8fb",
-        "src/lib/proposals/proposal-draft-save.types.ts": "acbbe7f4ddb828cab9c8026c9cd541df45033a3445e39982ed281d9288ea750f",
+        "src/lib/proposals/proposal-draft-save.types.ts": "639b8a21f5bf753c9dfad542e8b1ea3d9ec56d677ca25458e73c0e5ff3089668",
         "src/lib/proposals/proposal-draft-types.ts": "867434dd72b54c3e4b5337e5f9437c7f7e1c29b007275931e3fbf7a33c332bf5",
         "src/lib/proposals/proposal-technical-scope-types.ts": "df2feea0acc5784e426b936ba8e68ccafd6249af721d0912db66cd27f14d7051"
       }
+    },
+    {
+      "id": "standalone-sales-documents-runtime",
+      "kind": "business",
+      "resources": [
+        "techsales.proposals",
+        "techsales.quotes",
+        "techsales.deals",
+        "techcontracts.contracts",
+        "techcontracts.contract_drafts"
+      ],
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "approve",
+        "create_without_quote",
+        "create_without_proposal",
+        "create_without_origin"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techsales.proposals.create_without_quote.workspace",
+        "techcontracts.contract_drafts.create_without_proposal.workspace",
+        "techcontracts.contracts.create_without_origin.workspace",
+        "techsales.proposals.view.own",
+        "techsales.proposals.view.team",
+        "techsales.proposals.view.workspace",
+        "techsales.proposals.create.own",
+        "techsales.proposals.create.team",
+        "techsales.proposals.create.workspace",
+        "techsales.proposals.update.own",
+        "techsales.proposals.update.team",
+        "techsales.proposals.update.workspace",
+        "techsales.deals.view.own",
+        "techsales.deals.view.team",
+        "techsales.deals.view.workspace",
+        "techsales.quotes.view.own",
+        "techsales.quotes.view.team",
+        "techsales.quotes.view.workspace",
+        "techcontracts.contracts.view.own",
+        "techcontracts.contracts.view.team",
+        "techcontracts.contracts.view.workspace",
+        "techcontracts.contracts.create.own",
+        "techcontracts.contracts.create.workspace",
+        "techcontracts.contract_drafts.view.workspace",
+        "techcontracts.contract_drafts.create.workspace",
+        "techcontracts.contract_drafts.approve.workspace"
+      ],
+      "rationale": "P11: standalone customer sales documents require their ordinary create/view rights plus a separate exact action key, current active workspace/member, caller RLS, and a 10–2000 character internal reason. Database INSERT triggers consume one-use provenance into an immutable private table; identity, time and skipped stages cannot be forged or updated. Entry creates draft/pending-legal state only: no predecessor acceptance, legal/finance approval, signature, service activation or financial posting is inferred. Actual accepted proposal paths retain their draft gate; standalone accepted drafts are consumed through an authorized idempotent RPC. Supplier purchases never inherit customer deal/quote/proposal/items. Public documents omit provenance and commercial cross-party context. UI matrices keep the three exception keys separate even while the database action enum stays create; no roles or grants are added. Existing CRUD/approval/handoff gates remain authoritative; the SQL scenarios exercise new entry rights and their negative cases. The inherited public verifyEsignHash endpoint keeps its existing hex-hash capability validation and finite esign_verify_hash RPC response; parsePublicEsignHash is an extracted equivalent input guard, not a new authenticated requirement.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/enforce.server.ts",
+          "symbol": "assertPermission"
+        },
+        {
+          "file": "src/lib/access-control/enforce.server.ts",
+          "symbol": "assertAnyPermission"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "workRpc"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "assertWorkRecord"
+        },
+        {
+          "file": "src/lib/access-control/work-permission.middleware.ts",
+          "symbol": "requireWorkPermission"
+        },
+        {
+          "file": "src/lib/access-control/sales-permission.middleware.ts",
+          "symbol": "requireSalesPermission"
+        },
+        {
+          "file": "src/lib/access-control/sales-core.server.ts",
+          "symbol": "assertSalesArea"
+        },
+        {
+          "file": "src/lib/access-control/sales-core.server.ts",
+          "symbol": "assertSalesRecord"
+        },
+        {
+          "file": "src/lib/access-control/sales-core.server.ts",
+          "symbol": "assertSalesReferences"
+        },
+        {
+          "file": "src/integrations/supabase/auth-middleware.ts",
+          "symbol": "requireSupabaseAuth"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "usePermissions"
+        },
+        {
+          "file": "src/lib/access-control/use-work-capabilities.ts",
+          "symbol": "useWorkCapabilities"
+        },
+        {
+          "file": "src/components/finance/legal-entity-select.tsx",
+          "symbol": "useLegalEntities"
+        },
+        {
+          "file": "src/components/sales-access.tsx",
+          "symbol": "SalesAction"
+        },
+        {
+          "file": "src/components/work-access.tsx",
+          "symbol": "WorkScreenAccess"
+        },
+        {
+          "file": "src/components/work-access.tsx",
+          "symbol": "WorkRecordAccess"
+        },
+        {
+          "file": "src/components/contracts/standalone-entry-history.tsx",
+          "symbol": "StandaloneEntryHistory"
+        },
+        {
+          "file": "src/lib/proposals.functions.ts",
+          "symbol": "parsePublicEsignHash"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0498_standalone_sales_documents.sql",
+          "symbol": "sales_private.document_standalone_entries"
+        },
+        {
+          "file": "drizzle/migrations/0498_standalone_sales_documents.sql",
+          "symbol": "sales_private.document_entry_capture"
+        },
+        {
+          "file": "drizzle/migrations/0498_standalone_sales_documents.sql",
+          "symbol": "sales_document_entry_get"
+        },
+        {
+          "file": "drizzle/migrations/0498_standalone_sales_documents.sql",
+          "symbol": "sales_standalone_draft_prepare"
+        },
+        {
+          "file": "drizzle/migrations/0498_standalone_sales_documents.sql",
+          "symbol": "sales_standalone_contract_from_draft"
+        },
+        {
+          "file": "drizzle/migrations/0498_standalone_sales_documents.sql",
+          "symbol": "contract_accepted_draft_guard"
+        },
+        {
+          "file": "drizzle/migrations/0498_standalone_sales_documents.sql",
+          "symbol": "contract_handoff_enqueue"
+        },
+        {
+          "file": "drizzle/migrations/0498_standalone_sales_documents.sql",
+          "symbol": "contract_draft_reopen"
+        }
+      ],
+      "files": {
+        "drizzle/migrations/0498_standalone_sales_documents.sql": "e3475276136b405b29dafe53abd31d9857ea955eb782eb59094cde2c60be8e84",
+        "src/components/contracts/contract-entry-reason-field.tsx": "05f500cd8a2c316e77e684b99ae8c6df750b87965771fd98bb5959f9b675c3b2",
+        "src/components/contracts/quick-create-contract-dialog.tsx": "782bacebe41fe125888ce6bc7d2d4d9fc4c567096d6c8882b6da9f822f9f4610",
+        "src/components/contracts/standalone-entry-history.tsx": "7f706d391b30bfd3421c3cf315045b62737754148cbed19a1e109eb51872fb72",
+        "src/components/deals/standalone-document-entry-dialog.tsx": "3701a28ce20a82bfd3a607c6bd174bc586cd46bc16dc303c20bbe60c54dfbddb",
+        "src/components/import-contract-wizard.tsx": "5967d6a04cc9c946b8ee8b44d8d540ce7dd7e11d32570ef18f7acceba13699d3",
+        "src/lib/proposals.functions.ts": "b2aa9757081bcbef12eb73fc711cc3b034236b18042a08920fb76acd9761c4d3",
+        "src/lib/sales/standalone-entry.functions.ts": "9689a70723b8923952f986e01d7ed36338414dff154a09bb14185e5c2dd9253d",
+        "src/routes/_authenticated/proposals.index.tsx": "9b9c41fbac41ca6500979ac9b9550e52139b4106ee5930ad2d8d2e1c41c132ab"
+      },
+      "tests": {
+        "allowed": {
+          "file": "src/lib/contracts/standalone-postgres.test.ts",
+          "name": "standalone SQL allows an authorized active member"
+        },
+        "missing_permission": {
+          "file": "src/lib/contracts/standalone-postgres.test.ts",
+          "name": "standalone SQL rejects missing permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/contracts/standalone-postgres.test.ts",
+          "name": "standalone SQL respects explicit deny"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/contracts/standalone-postgres.test.ts",
+          "name": "standalone SQL isolates foreign workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/contracts/standalone-postgres.test.ts",
+          "name": "standalone SQL rejects inactive membership"
+        }
+      }
+    },
+    {
+      "id": "standalone-sales-documents-pure-contracts",
+      "kind": "presentation",
+      "files": {
+        "src/lib/contracts/contract-entry.ts": "6d52db6569744e542bb0e5d1635d9ea44bd989340c67ac104d2b16e77dda5f15",
+        "src/lib/access-control/action-matrix.ts": "d82b9aefddc6fa936d5ff007fb2549b8df24cd2081f91a36a7fda2063766d54e",
+        "src/lib/sales/standalone-entry.ts": "3df723a844f7d8302d948a7a33a2aad962a22d6e15126d09952761c699aad643",
+        "src/lib/access-control/scope-matrix.ts": "531600fb60e64912ba9c5b4febd4cdc2b0e89648c48e8c09c5522188181e5846"
+      },
+      "resources": [],
+      "actions": [],
+      "scopes": [],
+      "permission_keys": [],
+      "rationale": "Pure schemas, constants, source-selection presentation and validation/party-separation helpers perform no IO, persist nothing and grant no permission. The two pure permission-matrix builders map only the three exact standalone keys to distinct labels/actions, preventing them from merging with normal creation or changing other grants. Runtime SQL/server/UI enforcement is declared separately in standalone-sales-documents-runtime.",
+      "controls": [],
+      "database": [],
+      "tests": {}
     }
   ],
   "retired": {
-      "src/components/enrichment/apollo-mobile-5000-dialog.tsx": {
-        "sha256": "daad4e37c8e2443e862c9798716cf14f6af409ef9f22b57e183f158e8f9a8428",
-        "rationale": "Removes the dedicated credit pilot and its diagnostic at owner request. The previous Apollo enrichment, webhook and CRM permission boundaries are preserved."
-      },
-      "src/lib/integrations/apollo-connection-health.server.ts": {
-        "sha256": "38a5f0a0ede4f7413eeb295da8e4d7f0a5612ac0ec97a184bfa57467a49f0ea0",
-        "rationale": "Removes the dedicated credit pilot and its diagnostic at owner request. The previous Apollo enrichment, webhook and CRM permission boundaries are preserved."
-      },
-      "src/lib/integrations/apollo-mobile-5000.functions.ts": {
-        "sha256": "cc9d406d5f353e5180cf46a98e4263da181d4daa8b256f764a60e10ea40eaa4b",
-        "rationale": "Removes the dedicated credit pilot and its diagnostic at owner request. The previous Apollo enrichment, webhook and CRM permission boundaries are preserved."
-      },
-      "src/lib/integrations/apollo-mobile-5000.server.ts": {
-        "sha256": "c40a2232ec6ccc7ccf22fbc091b2d8cfe545a35793f03280b194a172d528e636",
-        "rationale": "Removes the dedicated credit pilot and its diagnostic at owner request. The previous Apollo enrichment, webhook and CRM permission boundaries are preserved."
-      },
-      "src/lib/integrations/apollo-mobile-5000.ts": {
-        "sha256": "9d3c57e2c807c8735bf0439fc100547bb601ba879512e4066aa5be1ef3a2105b",
-        "rationale": "Removes the dedicated credit pilot and its diagnostic at owner request. The previous Apollo enrichment, webhook and CRM permission boundaries are preserved."
-      },
+    "src/components/enrichment/apollo-mobile-5000-dialog.tsx": {
+      "sha256": "daad4e37c8e2443e862c9798716cf14f6af409ef9f22b57e183f158e8f9a8428",
+      "rationale": "Removes the dedicated credit pilot and its diagnostic at owner request. The previous Apollo enrichment, webhook and CRM permission boundaries are preserved."
+    },
+    "src/lib/integrations/apollo-connection-health.server.ts": {
+      "sha256": "38a5f0a0ede4f7413eeb295da8e4d7f0a5612ac0ec97a184bfa57467a49f0ea0",
+      "rationale": "Removes the dedicated credit pilot and its diagnostic at owner request. The previous Apollo enrichment, webhook and CRM permission boundaries are preserved."
+    },
+    "src/lib/integrations/apollo-mobile-5000.functions.ts": {
+      "sha256": "cc9d406d5f353e5180cf46a98e4263da181d4daa8b256f764a60e10ea40eaa4b",
+      "rationale": "Removes the dedicated credit pilot and its diagnostic at owner request. The previous Apollo enrichment, webhook and CRM permission boundaries are preserved."
+    },
+    "src/lib/integrations/apollo-mobile-5000.server.ts": {
+      "sha256": "c40a2232ec6ccc7ccf22fbc091b2d8cfe545a35793f03280b194a172d528e636",
+      "rationale": "Removes the dedicated credit pilot and its diagnostic at owner request. The previous Apollo enrichment, webhook and CRM permission boundaries are preserved."
+    },
+    "src/lib/integrations/apollo-mobile-5000.ts": {
+      "sha256": "9d3c57e2c807c8735bf0439fc100547bb601ba879512e4066aa5be1ef3a2105b",
+      "rationale": "Removes the dedicated credit pilot and its diagnostic at owner request. The previous Apollo enrichment, webhook and CRM permission boundaries are preserved."
+    },
     "src/components/agents/agents-prototype.tsx": {
       "sha256": "bd5463b8bc932708fd1e1829c7d2f4abe8999ddc2b2d0b42f23307e4bec47a1f",
       "rationale": "Prototype screen removed at the user's request (REMOVE-PROTOTIPOS); demo-only local state, no data access or permissions to retire."

@@ -17,6 +17,17 @@ const state = vi.hoisted(() => ({
   contractView: true,
 }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
+vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "test-user" } }) }));
+vi.mock("@/components/contracts/standalone-entry-history", () => ({
+  StandaloneEntryHistory: () => null,
+  useStandaloneEntry: () => ({ data: null, isError: false }),
+}));
+vi.mock("@/components/deals/standalone-document-entry-dialog", () => ({
+  StandaloneDocumentEntryDialog: () => null,
+}));
+vi.mock("@/lib/sales/standalone-entry.functions", () => ({
+  createContractFromStandaloneDraft: vi.fn(),
+}));
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children, to, params: _p, search: _s, ...props }: any) =>
     createElement("a", { ...props, href: to }, children),
@@ -217,7 +228,7 @@ it("renders five milestones and the Finance handoff without recreating documents
 it("opens a short Finance confirmation before creating the contract", async () => {
   await render();
   await click("Conferir e preparar contrato");
-  expect(document.body.textContent).toContain("Condições herdadas da proposta");
+  expect(document.body.textContent).toContain("Confira as condições.");
   expect(document.body.textContent).toContain("Minuta aceita · revisão 3");
   expect(state.create).not.toHaveBeenCalled();
 });

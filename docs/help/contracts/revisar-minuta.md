@@ -8,7 +8,7 @@ route_pattern: /contracts/drafts/$id
 min_permission: techcontracts.contract_drafts.view.workspace
 audience: internal
 sort_order: 40
-version: 7
+version: 8
 is_published: true
 ---
 # Revisar e aprovar a minuta de contrato
@@ -60,3 +60,11 @@ Em **Central de notificações > Regras**, um membro com permissão de Workflows
 Os avisos e encaminhamentos que já pertencem à revisão jurídica permanecem com suas regras. Um aviso da central não aprova a minuta, não dispensa aceite, não cria outro contrato e não conclui a tarefa vinculada. O destinatário precisa continuar ativo no workspace e ter acesso atual à origem; abrir a minuta conserva suas permissões próprias.
 
 Consulte [Usar a central de notificações](/ajuda/core/usar-central-de-notificacoes) para preferências por evento, canais e histórico de entregas.
+
+## Minuta iniciada sem proposta
+
+Com criação e leitura de minutas e `techcontracts.contract_drafts.create_without_proposal.workspace`, abra a jornada do negócio e use **Começar por outra etapa → Minuta sem proposta**. Informe motivo e título; o texto inicial será submetido ao Jurídico. A minuta nasce **Aguardando revisão jurídica**, sem aceite inventado. O motivo, autor e data ficam no registro interno da ficha.
+
+O Jurídico confere a empresa prestadora WK, completa as cláusulas e escolhe apenas um modelo compatível com venda. **Preencher dados dos cadastros** usa o negócio, cliente e empresa WK disponíveis. Modelos que dependem de uma proposta aceita não podem inventar seus dados: ajuste o modelo ou use o texto aprovado pelo Jurídico. O cliente recebe somente a minuta, sem uma proposta inexistente e sem o motivo interno.
+
+Depois do aceite real das cláusulas, o Financeiro é encaminhado à preparação do contrato. Deve informar o valor desta venda e justificar a criação sem proposta. O texto aceito e o CNPJ WK são preservados; as aprovações financeiras e assinaturas continuam obrigatórias conforme as regras do contrato. Solicitação de ajustes, revisão e reabertura preservam o histórico próprio dessa minuta.

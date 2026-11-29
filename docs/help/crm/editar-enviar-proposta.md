@@ -8,7 +8,7 @@ route_pattern: /proposals/$id
 min_permission:
 audience: internal
 sort_order: 203
-version: 13
+version: 14
 is_published: true
 ---
 
@@ -110,3 +110,9 @@ Uma proposta com revisão técnica pendente não pode ser enviada como se o esco
 Uma proposta já enviada e selada pode receber um novo convite por e-mail, se você ainda tiver permissão de envio sobre ela. Essa ação reutiliza a versão e o link existentes e não gera novo aceite, nova assinatura ou nova versão. Propostas aceitas ou recusadas não usam essa retentativa.
 
 Se o sistema não conseguir confirmar o resultado do transporte, siga o estado exibido na janela e consulte o histórico antes de repetir. Não crie novas tentativas automáticas para uma entrega de resultado incerto.
+
+## Proposta sem cotação
+
+Na jornada do negócio, use **Começar por outra etapa → Proposta sem cotação**. Também é possível criar pela listagem de propostas. Além da criação normal, é necessária `techsales.proposals.create_without_quote.workspace`. Informe o motivo com pelo menos 10 caracteres e continue no assistente. Na ficha, o registro **Entrada avulsa registrada** guarda motivo, autor e data apenas para consulta interna.
+
+Uma proposta iniciada sem cotação segue normalmente a revisão, o envio e o aceite do cliente. A cotação aparece como **Não utilizada**, sem aprovação presumida. Editar uma proposta histórica sem cotação não exige inventar uma origem ou justificativa antiga. O motivo não vai para o escopo, o PDF nem o link público.

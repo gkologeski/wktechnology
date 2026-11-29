@@ -278,7 +278,7 @@ export const prepareContractDraftText = createServerFn({ method: "POST" })
     const { workRpc } = await import("@/lib/access-control/work-core.server");
     const source = await workRpc<{
       workspace_id: string;
-      proposal_id: string;
+      proposal_id: string | null;
       deal_id: string;
       legal_entity_id?: string | null;
       legal_entity?: {
@@ -319,7 +319,7 @@ export const prepareContractDraftText = createServerFn({ method: "POST" })
           }
         : {
             templateId: data.templateId,
-            proposalId: source.proposal_id,
+            ...(source.proposal_id ? { proposalId: source.proposal_id } : {}),
             dealId: source.deal_id,
             ...(entityId ? { contractingLegalEntityId: entityId } : {}),
             ...(source.legal_entity ? { resolvedLegalEntity: source.legal_entity } : {}),

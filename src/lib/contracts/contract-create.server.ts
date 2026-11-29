@@ -11,6 +11,9 @@ import {
 } from "./contract-defaults-shared";
 import { loadContractDefaults } from "./contract-defaults.server";
 import { kindToColumns, type ContractKind } from "./contract-kinds";
+import { assertPermission } from "@/lib/access-control/enforce.server";
+import { STANDALONE_ENTRY_PERMISSIONS } from "@/lib/sales/standalone-entry";
+import { assertPurchaseSourceSeparation, contractEntryReason } from "./contract-entry";
 
 const CADENCE_TO_TYPE: Record<string, string> = {
   one_time: "one_time",
@@ -139,6 +142,8 @@ export type CreateContractArgs = {
     template: string | null;
   };
   metadata?: Record<string, unknown>;
+  /** Internal provenance consumed by the database, never added to the document body. */
+  standaloneReason?: string;
   workspaceId: string;
   userId: string;
   kind: ContractKind;
@@ -158,6 +163,27 @@ export type CreateContractArgs = {
   /** Itens explícitos (ex.: da cotação) — substituem os itens do negócio. */
   items?: DealLineItemRow[] | null;
 };
+
+/** Manual entry retains the normal create/RLS gates and needs an explicit extra action. */
+export async function assertManualContractEntry(
+  supabase: SupabaseClient,
+  args: Pick<
+    CreateContractArgs,
+    "workspaceId" | "userId" | "kind" | "role" | "standaloneReason"
+  > & {
+    proposalId?: unknown;
+  },
+) {
+  const reason = contractEntryReason(args);
+  if (reason !== undefined)
+    await assertPermission(
+      supabase,
+      args.userId,
+      args.workspaceId,
+      STANDALONE_ENTRY_PERMISSIONS.contract,
+    );
+  return reason;
+}
 
 const INSERTABLE = new Set([
   "title",
@@ -226,6 +252,17 @@ export async function createContractShared(
   servicesCreated: number;
 }> {
   const { document_kind, role } = kindToColumns(args.kind, args.role ?? null);
+  assertPurchaseSourceSeparation({
+    role,
+    dealId: args.dealId || args.fields["deal_id"],
+    proposalId: args.fields["proposal_id"],
+    quoteId: args.fields["quote_id"],
+    itemsFromSale: Boolean(args.items?.length || args.lineItemIds?.length),
+  });
+  const standaloneReason =
+    args.standaloneReason === undefined
+      ? undefined
+      : contractEntryReason({ ...args, proposalId: args.fields["proposal_id"] });
 
   let dealFields: ContractDefaultsMap = {};
   let dealSnapshot: DealSnapshot | null = null;
@@ -251,6 +288,12 @@ export async function createContractShared(
     applyDefaults(pickInsertable(args.fields), pickInsertable(dealFields)),
     defaults,
   );
+  assertPurchaseSourceSeparation({
+    role,
+    dealId: merged["deal_id"],
+    proposalId: merged["proposal_id"],
+    quoteId: merged["quote_id"],
+  });
 
   const payload = {
     ...merged,
@@ -311,7 +354,14 @@ export async function createContractShared(
   }>(supabase, "contract_create_batch", {
     p_contract: {
       ...payload,
-      ...(args.metadata ? { metadata: args.metadata } : {}),
+      ...(args.metadata || standaloneReason
+        ? {
+            metadata: {
+              ...args.metadata,
+              ...(standaloneReason ? { __standalone_entry: { reason: standaloneReason } } : {}),
+            },
+          }
+        : {}),
       ...(args.delegation ? { __delegation: args.delegation } : {}),
     },
     p_services: servicePayload,

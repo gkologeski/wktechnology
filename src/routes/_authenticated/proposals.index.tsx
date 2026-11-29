@@ -7,12 +7,17 @@ import { SortableTableHead } from "@/components/grid/sortable-table-head";
 import { useClientSort } from "@/lib/grid-client-sort";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { listProposals, createProposal, deleteProposal } from "@/lib/proposals.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { usePermissions } from "@/lib/access-control/use-permissions";
+import { useAuth } from "@/lib/auth";
+import { readViewAs } from "@/lib/view-as-client";
+import { standaloneReasonSchema, STANDALONE_ENTRY_PERMISSIONS } from "@/lib/sales/standalone-entry";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -86,15 +91,41 @@ type ProposalRow = {
 };
 
 function ProposalsPage() {
+  const { workspaceId } = usePermissions();
+  const { user } = useAuth();
+  const identity = JSON.stringify([workspaceId, user?.id]);
+  return <ProposalsWorkspacePage key={identity} identity={identity} />;
+}
+
+function ProposalsWorkspacePage({ identity }: { identity: string }) {
+  const permissions = usePermissions();
+  const { user } = useAuth();
+  const viewAs = readViewAs();
+  const canCreateStandalone =
+    !permissions.isLoading &&
+    !permissions.isError &&
+    !!permissions.workspaceId &&
+    !!user?.id &&
+    !viewAs?.readOnly &&
+    viewAs?.mode !== "role" &&
+    permissions.can(STANDALONE_ENTRY_PERMISSIONS.proposal);
+  const currentSession = useRef(true);
+  useEffect(() => {
+    currentSession.current = true;
+    return () => {
+      currentSession.current = false;
+    };
+  }, []);
   const qc = useQueryClient();
   const list = useServerFn(listProposals);
   const create = useServerFn(createProposal);
   const del = useServerFn(deleteProposal);
-  const { data } = useQuery({ queryKey: ["proposals"], queryFn: () => list() });
+  const { data } = useQuery({ queryKey: ["proposals", identity], queryFn: () => list() });
   const { assignee, setAssignee, filterRows } = useAssigneeFilter();
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
+  const [standaloneReason, setStandaloneReason] = useState("");
 
   const filteredRows = filterRows((data ?? []) as unknown as ProposalRow[]) as ProposalRow[];
   const gridFilters = useGridFilters("proposals", filteredRows, [
@@ -149,15 +180,18 @@ function ProposalsPage() {
     selection.ids.length > 0 && selection.ids.every((id) => caps.for(id)[`can_${action}`]);
 
   const createM = useMutation({
-    mutationFn: () => create({ data: { title, totalAmount: amount ? Number(amount) : null } }),
+    mutationFn: () =>
+      create({ data: { title, totalAmount: amount ? Number(amount) : null, standaloneReason } }),
     onSuccess: () => {
+      if (!currentSession.current) return;
       toast.success("Proposta criada");
       setOpen(false);
       setTitle("");
       setAmount("");
+      setStandaloneReason("");
       void refresh();
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => currentSession.current && toast.error(e.message),
   });
   const delM = useMutation({
     mutationFn: (id: string) => del({ data: { id } }),
@@ -187,10 +221,23 @@ function ProposalsPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <ImportContractWizard />
-            <Dialog open={open} onOpenChange={setOpen}>
+            <Dialog
+              open={open}
+              onOpenChange={(next) => {
+                setOpen(next);
+                if (!next) setStandaloneReason("");
+              }}
+            >
               <SalesAction table="proposals" action="create">
                 <DialogTrigger asChild>
-                  <Button>
+                  <Button
+                    disabled={!canCreateStandalone}
+                    title={
+                      !canCreateStandalone
+                        ? "Requer permissão para criar proposta sem cotação."
+                        : undefined
+                    }
+                  >
                     <Plus className="mr-2 h-4 w-4" />
                     Nova proposta
                   </Button>
@@ -201,6 +248,20 @@ function ProposalsPage() {
                   <DialogTitle>Nova proposta</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-3">
+                  <div className="space-y-1">
+                    <Label htmlFor="new-proposal-reason">Motivo para criar sem cotação *</Label>
+                    <Textarea
+                      id="new-proposal-reason"
+                      value={standaloneReason}
+                      maxLength={2000}
+                      onChange={(event) => setStandaloneReason(event.target.value)}
+                      disabled={!canCreateStandalone || createM.isPending}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      De 10 a 2.000 caracteres. Registro interno; as aprovações da proposta
+                      continuam obrigatórias.
+                    </p>
+                  </div>
                   <div className="space-y-1">
                     <Label>Título</Label>
                     <Input
@@ -219,7 +280,15 @@ function ProposalsPage() {
                   </div>
                 </div>
                 <DialogFooter>
-                  <Button onClick={() => createM.mutate()} disabled={!title || createM.isPending}>
+                  <Button
+                    onClick={() => createM.mutate()}
+                    disabled={
+                      !title.trim() ||
+                      !canCreateStandalone ||
+                      !standaloneReasonSchema.safeParse(standaloneReason).success ||
+                      createM.isPending
+                    }
+                  >
                     Criar
                   </Button>
                 </DialogFooter>

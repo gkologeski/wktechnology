@@ -1,7 +1,9 @@
 // EMPRESA-PROPOSTA: criar proposta em branco com a empresa emissora e trocar a
 // empresa de uma proposta. Cliente do usuário (RLS); o gatilho do banco recusa
 // empresa inativa ou de outro workspace.
-import { assertSalesRecord } from "@/lib/access-control/sales-core.server";
+import { assertSalesRecord, assertSalesReferences } from "@/lib/access-control/sales-core.server";
+import { assertPermission } from "@/lib/access-control/enforce.server";
+import { standaloneReasonSchema, STANDALONE_ENTRY_PERMISSIONS } from "@/lib/sales/standalone-entry";
 import { requireSalesPermission } from "@/lib/access-control/sales-permission.middleware";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -12,6 +14,7 @@ export const createProposalWithEntity = createServerFn({ method: "POST" })
     z
       .object({
         title: z.string().min(1).max(255),
+        standaloneReason: standaloneReasonSchema,
         body: z.string().max(500_000).default(""),
         designJson: z.unknown().nullable().optional(),
         dealId: z.string().uuid().nullable().optional(),
@@ -22,12 +25,24 @@ export const createProposalWithEntity = createServerFn({ method: "POST" })
         expiresAt: z.string().nullable().optional(),
         legalEntityId: z.string().uuid(),
       })
+      .strict()
       .parse(d),
   )
   .handler(async ({ data, context }) => {
     const { resolveActiveWorkspace } = await import("@/lib/active-workspace.server");
     const { parseVisualDesign } = await import("./visual-design");
     const workspaceId = await resolveActiveWorkspace(context.userId);
+    await assertPermission(
+      context.supabase,
+      context.userId,
+      workspaceId,
+      STANDALONE_ENTRY_PERMISSIONS.proposal,
+    );
+    await assertSalesReferences(context.supabase, {
+      deals: data.dealId,
+      contacts: data.contactId,
+      companies: data.companyId,
+    });
     const designJson = data.designJson != null ? parseVisualDesign(data.designJson) : null;
     const { data: row, error } = await context.supabase
       .from("proposals")
@@ -43,7 +58,7 @@ export const createProposalWithEntity = createServerFn({ method: "POST" })
         total_amount: data.totalAmount ?? null,
         currency: data.currency,
         expires_at: data.expiresAt ?? null,
-        variables: {},
+        variables: { __standalone_entry: { reason: data.standaloneReason } },
         legal_entity_id: data.legalEntityId,
       })
       .select("id")

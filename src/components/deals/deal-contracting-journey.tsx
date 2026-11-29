@@ -5,6 +5,16 @@ import { listServices } from "@/lib/services.functions";
 import { journeyExecutionState } from "@/lib/deals/contracting-execution";
 import { PurchaseFromSaleButton } from "@/components/contracts/purchase-from-sale-dialog";
 import { lazy, Suspense, useState } from "react";
+import { useAuth } from "@/lib/auth";
+import { StandaloneDocumentEntryDialog } from "./standalone-document-entry-dialog";
+import {
+  StandaloneEntryHistory,
+  useStandaloneEntry,
+} from "@/components/contracts/standalone-entry-history";
+import { STANDALONE_ENTRY_PERMISSIONS, standaloneReasonSchema } from "@/lib/sales/standalone-entry";
+import { createContractFromStandaloneDraft } from "@/lib/sales/standalone-entry.functions";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -99,9 +109,19 @@ const scopeKeys = (r: string, a: string) =>
 
 function useJourney(dealId: string, origin: string | null) {
   const permissions = usePermissions();
+  const { user } = useAuth();
+  const permissionFingerprint = Array.from(permissions.permissions ?? [])
+    .sort()
+    .join("|");
   const get = useServerFn(getDealContractingJourney);
   const q = useQuery({
-    queryKey: ["deal-contracting-journey", permissions.workspaceId, dealId],
+    queryKey: [
+      "deal-contracting-journey",
+      user?.id,
+      permissions.workspaceId,
+      permissionFingerprint,
+      dealId,
+    ],
     queryFn: () => get({ data: { dealId } }),
     enabled: !!permissions.workspaceId && !permissions.isLoading && !permissions.isError,
     refetchOnWindowFocus: true,
@@ -111,7 +131,15 @@ function useJourney(dealId: string, origin: string | null) {
   const j = q.data ? selectJourney(q.data, origin) : null;
   const signatureFn = useServerFn(getContractSignature);
   const signature = useQuery({
-    queryKey: ["contract-signature", j?.contract?.id, "journey", j?.contract?.updated_at],
+    queryKey: [
+      "contract-signature",
+      user?.id,
+      permissions.workspaceId,
+      permissionFingerprint,
+      j?.contract?.id,
+      "journey",
+      j?.contract?.updated_at,
+    ],
     queryFn: () => signatureFn({ data: { contractId: j!.contract!.id } }),
     enabled:
       !!j?.contract &&
@@ -179,7 +207,18 @@ type Props = {
   onOriginChange: (v: string) => void;
 };
 
-export function DealContractingJourney({ dealId, companyId, origin, onOriginChange }: Props) {
+export function DealContractingJourney(props: Props) {
+  const { user } = useAuth();
+  const p = usePermissions();
+  return (
+    <DealContractingJourneyContent
+      key={`${user?.id}:${p.workspaceId}:${props.dealId}`}
+      {...props}
+    />
+  );
+}
+
+function DealContractingJourneyContent({ dealId, companyId, origin, onOriginChange }: Props) {
   const {
     q,
     j,
@@ -196,6 +235,25 @@ export function DealContractingJourney({ dealId, companyId, origin, onOriginChan
   const qc = useQueryClient();
   const prepare = useServerFn(prepareDealContractDraft),
     create = useServerFn(createContractFromSales);
+  const createFromDraft = useServerFn(createContractFromStandaloneDraft);
+  const { user } = useAuth();
+  const [entryOpen, setEntryOpen] = useState(false);
+  const [entryReason, setEntryReason] = useState("");
+  const [contractValue, setContractValue] = useState("");
+  const [contractReason, setContractReason] = useState("");
+  const entryKind = j?.contract ? "contract" : j?.draft ? "draft" : "proposal";
+  const entryId = j?.contract?.id ?? j?.draft?.id ?? j?.proposal?.id ?? null;
+  const proposalEntry = useStandaloneEntry("proposal", j?.proposal?.id ?? null);
+  const draftEntry = useStandaloneEntry("draft", j?.draft?.id ?? null);
+  const contractEntry = useStandaloneEntry("contract", j?.contract?.id ?? null);
+  const entry = contractEntry.data ? contractEntry : draftEntry.data ? draftEntry : proposalEntry;
+  const skippedSteps = Array.from(
+    new Set(
+      [proposalEntry.data, draftEntry.data, contractEntry.data].flatMap(
+        (value) => value?.skipped_steps ?? [],
+      ),
+    ),
+  );
   const [viewed, setViewed] = useState<number | null>(null),
     [tab, setTab] = useState("journey"),
     [sheet, setSheet] = useState<
@@ -211,6 +269,23 @@ export function DealContractingJourney({ dealId, companyId, origin, onOriginChan
     [busy, setBusy] = useState(false);
   const writable =
     !readViewAs()?.readOnly && readViewAs()?.mode !== "role" && !p.isLoading && !p.isError;
+  const canStartStandalone =
+    writable &&
+    (
+      Object.keys(STANDALONE_ENTRY_PERMISSIONS) as (keyof typeof STANDALONE_ENTRY_PERMISSIONS)[]
+    ).some((kind) => {
+      const resource =
+        kind === "proposal"
+          ? "techsales.proposals"
+          : kind === "draft"
+            ? "techcontracts.contract_drafts"
+            : "techcontracts.contracts";
+      return (
+        p.can(STANDALONE_ENTRY_PERMISSIONS[kind]) &&
+        p.canAny(scopeKeys(resource, "create")) &&
+        p.canAny(scopeKeys(resource, "view"))
+      );
+    });
   const canCreateContract =
     writable &&
     p.canAny(scopeKeys("techcontracts.contracts", "create")) &&
@@ -268,6 +343,8 @@ export function DealContractingJourney({ dealId, companyId, origin, onOriginChan
   const restricted = Object.values(d.access).some((a) => !a);
   const changeOrigin = (v: string) => {
     onOriginChange(v);
+    setContractReason("");
+    setContractValue("");
     setViewed(null);
     setSheet(null);
     setOpenedContractId(null);
@@ -283,17 +360,27 @@ export function DealContractingJourney({ dealId, companyId, origin, onOriginChan
   const effectiveEntityId = j.draft?.legal_entity_id ?? j.proposal?.legal_entity_id ?? null;
   const finalContract = () =>
     void run(async () => {
-      const r = await create({
-        data: {
-          proposalId: j.proposal!.id,
-          ...(effectiveEntityId ? { contractingLegalEntityId: effectiveEntityId } : {}),
-        },
-      });
+      const r =
+        !j.proposal && j.draft
+          ? await createFromDraft({
+              data: {
+                draftId: j.draft.id,
+                reason: contractReason,
+                fields: { total_value: Number(contractValue), currency: "BRL" },
+              },
+            })
+          : await create({
+              data: {
+                proposalId: j.proposal!.id,
+                ...(effectiveEntityId ? { contractingLegalEntityId: effectiveEntityId } : {}),
+              },
+            });
       setOpenedContractId(r.contract.id);
+      if (!j.proposal) onOriginChange(`contract:${r.contract.id}`);
       await q.refetch();
       setSheet("contract");
       toast.success(
-        r.reused
+        ("reused" in r ? r.reused : !r.created)
           ? "Contrato existente carregado; nada foi duplicado."
           : "Contrato preparado a partir da minuta aceita.",
       );
@@ -453,6 +540,11 @@ export function DealContractingJourney({ dealId, companyId, origin, onOriginChan
               <RefreshCw className={cn("size-4", q.isFetching && "animate-spin")} />
             </Button>
           </div>
+          {canStartStandalone && (
+            <Button variant="outline" size="sm" onClick={() => setEntryOpen(true)}>
+              Começar por outra etapa
+            </Button>
+          )}
           {origins.length > 1 && (
             <div className="space-y-1">
               <Label htmlFor="journey-origin" className="text-xs">
@@ -492,13 +584,18 @@ export function DealContractingJourney({ dealId, companyId, origin, onOriginChan
               aria-label="Etapas da contratação"
             >
               {JOURNEY_STEPS.map((name, i) => {
-                const done = [
-                  j.quote?.status === "accepted",
-                  j.proposalSigned,
-                  j.clausesApproved,
-                  ready,
-                  execution.complete,
-                ][i];
+                const skipped = skippedSteps.includes(
+                  ["quote", "proposal", "draft", "contract", "service"][i],
+                );
+                const done =
+                  !skipped &&
+                  [
+                    j.quote?.status === "accepted",
+                    j.proposalSigned,
+                    j.clausesApproved,
+                    ready,
+                    execution.complete,
+                  ][i];
                 return (
                   <li key={name} className="min-w-0">
                     <button
@@ -524,23 +621,33 @@ export function DealContractingJourney({ dealId, companyId, origin, onOriginChan
                             "ring-2 ring-primary ring-offset-2 ring-offset-background",
                         )}
                       >
-                        {done ? <Check className="size-3.5" /> : i + 1}
+                        {done ? <Check className="size-3.5" /> : skipped ? "–" : i + 1}
                       </span>
                       <span className="block">{name}</span>
                       <span className="block text-[10px] text-muted-foreground">
-                        {done
-                          ? "Concluída"
-                          : i === stage
-                            ? "Etapa atual"
-                            : i < stage
-                              ? "Origem anterior"
-                              : "A seguir"}
+                        {skipped
+                          ? "Não utilizada"
+                          : done
+                            ? "Concluída"
+                            : i === stage
+                              ? "Etapa atual"
+                              : i < stage
+                                ? "Origem anterior"
+                                : "A seguir"}
                       </span>
                     </button>
                   </li>
                 );
               })}
             </ol>
+            {entryId && (
+              <div className="mb-5">
+                <StandaloneEntryHistory
+                  kind={entry.data?.kind ?? entryKind}
+                  documentId={entry.data?.document_id ?? entryId}
+                />
+              </div>
+            )}
             {j.contract && (
               <section
                 className="mb-5 space-y-2 rounded-md bg-muted/40 p-3 text-xs"
@@ -641,7 +748,7 @@ export function DealContractingJourney({ dealId, companyId, origin, onOriginChan
                     {explanations[stage]}
                   </p>
                 </div>
-                {j.historical && (
+                {j.historical && !entry.data && (
                   <p className="rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground">
                     Contrato de origem histórica ou com proposta restrita. As etapas comerciais
                     anteriores não foram presumidas como aprovadas.
@@ -894,7 +1001,7 @@ export function DealContractingJourney({ dealId, companyId, origin, onOriginChan
             </SheetTitle>
             <SheetDescription>
               {sheet === "prepare-contract"
-                ? "Condições herdadas da proposta. As cláusulas finais serão as da minuta aceita pelo cliente."
+                ? "Confira as condições. As cláusulas finais serão as da minuta aceita pelo cliente."
                 : "As ações usam os documentos reais e as permissões atuais do TechERP."}
             </SheetDescription>
           </SheetHeader>
@@ -905,15 +1012,17 @@ export function DealContractingJourney({ dealId, companyId, origin, onOriginChan
               {sheet === "prepare-contract" && (
                 <>
                   <div className="rounded-md border bg-muted/30 p-4">
-                    <p className="font-medium">{j.proposal?.title}</p>
+                    <p className="font-medium">{j.proposal?.title ?? j.draft?.title}</p>
                     <p className="mt-2 text-sm">
-                      Proposta v{j.proposal?.version} ·{" "}
+                      {j.proposal
+                        ? `Proposta v${j.proposal.version} · `
+                        : "Minuta iniciada sem proposta · "}{" "}
                       {j.proposal?.total_amount != null
                         ? formatCurrency(
                             Number(j.proposal.total_amount),
                             j.proposal.currency ?? "BRL",
                           )
-                        : "Valor não informado na proposta"}
+                        : "Informe o valor do contrato para revisão financeira"}
                     </p>
                     <p className="mt-2 text-sm">Minuta aceita · revisão {j.draft?.revision}</p>
                     {j.draft?.prepared_terms?.starts_at && (
@@ -923,10 +1032,49 @@ export function DealContractingJourney({ dealId, companyId, origin, onOriginChan
                       </p>
                     )}
                     <p className="mt-2 text-xs text-muted-foreground">
-                      Cliente, prestadora, itens e pagamento são herdados da origem aprovada.
-                      Signatários serão conferidos antes do envio para assinatura.
+                      As condições pertencem a esta venda. Nenhum preço da prestadora é copiado.
+                      Signatários e aprovações serão conferidos antes do envio para assinatura.
                     </p>
                   </div>
+                  {!j.proposal && j.draft && (
+                    <div className="space-y-3">
+                      <div className="space-y-2">
+                        <Label htmlFor="standalone-final-value">Valor total do contrato (R$)</Label>
+                        <Input
+                          id="standalone-final-value"
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={contractValue}
+                          onChange={(event) => setContractValue(event.target.value)}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Informe o valor desta venda. O Financeiro conferirá as condições antes da
+                          aprovação.
+                        </p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="standalone-final-reason">
+                          Motivo da criação sem proposta *
+                        </Label>
+                        <Textarea
+                          id="standalone-final-reason"
+                          minLength={10}
+                          maxLength={2000}
+                          value={contractReason}
+                          onChange={(event) => setContractReason(event.target.value)}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Histórico interno. A minuta aceita continua sendo a origem das cláusulas.
+                        </p>
+                      </div>
+                      {!p.can(STANDALONE_ENTRY_PERMISSIONS.contract) && (
+                        <p role="alert">
+                          Solicite a permissão específica para criar contrato sem proposta.
+                        </p>
+                      )}
+                    </div>
+                  )}
                   {!effectiveEntityId && (
                     <p role="alert" className="text-sm text-destructive">
                       Defina a empresa prestadora WK na proposta ou na minuta antes de preparar o
@@ -939,7 +1087,14 @@ export function DealContractingJourney({ dealId, companyId, origin, onOriginChan
                       !j.clausesApproved ||
                       !canCreateContract ||
                       !effectiveEntityId ||
-                      j.proposal?.total_amount == null
+                      (j.proposal
+                        ? j.proposal.total_amount == null
+                        : !j.draft ||
+                          !p.can(STANDALONE_ENTRY_PERMISSIONS.contract) ||
+                          !standaloneReasonSchema.safeParse(contractReason).success ||
+                          !contractValue.trim() ||
+                          !Number.isFinite(Number(contractValue)) ||
+                          Number(contractValue) < 0)
                     }
                     onClick={finalContract}
                   >
@@ -1040,6 +1195,27 @@ export function DealContractingJourney({ dealId, companyId, origin, onOriginChan
           </div>
         </SheetContent>
       </Sheet>
+      {entryOpen && (
+        <StandaloneDocumentEntryDialog
+          key={`${user?.id}:${p.workspaceId}:${dealId}`}
+          dealId={dealId}
+          onClose={() => setEntryOpen(false)}
+          onProposal={(reason) => {
+            setEntryOpen(false);
+            setEntryReason(reason);
+            setProposalSource({ dealId });
+          }}
+          onContract={(reason) => {
+            setEntryOpen(false);
+            setWizard({ dealId, companyId, salesOnly: true, initialStandaloneReason: reason });
+          }}
+          onDraft={(id) => {
+            setEntryOpen(false);
+            refresh();
+            changeOrigin(`draft:${id}`);
+          }}
+        />
+      )}
       <Suspense fallback={loading}>
         <QuoteWizard
           dealId={dealId}
@@ -1051,9 +1227,11 @@ export function DealContractingJourney({ dealId, companyId, origin, onOriginChan
         />
         <ProposalWizard
           source={proposalSource}
+          initialStandaloneReason={entryReason}
           onOpenChange={(open) => {
             if (!open) {
               setProposalSource(null);
+              setEntryReason("");
               refresh();
             }
           }}

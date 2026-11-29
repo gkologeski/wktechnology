@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { proposalServiceScopeSchema } from "./proposal-service-scope";
+import { standaloneReasonSchema } from "@/lib/sales/standalone-entry";
 import {
   proposalTechnicalScopeReferenceSchema,
   proposalTechnicalScopeCommercialCompletionSchema,
@@ -20,6 +21,7 @@ const sourceSchema = z
 export const proposalDraftSaveSchema = z
   .object({
     source: sourceSchema,
+    standaloneReason: standaloneReasonSchema.optional(),
     expectedVersion: z.number().int().min(1).optional(),
     title: z.string().trim().min(1).max(255),
     body: z.string().max(500_000),
@@ -41,6 +43,20 @@ export const proposalDraftSaveSchema = z
     technicalScopeCommercialCompletion: proposalTechnicalScopeCommercialCompletionSchema.optional(),
   })
   .strict()
+  .superRefine((value, ctx) => {
+    if (value.source.dealId && !value.standaloneReason)
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["standaloneReason"],
+        message: "Informe o motivo para criar a proposta sem cotação.",
+      });
+    if (!value.source.dealId && value.standaloneReason !== undefined)
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["standaloneReason"],
+        message: "O motivo de entrada avulsa só pode ser informado na criação sem cotação.",
+      });
+  })
   .refine((value) => !value.source.proposalId || value.expectedVersion !== undefined, {
     path: ["expectedVersion"],
     message: "Informe a versão do rascunho para salvar a proposta.",

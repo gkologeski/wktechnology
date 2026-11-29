@@ -53,11 +53,18 @@ export async function loadDealContractingJourney(
     ),
     read(
       "contracts",
-      "id,title,number,status,proposal_id,quote_id,document_kind,starts_at,ends_at,created_at",
+      "id,title,number,status,proposal_id,quote_id,document_kind,starts_at,ends_at,created_at,metadata",
       contracts,
     ),
   ]);
-  const contractRows = c.slice(0, 100) as { id: string }[];
+  // Return only the integrity-guarded draft identifier; metadata may contain private terms.
+  const contractRows = c.slice(0, 100).map(({ metadata, ...row }: any) => ({
+    ...row,
+    accepted_draft_id:
+      typeof metadata?.accepted_contract_draft?.id === "string"
+        ? metadata.accepted_contract_draft.id
+        : null,
+  })) as { id: string; accepted_draft_id: string | null }[];
   const legal = new Map<string, boolean>();
   if (contractRows.length) {
     const { data: approvals, error } = await (client.from as any)("contract_approvals")

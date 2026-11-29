@@ -27,6 +27,7 @@ import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { GenerateContractButton } from "@/components/contracts/generate-contract-button";
+import { StandaloneEntryHistory } from "@/components/contracts/standalone-entry-history";
 import { ProposalDocument } from "@/components/proposals/proposal-document";
 import { SendProposalEmailDialog } from "@/components/proposals/send-proposal-email-dialog";
 import { ProposalWizard, type ProposalSource } from "@/components/proposals/proposal-wizard";
@@ -371,6 +372,7 @@ function ProposalContent({ id }: { id: string }) {
       </div>
 
       <ProposalScopeAuthorshipSummary id={id} onStatusChange={onScopeReviewStatus} />
+      <StandaloneEntryHistory kind="proposal" documentId={id} />
       {scopeReview.id === id && scopeReview.state === "requires_review" && !p.locked && (
         <p className="text-sm text-muted-foreground">
           Use <strong>Editar</strong> para solicitar e aplicar nova resposta ou concluir o escopo

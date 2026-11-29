@@ -3473,6 +3473,13 @@
       "when": 1795932891000,
       "tag": "0497_retire_apollo_mobile_5000",
       "breakpoints": true
+    },
+    {
+      "idx": 496,
+      "version": "7",
+      "when": 1795978800000,
+      "tag": "0498_standalone_sales_documents",
+      "breakpoints": true
     }
   ]
 }

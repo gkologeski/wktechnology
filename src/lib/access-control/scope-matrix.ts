@@ -4,7 +4,7 @@
 // chaves precisam ser concedidas/removidas ao trocar o escopo.
 // Sem React, sem Supabase — testável isoladamente.
 
-import { ACTION_LABELS_PT, ACTION_ORDER } from "./action-matrix";
+import { ACTION_LABELS_PT, ACTION_ORDER, permissionMatrixAction } from "./action-matrix";
 import { RESOURCE_LABELS_PT } from "./resource-labels";
 
 export type ScopeValue = "own" | "team" | "workspace";
@@ -92,9 +92,10 @@ function actionRank(action: string): number {
 export function buildScopeMatrixRows(catalog: ScopePermissionRow[]): ScopeMatrixRow[] {
   const byId = new Map<string, ScopePermissionRow[]>();
   for (const p of catalog) {
-    const id = `${p.module}.${p.resource}.${p.action}`;
+    const action = permissionMatrixAction(p);
+    const id = `${p.module}.${p.resource}.${action}`;
     const arr = byId.get(id) ?? [];
-    arr.push(p);
+    arr.push({ ...p, action });
     byId.set(id, arr);
   }
 

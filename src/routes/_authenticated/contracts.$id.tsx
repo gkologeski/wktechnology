@@ -1,4 +1,5 @@
 import { ContractAttachmentsCard } from "@/components/contracts/contract-attachments-card";
+import { StandaloneEntryHistory } from "@/components/contracts/standalone-entry-history";
 import { ContractAcceptanceCard } from "@/components/contracts/contract-acceptance-card";
 import { serviceTypeLabel } from "@/lib/contracts/import-schemas";
 import { ContractSignatureCard } from "@/components/hiring/contract-signature-card";
@@ -942,6 +943,7 @@ function ContractDetail() {
           <LinkedProjectsCard contractId={contract.id} />
         </TabsContent>
         <TabsContent value="history" className="space-y-5 pt-3">
+          <StandaloneEntryHistory kind="contract" documentId={id} />
           <ContractLinksHistoryCard contractId={contract.id} />
 
           <AiLinkSuggestionsHistoryCard contractId={contract.id} />

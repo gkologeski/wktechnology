@@ -2,6 +2,7 @@
 // (`modulo.recurso.acao.escopo`) em uma matriz legível de ações por
 // funcionalidade: Exibir, Criar, Editar, Excluir, Aprovar, Mesclar...
 // Sem React, sem Supabase — testável isoladamente.
+import { STANDALONE_ENTRY_PERMISSIONS } from "@/lib/sales/standalone-entry";
 
 export type PermissionCatalogRow = {
   key: string;
@@ -14,10 +15,24 @@ export type PermissionCatalogRow = {
 
 export type PermissionScope = "workspace" | "team" | "own";
 
+const STANDALONE_MATRIX_ACTIONS: Record<string, string> = {
+  [STANDALONE_ENTRY_PERMISSIONS.proposal]: "create_without_quote",
+  [STANDALONE_ENTRY_PERMISSIONS.draft]: "create_without_proposal",
+  [STANDALONE_ENTRY_PERMISSIONS.contract]: "create_without_origin",
+};
+
+/** The database's action enum stays compatible; exact exception keys get separate matrix rows. */
+export function permissionMatrixAction(row: Pick<PermissionCatalogRow, "key" | "action">): string {
+  return STANDALONE_MATRIX_ACTIONS[row.key] ?? row.action;
+}
+
 /** Rótulos em PT-BR das ações do catálogo. */
 export const ACTION_LABELS_PT: Record<string, string> = {
   view: "Exibir",
   create: "Criar",
+  create_without_quote: "Criar proposta sem cotação",
+  create_without_proposal: "Preparar minuta sem proposta",
+  create_without_origin: "Criar contrato sem etapas anteriores",
   update: "Editar",
   delete: "Excluir",
   merge: "Mesclar",
@@ -31,6 +46,9 @@ export const ACTION_LABELS_PT: Record<string, string> = {
 export const ACTION_ORDER = [
   "view",
   "create",
+  "create_without_quote",
+  "create_without_proposal",
+  "create_without_origin",
   "update",
   "delete",
   "merge",
@@ -64,7 +82,7 @@ export type ActionMatrixRow = {
 };
 
 function sortScopes(scopes: Iterable<string>): PermissionScope[] {
-  const set = new Set(Array.from(scopes));
+  const set = new Set([...scopes]);
   return SCOPE_PRIORITY.filter((s) => set.has(s));
 }
 
@@ -95,7 +113,7 @@ export function resolveResources(
     if (end >= 2) resources.add(parts.slice(0, end).join("."));
   }
 
-  return Array.from(resources).sort();
+  return [...resources].sort();
 }
 
 /**
@@ -113,11 +131,12 @@ export function buildActionMatrix(
 
   const byAction = new Map<string, PermissionCatalogRow[]>();
   for (const row of rowsForResource) {
-    if (!byAction.has(row.action)) byAction.set(row.action, []);
-    byAction.get(row.action)!.push(row);
+    const action = permissionMatrixAction(row);
+    if (!byAction.has(action)) byAction.set(action, []);
+    byAction.get(action)!.push(row);
   }
 
-  const actions = Array.from(byAction.keys()).sort((a, b) => {
+  const actions = [...byAction.keys()].sort((a, b) => {
     const ia = ACTION_ORDER.indexOf(a as (typeof ACTION_ORDER)[number]);
     const ib = ACTION_ORDER.indexOf(b as (typeof ACTION_ORDER)[number]);
     return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib) || a.localeCompare(b);

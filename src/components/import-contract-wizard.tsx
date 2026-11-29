@@ -19,6 +19,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { usePermissions } from "@/lib/access-control/use-permissions";
+import { useAuth } from "@/lib/auth";
+import { readViewAs } from "@/lib/view-as-client";
+import { standaloneReasonSchema, STANDALONE_ENTRY_PERMISSIONS } from "@/lib/sales/standalone-entry";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -205,6 +210,17 @@ async function applyParagraphAlignment(buf: ArrayBuffer, html: string): Promise<
 }
 
 export function ImportContractWizard() {
+  const permissions = usePermissions();
+  const { user } = useAuth();
+  const viewAs = readViewAs();
+  const canCreateStandalone =
+    !permissions.isLoading &&
+    !permissions.isError &&
+    !!permissions.workspaceId &&
+    !!user?.id &&
+    !viewAs?.readOnly &&
+    viewAs?.mode !== "role" &&
+    permissions.can(STANDALONE_ENTRY_PERMISSIONS.proposal);
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [fileName, setFileName] = useState("");
@@ -212,6 +228,7 @@ export function ImportContractWizard() {
   const [rawHtml, setRawHtml] = useState("");
   const [fields, setFields] = useState<FieldDef[]>([]);
   const [title, setTitle] = useState("");
+  const [standaloneReason, setStandaloneReason] = useState("");
   const [currency, setCurrency] = useState("BRL");
   const [amount, setAmount] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
@@ -229,6 +246,7 @@ export function ImportContractWizard() {
     setRawHtml("");
     setFields([]);
     setTitle("");
+    setStandaloneReason("");
     setAmount("");
     setExpiresAt("");
   }, []);
@@ -345,6 +363,7 @@ export function ImportContractWizard() {
       create({
         data: {
           title,
+          standaloneReason,
           body: normalizedBody,
           currency,
           totalAmount: amount ? Number(amount) : null,
@@ -353,7 +372,7 @@ export function ImportContractWizard() {
         },
       }),
     onSuccess: (prop) => {
-      toast.success("Contrato criado a partir do .docx");
+      toast.success("Proposta criada a partir do .docx");
       qc.invalidateQueries({ queryKey: ["proposals"] });
       setOpen(false);
       reset();
@@ -372,7 +391,13 @@ export function ImportContractWizard() {
         }}
       >
         <DialogTrigger asChild>
-          <Button variant="outline">
+          <Button
+            variant="outline"
+            disabled={!canCreateStandalone}
+            title={
+              !canCreateStandalone ? "Requer permissão para criar proposta sem cotação." : undefined
+            }
+          >
             <Upload className="mr-2 h-4 w-4" /> Importar .docx
           </Button>
         </DialogTrigger>
@@ -540,6 +565,20 @@ export function ImportContractWizard() {
           {step === 3 && (
             <div className="space-y-3 py-2">
               <div className="space-y-1">
+                <Label htmlFor="import-proposal-reason">Motivo para criar sem cotação *</Label>
+                <Textarea
+                  id="import-proposal-reason"
+                  value={standaloneReason}
+                  maxLength={2000}
+                  onChange={(event) => setStandaloneReason(event.target.value)}
+                  disabled={!canCreateStandalone || createM.isPending}
+                />
+                <p className="text-xs text-muted-foreground">
+                  De 10 a 2.000 caracteres. O motivo fica no histórico interno e não aprova a
+                  proposta.
+                </p>
+              </div>
+              <div className="space-y-1">
                 <Label>Título</Label>
                 <Input
                   value={title}
@@ -629,7 +668,15 @@ export function ImportContractWizard() {
                 Avançar <ArrowRight className="h-4 w-4 ml-1" />
               </Button>
             ) : (
-              <Button onClick={() => createM.mutate()} disabled={!title || createM.isPending}>
+              <Button
+                onClick={() => createM.mutate()}
+                disabled={
+                  !title.trim() ||
+                  !canCreateStandalone ||
+                  !standaloneReasonSchema.safeParse(standaloneReason).success ||
+                  createM.isPending
+                }
+              >
                 {createM.isPending ? "Criando…" : "Criar proposta"}
               </Button>
             )}

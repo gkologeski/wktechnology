@@ -8,7 +8,7 @@ route_pattern: /deals/$id
 min_permission:
 audience: internal
 sort_order: 1
-version: 9
+version: 10
 is_published: true
 ---
 # Acompanhar a jornada comercial e contratação
@@ -75,3 +75,16 @@ A tarefa vinculada ao negócio aparece em Tarefas e na timeline. Não pode ser e
 As aprovações internas também geram tarefas: Jurídico primeiro; Financeiro somente após a aprovação jurídica. Cada solicitação usa o responsável da etapa vigente e o prazo configurado do departamento, sem reduzir a cadeia obrigatória.
 
 Um documento nativo já integralmente assinado também encerra a tarefa de envio, mesmo se os links foram compartilhados manualmente. Negócios removidos cancelam seus encaminhamentos pendentes.
+
+## Começar por outra etapa
+
+1. Na própria jornada do negócio, clique em **Começar por outra etapa**.
+2. Escolha **Proposta sem cotação**, **Minuta sem proposta** ou **Contrato sem minuta ou proposta**, conforme as permissões específicas da sua conta.
+3. Informe o **Motivo da entrada avulsa**, com pelo menos 10 caracteres. O motivo, autor e data ficam no histórico interno; não aparecem no documento do cliente.
+4. Para proposta, continue pelo assistente e revise escopo, valores e aprovação. Para minuta, informe título e texto inicial; o Jurídico receberá a revisão, definirá a empresa WK e aprovará o envio. Para contrato, continue pelo assistente de venda e preencha suas condições.
+5. A jornada passa a mostrar o documento escolhido. As etapas anteriores aparecem como **Não utilizadas**, sem visto de aprovação. Documentos históricos sem esse registro não recebem motivo inventado.
+6. Depois do aceite de uma minuta criada sem proposta, o Financeiro usa **Conferir e preparar contrato**, informa o valor desta venda e o motivo, e preserva o texto aceito e a empresa WK. Nenhum valor é presumido do negócio.
+
+Criar o documento não aprova, envia, assina, inicia serviço ou gera cobrança. Cada operação mantém suas permissões, responsáveis e validações. Sem a permissão especial, o caminho normal continua disponível. A venda deste negócio não permite selecionar modelo de compra; a contratação da prestadora usa o fluxo separado de compras.
+
+Permissões específicas, além de criação e leitura do documento: `techsales.proposals.create_without_quote.workspace`, `techcontracts.contract_drafts.create_without_proposal.workspace` e `techcontracts.contracts.create_without_origin.workspace`. O administrador concede apenas a quem precisa; não há concessão automática aos cargos.

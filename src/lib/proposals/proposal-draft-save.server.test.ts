@@ -17,6 +17,9 @@ const U = "10000000-0000-4000-8000-000000000001";
 const P = "20000000-0000-4000-8000-000000000001";
 const D = "30000000-0000-4000-8000-000000000001";
 const E = "40000000-0000-4000-8000-000000000001";
+const Q = "50000000-0000-4000-8000-000000000001";
+const STANDALONE_KEY = "techsales.proposals.create_without_quote.workspace";
+const REASON = "Cliente solicitou a proposta diretamente.";
 const scope = proposalServiceScopeSchema.parse({
   version: 2,
   general: { objective: "Escopo técnico" },
@@ -71,7 +74,7 @@ beforeEach(() => {
     },
   });
   rpc.mockImplementation(async (name: string) => ({
-    data: name === "sales_record_access" ? true : null,
+    data: ["sales_record_access", "user_has_permission"].includes(name) ? true : null,
     error: null,
   }));
   saved.mockResolvedValue({ data: { id: P, version: 8 }, error: null });
@@ -120,7 +123,7 @@ it("rejects atomic save on explicit deny", async () => {
 });
 it("rejects atomic save for another workspace", async () => {
   rpc.mockImplementation(async (name: string) => ({
-    data: name === "sales_record_access" ? false : null,
+    data: name === "user_has_permission" ? true : name === "sales_record_access" ? false : null,
     error: null,
   }));
   await expect(saveProposalDraftAtomic(client, U, input())).rejects.toThrow(
@@ -143,11 +146,15 @@ it("rejects read-only atomic saves before privileged reads or writes", async () 
 });
 it("rejects a hidden source in the same workspace before building a draft", async () => {
   rpc.mockImplementation(async (name: string) => ({
-    data: name === "sales_record_access" ? false : null,
+    data: name === "user_has_permission" ? true : name === "sales_record_access" ? false : null,
     error: null,
   }));
   await expect(
-    saveProposalDraftAtomic(client, U, { ...input(), source: { dealId: D } }),
+    saveProposalDraftAtomic(client, U, {
+      ...input(),
+      source: { dealId: D },
+      standaloneReason: REASON,
+    }),
   ).rejects.toThrow("Registro indisponível");
   expect(mocks.draft).not.toHaveBeenCalled();
   expect(insert).not.toHaveBeenCalled();
@@ -168,6 +175,7 @@ it("creates the complete proposal in one insert from trusted source identity", a
   const result = await saveProposalDraftAtomic(client, U, {
     ...input(),
     source: { dealId: D },
+    standaloneReason: REASON,
     expectedVersion: undefined,
   });
   expect(result.id).toBe(P);
@@ -178,7 +186,7 @@ it("creates the complete proposal in one insert from trusted source identity", a
     owner_id: U,
     deal_id: D,
     quote_id: null,
-    variables: { service_scope: scope },
+    variables: { service_scope: scope, __standalone_entry: { reason: REASON } },
   });
   expect(rpc).toHaveBeenCalledWith("sales_area_authorize", {
     r: "techsales.proposals",
@@ -186,6 +194,92 @@ it("creates the complete proposal in one insert from trusted source identity", a
     t: null,
     i: null,
   });
+  expect(rpc).toHaveBeenCalledWith("user_has_permission", {
+    _user_id: U,
+    _workspace_id: W,
+    _permission_key: STANDALONE_KEY,
+  });
+});
+it("requires a bounded explicit standalone reason before authorization or writes", async () => {
+  for (const standaloneReason of [undefined, "curto", " ".repeat(15), "x".repeat(2001)]) {
+    await expect(
+      saveProposalDraftAtomic(client, U, { ...input(), source: { dealId: D }, standaloneReason }),
+    ).rejects.toThrow();
+  }
+  expect(rpc).not.toHaveBeenCalled();
+  expect(insert).not.toHaveBeenCalled();
+});
+it.each(["missing dedicated key", "explicit deny"])(
+  "rejects standalone creation with %s despite normal create permission",
+  async () => {
+    rpc.mockImplementation(async (name: string) => ({
+      data: name === "user_has_permission" ? false : name === "sales_record_access" ? true : null,
+      error: null,
+    }));
+    await expect(
+      saveProposalDraftAtomic(client, U, {
+        ...input(),
+        source: { dealId: D },
+        standaloneReason: REASON,
+      }),
+    ).rejects.toThrow(STANDALONE_KEY);
+    expect(mocks.draft).not.toHaveBeenCalled();
+    expect(insert).not.toHaveBeenCalled();
+  },
+);
+it("rejects a standalone source in another workspace even with the dedicated key", async () => {
+  rpc.mockImplementation(async (name: string) => ({
+    data: name === "user_has_permission" ? true : name === "sales_record_access" ? false : null,
+    error: null,
+  }));
+  await expect(
+    saveProposalDraftAtomic(client, U, {
+      ...input(),
+      source: { dealId: D },
+      standaloneReason: REASON,
+    }),
+  ).rejects.toThrow("Registro indisponível");
+  expect(mocks.draft).not.toHaveBeenCalled();
+  expect(insert).not.toHaveBeenCalled();
+});
+it("rejects inactive standalone callers at the normal action boundary", async () => {
+  rpc.mockResolvedValue({ data: null, error: { message: "Inactive membership cannot authorize" } });
+  await expect(
+    saveProposalDraftAtomic(client, U, {
+      ...input(),
+      source: { dealId: D },
+      standaloneReason: REASON,
+    }),
+  ).rejects.toThrow("Inactive membership");
+  expect(mocks.active).not.toHaveBeenCalled();
+  expect(insert).not.toHaveBeenCalled();
+});
+it("keeps quote conversion independent of the standalone key and reason", async () => {
+  const current = await mocks.draft();
+  mocks.draft.mockResolvedValue({ ...current, draft: { ...current.draft, quote_id: Q } });
+  await saveProposalDraftAtomic(client, U, {
+    ...input(),
+    source: { quoteId: Q },
+    expectedVersion: undefined,
+  });
+  expect(insert.mock.calls[0]![0].quote_id).toBe(Q);
+  expect(insert.mock.calls[0]![0].variables).not.toHaveProperty("__standalone_entry");
+  expect(rpc.mock.calls.some(([name]) => name === "user_has_permission")).toBe(false);
+});
+it("does not require a reason or standalone grant to edit a historical quote-less proposal", async () => {
+  await saveProposalDraftAtomic(client, U, input());
+  expect(update).toHaveBeenCalledOnce();
+  expect(update.mock.calls[0]![0].variables).not.toHaveProperty("__standalone_entry");
+  expect(rpc.mock.calls.some(([name]) => name === "user_has_permission")).toBe(false);
+});
+it("rejects rewriting creation provenance while editing or converting a quote", async () => {
+  for (const source of [{ proposalId: P }, { quoteId: Q }]) {
+    await expect(
+      saveProposalDraftAtomic(client, U, { ...input(), source, standaloneReason: REASON }),
+    ).rejects.toThrow("entrada avulsa");
+  }
+  expect(update).not.toHaveBeenCalled();
+  expect(insert).not.toHaveBeenCalled();
 });
 it("preserves existing structured and legacy scope when the technical scope is omitted", async () => {
   mocks.draft.mockResolvedValue({
