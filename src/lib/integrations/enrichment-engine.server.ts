@@ -413,11 +413,15 @@ export async function runEnrichmentBatch(opts: RunBatchOpts): Promise<RunBatchRe
       if (Object.keys(finalUpdate).length > 0) {
         if (!dryRun) {
           let updateError: string | null = null;
+          const rowPatch =
+            entity === "contact"
+              ? { ...finalUpdate, enriched_at: new Date().toISOString() }
+              : finalUpdate;
           try {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const { error: rowUpdateErr } = await (supabase as any)
               .from(table)
-              .update(finalUpdate)
+              .update(rowPatch)
               .eq("id", row.id);
             if (rowUpdateErr) updateError = rowUpdateErr.message;
           } catch (e) {
@@ -444,7 +448,38 @@ export async function runEnrichmentBatch(opts: RunBatchOpts): Promise<RunBatchRe
           succeeded++;
         }
       } else if (matchedProvider) {
-        unchanged++;
+        if (!dryRun && entity === "contact") {
+          let stampError: string | null = null;
+          try {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const { error: rowUpdateErr } = await (supabase as any)
+              .from(table)
+              .update({ enriched_at: new Date().toISOString() })
+              .eq("id", row.id);
+            if (rowUpdateErr) stampError = rowUpdateErr.message;
+          } catch (e) {
+            stampError = e instanceof Error ? e.message : String(e);
+          }
+          if (stampError) {
+            failed++;
+            const j = jobByProvider[matchedProvider] ?? jobIds[0];
+            if (j) {
+              perJobCounts[j] ??= { ok: 0, ko: 0, cr: 0 };
+              if (perJobCounts[j].ok > 0) perJobCounts[j].ok--;
+              perJobCounts[j].ko++;
+              await recordEnrichmentJobItem(supabase, {
+                job_id: j,
+                entity_id: row.id,
+                status: "error",
+                error: stampError,
+              });
+            }
+          } else {
+            unchanged++;
+          }
+        } else {
+          unchanged++;
+        }
       } else if (lastError) {
         failed++;
       } else {

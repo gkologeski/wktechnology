@@ -131,6 +131,7 @@ export const enrichWithApollo = createServerFn({ method: "POST" })
           if (!r.job_title && mapped.job_title) update.job_title = mapped.job_title;
           if (data.entity === "lead" && !r.company_name && mapped.company_name)
             update.company_name = mapped.company_name;
+          if (data.entity === "contact") update.enriched_at = new Date().toISOString();
           if (Object.keys(update).length > 0) {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const { error: upErr } = await (supabase as any)

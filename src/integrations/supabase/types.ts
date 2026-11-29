@@ -6629,6 +6629,7 @@ export type Database = {
           custom_fields: Json
           deleted_at: string | null
           email: string | null
+          enriched_at: string | null
           external_ids: Json
           first_name: string
           hs_createdate: string | null
@@ -6685,6 +6686,7 @@ export type Database = {
           custom_fields?: Json
           deleted_at?: string | null
           email?: string | null
+          enriched_at?: string | null
           external_ids?: Json
           first_name: string
           hs_createdate?: string | null
@@ -6741,6 +6743,7 @@ export type Database = {
           custom_fields?: Json
           deleted_at?: string | null
           email?: string | null
+          enriched_at?: string | null
           external_ids?: Json
           first_name?: string
           hs_createdate?: string | null
@@ -38690,6 +38693,7 @@ export type Database = {
           custom_fields: Json | null
           deleted_at: string | null
           email: string | null
+          enriched_at: string | null
           external_ids: Json | null
           first_name: string | null
           hs_createdate: string | null
@@ -39413,6 +39417,7 @@ export type Database = {
           custom_fields: Json | null
           deleted_at: string | null
           email: string | null
+          enriched_at: string | null
           external_ids: Json | null
           first_name: string | null
           hs_createdate: string | null

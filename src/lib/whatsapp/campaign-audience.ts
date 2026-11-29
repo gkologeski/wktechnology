@@ -154,6 +154,7 @@ export const FILTER_FIELDS: Record<AudienceBase, FilterFieldDef[]> = {
   contacts: [
     { column: "job_title", suggest: true, label: "Cargo", kind: "text" },
     { column: "whatsapp_e164", label: "WhatsApp", kind: "text" },
+    { column: "enriched_at", label: "Enriquecido em", kind: "date" },
     { column: "city", suggest: true, label: "Cidade", kind: "text" },
     { column: "state", suggest: true, label: "Estado", kind: "text" },
     { column: "lifecyclestage", suggest: true, label: "Estágio do ciclo", kind: "text" },

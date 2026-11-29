@@ -3503,6 +3503,13 @@
       "breakpoints": true
     },
     {
+      "idx": 500,
+      "version": "7",
+      "when": 1795979211503,
+      "tag": "0500_contacts_enriched_at_column_and_backfill",
+      "breakpoints": true
+    },
+    {
       "idx": 501,
       "version": "7",
       "when": 1795979211504,

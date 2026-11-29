@@ -143,12 +143,14 @@ export async function applyApolloPhonePayload(payload: ApolloPhonePayload): Prom
         if (mobile && isEmpty(current.mobile_phone)) patch.mobile_phone = sourcePhone(mobile);
         // Celular tem prioridade no campo principal quando ele está vazio.
         if (isEmpty(current.phone) && (mobile ?? work)) patch.phone = sourcePhone(mobile ?? work);
+        const hasPhoneChange = Object.keys(patch).length > 0;
+        if (target.table === "contacts") patch.enriched_at = new Date().toISOString();
         if (Object.keys(patch).length > 0) {
           const { error } = await supabase
             .from(target.table)
             .update(patch as never)
             .eq("id", target.id);
-          if (!error) updated += 1;
+          if (!error && hasPhoneChange) updated += 1;
         }
       }
 

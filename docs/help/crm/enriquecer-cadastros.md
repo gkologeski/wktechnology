@@ -8,7 +8,7 @@ route_pattern: /settings/enrichment
 min_permission: techsales.prospecting_enrichment.view.own
 audience: internal
 sort_order: 161
-version: 10
+version: 11
 is_published: true
 ---
 # Enriquecer contatos, leads e empresas
@@ -28,7 +28,7 @@ is_published: true
 ![Tela: janela Enriquecer na lista de leads](/help-media/crm/enriquecer-cadastros.webp)
 
 ## Resultado esperado
-Os campos são preenchidos conforme o modo escolhido. Telefones pedidos ao Apollo podem chegar alguns minutos depois.
+Os campos são preenchidos conforme o modo escolhido e os contatos localizados recebem a data de enriquecimento (**Enriquecido em**), que também fica disponível nos **Filtros avançados** de Contatos. Telefones pedidos ao Apollo podem chegar alguns minutos depois.
 
 ## Regras e limites
 - Até 500 registros por chamada; seleções maiores são divididas em lotes de 500.
@@ -36,6 +36,7 @@ Os campos são preenchidos conforme o modo escolhido. Telefones pedidos ao Apoll
 - Os provedores rodam em cascata, na ordem escolhida.
 - Foto colocada manualmente nunca é trocada.
 - Conta-se um crédito por retorno encontrado de cada provedor, mesmo sem mudança de campo.
+- Contatos localizados pelo provedor atualizam a data **Enriquecido em** mesmo quando nenhum campo vazio precisava ser alterado; na simulação (**Simular**), a data não é gravada.
 - A simulação não grava mudanças nem créditos, mas ainda consulta os provedores.
 - CNPJ: usa BrasilAPI e, se falhar, ReceitaWS. Aceita 14 dígitos válidos ou 13 dígitos com zero à esquerda omitido quando o preenchimento com `0` forma um CNPJ válido (corrigindo o CNPJ armazenado para 14 dígitos), preenche **Razão social** e **Nome fantasia** separadamente (além de setor, porte, telefone, endereço, cidade, estado, CEP e domínio) e nunca sobrescreve o campo **Nome**. Na ficha da empresa, quando já existir valor diferente, o sistema pede confirmação antes de substituir.
 
