@@ -558,7 +558,9 @@ it("technical scope settings retain only the selected manager while searching fo
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 300));
     });
-    await act(async () => {await new Promise(resolve=>setTimeout(resolve,25));});
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    });
   }
   await searchFor("gestor");
   expect(document.body.querySelectorAll("select")[0]!.textContent).toContain(manager.name);
