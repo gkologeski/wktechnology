@@ -501,3 +501,123 @@ it("technical followups SQL creates a fresh deadline generation after rescheduli
       ).toBe(o.deadline_generation === 3);
   });
 });
+it("technical followups SQL uses private set policy without exposing blocked identifiers", async () => {
+  await f.subject(async (tx) => {
+    const request = await f.create(tx);
+    await tx.unsafe("RESET ROLE");
+    for (const role of [f.ids.R, f.ids.Q, f.ids.L3])
+      await tx`insert into job_role_permission_overrides(workspace_id,role_id,permission_key,effect)values(${f.ids.W},${role},'techsales.tasks.view.workspace','grant')`;
+    const ordinary = randomUUID();
+    await tx`insert into activities(id,workspace_id,owner_id,assigned_to,type,subject)values(${ordinary},${f.ids.W},${f.ids.U},${f.ids.U},'task','Atividade comum preservada')`;
+    const [policy] =
+      await tx`select pg_get_expr(polqual,polrelid) expression from pg_policy where polname='technical_scope_managed_task_select'and polrelid='activities'::regclass`;
+    for (const actor of [f.ids.U, f.ids.O, f.ids.P]) {
+      await f.claims(tx, actor);
+      const actual = await tx`select id from activities order by id`;
+      expect(actual.map((x) => x.id)).toEqual(
+        (actor === f.ids.P ? [ordinary] : [ordinary, request.task.id]).sort(),
+      );
+      await expect(
+        tx.savepoint(async (sp) => {
+          await sp`select * from techerp_technical_policy.blocked_tasks()`;
+        }),
+      ).rejects.toMatchObject({ code: "42501" });
+      await expect(
+        tx.savepoint(async (sp) => {
+          await sp.unsafe("SET LOCAL search_path=techerp_technical_policy,public");
+          await sp.unsafe("SELECT * FROM blocked_tasks()");
+        }),
+      ).rejects.toMatchObject({ code: "42883" });
+      await tx.unsafe("RESET ROLE");
+      await tx.unsafe(
+        "ALTER POLICY technical_scope_managed_task_select ON activities USING(public.deal_technical_scope_task_visible(workspace_id,id))",
+      );
+      await f.claims(tx, actor);
+      const legacy = await tx`select id from activities order by id`;
+      expect(actual).toEqual(legacy);
+      await tx.unsafe("RESET ROLE");
+      await tx.unsafe(
+        "ALTER POLICY technical_scope_managed_task_select ON activities USING(" +
+          policy.expression +
+          ")",
+      );
+    }
+    const [acl] =
+      await tx`select has_schema_privilege('authenticated','techerp_technical_policy','USAGE') authenticated,has_schema_privilege('anon','techerp_technical_policy','USAGE') anon,has_schema_privilege('service_role','techerp_technical_policy','USAGE') service,has_function_privilege('authenticated','techerp_technical_policy.blocked_tasks()','EXECUTE') policy_execute`;
+    expect(acl).toEqual({
+      authenticated: false,
+      anon: false,
+      service: false,
+      policy_execute: true,
+    });
+    for (const role of ["anon", "service_role"]) {
+      await tx`select set_config('request.jwt.claims',${JSON.stringify({ role })},true)`;
+      await tx.unsafe("SET LOCAL ROLE " + role);
+      await expect(
+        tx.savepoint(async (sp) => {
+          await sp`select * from techerp_technical_policy.blocked_tasks()`;
+        }),
+      ).rejects.toMatchObject({ code: "42501" });
+      await tx.unsafe("RESET ROLE");
+    }
+  });
+});
+it("technical followups SQL private set policy preserves deny inactive and foreign workspace results", async () => {
+  for (const invalid of ["deny", "inactive", "workspace"]) {
+    await f.subject(async (tx) => {
+      const request = await f.create(tx);
+      await tx.unsafe("RESET ROLE");
+      await tx`insert into job_role_permission_overrides(workspace_id,role_id,permission_key,effect)values(${f.ids.W},${f.ids.Q},'techsales.tasks.view.workspace','grant')`;
+      if (invalid === "deny")
+        await tx`update job_role_permission_overrides set effect='deny'where role_id=${f.ids.Q} and permission_key='techsales.technical_scope_reply.view.own'`;
+      if (invalid === "inactive")
+        await tx`update workspace_members set status='inactive'where workspace_id=${f.ids.W} and user_id=${f.ids.O}`;
+      if (invalid === "workspace")
+        await tx`update profiles set active_workspace_id=${f.ids.B} where id=${f.ids.O}`;
+      const [policy] =
+        await tx`select pg_get_expr(polqual,polrelid) expression from pg_policy where polname='technical_scope_managed_task_select'and polrelid='activities'::regclass`;
+      await f.claims(tx, f.ids.O);
+      const current = await tx`select id from activities where id=${request.task.id}`;
+      expect(current).toHaveLength(0);
+      await tx.unsafe("RESET ROLE");
+      await tx.unsafe(
+        "ALTER POLICY technical_scope_managed_task_select ON activities USING(public.deal_technical_scope_task_visible(workspace_id,id))",
+      );
+      await f.claims(tx, f.ids.O);
+      expect(await tx`select id from activities where id=${request.task.id}`).toEqual(current);
+      await tx.unsafe("RESET ROLE");
+      await tx.unsafe(
+        "ALTER POLICY technical_scope_managed_task_select ON activities USING(" +
+          policy.expression +
+          ")",
+      );
+    });
+  }
+});
+it("technical followups SQL private policy preserves invalid JWT role denials", async () => {
+  for (const role of [null, "service_role"]) {
+    await f.subject(async (tx) => {
+      const request = await f.create(tx);
+      await tx.unsafe("RESET ROLE");
+      await tx`insert into job_role_permission_overrides(workspace_id,role_id,permission_key,effect)values(${f.ids.W},${f.ids.Q},'techsales.tasks.view.workspace','grant')`;
+      const [policy] =
+        await tx`select pg_get_expr(polqual,polrelid) expression from pg_policy where polname='technical_scope_managed_task_select'and polrelid='activities'::regclass`;
+      await f.claims(tx, f.ids.O);
+      await tx`select set_config('request.jwt.claims',${JSON.stringify({ sub: f.ids.O, role })},true)`;
+      const current = await tx`select id from activities where id=${request.task.id}`;
+      expect(current).toHaveLength(0);
+      await tx.unsafe("RESET ROLE");
+      await tx.unsafe(
+        "ALTER POLICY technical_scope_managed_task_select ON activities USING(public.deal_technical_scope_task_visible(workspace_id,id))",
+      );
+      await tx.unsafe("SET LOCAL ROLE authenticated");
+      expect(await tx`select id from activities where id=${request.task.id}`).toEqual(current);
+      await tx.unsafe("RESET ROLE");
+      await tx.unsafe(
+        "ALTER POLICY technical_scope_managed_task_select ON activities USING(" +
+          policy.expression +
+          ")",
+      );
+    });
+  }
+});

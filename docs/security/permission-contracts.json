@@ -30218,10 +30218,10 @@
         "techsales.technical_scope_reply.view.team",
         "techsales.technical_scope_reply.view.workspace"
       ],
-      "rationale": "Package7: managed neutral tasks derive from the authorized technical request only, without CRM financial or customer/supplier hydration. Immutable human events and separate service occurrences prove notification identity. Bounded deadline cron delegates only to the explicitly configured active currently eligible substitute after a missed deadline, with no generic CRM or Task grants, automatic reassignment or CEO fallback. Human read receipts never satisfy response or delivery. Interactive setup derives current active workspace and asserts expected workspace to prevent stale tenant forms; explicit idempotent activation uses actual user/RLS Workflows draft/publication rules, preserves user edits and never enables channels, consent, roles or historical opening replay. Canonical Workflows and NOTIFICA-CENTRAL dispatch/preflight retain executor, recipient, source, version, consent, quiet-hours, quality and budget gates. Read-only technical source accepts only proved notification actions with strict projection and purpose/target constraints. Private helper ownership uses existing NOLOGIN/NOBYPASSRLS role, preserving canonical function OIDs/ACL and legacy source branches. UI task/deadline/substitute indicators do not claim transport delivery.",
+      "rationale": "Package7: managed neutral tasks derive from the authorized technical request only, without CRM financial or customer/supplier hydration. Immutable human events and separate service occurrences prove notification identity. Bounded deadline cron delegates only to the explicitly configured active currently eligible substitute after a missed deadline, with no generic CRM or Task grants, automatic reassignment or CEO fallback. Human read receipts never satisfy response or delivery. Interactive setup derives current active workspace and asserts expected workspace to prevent stale tenant forms; explicit idempotent activation uses actual user/RLS Workflows draft/publication rules, preserves user edits and never enables channels, consent, roles or historical opening replay. Canonical Workflows and NOTIFICA-CENTRAL dispatch/preflight retain executor, recipient, source, version, consent, quiet-hours, quality and budget gates. Read-only technical source accepts only proved notification actions with strict projection and purpose/target constraints. Private helper ownership uses existing NOLOGIN/NOBYPASSRLS role, preserving canonical function OIDs/ACL and legacy source branches. UI task/deadline/substitute indicators do not claim transport delivery. Measured hardening: managed-task denial IDs are computed once per query/workspace in a private-schema set function, avoiding per-ordinary-row lookups. App roles have no schema USAGE, so they cannot invoke or enumerate the internal set; EXECUTE exists solely for the stored policy expression. Native tests prove direct SQL denial and equivalent allowed/deny/inactive/foreign predicates, including fail-closed NULL handling. Other-workspace rows retain the original narrow predicate.",
       "exception": {
         "mechanism": "Authenticated caller and expected selected active workspace for setup/activation; named CRON_SECRET endpoint and service-role-only bounded due/batch RPCs for timers. Private subject-role helpers read through actual technical request RLS, with no JWT/session invention or human role grants.",
-        "boundary": "Managed task ledger authorizes only canonical source-derived rows/fields, leaving ordinary activities unchanged. Deadline delegation bound to request, actual deadline/reschedule version and configured target. Exactly eight workspace-scoped event rules; neutral metadata only, no content/question/price/margin/party hydration or generic source mutations.",
+        "boundary": "Managed task ledger authorizes only canonical source-derived rows/fields, leaving ordinary activities unchanged. Deadline delegation bound to request, actual deadline/reschedule version and configured target. Exactly eight workspace-scoped event rules; neutral metadata only, no content/question/price/margin/party hydration or generic source mutations. The private task-policy schema denies namespace USAGE to PUBLIC/anon/authenticated/service_role. Its stored-policy-only helper returns no data through any caller-resolvable SQL or public RPC path; actual permission/visibility results are unchanged.",
         "revocation": "Inactive member, explicit deny, workspace mismatch, reassignment/substitute change, reschedule, completion/cancellation, workflow disable/version or consent/transport revocation stops authority and relevant queued delivery at canonical preflight.",
         "review_by": "2027-02-28"
       },
@@ -30283,6 +30283,10 @@
         {
           "file": "drizzle/migrations/0494_technical_scope_followups.sql",
           "symbol": "public.deal_technical_scope_task_visible"
+        },
+        {
+          "file": "drizzle/migrations/0494_technical_scope_followups.sql",
+          "symbol": "techerp_technical_policy.blocked_tasks"
         },
         {
           "file": "drizzle/migrations/0494_technical_scope_followups.sql",
@@ -30368,7 +30372,7 @@
         }
       },
       "files": {
-        "drizzle/migrations/0494_technical_scope_followups.sql": "13e2cd9c26042cc125ae9609a6727a1500d95a34291f67abf3419279ffafd6c3"
+        "drizzle/migrations/0494_technical_scope_followups.sql": "f9a5cf1c80e4e4dbafdbc44dcee1dce9b1104f1b4aed35d40d15ad792d0b66ab"
       }
     }
   ],

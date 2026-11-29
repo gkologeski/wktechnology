@@ -338,6 +338,7 @@ export async function createTechnicalScopeFixture(options: { applyFollowups?: bo
     // Ownership is transferred only inside this disposable synthetic cluster.
     await db.unsafe(`CREATE ROLE technical_scope_migrator NOLOGIN NOSUPERUSER CREATEROLE INHERIT;
     GRANT authenticated TO technical_scope_migrator WITH ADMIN OPTION;
+    DO $$BEGIN EXECUTE format('GRANT CREATE ON DATABASE %I TO technical_scope_migrator',current_database());END $$;
     ALTER SCHEMA public OWNER TO technical_scope_migrator;
     ALTER SCHEMA techerp_api OWNER TO technical_scope_migrator;
     DO $$DECLARE f regprocedure;t regclass;BEGIN

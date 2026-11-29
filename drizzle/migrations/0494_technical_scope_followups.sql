@@ -121,7 +121,27 @@ DECLARE c jsonb;r uuid;BEGIN
  IF auth.uid() IS NULL OR auth.role() IS DISTINCT FROM 'authenticated' OR c->>'workspace' IS DISTINCT FROM w::text THEN RETURN false;END IF;
  RETURN public.deal_technical_scope_access(r,'view');
 END $$;
-CREATE POLICY technical_scope_managed_task_select ON public.activities AS RESTRICTIVE FOR SELECT TO authenticated USING(public.deal_technical_scope_task_visible(workspace_id,id));
+-- Resolve blocked managed tasks once, instead of looking up every ordinary activity.
+-- The policy stores the function OID. Application roles receive EXECUTE solely for
+-- that policy evaluation; no schema USAGE means direct SQL/PostgREST calls cannot
+-- resolve this private function or disclose the blocked activity identifiers.
+CREATE SCHEMA techerp_technical_policy AUTHORIZATION CURRENT_USER;
+REVOKE ALL ON SCHEMA techerp_technical_policy FROM PUBLIC,anon,authenticated,service_role;
+CREATE FUNCTION techerp_technical_policy.blocked_tasks() RETURNS SETOF uuid
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=public,pg_temp AS $$
+DECLARE c jsonb:=public.work_access_context();w uuid:=(c->>'workspace')::uuid;BEGIN
+ IF auth.uid() IS NULL OR auth.role() IS DISTINCT FROM 'authenticated' OR w IS NULL THEN RETURN;END IF;
+ RETURN QUERY SELECT t.activity_id FROM public.deal_technical_scope_tasks t
+ JOIN public.deal_technical_scope_requests r ON r.id=t.request_id AND r.workspace_id=t.workspace_id
+ WHERE t.workspace_id=w AND(public.deal_technical_scope_commercial(c,r.deal_id,'view',r.requested_by) OR public.deal_technical_scope_responder(c,r,'view')) IS NOT TRUE;
+END $$;
+REVOKE ALL ON FUNCTION techerp_technical_policy.blocked_tasks() FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION techerp_technical_policy.blocked_tasks() TO authenticated;
+CREATE POLICY technical_scope_managed_task_select ON public.activities AS RESTRICTIVE FOR SELECT TO authenticated USING(
+ CASE WHEN(SELECT auth.uid() IS NOT NULL AND auth.role()='authenticated') AND workspace_id=(SELECT(public.work_access_context()->>'workspace')::uuid)
+ THEN id NOT IN(SELECT techerp_technical_policy.blocked_tasks())
+ ELSE public.deal_technical_scope_task_visible(workspace_id,id) END
+);
 
 CREATE FUNCTION public.deal_technical_scope_task_authority(n jsonb,o jsonb,p_op text) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,pg_temp AS $$
