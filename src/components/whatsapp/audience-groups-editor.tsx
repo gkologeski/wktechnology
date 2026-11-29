@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { IsoDatePicker } from "@/components/iso-date-picker";
-import { AudienceValueCombobox } from "./audience-value-combobox";
+import { AudienceValueCombobox, type AudienceValuesLoader } from "./audience-value-combobox";
 import { AudienceTermsInput } from "./audience-terms-input";
 import {
   Select,
@@ -68,7 +68,7 @@ function FieldPicker({
           role="combobox"
           aria-expanded={open}
           aria-label="Entidade e campo do filtro"
-          className="w-60 justify-between font-normal"
+          className="w-60 max-w-full justify-between font-normal"
         >
           <span className="truncate">
             {ENTITY_LABEL[entity]} › {label}
@@ -126,6 +126,8 @@ export function AudienceGroupsEditor({
   groupsLogic = "or",
   onGroupsLogicChange,
   fields = FILTER_FIELDS,
+  loadValues,
+  valuesQueryKey,
 }: {
   base: AudienceBase;
   groups: AudienceGroup[];
@@ -135,6 +137,8 @@ export function AudienceGroupsEditor({
   members: { value: string; label: string }[];
   /** Campos disponíveis por entidade (padrão: lista fixa). */
   fields?: FilterFieldCatalog;
+  loadValues?: AudienceValuesLoader;
+  valuesQueryKey?: string;
 }) {
   const setGroup = (i: number, g: AudienceGroup) =>
     onChange(groups.map((x, j) => (j === i ? g : x)));
@@ -182,7 +186,7 @@ export function AudienceGroupsEditor({
             className="space-y-2 rounded-md border bg-muted/30 p-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span className="font-medium">Grupo {gi + 1}</span>
                 <span className="text-muted-foreground">· combinar filtros com</span>
                 <Select
@@ -302,6 +306,8 @@ export function AudienceGroupsEditor({
                         </Select>
                       ) : isMultiTermOp(f.op) && def?.suggest ? (
                         <AudienceValueCombobox
+                          loadValues={loadValues}
+                          valuesQueryKey={valuesQueryKey}
                           entity={entity}
                           column={f.column}
                           label={def.label}
@@ -318,6 +324,8 @@ export function AudienceGroupsEditor({
                         />
                       ) : def?.suggest ? (
                         <AudienceValueCombobox
+                          loadValues={loadValues}
+                          valuesQueryKey={valuesQueryKey}
                           entity={entity}
                           column={f.column}
                           label={def.label}
@@ -342,6 +350,25 @@ export function AudienceGroupsEditor({
                           onChange={(e) => upd({ value: e.target.value })}
                         />
                       ))}
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label="Duplicar filtro"
+                      title="Duplicar filtro"
+                      disabled={g.filters.length >= MAX_FILTERS_PER_GROUP}
+                      onClick={() =>
+                        setGroup(gi, {
+                          ...g,
+                          filters: [
+                            ...g.filters.slice(0, fi + 1),
+                            structuredClone(f),
+                            ...g.filters.slice(fi + 1),
+                          ],
+                        })
+                      }
+                    >
+                      <Copy className="h-4 w-4" />
+                    </Button>
                     <Button
                       size="icon"
                       variant="ghost"

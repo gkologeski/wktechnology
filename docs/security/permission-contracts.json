@@ -4825,7 +4825,6 @@
         "src/components/integrations/pages/contaazul-integration-page.tsx": "e8815ac5d78669f0cc29445296c53adfef5ca6eb79f1b0c541b9473b500a17a7",
         "drizzle/migrations/0256_contaazul_people_audience.sql": "5b0a152fd663227562994854d3f7c9957646265850b2591b24137d5d95c37e1a",
         "src/routes/_authenticated/companies.tsx": "bf43410ae2cdb347d72a31b27d7b0d164359194cb53f45941d30604bd72de638",
-        "src/routes/_authenticated/contacts.tsx": "663d1d5b1fa1043739b9f8030df4c342990e1d39212ba2426dd06750b97dc9ac",
         "src/lib/prospecting-audience.functions.ts": "addebddb6a429506e919e0bdf0c6dd8a83387767213e76b5cb8da105d1fb4bf7"
       }
     },

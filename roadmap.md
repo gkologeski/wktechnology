@@ -550,3 +550,8 @@ Pendências preservadas: C1 (68 sugestões, divergência Clockify 12 pessoas, 40
 - [x] Pacote 4 lote C1 (PLANO-PROVISAO): plano econômico, cálculo elegível e provisão gerencial — preparado/testado; 0383 não aplicada.
 - [x] Pacote 4 lote C2 (PARCELA-CONCILIA): parcelas canônicas, conciliação de legado, aceite do cliente final e integridade de fontes — preparado/testado; 0384 não aplicada.
 - [ ] Revisão independente A/B/C1/C2, conciliação com revisões locais e plano completo, CI integral e preflight (Codex).
+
+# FILTROS-AVANCADOS-CONTATOS (M, 90–120 min)
+- [ ] Reutilizar editor de público em painel lateral, grupos E/OU, entidades/campos e URL.
+- [ ] Aplicar filtro à lista/contagem, fila, seleção e exportação sem ampliar acesso.
+- [ ] Testes, permissões, Ajuda, auditoria e Playwright; não publicar.

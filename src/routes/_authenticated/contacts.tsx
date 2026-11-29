@@ -10,7 +10,17 @@ import { useRealtimeInvalidate } from "@/hooks/use-realtime-invalidate";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { deleteRowsGuarded, partialDeleteMessage } from "@/lib/delete-guard";
-import { Can } from "@/lib/access-control/use-permissions";
+import { Can, usePermissions } from "@/lib/access-control/use-permissions";
+import { useServerFn } from "@tanstack/react-start";
+import { ContactAdvancedFiltersButton } from "@/components/contacts/contact-advanced-filters";
+import { resolveContactAdvancedFilterIds } from "@/lib/contact-advanced-filters.functions";
+import {
+  EMPTY_CONTACT_ADVANCED,
+  parseContactAdvanced,
+  readContactIdBatches,
+  sortContactFilterRows,
+  type ContactAdvancedFilters,
+} from "@/lib/contact-advanced-filters";
 import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
 import type { Contact, Company } from "@/lib/db-types";
@@ -43,7 +53,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { BulkEditFieldsDialog } from "@/components/grid/bulk-edit-fields-dialog";
-import { idQueryFor, useGridSelection } from "@/components/grid/use-grid-selection";
+import { useGridSelection } from "@/components/grid/use-grid-selection";
 import { startFocusQueue } from "@/lib/focus-queue";
 import { BulkEnrichDialog } from "@/components/enrichment/bulk-enrich-dialog";
 
@@ -94,6 +104,9 @@ export const Route = createFileRoute("/_authenticated/contacts")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
+  }),
+  validateSearch: (search: Record<string, unknown>): { advanced?: string } => ({
+    advanced: typeof search["advanced"] === "string" ? search["advanced"] : "",
   }),
   component: ContactsPage,
 });
@@ -176,6 +189,35 @@ function ContactsHubspotView() {
   const { user } = useAuth();
   const { nameFor, initialsFor } = useWorkspaceMembers();
 
+  const { workspaceId, canAny } = usePermissions();
+  const advancedSearch = Route.useSearch().advanced ?? "";
+  const resolveAdvanced = useServerFn(resolveContactAdvancedFilterIds);
+  const advancedParsed = useMemo(() => {
+    try {
+      return { value: parseContactAdvanced(advancedSearch), error: null };
+    } catch (e) {
+      return {
+        value: EMPTY_CONTACT_ADVANCED,
+        error: e instanceof Error ? e.message : "Filtros inválidos.",
+      };
+    }
+  }, [advancedSearch]);
+  const advancedActive = !!advancedSearch;
+  const canFilter =
+    !!workspaceId &&
+    canAny([
+      "techsales.contacts.view.own",
+      "techsales.contacts.view.team",
+      "techsales.contacts.view.workspace",
+    ]);
+  const applyAdvanced = (next: ContactAdvancedFilters) => {
+    clearSelection();
+    setPage(0);
+    void navigate({
+      to: "/contacts",
+      search: (prev) => ({ ...prev, advanced: next.groups.length ? JSON.stringify(next) : "" }),
+    });
+  };
   const qc = useQueryClient();
   useRealtimeInvalidate([{ table: "contacts", queryKeys: [["contacts"]] }]);
   const navigate = useNavigate();
@@ -211,7 +253,16 @@ function ContactsHubspotView() {
   }, [search]);
   useEffect(() => {
     setPage(0);
-  }, [activeView, filters, debouncedSearch, sortKey, sortDir, pageSize]);
+  }, [
+    activeView,
+    filters,
+    debouncedSearch,
+    sortKey,
+    sortDir,
+    pageSize,
+    advancedSearch,
+    workspaceId,
+  ]);
 
   // Lista usada apenas no filtro lateral (mostra as primeiras empresas por nome).
   const { data: companies = [] } = useQuery({
@@ -222,11 +273,110 @@ function ContactsHubspotView() {
     },
   });
 
+  // One query for list, count, global selection, queue and exports.
+  const buildFilteredQuery = (select: string) => {
+    let q = supabase.from("contacts").select(select, { count: "exact" });
+    if (workspaceId) q = q.eq("workspace_id", workspaceId);
+    // Contatos só financeiros (Conta Azul) não aparecem no TechSales.
+    q = q.eq("audience", "sales");
+
+    if (activeView === "mine" && user?.id) {
+      q = q.or(responsibleOrExpr([user.id], { columns: RESPONSIBLE_COLUMNS_FULL }));
+    }
+    if (activeView === "unassigned")
+      q = q.or(
+        responsibleOrExpr([], { columns: RESPONSIBLE_COLUMNS_FULL, includeUnassigned: true }),
+      );
+    if (activeView === "new_week") {
+      const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
+      q = q.gte("created_at", since);
+    }
+    q = applyDerivedFilters(q, filters.derived);
+    if (filters.lifecycle.length) q = q.in("lifecyclestage", filters.lifecycle);
+    if (filters.companyIds.length) q = q.in("company_id", filters.companyIds);
+    if (filters.createdPreset !== "any") {
+      const { start, end } = getDateRange(filters.createdPreset, new Date(), filters.createdCustom);
+      if (start) q = q.gte("created_at", start.toISOString());
+      if (end) q = q.lt("created_at", end.toISOString());
+    }
+
+    const { userIds } = splitOwnerIds(filters.ownerIds);
+    const ownerClauses: string[] = [];
+    if (userIds.length > 0) {
+      ownerClauses.push(responsibleOrExpr(userIds, { columns: RESPONSIBLE_COLUMNS_FULL }));
+    }
+    if (filters.includeUnassigned)
+      ownerClauses.push(
+        responsibleOrExpr([], { columns: RESPONSIBLE_COLUMNS_FULL, includeUnassigned: true }),
+      );
+    if (ownerClauses.length > 0) {
+      q = q.or(ownerClauses.join(","));
+    }
+
+    const term = debouncedSearch.trim().replace(/[,()]/g, " ").trim();
+    if (term) {
+      // Suporta múltiplas palavras: cada token precisa casar com algum dos
+      // campos (AND entre tokens, OR entre campos).
+      const tokens = term.split(/\s+/).filter(Boolean);
+      for (const tk of tokens) {
+        q = q.or(
+          [
+            `first_name.ilike.%${tk}%`,
+            `last_name.ilike.%${tk}%`,
+            `email.ilike.%${tk}%`,
+            `phone.ilike.%${tk}%`,
+          ].join(","),
+        );
+      }
+    }
+
+    return q;
+  };
+  const resolveCurrentAdvanced = async () => {
+    if (advancedParsed.error) throw new Error(advancedParsed.error);
+    if (!workspaceId || !canFilter)
+      throw new Error("Selecione um workspace com acesso aos contatos.");
+    return resolveAdvanced({ data: { workspace: workspaceId, filters: advancedParsed.value } });
+  };
+  const loadMatchingIds = async (): Promise<string[]> => {
+    if (advancedActive) {
+      const ids = await resolveCurrentAdvanced();
+      const matching = await readContactIdBatches(ids, async (batch) => {
+        const { data, error } = await buildFilteredQuery("id").in("id", batch);
+        if (error) throw error;
+        return (data ?? []) as unknown as { id: string }[];
+      });
+      return matching.map((r) => r.id);
+    }
+    const ids: string[] = [];
+    for (let offset = 0; offset < 50000; offset += 1000) {
+      const { data, error } = await buildFilteredQuery("id")
+        .order("id")
+        .range(offset, offset + 999);
+      if (error) throw error;
+      const batch = (data ?? []) as unknown as { id: string }[];
+      ids.push(...batch.map((r) => r.id));
+      if (batch.length < 1000) break;
+    }
+    return ids;
+  };
+  const loadContactRows = async (ids: string[], select: string): Promise<Contact[]> =>
+    readContactIdBatches(ids, async (batch) => {
+      const { data, error } = await buildFilteredQuery(select).in("id", batch);
+      if (error) throw error;
+      return (data ?? []) as unknown as Contact[];
+    });
+  const listSelect = buildGridSelect(BASE_CONTACT_KEYS, projection.selectKeys, {
+    customFields: projection.needsCustomFields,
+    allowed: projection.knownColumns,
+  });
+
   const {
     data: result,
     isLoading,
     isFetching,
     isError,
+    error: listError,
     refetch,
   } = useQuery({
     queryKey: [
@@ -242,76 +392,27 @@ function ContactsHubspotView() {
       user?.id,
       projection.selectSignature,
       projection.needsCustomFields,
+      advancedSearch,
+      workspaceId,
+      canFilter,
     ],
-    enabled: !projection.isLoading,
+    enabled: !projection.isLoading && !!workspaceId && (!advancedActive || canFilter),
     // Mantém os registros anteriores ao trocar filtro/aba/página.
-    placeholderData: keepPreviousData,
+    placeholderData: advancedActive ? undefined : keepPreviousData,
     queryFn: async () => {
-      let q = supabase.from("contacts").select(
-        // Projeção sob demanda: colunas base + colunas visíveis do catálogo.
-        buildGridSelect(BASE_CONTACT_KEYS, projection.selectKeys, {
-          customFields: projection.needsCustomFields,
-          allowed: projection.knownColumns,
-        }),
-        { count: "exact" },
-      );
-      // Contatos só financeiros (Conta Azul) não aparecem no TechSales.
-      q = q.eq("audience", "sales");
-
-      if (activeView === "mine" && user?.id) {
-        q = q.or(responsibleOrExpr([user.id], { columns: RESPONSIBLE_COLUMNS_FULL }));
-      }
-      if (activeView === "unassigned")
-        q = q.or(
-          responsibleOrExpr([], { columns: RESPONSIBLE_COLUMNS_FULL, includeUnassigned: true }),
+      if (advancedActive) {
+        const ids = await resolveCurrentAdvanced();
+        const matching = sortContactFilterRows(
+          await loadContactRows(ids, listSelect),
+          sortKey,
+          sortDir === "asc",
         );
-      if (activeView === "new_week") {
-        const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
-        q = q.gte("created_at", since);
+        return {
+          rows: matching.slice(page * pageSize, (page + 1) * pageSize),
+          count: matching.length,
+        };
       }
-      q = applyDerivedFilters(q, filters.derived);
-      if (filters.lifecycle.length) q = q.in("lifecyclestage", filters.lifecycle);
-      if (filters.companyIds.length) q = q.in("company_id", filters.companyIds);
-      if (filters.createdPreset !== "any") {
-        const { start, end } = getDateRange(
-          filters.createdPreset,
-          new Date(),
-          filters.createdCustom,
-        );
-        if (start) q = q.gte("created_at", start.toISOString());
-        if (end) q = q.lt("created_at", end.toISOString());
-      }
-
-      const { userIds } = splitOwnerIds(filters.ownerIds);
-      const ownerClauses: string[] = [];
-      if (userIds.length > 0) {
-        ownerClauses.push(responsibleOrExpr(userIds, { columns: RESPONSIBLE_COLUMNS_FULL }));
-      }
-      if (filters.includeUnassigned)
-        ownerClauses.push(
-          responsibleOrExpr([], { columns: RESPONSIBLE_COLUMNS_FULL, includeUnassigned: true }),
-        );
-      if (ownerClauses.length > 0) {
-        q = q.or(ownerClauses.join(","));
-      }
-
-      const term = debouncedSearch.trim().replace(/[,()]/g, " ").trim();
-      if (term) {
-        // Suporta múltiplas palavras: cada token precisa casar com algum dos
-        // campos (AND entre tokens, OR entre campos).
-        const tokens = term.split(/\s+/).filter(Boolean);
-        for (const tk of tokens) {
-          q = q.or(
-            [
-              `first_name.ilike.%${tk}%`,
-              `last_name.ilike.%${tk}%`,
-              `email.ilike.%${tk}%`,
-              `phone.ilike.%${tk}%`,
-            ].join(","),
-          );
-        }
-      }
-
+      let q = buildFilteredQuery(listSelect);
       q = q.order(sortKey, { ascending: sortDir === "asc" });
       q = q.range(page * pageSize, page * pageSize + pageSize - 1);
 
@@ -324,54 +425,7 @@ function ContactsHubspotView() {
   const rows = useMemo(() => result?.rows ?? [], [result?.rows]);
   const total = result?.count ?? 0;
   const selection = useGridSelection(rows, {
-    buildIdQuery: idQueryFor("contacts", (query) => {
-      let q = query;
-      if (activeView === "mine" && user?.id)
-        q = q.or(responsibleOrExpr([user.id], { columns: RESPONSIBLE_COLUMNS_FULL }));
-      if (activeView === "unassigned")
-        q = q.or(
-          responsibleOrExpr([], { columns: RESPONSIBLE_COLUMNS_FULL, includeUnassigned: true }),
-        );
-      if (activeView === "new_week") {
-        const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
-        q = q.gte("created_at", since);
-      }
-      q = applyDerivedFilters(q, filters.derived);
-      if (filters.lifecycle.length) q = q.in("lifecyclestage", filters.lifecycle);
-      if (filters.companyIds.length) q = q.in("company_id", filters.companyIds);
-      if (filters.createdPreset !== "any") {
-        const { start, end } = getDateRange(
-          filters.createdPreset,
-          new Date(),
-          filters.createdCustom,
-        );
-        if (start) q = q.gte("created_at", start.toISOString());
-        if (end) q = q.lt("created_at", end.toISOString());
-      }
-      const { userIds } = splitOwnerIds(filters.ownerIds);
-      const ownerClauses: string[] = [];
-      if (userIds.length > 0)
-        ownerClauses.push(responsibleOrExpr(userIds, { columns: RESPONSIBLE_COLUMNS_FULL }));
-      if (filters.includeUnassigned)
-        ownerClauses.push(
-          responsibleOrExpr([], { columns: RESPONSIBLE_COLUMNS_FULL, includeUnassigned: true }),
-        );
-      if (ownerClauses.length > 0) q = q.or(ownerClauses.join(","));
-      const term = debouncedSearch.trim().replace(/[,()]/g, " ").trim();
-      if (term) {
-        for (const token of term.split(/\s+/).filter(Boolean)) {
-          q = q.or(
-            [
-              `first_name.ilike.%${token}%`,
-              `last_name.ilike.%${token}%`,
-              `email.ilike.%${token}%`,
-              `phone.ilike.%${token}%`,
-            ].join(","),
-          );
-        }
-      }
-      return q;
-    }),
+    loadAllIds: loadMatchingIds,
   });
   const {
     selectedIds,
@@ -383,6 +437,10 @@ function ContactsHubspotView() {
     selectAllMatching,
     isSelectingAll,
   } = selection;
+
+  useEffect(() => {
+    clearSelection();
+  }, [advancedSearch, workspaceId, filters, activeView, debouncedSearch, clearSelection]);
 
   // Busca os nomes das empresas apenas dos contatos da página atual, evitando o
   // teto de registros de uma listagem completa de empresas.
@@ -403,7 +461,9 @@ function ContactsHubspotView() {
   }, [pageCompanyLogos]);
 
   const exportData = async (format: ExportFormat, rowsToExport?: typeof rows): Promise<void> => {
-    const out = rowsToExport ?? rows;
+    const out =
+      rowsToExport ??
+      (advancedActive ? await loadContactRows(await loadMatchingIds(), listSelect) : rows);
     if (!out.length) {
       toast.error("Nenhum registro para exportar");
       return;
@@ -641,6 +701,9 @@ function ContactsHubspotView() {
   });
 
   const hasActiveFilters =
+    advancedActive ||
+    filters.ownerIds.length > 0 ||
+    filters.includeUnassigned ||
     filters.lifecycle.length > 0 ||
     filters.companyIds.length > 0 ||
     filters.createdPreset !== "any";
@@ -692,70 +755,28 @@ function ContactsHubspotView() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {canFilter && workspaceId && (
+            <ContactAdvancedFiltersButton
+              value={advancedParsed.value}
+              workspace={workspaceId}
+              onApply={applyAdvanced}
+            />
+          )}
+          {advancedParsed.error && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => applyAdvanced(EMPTY_CONTACT_ADVANCED)}
+            >
+              Limpar filtros inválidos
+            </Button>
+          )}
           <Button
             variant="outline"
             size="sm"
             onClick={async () => {
               try {
-                let q = supabase.from("contacts").select("id").eq("audience", "sales");
-                if (activeView === "mine" && user?.id) {
-                  q = q.or(responsibleOrExpr([user.id], { columns: RESPONSIBLE_COLUMNS_FULL }));
-                }
-                if (activeView === "unassigned")
-                  q = q.or(
-                    responsibleOrExpr([], {
-                      columns: RESPONSIBLE_COLUMNS_FULL,
-                      includeUnassigned: true,
-                    }),
-                  );
-                if (activeView === "new_week") {
-                  const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
-                  q = q.gte("created_at", since);
-                }
-                q = applyDerivedFilters(q, filters.derived);
-                if (filters.lifecycle.length) q = q.in("lifecyclestage", filters.lifecycle);
-                if (filters.companyIds.length) q = q.in("company_id", filters.companyIds);
-                if (filters.createdPreset !== "any") {
-                  const { start, end } = getDateRange(
-                    filters.createdPreset,
-                    new Date(),
-                    filters.createdCustom,
-                  );
-                  if (start) q = q.gte("created_at", start.toISOString());
-                  if (end) q = q.lt("created_at", end.toISOString());
-                }
-                const { userIds } = splitOwnerIds(filters.ownerIds);
-                const ownerClauses: string[] = [];
-                if (userIds.length > 0) {
-                  ownerClauses.push(
-                    responsibleOrExpr(userIds, { columns: RESPONSIBLE_COLUMNS_FULL }),
-                  );
-                }
-                if (filters.includeUnassigned)
-                  ownerClauses.push(
-                    responsibleOrExpr([], {
-                      columns: RESPONSIBLE_COLUMNS_FULL,
-                      includeUnassigned: true,
-                    }),
-                  );
-                if (ownerClauses.length > 0) q = q.or(ownerClauses.join(","));
-                const term = debouncedSearch.trim().replace(/[,()]/g, " ").trim();
-                if (term) {
-                  for (const tk of term.split(/\s+/).filter(Boolean)) {
-                    q = q.or(
-                      [
-                        `first_name.ilike.%${tk}%`,
-                        `last_name.ilike.%${tk}%`,
-                        `email.ilike.%${tk}%`,
-                        `phone.ilike.%${tk}%`,
-                      ].join(","),
-                    );
-                  }
-                }
-                q = q.order(sortKey, { ascending: sortDir === "asc" }).limit(5000);
-                const { data, error } = await q;
-                if (error) throw error;
-                const ids = (data ?? []).map((r) => r.id as string);
+                const ids = (await loadMatchingIds()).slice(0, 5000);
                 if (!ids.length) return toast.error("Nenhum contato para percorrer.");
                 startFocusQueue(
                   "contacts",
@@ -768,7 +789,7 @@ function ContactsHubspotView() {
                 toast.error((e as Error).message);
               }
             }}
-            disabled={isLoading || total === 0}
+            disabled={isLoading || isFetching || isError || total === 0}
             title="Percorrer todos os contatos do filtro atual, um a um"
           >
             <Play className="mr-1.5 h-4 w-4" /> Iniciar fila
@@ -789,7 +810,10 @@ function ContactsHubspotView() {
       <div className="flex min-h-0 flex-1">
         <FiltersSidebar
           hasActiveFilters={hasActiveFilters}
-          onClear={() => setFilters(DEFAULT_FILTERS)}
+          onClear={() => {
+            setFilters(DEFAULT_FILTERS);
+            applyAdvanced(EMPTY_CONTACT_ADVANCED);
+          }}
         >
           <FilterGroup title="Etapa do ciclo" defaultOpen>
             {LIFECYCLE_STAGES.map((s) => (
@@ -905,12 +929,9 @@ function ContactsHubspotView() {
                 <ExportMenuButton
                   variant="ghost"
                   label="Exportar selecionados"
-                  onExport={(f) =>
-                    exportData(
-                      f,
-                      rows.filter((r) => selectedIds.has(r.id)),
-                    )
-                  }
+                  onExport={async (f) => {
+                    await exportData(f, await loadContactRows(Array.from(selectedIds), listSelect));
+                  }}
                 />
                 <Button
                   variant="ghost"
@@ -1033,7 +1054,9 @@ function ContactsHubspotView() {
                       className="px-3 py-16 text-center text-sm"
                     >
                       <p className="text-muted-foreground">
-                        Não foi possível carregar os contatos.
+                        {listError instanceof Error
+                          ? listError.message
+                          : "Não foi possível carregar os contatos."}
                       </p>
                       <Button
                         variant="outline"

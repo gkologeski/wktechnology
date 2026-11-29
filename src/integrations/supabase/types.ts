@@ -6919,8 +6919,63 @@ export type Database = {
           },
         ]
       }
+      contract_attachment_audience_reviews: {
+        Row: {
+          attachment_id: string
+          audience: string
+          commercial_sensitive: boolean
+          contract_id: string
+          id: string
+          previous_audience: string
+          reviewed_at: string
+          reviewed_by: string
+          workspace_id: string
+        }
+        Insert: {
+          attachment_id: string
+          audience: string
+          commercial_sensitive: boolean
+          contract_id: string
+          id?: string
+          previous_audience: string
+          reviewed_at?: string
+          reviewed_by: string
+          workspace_id: string
+        }
+        Update: {
+          attachment_id?: string
+          audience?: string
+          commercial_sensitive?: boolean
+          contract_id?: string
+          id?: string
+          previous_audience?: string
+          reviewed_at?: string
+          reviewed_by?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contract_attachment_audience_reviews_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_attachment_audience_reviews_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contract_attachments: {
         Row: {
+          audience: string
+          audience_reviewed_at: string | null
+          audience_reviewed_by: string | null
+          commercial_sensitive: boolean
           contract_id: string
           created_at: string
           created_by: string
@@ -6938,6 +6993,10 @@ export type Database = {
           workspace_id: string
         }
         Insert: {
+          audience?: string
+          audience_reviewed_at?: string | null
+          audience_reviewed_by?: string | null
+          commercial_sensitive?: boolean
           contract_id: string
           created_at?: string
           created_by: string
@@ -6955,6 +7014,10 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          audience?: string
+          audience_reviewed_at?: string | null
+          audience_reviewed_by?: string | null
+          commercial_sensitive?: boolean
           contract_id?: string
           created_at?: string
           created_by?: string
@@ -8125,6 +8188,98 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "contracts"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      contract_purchase_proposals: {
+        Row: {
+          attachment_id: string | null
+          contract_hash: string
+          contract_id: string
+          created_at: string
+          created_by: string
+          data: Json
+          design: Json
+          id: string
+          parties: Json
+          reserved_by: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          sha256: string | null
+          status: string
+          template_id: string
+          template_revision: number
+          version: number
+          workspace_id: string
+        }
+        Insert: {
+          attachment_id?: string | null
+          contract_hash: string
+          contract_id: string
+          created_at?: string
+          created_by: string
+          data: Json
+          design: Json
+          id?: string
+          parties: Json
+          reserved_by?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          sha256?: string | null
+          status?: string
+          template_id: string
+          template_revision: number
+          version: number
+          workspace_id: string
+        }
+        Update: {
+          attachment_id?: string | null
+          contract_hash?: string
+          contract_id?: string
+          created_at?: string
+          created_by?: string
+          data?: Json
+          design?: Json
+          id?: string
+          parties?: Json
+          reserved_by?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          sha256?: string | null
+          status?: string
+          template_id?: string
+          template_revision?: number
+          version?: number
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contract_purchase_proposals_attachment_id_fkey"
+            columns: ["attachment_id"]
+            isOneToOne: true
+            referencedRelation: "contract_attachments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_purchase_proposals_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_purchase_proposals_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_purchase_proposals_workspace_id_template_id_fkey"
+            columns: ["workspace_id", "template_id"]
+            isOneToOne: false
+            referencedRelation: "purchase_proposal_templates"
+            referencedColumns: ["workspace_id", "id"]
           },
         ]
       }
@@ -10836,6 +10991,568 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "workspaces"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      deal_technical_scope_delegations: {
+        Row: {
+          created_at: string
+          deadline_at: string
+          deadline_generation: number
+          deadline_kind: string
+          delegate_id: string
+          primary_id: string
+          request_id: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          deadline_at: string
+          deadline_generation: number
+          deadline_kind: string
+          delegate_id: string
+          primary_id: string
+          request_id: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          deadline_at?: string
+          deadline_generation?: number
+          deadline_kind?: string
+          delegate_id?: string
+          primary_id?: string
+          request_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_technical_scope_delegations_delegate_id_fkey"
+            columns: ["delegate_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_technical_scope_delegations_primary_id_fkey"
+            columns: ["primary_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_technical_scope_delegations_workspace_id_request_id_fkey"
+            columns: ["workspace_id", "request_id"]
+            isOneToOne: false
+            referencedRelation: "deal_technical_scope_requests"
+            referencedColumns: ["workspace_id", "id"]
+          },
+        ]
+      }
+      deal_technical_scope_events: {
+        Row: {
+          action: string
+          actor_id: string
+          actor_name: string
+          author_kind: string
+          created_at: string
+          id: string
+          input: Json
+          message: string
+          operation_id: string
+          request_id: string
+          version: number
+          workspace_id: string
+        }
+        Insert: {
+          action: string
+          actor_id: string
+          actor_name: string
+          author_kind: string
+          created_at?: string
+          id?: string
+          input: Json
+          message: string
+          operation_id: string
+          request_id: string
+          version: number
+          workspace_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          actor_name?: string
+          author_kind?: string
+          created_at?: string
+          id?: string
+          input?: Json
+          message?: string
+          operation_id?: string
+          request_id?: string
+          version?: number
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_technical_scope_events_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_technical_scope_events_workspace_id_request_id_fkey"
+            columns: ["workspace_id", "request_id"]
+            isOneToOne: false
+            referencedRelation: "deal_technical_scope_requests"
+            referencedColumns: ["workspace_id", "id"]
+          },
+        ]
+      }
+      deal_technical_scope_notification_activations: {
+        Row: {
+          actor_id: string
+          created_at: string
+          operation_id: string
+          workspace_id: string
+        }
+        Insert: {
+          actor_id: string
+          created_at?: string
+          operation_id: string
+          workspace_id: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          operation_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_technical_scope_notification_activations_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_technical_scope_notification_activations_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deal_technical_scope_notification_workflows: {
+        Row: {
+          definition: Json
+          event_key: string
+          installed_at: string
+          installed_by: string
+          workflow_id: string
+          workspace_id: string
+        }
+        Insert: {
+          definition: Json
+          event_key: string
+          installed_at?: string
+          installed_by: string
+          workflow_id: string
+          workspace_id: string
+        }
+        Update: {
+          definition?: Json
+          event_key?: string
+          installed_at?: string
+          installed_by?: string
+          workflow_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_technical_scope_notification_workflows_installed_by_fkey"
+            columns: ["installed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_technical_scope_notification_workflows_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: true
+            referencedRelation: "workflows"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_technical_scope_notification_workflows_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deal_technical_scope_occurrences: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          deadline_at: string | null
+          deadline_generation: number | null
+          deadline_kind: string | null
+          domain_event_id: string | null
+          event_key: string
+          id: string
+          recipient_purpose: string
+          request_id: string
+          request_version: number
+          snapshot: Json
+          target_user_id: string | null
+          workspace_id: string
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          deadline_at?: string | null
+          deadline_generation?: number | null
+          deadline_kind?: string | null
+          domain_event_id?: string | null
+          event_key: string
+          id?: string
+          recipient_purpose?: string
+          request_id: string
+          request_version: number
+          snapshot: Json
+          target_user_id?: string | null
+          workspace_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          deadline_at?: string | null
+          deadline_generation?: number | null
+          deadline_kind?: string | null
+          domain_event_id?: string | null
+          event_key?: string
+          id?: string
+          recipient_purpose?: string
+          request_id?: string
+          request_version?: number
+          snapshot?: Json
+          target_user_id?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_technical_scope_occurrences_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_technical_scope_occurrences_domain_event_id_fkey"
+            columns: ["domain_event_id"]
+            isOneToOne: false
+            referencedRelation: "deal_technical_scope_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_technical_scope_occurrences_target_user_id_fkey"
+            columns: ["target_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_technical_scope_occurrences_workspace_id_request_id_fkey"
+            columns: ["workspace_id", "request_id"]
+            isOneToOne: false
+            referencedRelation: "deal_technical_scope_requests"
+            referencedColumns: ["workspace_id", "id"]
+          },
+        ]
+      }
+      deal_technical_scope_requests: {
+        Row: {
+          assignee_id: string
+          created_at: string
+          deal_id: string
+          delivery_due_at: string
+          first_responded_at: string | null
+          first_response_due_at: string
+          id: string
+          initial_scope: Json
+          parent_request_id: string | null
+          proposal_id: string | null
+          question: string
+          quote_id: string | null
+          requested_by: string
+          responded_at: string | null
+          responded_by: string | null
+          response_author_kind: string | null
+          response_scope: Json | null
+          response_text: string | null
+          source_items: Json
+          status: string
+          title: string
+          updated_at: string
+          urgent: boolean
+          version: number
+          workspace_id: string
+        }
+        Insert: {
+          assignee_id: string
+          created_at?: string
+          deal_id: string
+          delivery_due_at: string
+          first_responded_at?: string | null
+          first_response_due_at: string
+          id?: string
+          initial_scope: Json
+          parent_request_id?: string | null
+          proposal_id?: string | null
+          question: string
+          quote_id?: string | null
+          requested_by: string
+          responded_at?: string | null
+          responded_by?: string | null
+          response_author_kind?: string | null
+          response_scope?: Json | null
+          response_text?: string | null
+          source_items: Json
+          status?: string
+          title: string
+          updated_at?: string
+          urgent?: boolean
+          version?: number
+          workspace_id: string
+        }
+        Update: {
+          assignee_id?: string
+          created_at?: string
+          deal_id?: string
+          delivery_due_at?: string
+          first_responded_at?: string | null
+          first_response_due_at?: string
+          id?: string
+          initial_scope?: Json
+          parent_request_id?: string | null
+          proposal_id?: string | null
+          question?: string
+          quote_id?: string | null
+          requested_by?: string
+          responded_at?: string | null
+          responded_by?: string | null
+          response_author_kind?: string | null
+          response_scope?: Json | null
+          response_text?: string | null
+          source_items?: Json
+          status?: string
+          title?: string
+          updated_at?: string
+          urgent?: boolean
+          version?: number
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_technical_scope_requests_assignee_id_fkey"
+            columns: ["assignee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_technical_scope_requests_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_technical_scope_requests_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "shared_fields_deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_technical_scope_requests_parent_request_id_fkey"
+            columns: ["parent_request_id"]
+            isOneToOne: false
+            referencedRelation: "deal_technical_scope_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_technical_scope_requests_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_technical_scope_requests_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_technical_scope_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_technical_scope_requests_responded_by_fkey"
+            columns: ["responded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_technical_scope_requests_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deal_technical_scope_settings: {
+        Row: {
+          manager_id: string
+          substitute_id: string | null
+          updated_at: string
+          updated_by: string
+          workspace_id: string
+        }
+        Insert: {
+          manager_id: string
+          substitute_id?: string | null
+          updated_at?: string
+          updated_by: string
+          workspace_id: string
+        }
+        Update: {
+          manager_id?: string
+          substitute_id?: string | null
+          updated_at?: string
+          updated_by?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_technical_scope_settings_manager_id_fkey"
+            columns: ["manager_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_technical_scope_settings_substitute_id_fkey"
+            columns: ["substitute_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_technical_scope_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_technical_scope_settings_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deal_technical_scope_settings_events: {
+        Row: {
+          actor_id: string
+          created_at: string
+          manager_id: string
+          operation_id: string
+          substitute_id: string | null
+          workspace_id: string
+        }
+        Insert: {
+          actor_id: string
+          created_at?: string
+          manager_id: string
+          operation_id: string
+          substitute_id?: string | null
+          workspace_id: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          manager_id?: string
+          operation_id?: string
+          substitute_id?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_technical_scope_settings_events_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_technical_scope_settings_events_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deal_technical_scope_tasks: {
+        Row: {
+          activity_id: string
+          created_at: string
+          followup_checked_at: string | null
+          request_id: string
+          workspace_id: string
+        }
+        Insert: {
+          activity_id?: string
+          created_at?: string
+          followup_checked_at?: string | null
+          request_id: string
+          workspace_id: string
+        }
+        Update: {
+          activity_id?: string
+          created_at?: string
+          followup_checked_at?: string | null
+          request_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_technical_scope_tasks_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: true
+            referencedRelation: "activities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_technical_scope_tasks_workspace_id_request_id_fkey"
+            columns: ["workspace_id", "request_id"]
+            isOneToOne: false
+            referencedRelation: "deal_technical_scope_requests"
+            referencedColumns: ["workspace_id", "id"]
           },
         ]
       }
@@ -27155,6 +27872,199 @@ export type Database = {
           },
         ]
       }
+      proposal_technical_scope_authorship: {
+        Row: {
+          actor_id: string
+          actor_name: string
+          changed_fields: Json
+          proposal_id: string
+          proposal_version: number
+          reason: string | null
+          request_id: string | null
+          response_version: number | null
+          reviewed_scope: Json | null
+          source_actor_name: string | null
+          source_author_kind: string
+          source_items: Json | null
+          state: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          actor_id: string
+          actor_name: string
+          changed_fields?: Json
+          proposal_id: string
+          proposal_version: number
+          reason?: string | null
+          request_id?: string | null
+          response_version?: number | null
+          reviewed_scope?: Json | null
+          source_actor_name?: string | null
+          source_author_kind: string
+          source_items?: Json | null
+          state: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          actor_id?: string
+          actor_name?: string
+          changed_fields?: Json
+          proposal_id?: string
+          proposal_version?: number
+          reason?: string | null
+          request_id?: string | null
+          response_version?: number | null
+          reviewed_scope?: Json | null
+          source_actor_name?: string | null
+          source_author_kind?: string
+          source_items?: Json | null
+          state?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposal_technical_scope_authorship_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_technical_scope_authorship_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: true
+            referencedRelation: "proposals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_technical_scope_authorship_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "deal_technical_scope_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_technical_scope_authorship_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      proposal_technical_scope_changes: {
+        Row: {
+          action: string
+          actor_id: string
+          actor_name: string
+          changed_fields: Json
+          created_at: string
+          id: string
+          proposal_id: string
+          proposal_version: number
+          reason: string | null
+          request_id: string | null
+          response_version: number | null
+          source_actor_name: string | null
+          source_author_kind: string
+          state: string
+          workspace_id: string
+        }
+        Insert: {
+          action: string
+          actor_id: string
+          actor_name: string
+          changed_fields: Json
+          created_at?: string
+          id?: string
+          proposal_id: string
+          proposal_version: number
+          reason?: string | null
+          request_id?: string | null
+          response_version?: number | null
+          source_actor_name?: string | null
+          source_author_kind: string
+          state: string
+          workspace_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          actor_name?: string
+          changed_fields?: Json
+          created_at?: string
+          id?: string
+          proposal_id?: string
+          proposal_version?: number
+          reason?: string | null
+          request_id?: string | null
+          response_version?: number | null
+          source_actor_name?: string | null
+          source_author_kind?: string
+          state?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposal_technical_scope_changes_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_technical_scope_changes_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_technical_scope_changes_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "deal_technical_scope_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_technical_scope_changes_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      proposal_technical_scope_pending: {
+        Row: {
+          action: string
+          actor_id: string
+          payload: Json
+          proposal_id: string
+          row_fingerprint: string
+          transaction_id: number
+        }
+        Insert: {
+          action: string
+          actor_id: string
+          payload: Json
+          proposal_id: string
+          row_fingerprint: string
+          transaction_id: number
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          payload?: Json
+          proposal_id?: string
+          row_fingerprint?: string
+          transaction_id?: number
+        }
+        Relationships: []
+      }
       proposal_template_services: {
         Row: {
           service_catalog_id: string
@@ -29186,6 +30096,50 @@ export type Database = {
             columns: ["effect_id"]
             isOneToOne: true
             referencedRelation: "prospecting_sequence_effects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      purchase_proposal_templates: {
+        Row: {
+          created_at: string
+          created_by: string
+          design: Json
+          id: string
+          name: string
+          revision: number
+          updated_at: string
+          updated_by: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          design: Json
+          id?: string
+          name: string
+          revision?: number
+          updated_at?: string
+          updated_by: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          design?: Json
+          id?: string
+          name?: string
+          revision?: number
+          updated_at?: string
+          updated_by?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchase_proposal_templates_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
             referencedColumns: ["id"]
           },
         ]
@@ -38464,7 +39418,31 @@ export type Database = {
         Args: { p_contract: string }
         Returns: Json
       }
+      contract_attachment_access_check: {
+        Args: { p_attachment: string; p_contract: string }
+        Returns: boolean
+      }
+      contract_attachment_audience_allowed: {
+        Args: {
+          a: Database["public"]["Tables"]["contract_attachments"]["Row"]
+          legacy?: boolean
+          target: string
+        }
+        Returns: boolean
+      }
+      contract_attachment_audience_check: {
+        Args: { p_contract: string; p_hash?: string }
+        Returns: Json
+      }
+      contract_attachment_audience_stamp: {
+        Args: { p_contract: string }
+        Returns: string
+      }
       contract_attachment_manage: {
+        Args: { p_action: string; p_contract: string; p_data?: Json }
+        Returns: Json
+      }
+      contract_attachment_manage_before_audience: {
         Args: { p_action: string; p_contract: string; p_data?: Json }
         Returns: Json
       }
@@ -38473,6 +39451,10 @@ export type Database = {
         Returns: Json
       }
       contract_attachment_signing_context: {
+        Args: { p_contract: string; p_hash: string }
+        Returns: Json
+      }
+      contract_attachment_signing_context_before_audience: {
         Args: { p_contract: string; p_hash: string }
         Returns: Json
       }
@@ -38508,6 +39490,10 @@ export type Database = {
         Args: { p_contract: string }
         Returns: string
       }
+      contract_commercial_content_hash_before_audience: {
+        Args: { p_contract: string }
+        Returns: string
+      }
       contract_commercial_current: {
         Args: { p_contract: string }
         Returns: string
@@ -38517,6 +39503,10 @@ export type Database = {
         Returns: boolean
       }
       contract_commercial_issue_link: {
+        Args: { p_contract: string }
+        Returns: Json
+      }
+      contract_commercial_issue_link_before_audience: {
         Args: { p_contract: string }
         Returns: Json
       }
@@ -38532,7 +39522,15 @@ export type Database = {
         Args: { p_attachment: string; p_token: string }
         Returns: Json
       }
+      contract_commercial_public_attachment_before_audience: {
+        Args: { p_attachment: string; p_token: string }
+        Returns: Json
+      }
       contract_commercial_public_get: {
+        Args: { p_token: string }
+        Returns: Json
+      }
+      contract_commercial_public_get_before_audience: {
         Args: { p_token: string }
         Returns: Json
       }
@@ -38566,6 +39564,19 @@ export type Database = {
         Returns: Json
       }
       contract_defaults_resolve: { Args: { p_ws: string }; Returns: Json }
+      contract_document_audience_assert: {
+        Args: {
+          p_actor: string
+          p_contract: string
+          p_hash?: string
+          p_ws: string
+        }
+        Returns: undefined
+      }
+      contract_document_audience_valid: {
+        Args: { p_contract: string; p_legacy?: boolean; p_ws: string }
+        Returns: boolean
+      }
       contract_draft_bypass_client_acceptance: {
         Args: { p_draft: string; p_reason: string }
         Returns: Json
@@ -38662,6 +39673,18 @@ export type Database = {
         Returns: Json
       }
       contract_esign_public: {
+        Args: {
+          p_action: string
+          p_ip?: string
+          p_name?: string
+          p_reason?: string
+          p_signature?: string
+          p_token: string
+          p_ua?: string
+        }
+        Returns: Json
+      }
+      contract_esign_public_before_audience: {
         Args: {
           p_action: string
           p_ip?: string
@@ -38967,6 +39990,19 @@ export type Database = {
         }
         Returns: Json
       }
+      contract_signature_package_store_before_audience: {
+        Args: {
+          p_actor: string
+          p_contract: string
+          p_hash: string
+          p_manifest: Json
+          p_pages: number
+          p_path: string
+          p_sha: string
+          p_ws: string
+        }
+        Returns: Json
+      }
       contract_template_save_checked: {
         Args: {
           p_copy?: string
@@ -39153,6 +40189,182 @@ export type Database = {
       deal_stage_type: {
         Args: { p_pipeline: string; p_stage: string; p_stage_id: string }
         Returns: string
+      }
+      deal_technical_scope_access: {
+        Args: { a: string; i: string }
+        Returns: boolean
+      }
+      deal_technical_scope_capabilities: {
+        Args: {
+          c: Json
+          r: Database["public"]["Tables"]["deal_technical_scope_requests"]["Row"]
+        }
+        Returns: Json
+      }
+      deal_technical_scope_commercial: {
+        Args: { a: string; c: Json; creator: string; d: string }
+        Returns: boolean
+      }
+      deal_technical_scope_configure: {
+        Args: { p_manager: string; p_operation: string; p_substitute: string }
+        Returns: Json
+      }
+      deal_technical_scope_context: {
+        Args: {
+          p_deal: string
+          p_offset?: number
+          p_proposal?: string
+          p_quote?: string
+          p_request?: string
+        }
+        Returns: Json
+      }
+      deal_technical_scope_create: {
+        Args: { p_data: Json; p_operation: string }
+        Returns: Json
+      }
+      deal_technical_scope_delegate_current: {
+        Args: {
+          r: Database["public"]["Tables"]["deal_technical_scope_requests"]["Row"]
+          u: string
+        }
+        Returns: boolean
+      }
+      deal_technical_scope_document: {
+        Args: {
+          c: Json
+          r: Database["public"]["Tables"]["deal_technical_scope_requests"]["Row"]
+        }
+        Returns: Json
+      }
+      deal_technical_scope_due_tick: {
+        Args: { p_limit?: number }
+        Returns: Json
+      }
+      deal_technical_scope_history: {
+        Args: { p_id: string; p_offset?: number; p_version?: number }
+        Returns: Json
+      }
+      deal_technical_scope_history_data: {
+        Args: { i: string; p_offset: number; p_version: number; w: string }
+        Returns: Json
+      }
+      deal_technical_scope_href: {
+        Args: {
+          r: Database["public"]["Tables"]["deal_technical_scope_requests"]["Row"]
+        }
+        Returns: string
+      }
+      deal_technical_scope_key: {
+        Args: { a: string; c: Json; owners: string[]; r: string; w: string }
+        Returns: boolean
+      }
+      deal_technical_scope_manage: {
+        Args: {
+          p_action: string
+          p_data: Json
+          p_id: string
+          p_operation: string
+          p_version: number
+        }
+        Returns: Json
+      }
+      deal_technical_scope_members: {
+        Args: { p_search?: string }
+        Returns: Json
+      }
+      deal_technical_scope_notification_batches: {
+        Args: { p_limit?: number }
+        Returns: Json
+      }
+      deal_technical_scope_notification_setup: {
+        Args: { p_workspace: string }
+        Returns: Json
+      }
+      deal_technical_scope_notification_snapshot: {
+        Args: { p_request: string }
+        Returns: Json
+      }
+      deal_technical_scope_notification_substitute: {
+        Args: { p_request: string }
+        Returns: string
+      }
+      deal_technical_scope_notifications_activate: {
+        Args: { p_operation: string; p_workspace: string }
+        Returns: Json
+      }
+      deal_technical_scope_occurrence_add: {
+        Args: {
+          p_domain?: string
+          p_due?: string
+          p_key: string
+          p_kind?: string
+          p_purpose?: string
+          p_target?: string
+          r: Database["public"]["Tables"]["deal_technical_scope_requests"]["Row"]
+        }
+        Returns: string
+      }
+      deal_technical_scope_occurrence_current: {
+        Args: { p_occurrence: string }
+        Returns: boolean
+      }
+      deal_technical_scope_occurrence_snapshot: {
+        Args: { p_occurrence: string }
+        Returns: Json
+      }
+      deal_technical_scope_occurrence_target: {
+        Args: { p_occurrence: string; p_user: string }
+        Returns: boolean
+      }
+      deal_technical_scope_origin: {
+        Args: { c: Json; d: string; p: string; q: string }
+        Returns: Json
+      }
+      deal_technical_scope_person: {
+        Args: { u: string; w: string }
+        Returns: Json
+      }
+      deal_technical_scope_queue: { Args: { p_offset?: number }; Returns: Json }
+      deal_technical_scope_reply: {
+        Args: { a: string; assignee: string; c: Json; w: string }
+        Returns: boolean
+      }
+      deal_technical_scope_responder: {
+        Args: {
+          a: string
+          c: Json
+          r: Database["public"]["Tables"]["deal_technical_scope_requests"]["Row"]
+        }
+        Returns: boolean
+      }
+      deal_technical_scope_substitution_summary: {
+        Args: {
+          r: Database["public"]["Tables"]["deal_technical_scope_requests"]["Row"]
+        }
+        Returns: Json
+      }
+      deal_technical_scope_task_authority: {
+        Args: { n: Json; o: Json; p_op: string }
+        Returns: boolean
+      }
+      deal_technical_scope_task_summary: {
+        Args: {
+          r: Database["public"]["Tables"]["deal_technical_scope_requests"]["Row"]
+        }
+        Returns: Json
+      }
+      deal_technical_scope_task_sync: {
+        Args: { p_request: string }
+        Returns: undefined
+      }
+      deal_technical_scope_task_visible: {
+        Args: { i: string; w: string }
+        Returns: boolean
+      }
+      deal_technical_scope_validate: {
+        Args: { items: Json; s: Json; w: string }
+        Returns: undefined
       }
       deal_visible_to_current_user: {
         Args: { _deal: string }
@@ -39741,6 +40953,10 @@ export type Database = {
         Args: { p_contract: string; p_ws: string }
         Returns: string
       }
+      hiring_contract_esign_body_before_audience: {
+        Args: { p_contract: string; p_ws: string }
+        Returns: string
+      }
       hiring_contract_esign_body_without_attachments: {
         Args: { p_contract: string; p_ws: string }
         Returns: string
@@ -39771,6 +40987,10 @@ export type Database = {
         Returns: string
       }
       hiring_contract_fingerprint: {
+        Args: { p_contract: string }
+        Returns: string
+      }
+      hiring_contract_fingerprint_before_audience: {
         Args: { p_contract: string }
         Returns: string
       }
@@ -42890,6 +44110,35 @@ export type Database = {
         Args: { p_hash: string; p_id: string; p_sent_at: string }
         Returns: Json
       }
+      proposal_service_scope_public: { Args: { p_scope: Json }; Returns: Json }
+      proposal_service_scope_validate: {
+        Args: {
+          p_deal: string
+          p_previous: Json
+          p_quote: string
+          p_scope: Json
+          p_workspace: string
+        }
+        Returns: undefined
+      }
+      proposal_technical_scope_changed: {
+        Args: { a: Json; b: Json }
+        Returns: Json
+      }
+      proposal_technical_scope_items: { Args: { a: Json }; Returns: Json }
+      proposal_technical_scope_material: { Args: { s: Json }; Returns: Json }
+      proposal_technical_scope_prepare_email: {
+        Args: { p_proposal: string }
+        Returns: Json
+      }
+      proposal_technical_scope_review: {
+        Args: { p_proposal: string }
+        Returns: Json
+      }
+      proposal_technical_scope_source: {
+        Args: { p_proposal: string }
+        Returns: Json
+      }
       prospecting_sequence_agent_route_allowed: {
         Args: {
           p_agent: string
@@ -43215,6 +44464,59 @@ export type Database = {
       prospecting_sequence_whatsapp_identity: {
         Args: { p_phone_id: string; p_phones: Json; p_run: string }
         Returns: boolean
+      }
+      purchase_proposal_access: {
+        Args: { p_action: string; p_contract: string }
+        Returns: boolean
+      }
+      purchase_proposal_classify_attachment: {
+        Args: { p_attachment: string; p_document: string }
+        Returns: undefined
+      }
+      purchase_proposal_context: { Args: { p_contract: string }; Returns: Json }
+      purchase_proposal_document_json: {
+        Args: {
+          d: Database["public"]["Tables"]["contract_purchase_proposals"]["Row"]
+        }
+        Returns: Json
+      }
+      purchase_proposal_finish: {
+        Args: { p_contract: string; p_document: string; p_sha: string }
+        Returns: Json
+      }
+      purchase_proposal_mutation_problem: {
+        Args: { p_contract: string }
+        Returns: string
+      }
+      purchase_proposal_parties: { Args: { p_contract: string }; Returns: Json }
+      purchase_proposal_prepare: {
+        Args: { p_contract: string; p_document: string }
+        Returns: Json
+      }
+      purchase_proposal_save: {
+        Args: {
+          p_contract: string
+          p_data: Json
+          p_design: Json
+          p_expected_contract_hash: string
+          p_expected_version: number
+          p_template: string
+        }
+        Returns: Json
+      }
+      purchase_proposal_template_save: {
+        Args: {
+          p_contract: string
+          p_design: Json
+          p_expected_revision: number
+          p_id: string
+          p_name: string
+        }
+        Returns: Json
+      }
+      purchase_proposal_validate_data: {
+        Args: { p_data: Json; p_total: number }
+        Returns: undefined
       }
       purge_workspace: {
         Args: { _actor: string; _confirm_name: string; _workspace: string }

@@ -19,6 +19,12 @@ import type { AudienceBase } from "@/lib/whatsapp/campaign-audience";
 import { cn } from "@/lib/utils";
 import { TermPills, addTerm } from "./audience-terms-input";
 
+export type AudienceValuesLoader = (input: {
+  entity: AudienceBase;
+  column: string;
+  search?: string;
+}) => Promise<string[]>;
+
 export function AudienceValueCombobox({
   entity,
   column,
@@ -27,6 +33,8 @@ export function AudienceValueCombobox({
   onChange,
   terms,
   onTermsChange,
+  loadValues,
+  valuesQueryKey = "wa-camp-field-values",
 }: {
   entity: AudienceBase;
   column: string;
@@ -36,6 +44,8 @@ export function AudienceValueCombobox({
   /** Modo múltiplo (pills): cada escolha adiciona um termo e mantém a lista aberta. */
   terms?: string[];
   onTermsChange?: (terms: string[]) => void;
+  loadValues?: AudienceValuesLoader;
+  valuesQueryKey?: string;
 }) {
   const multi = !!onTermsChange;
   const list = terms ?? [];
@@ -44,10 +54,13 @@ export function AudienceValueCombobox({
   const [search, setSearch] = useState("");
   const term = useDebouncedValue(search, 300);
   const q = useQuery({
-    queryKey: ["wa-camp-field-values", entity, column, term],
+    queryKey: [valuesQueryKey, entity, column, term],
     enabled: open,
     staleTime: 60_000,
-    queryFn: () => fn({ data: { entity, column, search: term || undefined } }),
+    queryFn: () => {
+      const input = { entity, column, ...(term ? { search: term } : {}) };
+      return loadValues ? loadValues(input) : fn({ data: input });
+    },
   });
   const values = q.data ?? [];
   const typed = search.trim();
@@ -56,7 +69,7 @@ export function AudienceValueCombobox({
 
   const pick = (v: string) => {
     if (multi) {
-      onTermsChange!(addTerm(list, v));
+      onTermsChange?.(addTerm(list, v));
       setSearch("");
       return;
     }
@@ -85,7 +98,7 @@ export function AudienceValueCombobox({
               <TermPills
                 terms={list}
                 label={label}
-                onRemove={(i) => onTermsChange!(list.filter((_, j) => j !== i))}
+                onRemove={(i) => onTermsChange?.(list.filter((_, j) => j !== i))}
               />
             </span>
           ) : (
