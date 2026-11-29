@@ -13,7 +13,10 @@ import { deleteRowsGuarded, partialDeleteMessage } from "@/lib/delete-guard";
 import { Can, usePermissions } from "@/lib/access-control/use-permissions";
 import { useServerFn } from "@tanstack/react-start";
 import { ContactAdvancedFiltersButton } from "@/components/contacts/contact-advanced-filters";
-import { resolveContactAdvancedFilterIds } from "@/lib/contact-advanced-filters.functions";
+import {
+  getContactExportRows,
+  resolveContactAdvancedFilterIds,
+} from "@/lib/contact-advanced-filters.functions";
 import {
   EMPTY_CONTACT_ADVANCED,
   parseContactAdvanced,
@@ -22,6 +25,7 @@ import {
   type ContactAdvancedFilters,
 } from "@/lib/contact-advanced-filters";
 import { useAuth } from "@/lib/auth";
+import { readViewAs } from "@/lib/view-as-client";
 import { toast } from "sonner";
 import type { Contact, Company } from "@/lib/db-types";
 import { useGridColumns, type GridColumnDef } from "@/hooks/use-grid-columns";
@@ -189,7 +193,35 @@ function ContactsHubspotView() {
   const { user } = useAuth();
   const { nameFor, initialsFor } = useWorkspaceMembers();
 
-  const { workspaceId, canAny } = usePermissions();
+  const permissions = usePermissions();
+  const { workspaceId, canAny } = permissions;
+  const exportContactRows = useServerFn(getContactExportRows);
+  const exportKeys = ["own", "team", "workspace"].map(
+    (scope) => `techsales.contacts.export.${scope}`,
+  );
+  const canExport =
+    !permissions.isLoading &&
+    !permissions.isError &&
+    !!user?.id &&
+    !!workspaceId &&
+    !readViewAs()?.readOnly &&
+    readViewAs()?.mode !== "role" &&
+    canAny(exportKeys);
+  const exportContext = JSON.stringify([
+    user?.id,
+    workspaceId,
+    [...permissions.permissions].sort(),
+    !!readViewAs()?.readOnly,
+    readViewAs()?.mode,
+  ]);
+  const currentExportContext = useRef({ key: exportContext, canExport });
+  currentExportContext.current = { key: exportContext, canExport };
+  useEffect(() => {
+    currentExportContext.current = { key: exportContext, canExport };
+    return () => {
+      currentExportContext.current = { key: "unmounted", canExport: false };
+    };
+  }, [exportContext, canExport]);
   const advancedSearch = Route.useSearch().advanced ?? "";
   const resolveAdvanced = useServerFn(resolveContactAdvancedFilterIds);
   const advancedParsed = useMemo(() => {
@@ -460,14 +492,26 @@ function ContactsHubspotView() {
     return m;
   }, [pageCompanyLogos]);
 
-  const exportData = async (format: ExportFormat, rowsToExport?: typeof rows): Promise<void> => {
-    const out =
-      rowsToExport ??
-      (advancedActive ? await loadContactRows(await loadMatchingIds(), listSelect) : rows);
-    if (!out.length) {
+  const exportData = async (format: ExportFormat, selected?: string[]): Promise<void> => {
+    if (!canExport || !workspaceId)
+      throw new Error("Você não tem permissão para exportar contatos.");
+    const expectedContext = exportContext;
+    const ids = selected ?? (advancedActive ? await loadMatchingIds() : rows.map((row) => row.id));
+    if (!ids.length) {
       toast.error("Nenhum registro para exportar");
       return;
     }
+    if (
+      currentExportContext.current.key !== expectedContext ||
+      !currentExportContext.current.canExport
+    )
+      throw new Error("O acesso mudou. Atualize a lista antes de exportar.");
+    const out = await exportContactRows({ data: { workspace: workspaceId, ids } });
+    if (
+      currentExportContext.current.key !== expectedContext ||
+      !currentExportContext.current.canExport
+    )
+      throw new Error("O acesso mudou. Atualize a lista antes de exportar.");
     await exportRows<Record<string, unknown>>(out as unknown as Record<string, unknown>[], {
       filename: "contatos",
       format,
@@ -480,7 +524,7 @@ function ContactsHubspotView() {
         { header: "Cargo resumido", value: (r) => r["cargo_resumido"] },
         { header: "Área de atuação", value: (r) => r["area_atuacao"] },
         { header: "Nível hierárquico", value: (r) => r["nivel_hierarquico"] },
-        { header: "Estágio", value: (r) => r["lifecycle_stage"] },
+        { header: "Estágio", value: (r) => r["lifecyclestage"] },
         { header: "Criado em", value: (r) => r["created_at"] },
         { header: "Atualizado em", value: (r) => r["updated_at"] },
       ],
@@ -794,8 +838,8 @@ function ContactsHubspotView() {
           >
             <Play className="mr-1.5 h-4 w-4" /> Iniciar fila
           </Button>
-          <Can permission="techsales.contacts.export.workspace">
-            <ExportMenuButton onExport={(f) => exportData(f)} />
+          <Can any={exportKeys}>
+            <ExportMenuButton disabled={!canExport} onExport={(f) => exportData(f)} />
           </Can>
           <Can permission="techsales.contacts.create.own">
             <Button size="sm" onClick={() => setCreateOpen(true)}>
@@ -926,13 +970,16 @@ function ContactsHubspotView() {
                 >
                   <Play className="mr-1 h-3.5 w-3.5" /> Iniciar fila
                 </Button>
-                <ExportMenuButton
-                  variant="ghost"
-                  label="Exportar selecionados"
-                  onExport={async (f) => {
-                    await exportData(f, await loadContactRows(Array.from(selectedIds), listSelect));
-                  }}
-                />
+                <Can any={exportKeys}>
+                  <ExportMenuButton
+                    variant="ghost"
+                    label="Exportar selecionados"
+                    disabled={!canExport}
+                    onExport={async (f) => {
+                      await exportData(f, Array.from(selectedIds));
+                    }}
+                  />
+                </Can>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -992,24 +1039,35 @@ function ContactsHubspotView() {
               >
                 <Link2 className="mr-1 h-3.5 w-3.5" /> Vincular por domínio
               </Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm">
-                    Ações <ChevronDown className="ml-1 h-3.5 w-3.5" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onSelect={() => void exportData("csv")}>
-                    Exportar CSV
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void exportData("json")}>
-                    Exportar JSON
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void exportData("xlsx")}>
-                    Exportar Excel (XLSX)
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <Can any={exportKeys}>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="sm">
+                      Ações <ChevronDown className="ml-1 h-3.5 w-3.5" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem
+                      disabled={!canExport}
+                      onSelect={() => void exportData("csv").catch((e) => toast.error(e.message))}
+                    >
+                      Exportar CSV
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      disabled={!canExport}
+                      onSelect={() => void exportData("json").catch((e) => toast.error(e.message))}
+                    >
+                      Exportar JSON
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      disabled={!canExport}
+                      onSelect={() => void exportData("xlsx").catch((e) => toast.error(e.message))}
+                    >
+                      Exportar Excel (XLSX)
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </Can>
             </div>
           </div>
 

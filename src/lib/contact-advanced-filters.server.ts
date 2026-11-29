@@ -14,8 +14,52 @@ import {
   CONTACT_ADVANCED_LIMIT,
   contactAdvancedSchema,
   validContactAdvanced,
+  readContactIdBatches,
   type ContactAdvancedFilters,
 } from "./contact-advanced-filters";
+import { z } from "zod";
+
+const CONTACT_EXPORT_COLUMNS =
+  "id,first_name,last_name,email,phone,job_title,cargo_resumido,area_atuacao,nivel_hierarquico,lifecyclestage,created_at,updated_at";
+const exportIdsSchema = z.array(z.string().uuid()).min(1).max(CONTACT_ADVANCED_LIMIT);
+
+/** Fixed projection, caller/RLS/masking, and each row's actual export scope. Never a service-client read. */
+export async function contactExportRows(
+  client: SupabaseClient,
+  actor: string,
+  workspace: string,
+  inputIds: string[],
+) {
+  const ids = [...new Set(exportIdsSchema.parse(inputIds))];
+  await assertContactFilterAccess(client, actor, workspace);
+  await assertSalesArea(client, "techsales.contacts", "export");
+  const capabilities = await readContactIdBatches(ids, (batch) =>
+    workRpc<Array<{ id: string; can_view: boolean; can_export: boolean }>>(
+      client,
+      "sales_capabilities",
+      { t: "contacts", ids: batch },
+    ),
+  );
+  const allowed = new Set(
+    capabilities.filter((row) => row.can_view && row.can_export).map((row) => row.id),
+  );
+  if (ids.some((id) => !allowed.has(id)))
+    throw new Error("Registro indisponível ou sem permissão para exportar contatos.");
+  const rows = await readContactIdBatches(ids, async (batch) => {
+    const { data, error } = await client
+      .from("contacts")
+      .select(CONTACT_EXPORT_COLUMNS)
+      .eq("workspace_id", workspace)
+      .eq("audience", "sales")
+      .in("id", batch);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  if (byId.size !== ids.length || ids.some((id) => !byId.has(id)))
+    throw new Error("Os contatos disponíveis mudaram. Atualize a lista antes de exportar.");
+  return ids.map((id) => byId.get(id)!);
+}
 
 /** Caller context only: no service client, no platform-admin membership bypass. */
 export async function assertContactFilterAccess(

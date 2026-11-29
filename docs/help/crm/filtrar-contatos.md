@@ -33,6 +33,7 @@ A lista mostra apenas os resultados que atendem aos critérios e ao seu acesso.
 Filtros não alteram cadastros nem concedem acesso. Estas telas oferecem abas predefinidas; não foi identificada ação de salvar visualização nelas.
 - Os filtros avançados ficam na URL e são preservados ao recarregar. Ao compartilhar, cada pessoa vê somente o que suas permissões permitem.
 - Os critérios avançados somam-se aos filtros laterais, à aba e à busca. A lista, a contagem, a seleção global, a fila e a exportação usam os mesmos critérios.
+- Exportar exige leitura e a permissão de exportação de Contatos no escopo permitido. O botão principal, as ações e a seleção em massa usam a mesma validação no servidor; registros fora do escopo de exportação impedem a operação, sem arquivo parcial. Campos ocultos ou mascarados continuam protegidos. Trocar de conta, workspace ou acesso cancela uma exportação em preparação.
 - O editor é o mesmo usado no público das campanhas de WhatsApp. A listagem não aplica exclusões de campanha (telefone válido, descadastro ou contato recente).
 - Até 10 grupos e 20 filtros por grupo. Se os critérios avançados encontrarem mais de 5.000 contatos, refine-os: nenhum resultado parcial é apresentado.
 - Entidades relacionadas e valores protegidos respeitam leitura, workspace ativo, membership ativo e deny. O botão requer leitura de Contatos no escopo próprio, time ou workspace.
