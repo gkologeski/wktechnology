@@ -33295,7 +33295,7 @@ export type Database = {
           billing_model: Database["public"]["Enums"]["billing_model"] | null
           cadence: Database["public"]["Enums"]["service_cadence"] | null
           competencies: string[]
-          contract_id: string
+          contract_id: string | null
           created_at: string
           currency: string
           delivery_owner_id: string | null
@@ -33329,7 +33329,7 @@ export type Database = {
           billing_model?: Database["public"]["Enums"]["billing_model"] | null
           cadence?: Database["public"]["Enums"]["service_cadence"] | null
           competencies?: string[]
-          contract_id: string
+          contract_id?: string | null
           created_at?: string
           currency?: string
           delivery_owner_id?: string | null
@@ -33363,7 +33363,7 @@ export type Database = {
           billing_model?: Database["public"]["Enums"]["billing_model"] | null
           cadence?: Database["public"]["Enums"]["service_cadence"] | null
           competencies?: string[]
-          contract_id?: string
+          contract_id?: string | null
           created_at?: string
           currency?: string
           delivery_owner_id?: string | null
@@ -45248,11 +45248,21 @@ export type Database = {
         Args: { p_completed_on: string; p_reason: string; p_service: string }
         Returns: Json
       }
+      service_execution_context: { Args: { p_service: string }; Returns: Json }
+      service_execution_start: {
+        Args: { p_reason: string; p_service: string; p_starts: string }
+        Returns: Json
+      }
       service_execution_state: { Args: { p_service: string }; Returns: Json }
       service_release_signature_billing: {
         Args: { p_contract: string }
         Returns: number
       }
+      service_standalone_create: {
+        Args: { p_fields: Json; p_reason: string; p_request: string }
+        Returns: Json
+      }
+      service_standalone_for_deal: { Args: { p_deal: string }; Returns: Json }
       services_next_billing: {
         Args: {
           _cadence: Database["public"]["Enums"]["service_cadence"]

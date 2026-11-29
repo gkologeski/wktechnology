@@ -8,7 +8,7 @@ route_pattern:
 min_permission:
 audience: internal
 sort_order: 3
-version: 3
+version: 4
 is_published: true
 ---
 # Permissões do TechContracts
@@ -27,7 +27,9 @@ Artigos internos usam o acesso ao módulo e às permissões efetivas do workspac
 | Modelos | techcontracts.contract_templates: view, create, update, delete |
 | Padrões | techcontracts.defaults: view; salvar exige manage e techcontracts.contracts.update.workspace |
 | Serviços | techservice.services: view, create, update, delete no escopo aplicável |
-| Concluir execução | Atualização do serviço + techservice.service_execution.manage.workspace; não concede faturamento |
+| Criar serviço sem contrato | Leitura e criação de serviços no escopo permitido + techservice.services.create_without_contract.workspace; exige motivo e registra financeiro manual |
+| Iniciar sem contrato | Leitura e atualização do serviço + techservice.service_execution.manage.workspace + techservice.services.start_without_contract.workspace; exige início real e motivo, sem geração financeira |
+| Concluir execução | Atualização e leitura do serviço + techservice.service_execution.manage.workspace; não concede faturamento |
 | Gerar link de aceite | Leitura e atualização do contrato + techcontracts.contract_acceptance.manage.workspace e techcontracts.esign_share.manage.workspace (Compartilhar links de assinaturas eletrônicas — workspace) |
 | Revogar links de aceite | Leitura e atualização do contrato + techcontracts.contract_acceptance.manage.workspace; retirar o acesso ao link não exige a autoridade adicional de compartilhamento |
 | Registrar aceite recebido | Leitura e atualização do contrato + techcontracts.contract_acceptance.approve.workspace, com evidência do cliente |
@@ -49,6 +51,7 @@ Enviar, cancelar e compartilhar assinatura, aprovar ou gerar medição e revisar
 O material preserva o comportamento existente. Diferenças entre menu, tela e controle do servidor estão em docs/help/divergencias.md; nenhuma permissão foi ampliada nesta entrega.
 
 ## Relacionados
+- [Criar e iniciar serviço sem contrato](/ajuda/contracts/criar-servico-sem-contrato)
 - [Aprovações](/ajuda/contracts/iniciar-aprovacoes)
 - [Medições](/ajuda/contracts/preparar-medicao)
 - [Aceite comercial do contrato](/ajuda/contracts/aceitar-contrato)

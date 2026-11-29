@@ -2890,7 +2890,9 @@
     "techservice.tickets.update.own",
     "techservice.tickets.update.workspace",
     "techservice.tickets.view.own",
-    "techservice.tickets.view.workspace"
+    "techservice.tickets.view.workspace",
+    "techservice.services.create_without_contract.workspace",
+    "techservice.services.start_without_contract.workspace"
   ],
   "additions": {
     "system.communication.subscription_types.view.workspace": {
@@ -3063,7 +3065,7 @@
     },
     "techcontracts.contract_drafts.create.workspace": {
       "migration": "drizzle/migrations/0356_deal_contracting_journey.sql",
-      "rationale": "Abertura manual de minuta, sem grants automáticos."
+      "rationale": "Abertura manual de minuta, sem grants autom\u00e1ticos."
     },
     "techcontracts.forsign.manage.workspace": {
       "migration": "drizzle/migrations/0359_forsign_integration.sql"
@@ -3342,6 +3344,12 @@
     },
     "techcontracts.contracts.create_without_origin.workspace": {
       "migration": "drizzle/migrations/0498_standalone_sales_documents.sql"
+    },
+    "techservice.services.create_without_contract.workspace": {
+      "migration": "drizzle/migrations/0500_standalone_service_execution.sql"
+    },
+    "techservice.services.start_without_contract.workspace": {
+      "migration": "drizzle/migrations/0500_standalone_service_execution.sql"
     }
   }
 }

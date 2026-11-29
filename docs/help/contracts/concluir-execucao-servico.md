@@ -8,28 +8,29 @@ route_pattern: /services/$id
 min_permission:
 audience: internal
 sort_order: 84
-version: 1
+version: 2
 is_published: true
 ---
 # Concluir a execução de um serviço
 **Para que serve:** Registrar que o serviço foi executado, mesmo quando a assinatura do contrato está pendente.
 **Quem pode fazer:** Membro ativo com acesso e atualização do serviço e `techservice.service_execution.manage.workspace`. A ação não concede permissões financeiras.
 **Onde fica:** TechContracts > Contratos > contrato > Serviços > ficha do serviço (`/services/$id`). Os serviços também ficam acessíveis pela jornada do negócio conforme suas permissões.
-**Antes de começar:** Confira o contrato vinculado, o serviço entregue e a data real de conclusão. Separe a comprovação do trabalho realizado.
+**Antes de começar:** Confira a origem do serviço, o trabalho entregue e a data real de conclusão. Quando houver contrato, confira seu vínculo. Separe a comprovação do trabalho realizado.
 
 ## Passo a passo
 1. Abra a ficha do serviço e confira **Início**, **Fim** e a situação atual.
 2. Se houver dados de execução incorretos, corrija e salve antes de continuar.
-3. Se estiver **Pendente**, use **Ativar** primeiro e confira a retenção da cobrança. Com o serviço ativo, use **Concluir execução**.
+3. Se estiver **Pendente**, inicie pelo procedimento próprio: **Ativar** para serviço contratado; **Iniciar execução** para operação de financeiro manual. Com o serviço ativo, use **Concluir execução**.
 4. Informe **Data da conclusão** e **Motivo e comprovação**, descrevendo o que foi entregue. Não use uma data futura nem invente uma data para suprir informação ausente.
 5. Confirme e confira o serviço como **Concluído**, com o registro da conclusão.
-6. Confira separadamente a assinatura e a cobrança. Se não houver assinatura nem liberação por aceite, a cobrança permanece retida.
+6. Confira separadamente a execução e o financeiro. Em serviço sem contrato, o financeiro continua manual e nenhum título é criado. Quando houver contrato, a cobrança retida continua dependendo de uma liberação válida.
 
 ## Resultado esperado
 A execução fica concluída com data, responsável e justificativa. A pendência documental permanece visível. A ação não assina o contrato nem gera títulos financeiros.
 
 ## Regras e limites
-- A conclusão pode ser registrada também para serviços do tipo **Único** antes da assinatura.
+- A conclusão pode ser registrada também para serviços do tipo **Único** antes da assinatura e para execuções autorizadas sem contrato.
+- Sem contrato, a conclusão preserva a origem e o início registrados, mantém o financeiro manual e não cria uma assinatura ou aceite fictícios.
 - Um serviço concluído pode continuar com a cobrança retida. Isso não representa falha no lançamento.
 - **Ativar**, **Concluir execução**, **Registrar aceite recebido** e **Liberar faturamento** possuem efeitos diferentes e verificações próprias.
 - Não altere o campo Status para contornar a ação de conclusão: use o procedimento que registra a comprovação.
@@ -43,6 +44,7 @@ A execução fica concluída com data, responsável e justificativa. A pendênci
 - **Assinatura ainda pendente:** a conclusão é operacional. Continue a formalização no contrato ou registre o aceite comercial quando ele existir.
 
 ## Relacionados
+- [Criar e iniciar serviço sem contrato](/ajuda/contracts/criar-servico-sem-contrato)
 - [Registrar o aceite do contrato e liberar faturamento](/ajuda/contracts/aceitar-contrato)
 - [Ativar um serviço](/ajuda/contracts/ativar-servico)
 - [Editar a ficha de um serviço](/ajuda/contracts/editar-servico)

@@ -64,6 +64,10 @@ import { DealProposals } from "./deal-proposals";
 import { DealContracts } from "@/components/contracts/deal-contracts";
 import { QuoteInternalPreview } from "./quote-internal-preview";
 import { ContractWizard, type ContractWizardSource } from "@/components/contracts/contract-wizard";
+import { listStandaloneServicesForDeal } from "@/lib/services/standalone-execution.functions";
+import { STANDALONE_SERVICE_PERMISSIONS } from "@/lib/services/standalone-execution";
+import { StandaloneServiceDialog } from "@/components/services/standalone-service-dialog";
+import { StandaloneDealServices } from "@/components/services/standalone-service-execution";
 
 const QuoteWizard = lazy(() => import("./quote-wizard").then((m) => ({ default: m.QuoteWizard })));
 const ProposalWizard = lazy(() =>
@@ -123,7 +127,8 @@ function useJourney(dealId: string, origin: string | null) {
       dealId,
     ],
     queryFn: () => get({ data: { dealId } }),
-    enabled: !!permissions.workspaceId && !permissions.isLoading && !permissions.isError,
+    enabled:
+      !!user?.id && !!permissions.workspaceId && !permissions.isLoading && !permissions.isError,
     refetchOnWindowFocus: true,
     staleTime: 15_000,
     refetchInterval: 30_000,
@@ -154,6 +159,7 @@ function useJourney(dealId: string, origin: string | null) {
     .sort()
     .join("|");
   const canReadServices =
+    !!user?.id &&
     !!j?.contract &&
     !j.ambiguous &&
     !!permissions.workspaceId &&
@@ -161,15 +167,44 @@ function useJourney(dealId: string, origin: string | null) {
     !permissions.isError &&
     permissions.canAny(scopeKeys("techservice.services", "view"));
   const services = useQuery({
-    queryKey: ["journey-services", permissions.workspaceId, j?.contract?.id, permissionScope],
+    queryKey: [
+      "journey-services",
+      user?.id,
+      permissions.workspaceId,
+      j?.contract?.id,
+      permissionScope,
+    ],
     queryFn: () => listServiceRecords({ data: { contractId: j!.contract!.id, limit: 500 } }),
     enabled: canReadServices,
     staleTime: 15_000,
     refetchOnWindowFocus: true,
     retry: false,
   });
+  const listStandalone = useServerFn(listStandaloneServicesForDeal);
+  const canReadStandalone =
+    !!user?.id &&
+    !!permissions.workspaceId &&
+    !permissions.isLoading &&
+    !permissions.isError &&
+    permissions.canAny(scopeKeys("techservice.services", "view")) &&
+    permissions.canAny(scopeKeys("techsales.deals", "view"));
+  const standaloneServices = useQuery({
+    queryKey: [
+      "standalone-deal-services",
+      user?.id,
+      permissions.workspaceId,
+      permissionScope,
+      dealId,
+    ],
+    queryFn: () => listStandalone({ data: { dealId } }),
+    enabled: canReadStandalone,
+    staleTime: 15_000,
+    refetchOnWindowFocus: true,
+    retry: false,
+  });
   const getAcceptance = useServerFn(getContractAcceptance);
   const canReadAcceptance =
+    !!user?.id &&
     !!j?.contract &&
     !j.ambiguous &&
     !!permissions.workspaceId &&
@@ -184,7 +219,18 @@ function useJourney(dealId: string, origin: string | null) {
     refetchOnWindowFocus: true,
     retry: false,
   });
-  return { q, j, permissions, signature, services, acceptance, canReadServices, canReadAcceptance };
+  return {
+    q,
+    j,
+    permissions,
+    signature,
+    services,
+    standaloneServices,
+    acceptance,
+    canReadServices,
+    canReadStandalone,
+    canReadAcceptance,
+  };
 }
 const titles = [
   "Apresente os valores ao cliente",
@@ -195,7 +241,7 @@ const titles = [
 ];
 const explanations = [
   "Envie a cotação para o cliente conhecer o escopo e o investimento. Após a concordância, prepare a proposta.",
-  "A assinatura da proposta confirma as condições comerciais. O serviço ainda depende do contrato definitivo.",
+  "A assinatura da proposta confirma as condições comerciais. Contrato e execução mantêm seus próprios registros e liberações.",
   "A revisão jurídica acontece antes do envio. O cliente aprova as cláusulas ou solicita ajustes; esse aceite não é a assinatura do contrato.",
   "Após o aceite da minuta, o Financeiro confere a versão final e conduz as assinaturas de cliente e WK.",
   "Acompanhe a execução, o aceite comercial e a assinatura separadamente. É possível concluir um serviço entregue com a assinatura pendente. O faturamento depende da liberação financeira pelo aceite ou pela assinatura e das regras de medição aplicáveis.",
@@ -225,19 +271,26 @@ function DealContractingJourneyContent({ dealId, companyId, origin, onOriginChan
     permissions: p,
     signature,
     services,
+    standaloneServices,
     acceptance,
     canReadServices,
+    canReadStandalone,
     canReadAcceptance,
   } = useJourney(dealId, origin);
   const execution = journeyExecutionState(
     canReadServices && services.isSuccess ? services.data : null,
   );
+  const hasStandaloneServices =
+    canReadStandalone &&
+    standaloneServices.isSuccess &&
+    standaloneServices.data.some((row) => row.role === "provider" && row.contract_id == null);
   const qc = useQueryClient();
   const prepare = useServerFn(prepareDealContractDraft),
     create = useServerFn(createContractFromSales);
   const createFromDraft = useServerFn(createContractFromStandaloneDraft);
   const { user } = useAuth();
   const [entryOpen, setEntryOpen] = useState(false);
+  const [serviceEntryOpen, setServiceEntryOpen] = useState(false);
   const [entryReason, setEntryReason] = useState("");
   const [contractValue, setContractValue] = useState("");
   const [contractReason, setContractReason] = useState("");
@@ -270,22 +323,28 @@ function DealContractingJourneyContent({ dealId, companyId, origin, onOriginChan
   const writable =
     !readViewAs()?.readOnly && readViewAs()?.mode !== "role" && !p.isLoading && !p.isError;
   const canStartStandalone =
-    writable &&
-    (
-      Object.keys(STANDALONE_ENTRY_PERMISSIONS) as (keyof typeof STANDALONE_ENTRY_PERMISSIONS)[]
-    ).some((kind) => {
-      const resource =
-        kind === "proposal"
-          ? "techsales.proposals"
-          : kind === "draft"
-            ? "techcontracts.contract_drafts"
-            : "techcontracts.contracts";
-      return (
-        p.can(STANDALONE_ENTRY_PERMISSIONS[kind]) &&
-        p.canAny(scopeKeys(resource, "create")) &&
-        p.canAny(scopeKeys(resource, "view"))
-      );
-    });
+    (writable &&
+      (
+        Object.keys(STANDALONE_ENTRY_PERMISSIONS) as (keyof typeof STANDALONE_ENTRY_PERMISSIONS)[]
+      ).some((kind) => {
+        const resource =
+          kind === "proposal"
+            ? "techsales.proposals"
+            : kind === "draft"
+              ? "techcontracts.contract_drafts"
+              : "techcontracts.contracts";
+        return (
+          p.can(STANDALONE_ENTRY_PERMISSIONS[kind]) &&
+          p.canAny(scopeKeys(resource, "create")) &&
+          p.canAny(scopeKeys(resource, "view"))
+        );
+      })) ||
+    (writable &&
+      !!user?.id &&
+      !!p.workspaceId &&
+      p.can(STANDALONE_SERVICE_PERMISSIONS.create) &&
+      p.canAny(scopeKeys("techservice.services", "create")) &&
+      p.canAny(scopeKeys("techservice.services", "view")));
   const canCreateContract =
     writable &&
     p.canAny(scopeKeys("techcontracts.contracts", "create")) &&
@@ -533,6 +592,7 @@ function DealContractingJourneyContent({ dealId, companyId, origin, onOriginChan
                   void signature.refetch();
                 if (j.contract && p.canAny(scopeKeys("techservice.services", "view")))
                   void services.refetch();
+                if (canReadStandalone) void standaloneServices.refetch();
                 if (j.contract && p.canAny(scopeKeys("techcontracts.contracts", "view")))
                   void acceptance.refetch();
               }}
@@ -574,11 +634,21 @@ function DealContractingJourneyContent({ dealId, companyId, origin, onOriginChan
             <TabsTrigger value="documents">Documentos</TabsTrigger>
             <TabsTrigger value="activity">Histórico</TabsTrigger>
             {((j.contract && p.canAny(scopeKeys("techservice.services", "view"))) ||
+              canReadStandalone ||
               p.canAny(scopeKeys("techprojects.projects", "view"))) && (
               <TabsTrigger value="delivery">Entrega</TabsTrigger>
             )}
           </TabsList>
           <TabsContent value="journey" className="m-0 p-5">
+            {hasStandaloneServices && (
+              <div className="mb-4 space-y-1">
+                <h3 className="text-sm font-semibold">Documentação comercial</h3>
+                <p className="text-xs text-muted-foreground">
+                  Os passos mostram os registros desta origem. A execução sem contrato é acompanhada
+                  no card próprio e não comprova aceite ou assinatura.
+                </p>
+              </div>
+            )}
             <ol
               className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(88px,1fr))] gap-x-2 gap-y-4 border-b pb-5"
               aria-label="Etapas da contratação"
@@ -640,6 +710,19 @@ function DealContractingJourneyContent({ dealId, companyId, origin, onOriginChan
                 );
               })}
             </ol>
+            {canReadStandalone &&
+              standaloneServices.isSuccess &&
+              standaloneServices.data.length > 0 && (
+                <div className="mb-5 rounded-md bg-muted/40 p-3">
+                  <StandaloneDealServices rows={standaloneServices.data} />
+                </div>
+              )}
+            {canReadStandalone && standaloneServices.isError && (
+              <p role="alert" className="mb-5 text-xs text-muted-foreground">
+                Não foi possível consultar os serviços sem contrato. Atualize a jornada para tentar
+                novamente.
+              </p>
+            )}
             {entryId && (
               <div className="mb-5">
                 <StandaloneEntryHistory
@@ -956,9 +1039,15 @@ function DealContractingJourneyContent({ dealId, companyId, origin, onOriginChan
             </p>
           </TabsContent>
           {((j.contract && p.canAny(scopeKeys("techservice.services", "view"))) ||
+            canReadStandalone ||
             p.canAny(scopeKeys("techprojects.projects", "view"))) && (
             <TabsContent value="delivery" className="m-0 p-4">
               <Suspense fallback={loading}>
+                {canReadStandalone && standaloneServices.isSuccess && (
+                  <div className="mb-6">
+                    <StandaloneDealServices rows={standaloneServices.data} />
+                  </div>
+                )}
                 {j.contract && p.canAny(scopeKeys("techservice.services", "view")) && (
                   <section className="mb-6 space-y-3">
                     <h3 className="font-semibold">Execução dos serviços do contrato</h3>
@@ -1214,6 +1303,29 @@ function DealContractingJourneyContent({ dealId, companyId, origin, onOriginChan
             refresh();
             changeOrigin(`draft:${id}`);
           }}
+          onService={(reason) => {
+            setEntryOpen(false);
+            setEntryReason(reason);
+            setServiceEntryOpen(true);
+          }}
+        />
+      )}
+      {serviceEntryOpen && (
+        <StandaloneServiceDialog
+          key={`${user?.id}:${p.workspaceId}:${dealId}`}
+          dealId={dealId}
+          initialReason={entryReason}
+          onClose={() => {
+            setServiceEntryOpen(false);
+            setEntryReason("");
+          }}
+          onCreated={() => {
+            setServiceEntryOpen(false);
+            setEntryReason("");
+            void qc.invalidateQueries({ queryKey: ["standalone-deal-services"] });
+            void qc.invalidateQueries({ queryKey: ["services"] });
+            setTab("delivery");
+          }}
         />
       )}
       <Suspense fallback={loading}>
@@ -1290,19 +1402,46 @@ export function DealJourneySummary({
   origin: string | null;
   onOpen?: () => void;
 }) {
-  const { j, q, signature, permissions, services, acceptance, canReadServices, canReadAcceptance } =
-    useJourney(dealId, origin);
+  const {
+    j,
+    q,
+    signature,
+    permissions,
+    services,
+    standaloneServices,
+    acceptance,
+    canReadServices,
+    canReadStandalone,
+    canReadAcceptance,
+  } = useJourney(dealId, origin);
   const execution = journeyExecutionState(
     canReadServices && services.isSuccess ? services.data : null,
   );
+  const hasStandaloneServices =
+    canReadStandalone &&
+    standaloneServices.isSuccess &&
+    standaloneServices.data.some((row) => row.role === "provider" && row.contract_id == null);
   const forsignFn = useServerFn(getContractForsign);
+  const { user } = useAuth();
+  const canReadSignature =
+    !!user?.id &&
+    !!permissions.workspaceId &&
+    !permissions.isLoading &&
+    !permissions.isError &&
+    permissions.can("techcontracts.signature_evidence.view.workspace");
   const forsign = useQuery({
-    queryKey: ["contract-forsign", j?.contract?.id, "journey-summary"],
+    queryKey: [
+      "contract-forsign",
+      user?.id,
+      permissions.workspaceId,
+      Array.from(permissions.permissions ?? [])
+        .sort()
+        .join("|"),
+      j?.contract?.id,
+      "journey-summary",
+    ],
     queryFn: () => forsignFn({ data: { contractId: j!.contract!.id } }),
-    enabled:
-      !!j?.contract &&
-      !j.ambiguous &&
-      permissions.can("techcontracts.signature_evidence.view.workspace"),
+    enabled: !!j?.contract && !j.ambiguous && canReadSignature,
     staleTime: 15_000,
     refetchInterval: 30_000,
     retry: false,
@@ -1338,7 +1477,10 @@ export function DealJourneySummary({
     permissions.can("techcontracts.signature_evidence.view.workspace") &&
     signature.isSuccess &&
     signature.data.reason === null;
-  const progress = ready ? null : activeForsignProgress(forsign.data?.operations ?? []);
+  const progress =
+    ready || !canReadSignature || !forsign.isSuccess
+      ? null
+      : activeForsignProgress(forsign.data?.operations ?? []);
   type Item = { label: string; tone: "signed" | "waiting" | "pending"; hint?: string };
   const items: Item[] = [
     { label: "Proposta aceita pelo cliente", tone: j.proposalSigned ? "signed" : "pending" },
@@ -1371,8 +1513,17 @@ export function DealJourneySummary({
         <CardTitle className="text-sm">Contratação</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
+        {canReadStandalone && standaloneServices.isSuccess && (
+          <StandaloneDealServices rows={standaloneServices.data} />
+        )}
+        {canReadStandalone && standaloneServices.isError && (
+          <p role="alert" className="text-xs text-muted-foreground">
+            Serviços sem contrato indisponíveis para consulta.
+          </p>
+        )}
         <p className="text-xs text-muted-foreground">
-          Etapa {ready ? 5 : j.stage + 1} de 5 · {JOURNEY_STEPS[ready ? 4 : j.stage]}
+          {hasStandaloneServices && "Documentação comercial · "}Etapa {ready ? 5 : j.stage + 1} de 5
+          · {JOURNEY_STEPS[ready ? 4 : j.stage]}
         </p>
         {j.contract && (
           <div className="space-y-1 text-xs" aria-label="Resumo da execução">

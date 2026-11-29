@@ -8,7 +8,7 @@ route_pattern: /services/$id
 min_permission: techfinance.entries.view.own
 audience: internal
 sort_order: 280
-version: 1
+version: 2
 is_published: true
 ---
 # Consultar e operar serviço faturável
@@ -25,7 +25,7 @@ is_published: true
 1. Abra o serviço a partir da listagem.
 2. Confira nome, descrição, status, cadência, quantidade, preço unitário, início e fim.
 3. Salve alterações somente se autorizado.
-4. Se pendente e autorizado, use Ativar; consulte o resultado.
+4. Confira a origem: serviços contratados seguem a ativação e o faturamento autorizados. Em serviços sem contrato, **Iniciar execução** registra apenas início e motivo; o financeiro permanece manual.
 5. Exclua somente com capacidade de exclusão válida e após confirmação.
 
 ## Resultado esperado
@@ -35,11 +35,13 @@ Serviço consultado ou alterado conforme autorização, sem presumir emissão de
 - Cadências expostas: mensal, trimestral e anual.
 - Faturar exige `techservice.billing.manage.workspace` em conjunto com as chaves financeiras verificadas na rota.
 - Ações também dependem das capacidades do serviço.
+- Serviço sem contrato não agenda nem gera lançamento por criação, início, conclusão ou rotina automática. Quantidade e unidade são operacionais; zero não representa preço negociado. Registre eventual pagamento ou recebimento pelo procedimento manual do TechFinance, com suas permissões próprias.
 
 ## Erros comuns
 Se a tela ou ação estiver indisponível, confira permissões e acesso ao registro. Em falha de gravação, não presuma sucesso: recarregue a consulta antes de repetir. Ausência de resultados pode decorrer de filtros ou do escopo autorizado.
 
 ## Relacionados
+- [Criar e iniciar serviço sem contrato](/ajuda/contracts/criar-servico-sem-contrato)
 - [Campos e status](/ajuda/finance/campos-e-status)
 - [Permissões](/ajuda/finance/permissoes)
 - [Erros comuns](/ajuda/finance/erros-comuns)

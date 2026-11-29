@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
   create: vi.fn(),
   signature: vi.fn(),
   services: vi.fn(),
+  standaloneServices: vi.fn(),
   acceptance: vi.fn(),
   write: true,
   readonly: false,
@@ -68,6 +69,11 @@ vi.mock("@/lib/deals/contracting-journey.functions", () => ({
 }));
 vi.mock("@/lib/hiring/signature.functions", () => ({ getContractSignature: state.signature }));
 vi.mock("@/lib/services.functions", () => ({ listServices: state.services }));
+vi.mock("@/lib/services/standalone-execution.functions", () => ({
+  listStandaloneServicesForDeal: state.standaloneServices,
+  createStandaloneService: vi.fn(),
+  startStandaloneServiceExecution: vi.fn(),
+}));
 vi.mock("@/lib/contracts/acceptance.functions", () => ({
   getContractAcceptance: state.acceptance,
 }));
@@ -169,6 +175,7 @@ beforeEach(() => {
   state.get.mockResolvedValue(fixture());
   state.signature.mockResolvedValue({ reason: "Assinatura incompleta" });
   state.services.mockResolvedValue([]);
+  state.standaloneServices.mockResolvedValue([]);
   state.acceptance.mockResolvedValue({
     accepted: false,
     signaturePending: true,
@@ -224,6 +231,62 @@ it("renders five milestones and the Finance handoff without recreating documents
   expect(host.textContent).toContain("Financeiro");
   expect(host.textContent).toContain("Conferir e preparar contrato");
   expect(state.create).not.toHaveBeenCalled();
+});
+it("shows a contractless service before any document without inventing prior acceptance", async () => {
+  const d = fixture();
+  d.proposals = [];
+  d.drafts = [];
+  state.get.mockResolvedValue(d);
+  state.standaloneServices.mockResolvedValue([
+    {
+      id,
+      name: "Entrega antecipada autorizada",
+      status: "completed",
+      quantity: 18,
+      unit: "horas",
+      type: "one_time",
+      role: "provider",
+      contract_id: null,
+      starts_at: null,
+      ends_at: null,
+    },
+  ]);
+  await render();
+  expect(state.standaloneServices).toHaveBeenCalledWith({ data: { dealId: id } });
+  expect(host.textContent).toContain("Entrega antecipada autorizada");
+  expect(host.textContent).toContain("Financeiro manual");
+  expect(host.textContent).toContain("Documentação comercial");
+  expect(host.textContent).toContain("não comprova aceite ou assinatura");
+  const milestones = host
+    .querySelector('ol[aria-label="Etapas da contratação"]')!
+    .querySelectorAll("li");
+  expect(milestones[0].textContent).toContain("Etapa atual");
+  expect(milestones[3].textContent).not.toContain("Concluída");
+  expect(state.services).not.toHaveBeenCalled();
+  expect(state.signature).not.toHaveBeenCalled();
+});
+it("removes cached standalone services after their read permission is revoked", async () => {
+  state.standaloneServices.mockResolvedValue([
+    {
+      id,
+      name: "Execução privada do negócio",
+      status: "pending",
+      quantity: 18,
+      unit: "horas",
+      type: "one_time",
+      role: "provider",
+      contract_id: null,
+      starts_at: null,
+      ends_at: null,
+    },
+  ]);
+  await render();
+  expect(host.textContent).toContain("Execução privada do negócio");
+  state.serviceView = false;
+  state.standaloneServices.mockClear();
+  await render();
+  expect(host.textContent).not.toContain("Execução privada do negócio");
+  expect(state.standaloneServices).not.toHaveBeenCalled();
 });
 it("opens a short Finance confirmation before creating the contract", async () => {
   await render();

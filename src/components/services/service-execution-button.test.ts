@@ -5,11 +5,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({ complete: vi.fn(), allowed: true, readonly: false }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (f: unknown) => f }));
+vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "test-user" } }) }));
 vi.mock("@/lib/services.functions", () => ({ completeServiceExecution: m.complete }));
 vi.mock("@/lib/access-control/use-permissions", () => ({
   usePermissions: () => ({
     isLoading: false,
     isError: false,
+    workspaceId: "test-workspace",
     can: () => m.allowed,
   }),
 }));
@@ -48,7 +50,7 @@ async function flush() {
     await new Promise((resolve) => setTimeout(resolve, 20));
   });
 }
-async function render(status = "active", canUpdate = true) {
+async function render(status = "active", canUpdate = true, manualExecution = false) {
   await act(async () =>
     root.render(
       createElement(
@@ -59,6 +61,7 @@ async function render(status = "active", canUpdate = true) {
           contractId: "c",
           status,
           canUpdate,
+          manualExecution,
         }),
       ),
     ),
@@ -124,4 +127,10 @@ it("preserves the date and evidence after a denied or stale completion attempt",
   ).toContain("Entrega técnica");
   expect(button("2026-11-26")).toBeTruthy();
   expect(button("Confirmar conclusão da execução")?.disabled).toBe(false);
+});
+it("explains that completing a standalone execution never releases billing or requires a signature", async () => {
+  await render("active", true, true);
+  await click("Concluir execução");
+  expect(document.body.textContent).toContain("O financeiro desta execução é manual");
+  expect(document.body.textContent).not.toContain("a cobrança permanece retida");
 });

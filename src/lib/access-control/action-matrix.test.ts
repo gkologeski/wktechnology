@@ -79,6 +79,7 @@ describe("buildActionMatrix", () => {
         "create_without_origin",
         "Criar contrato sem etapas anteriores",
       ],
+      ["techservice", "services", "create_without_contract", "Criar serviço sem contrato"],
     ];
     for (const [module, resource, action, label] of specials) {
       const ordinaryKey = `${module}.${resource}.create.own`;
@@ -106,6 +107,34 @@ describe("buildActionMatrix", () => {
       });
       expect(rows.find((row) => row.action === "create")?.effectiveScope).toBe("own");
     }
+  });
+  it("não confunde editar serviço com autorizar seu início sem contrato", () => {
+    const ordinary: PermissionCatalogRow = {
+      key: "techservice.services.update.workspace",
+      module: "techservice",
+      resource: "services",
+      action: "update",
+      scope: "workspace",
+      label_pt: "Editar serviço",
+    };
+    const special: PermissionCatalogRow = {
+      ...ordinary,
+      key: "techservice.services.start_without_contract.workspace",
+      action: "manage",
+      label_pt: "Iniciar execução sem contrato",
+    };
+    const rows = buildActionMatrix(
+      ["techservice.services"],
+      [ordinary, special],
+      new Set([ordinary.key]),
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows.find((row) => row.action === "update")?.grantedKey).toBe(ordinary.key);
+    expect(rows.find((row) => row.action === "start_without_contract")).toMatchObject({
+      label: "Iniciar execução sem contrato",
+      effectiveScope: null,
+      grantedKey: null,
+    });
   });
   it("retorna vazio quando o recurso não existe no catálogo", () => {
     expect(buildActionMatrix(["techsales.unknown"], catalog, new Set())).toEqual([]);
