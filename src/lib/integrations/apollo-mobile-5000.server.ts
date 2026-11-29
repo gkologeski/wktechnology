@@ -70,18 +70,32 @@ export async function assertMobileCampaignAccess(
   return w;
 }
 
+const PIN = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+function singleTestPin(actorId: string) {
+  const parts = process.env.APOLLO_MOBILE_5000_SINGLE_TEST?.trim().split(":");
+  if (!parts || parts.length !== 2 || !parts.every((p) => PIN.test(p))) return null;
+  return parts[0].toLowerCase() === actorId.toLowerCase() ? parts[1].toLowerCase() : null;
+}
+
 function campaignConnection() {
   if (
+    process.env.APOLLO_MOBILE_5000_SINGLE_TEST !== undefined ||
     process.env.APOLLO_MOBILE_5000_VERIFIED_CONNECTION !== "techerp" ||
     process.env.APOLLO_MOBILE_5000_VERIFIED_UNIT_MAX !== String(MOBILE_CREDIT_PER_REQUEST)
   )
     return null;
-  // Same configured connection as standard TechERP enrichment, without its cascade.
   return process.env.APOLLO_API_KEY?.trim() || null;
 }
 
-function verifiedKey() {
-  const key = campaignConnection();
+function verifiedKey(actorId: string, contactId: string) {
+  // The existing reservation RPC is atomic, globally unique per contact/identity
+  // and never releases its slot, even after timeout. Thus a pinned pair cannot
+  // dispatch twice, even with overlapping calls or across application restarts.
+  const key =
+    singleTestPin(actorId) === contactId.toLowerCase()
+      ? process.env.APOLLO_API_KEY?.trim()
+      : campaignConnection();
   if (!key)
     throw new Error(
       "Valide a conexão do TechERP e a tarifa Apollo antes de liberar consultas pagas.",
@@ -151,6 +165,8 @@ export async function mobileCampaignPreview(actor: Actor) {
   const attempts = all.count;
   if (attempts === null) throw new Error("Não foi possível determinar o saldo da operação.");
   const remaining = Math.max(0, MOBILE_PILOT_ATTEMPT_LIMIT - attempts);
+  const pinnedContact = singleTestPin(actor.userId);
+  const singleTestEnabled = Boolean(pinnedContact && process.env.APOLLO_API_KEY?.trim());
   const past = new Set((history.data ?? []).map((r) => r.contact_id));
   const identities = new Set((history.data ?? []).map((r) => r.identity_hash));
   const candidateIds: string[] = [];
@@ -177,7 +193,8 @@ export async function mobileCampaignPreview(actor: Actor) {
         if (identities.has(hash)) continue;
         identities.add(hash);
         eligibleCount++;
-        if (candidateIds.length < remaining) candidateIds.push(row.id);
+        if (candidateIds.length < remaining && (!pinnedContact || row.id === pinnedContact))
+          candidateIds.push(row.id);
       }
     }
     cursor = rows.at(-1)?.id;
@@ -187,14 +204,15 @@ export async function mobileCampaignPreview(actor: Actor) {
     eligibleCount,
     candidateIds,
     reservedCredits: attempts * MOBILE_CREDIT_PER_REQUEST,
+    singleTestEnabled,
     pendingIds: (history.data ?? [])
-      .filter((a) => a.status === "pending")
+      .filter((a) => a.status === "pending" && (!pinnedContact || a.contact_id === pinnedContact))
       .map((a) => a.contact_id as string),
     updated: (history.data ?? []).filter((a) => a.status === "updated").length,
     uncertain: (history.data ?? []).filter(
       (a) => a.status === "uncertain" || a.status === "reserved",
     ).length,
-    enabled: campaignConnection() !== null,
+    enabled: singleTestEnabled || campaignConnection() !== null,
   };
 }
 
@@ -226,7 +244,7 @@ function safeProviderFailure(status: number) {
 
 export async function dispatchMobileCampaign(actor: Actor, contactId: string) {
   const w = await assertMobileCampaignAccess(actor);
-  const key = verifiedKey();
+  const key = verifiedKey(actor.userId, contactId);
   const record = await eligibleRecord(actor, w, contactId);
   if (!record) return "skipped" as const;
   const id = record.identity;
@@ -288,7 +306,7 @@ export async function dispatchMobileCampaign(actor: Actor, contactId: string) {
 
 export async function reconcileMobileCampaign(actor: Actor, contactId: string) {
   const w = await assertMobileCampaignAccess(actor);
-  const key = verifiedKey();
+  const key = verifiedKey(actor.userId, contactId);
   const state = await ledger()
     .from(TABLE)
     .select("contact_id,status,request_id,person_id")

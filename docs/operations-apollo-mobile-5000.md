@@ -27,6 +27,21 @@ nenhuma chamada paga é liberada.
   credencial ou gateway exige desarmar e revalidar. A chave direta antiga não é
   lida por este fluxo.
 
+## Teste isolado, sem liberar lote
+
+- Usar somente com aprovação explícita de uma única consulta e ciência de que o
+  preço desse teste não está pré-validado. Não usar sob um teto rígido cujo
+  cumprimento não possa ser garantido antes da chamada.
+- Configuração privada `APOLLO_MOBILE_5000_SINGLE_TEST=<actor-uuid>:<contact-uuid>`
+  vincula o teste ao único operador e contato selecionados no workspace já
+  autorizado. Não registrar esses identificadores em commits. Enquanto essa
+  configuração existir, nunca liberar o lote mesmo que os marcadores de tarifa
+  estejam presentes. Não trocar o contato configurado nem reutilizar reserva.
+- A reserva atômica existente bloqueia duplicatas por contato e identidade,
+  inclusive entre sessões e após timeout. Não remover ou girar a credencial
+  existente. Após a tentativa, conferir gasto real, recuperar resultado se
+  pendente e desarmar; nenhuma expansão está aprovada automaticamente.
+
 ## Rodar após aprovação
 1. Abrir Contatos > Celulares via Apollo e gerar a prévia sem chamadas ao Apollo.
 2. Conferir critérios e saldo. Os candidatos dependem do porte registrado na

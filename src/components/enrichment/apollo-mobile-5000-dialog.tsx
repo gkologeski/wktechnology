@@ -109,15 +109,22 @@ export function ApolloMobileCampaignDialog() {
           {state && (
             <div className="space-y-1 text-sm">
               <p>Candidatos visíveis ainda sem consulta: {state.eligibleCount}</p>
-              <p>
-                {batchCount} no próximo lote. Até{" "}
-                {(batchCount * MOBILE_CREDIT_PER_REQUEST).toLocaleString("pt-BR")} créditos
-                adicionais.
-              </p>
+              {state.singleTestEnabled ? (
+                <p>
+                  Teste isolado: {batchCount} cadastro autorizado. O custo real desta consulta será
+                  apurado no Apollo. Nenhum lote será disparado.
+                </p>
+              ) : (
+                <p>
+                  {batchCount} no próximo lote. Até{" "}
+                  {(batchCount * MOBILE_CREDIT_PER_REQUEST).toLocaleString("pt-BR")} créditos
+                  adicionais.
+                </p>
+              )}
               <p>
                 {state.reservedCredits.toLocaleString("pt-BR")} de até{" "}
-                {MOBILE_PILOT_CREDIT_LIMIT.toLocaleString("pt-BR")} créditos reservados (não é o
-                gasto apurado).
+                {MOBILE_PILOT_CREDIT_LIMIT.toLocaleString("pt-BR")} créditos reservados pela
+                estimativa padrão (não é o gasto apurado).
               </p>
               <p>
                 {state.pendingIds.length} aguardando resultado · {state.updated} atualizados ·{" "}
@@ -165,7 +172,9 @@ export function ApolloMobileCampaignDialog() {
                   disabled={!state?.enabled || !state.candidateIds.length}
                   onClick={() => void run("dispatch")}
                 >
-                  Confirmar consulta paga
+                  {state?.singleTestEnabled
+                    ? "Confirmar teste único pago"
+                    : "Confirmar consulta paga"}
                 </Button>
               </>
             )}
