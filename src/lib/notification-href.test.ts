@@ -4,6 +4,32 @@ import { notificationHref } from "./notification-href";
 const id = "11111111-2222-3333-4444-555555555555";
 
 describe("notificationHref", () => {
+  it("opens the exact technical request without navigating to the full commercial deal", () => {
+    const link = `/deals/${id}/technical-scope?request=${id}&quote=${id}&proposal=${id}`;
+    expect(notificationHref({ link })).toEqual({
+      to: `/deals/${id}/technical-scope`,
+      search: { request: id, quote: id, proposal: id },
+    });
+    expect(notificationHref({ link: `/deals/${id}/technical-scope` })).toEqual({
+      to: `/deals/${id}/technical-scope`,
+    });
+    expect(notificationHref({ link: "/technical-scope" })).toEqual({ to: "/technical-scope" });
+  });
+  it.each([
+    `/deals/${id}/technical-scope?request=not-a-uuid`,
+    `/deals/${id}/technical-scope?request=${id}&request=${id}`,
+    `/deals/${id}/technical-scope?request=${id}&action=approve`,
+    `/deals/${id}/technical-scope?request=${id}&redirect=https://example.com`,
+    `/deals/${id}/technical-scope?request=${id}?quote=${id}`,
+    `/deals/${id}/technical-scope?quote=%20${id}`,
+    `/technical-scope?request=${id}`,
+  ])("rejects ambiguous or unproven technical selectors %s", (link) => {
+    expect(notificationHref({ link })).toBeNull();
+  });
+  it("does not broaden legacy routes with technical-only query parameters", () => {
+    expect(notificationHref({ link: `/deals/${id}?proposal=${id}` })).toBeNull();
+    expect(notificationHref({ link: `/notifications?quote=${id}` })).toBeNull();
+  });
   it.each([
     [
       `/projects/${id}?tab=milestones&milestoneId=${id}`,

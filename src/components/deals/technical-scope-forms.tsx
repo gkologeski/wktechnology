@@ -34,6 +34,7 @@ import type {
 } from "@/lib/deals/technical-scope-types";
 import type { ProposalServiceScope } from "@/lib/proposals/proposal-service-scope";
 import { TechnicalScopeEditor } from "./technical-scope-editor";
+import { TechnicalScopeNotificationSetup } from "./technical-scope-notification-setup";
 
 export function TechnicalScopeRequestForm({
   context,
@@ -254,6 +255,7 @@ export function TechnicalScopeSettings({
     context.settings.substitute,
   );
   const [busy, setBusy] = useState(false);
+  const [notifying, setNotifying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const operation = useRef(crypto.randomUUID());
   useEffect(() => {
@@ -314,6 +316,7 @@ export function TechnicalScopeSettings({
       pickedIdentity !== identity ||
       busy ||
       !manager ||
+      notifying ||
       members.isError ||
       members.isLoading
     )
@@ -355,7 +358,7 @@ export function TechnicalScopeSettings({
       <Dialog
         open={open}
         onOpenChange={(next) => {
-          if (!busy) setOpen(next);
+          if (!busy && !notifying) setOpen(next);
         }}
       >
         <DialogContent>
@@ -372,7 +375,7 @@ export function TechnicalScopeSettings({
               id="technical-member-search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              disabled={busy}
+              disabled={busy || notifying}
             />
             {members.isLoading && <p role="status">Carregando membros…</p>}
             {members.isError && <p role="alert">Não foi possível consultar os membros.</p>}
@@ -384,7 +387,7 @@ export function TechnicalScopeSettings({
                   setManager(id);
                   setPickedManager(choices.find((person) => person.id === id) ?? null);
                 }}
-                disabled={busy || members.isError || members.isLoading}
+                disabled={busy || notifying || members.isError || members.isLoading}
               >
                 <SelectTrigger id="technical-manager">
                   <SelectValue placeholder="Escolha o gestor" />
@@ -415,7 +418,7 @@ export function TechnicalScopeSettings({
                   setSubstitute(id);
                   setPickedSubstitute(choices.find((person) => person.id === id) ?? null);
                 }}
-                disabled={busy || members.isError || members.isLoading}
+                disabled={busy || notifying || members.isError || members.isLoading}
               >
                 <SelectTrigger id="technical-substitute">
                   <SelectValue />
@@ -439,6 +442,10 @@ export function TechnicalScopeSettings({
               Um substituto inativo pode ficar registrado para uso futuro. Ele só poderá receber e
               responder quando estiver ativo e autorizado.
             </p>
+            <TechnicalScopeNotificationSetup
+              disabled={disabled || busy}
+              onBusyChange={setNotifying}
+            />
             {error && (
               <p role="alert" className="text-sm text-destructive">
                 {error}
@@ -446,11 +453,11 @@ export function TechnicalScopeSettings({
             )}
           </div>
           <DialogFooter>
-            <Button variant="outline" disabled={busy} onClick={() => setOpen(false)}>
+            <Button variant="outline" disabled={busy || notifying} onClick={() => setOpen(false)}>
               Cancelar
             </Button>
             <Button
-              disabled={busy || !manager || members.isError || members.isLoading}
+              disabled={busy || notifying || !manager || members.isError || members.isLoading}
               onClick={() => void commit()}
             >
               {busy ? "Salvando…" : "Salvar responsáveis"}

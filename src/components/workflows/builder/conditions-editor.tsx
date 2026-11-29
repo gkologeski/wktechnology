@@ -473,7 +473,17 @@ export function FilterRow({
         <FieldValueEditor
           field={selected ?? (type ? { name: filter.field, label: filter.field, type } : undefined)}
           value={filter.value}
-          onChange={(v) => onChange({ ...filter, value: v })}
+          onChange={(v) =>
+            onChange({
+              ...filter,
+              value:
+                entity === "deal_technical_scope_requests" &&
+                type === "boolean" &&
+                (v === "true" || v === "false")
+                  ? v === "true"
+                  : v,
+            })
+          }
           compact
           stageValue={stageValue}
         />

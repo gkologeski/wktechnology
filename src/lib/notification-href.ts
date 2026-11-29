@@ -3,6 +3,8 @@
 export type NotificationTarget = { to: string; search?: Record<string, string> };
 
 const ID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const technicalScopeDetail = new RegExp(`^/deals/${ID}/technical-scope$`, "i");
+const technicalScopeSelector = new RegExp(`^${ID}$`, "i");
 const detail = new RegExp(
   `^/(?:leads|contacts|companies|deals|tickets|tasks|candidates|people|projects|contracts|proposals|services|jobs|ats/jobs|finance/entries|contracts/drafts)/${ID}$`,
   "i",
@@ -68,6 +70,21 @@ export function notificationHref(n: {
   // Only existing internal destinations. Never turn stored text into an external/open redirect.
   if (n.link.length > 2048 || /[\\\s#]/.test(n.link)) return null;
   const [path, query] = n.link.split("?");
+  if (path === "/technical-scope") return query === undefined ? { to: path } : null;
+  if (technicalScopeDetail.test(path)) {
+    if (n.link.split("?").length > 2) return null;
+    if (!query) return { to: path };
+    const entries = [...new URLSearchParams(query)];
+    if (
+      new Set(entries.map(([key]) => key)).size !== entries.length ||
+      entries.some(
+        ([key, value]) =>
+          !["request", "quote", "proposal"].includes(key) || !technicalScopeSelector.test(value),
+      )
+    )
+      return null;
+    return { to: path, search: Object.fromEntries(entries) };
+  }
   if (!lists.has(path) && !detail.test(path)) return null;
   if (
     ["/inbox/whatsapp", "/inbox/email", "/inbox/chat", "/inbox/linkedin"].includes(path) &&

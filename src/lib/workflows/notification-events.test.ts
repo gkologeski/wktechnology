@@ -28,11 +28,11 @@ const workflow = {
 };
 
 describe("explicit business notification selectors", () => {
-  it("preserves all twenty-four events in order and appends the thirteen supported Inbox events", () => {
+  it("preserves all thirty-seven original events in order and appends eight scoped technical events", () => {
     expect(WORKFLOW_NOTIFICATION_EVENTS.map(({ key }) => key)).toEqual([
       ...WORKFLOW_NOTIFICATION_EVENT_KEYS,
     ]);
-    expect(WORKFLOW_NOTIFICATION_EVENTS).toHaveLength(37);
+    expect(WORKFLOW_NOTIFICATION_EVENTS).toHaveLength(45);
     expect(WORKFLOW_NOTIFICATION_EVENT_KEYS.slice(0, 8)).toEqual([
       "crm.deal.won",
       "crm.deal.lost",
@@ -65,7 +65,7 @@ describe("explicit business notification selectors", () => {
       "finance.invoice.received",
       "shared.message.received",
     ]);
-    expect(WORKFLOW_NOTIFICATION_EVENT_KEYS.slice(24)).toEqual([
+    expect(WORKFLOW_NOTIFICATION_EVENT_KEYS.slice(24, 37)).toEqual([
       "shared.email.message_received",
       "shared.email.conversation_created",
       "shared.email.conversation_assigned",
@@ -79,6 +79,16 @@ describe("explicit business notification selectors", () => {
       "shared.linkedin.conversation_created",
       "shared.linkedin.conversation_status_changed",
       "shared.linkedin.first_response",
+    ]);
+    expect(WORKFLOW_NOTIFICATION_EVENT_KEYS.slice(37)).toEqual([
+      "crm.technical_scope.requested",
+      "crm.technical_scope.clarification_requested",
+      "crm.technical_scope.complemented",
+      "crm.technical_scope.ready",
+      "crm.technical_scope.deadline_changed",
+      "crm.technical_scope.cancelled",
+      "crm.technical_scope.first_response_overdue",
+      "crm.technical_scope.delivery_overdue",
     ]);
     expect(getWorkflowNotificationEvent("crm.quote.accepted")).toBeNull();
     expect(getWorkflowNotificationEvent("constructor")).toBeNull();
@@ -97,6 +107,14 @@ describe("explicit business notification selectors", () => {
       [...WORKFLOW_NOTIFICATION_EVENT_KEYS].sort(),
     );
     const expectedSources: Record<string, string> = {
+      "crm.technical_scope.requested": "deal_technical_scope_requests",
+      "crm.technical_scope.clarification_requested": "deal_technical_scope_requests",
+      "crm.technical_scope.complemented": "deal_technical_scope_requests",
+      "crm.technical_scope.ready": "deal_technical_scope_requests",
+      "crm.technical_scope.deadline_changed": "deal_technical_scope_requests",
+      "crm.technical_scope.cancelled": "deal_technical_scope_requests",
+      "crm.technical_scope.first_response_overdue": "deal_technical_scope_requests",
+      "crm.technical_scope.delivery_overdue": "deal_technical_scope_requests",
       "crm.deal.won": "deals",
       "crm.deal.lost": "deals",
       "crm.deal.stage_changed": "deals",
@@ -153,7 +171,23 @@ describe("explicit business notification selectors", () => {
     "builds and validates an explicit editable selector for $key",
     (event) => {
       const trigger = workflowNotificationEventTrigger(event.key);
-      const saved = SaveSchema.parse({ ...workflow, entity: event.entity, trigger });
+      const saved = SaveSchema.parse({
+        ...workflow,
+        entity: event.entity,
+        trigger,
+        ...(event.entity === "deal_technical_scope_requests"
+          ? {
+              actions: [
+                {
+                  type: "send_notification",
+                  title: "Atualização técnica",
+                  recipients: [{ kind: "source_responsible" }],
+                  delivery: { channels: ["inapp", "email"], fallback: "none" },
+                },
+              ],
+            }
+          : {}),
+      });
       expect(saved.enabled).toBe(false);
       expect(saved.trigger.notification_event).toEqual({
         key: event.key,

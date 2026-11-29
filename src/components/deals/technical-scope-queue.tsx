@@ -9,7 +9,13 @@ import { useAuth } from "@/lib/auth";
 import { getTechnicalScopeQueue } from "@/lib/deals/technical-scope.functions";
 import type { TechnicalScopeQueueItem } from "@/lib/deals/technical-scope-types";
 import { formatDateTime } from "@/lib/crm";
+import { technicalScopeDeadlines } from "@/lib/deals/technical-scope-deadlines";
+import { useTechnicalScopeClock } from "@/hooks/use-technical-scope-clock";
 import { technicalScopeStatusLabel } from "./technical-scope-request";
+import {
+  TechnicalScopeDeadlineStatus,
+  TechnicalScopeTaskStatus,
+} from "./technical-scope-deadline-status";
 
 export function TechnicalScopeQueue() {
   const p = usePermissions();
@@ -24,6 +30,7 @@ export function TechnicalScopeQueue() {
       ["own", "team", "workspace"].some((scope) => p.can(`${resource}.view.${scope}`)),
     );
   const [offset, setOffset] = useState(0);
+  const now = useTechnicalScopeClock(allowed);
   const q = useQuery({
     queryKey: ["technical-scope", p.workspaceId, user?.id, "queue", offset],
     queryFn: () =>
@@ -57,6 +64,25 @@ export function TechnicalScopeQueue() {
         <p className="text-sm text-muted-foreground">
           Acompanhe os pedidos e responda ao escopo compartilhado com você.
         </p>
+        <p className="text-xs text-muted-foreground">
+          Ler ou adiar um aviso não registra a primeira resposta nem conclui o escopo.
+        </p>
+        <div className="flex flex-wrap gap-3 text-xs">
+          <Link
+            to="/notifications"
+            search={{ area: "central" }}
+            className="text-primary hover:underline"
+          >
+            Meus avisos
+          </Link>
+          <Link
+            to="/notifications"
+            search={{ area: "preferences" }}
+            className="text-primary hover:underline"
+          >
+            Minhas preferências de aviso
+          </Link>
+        </div>
       </header>
       {q.isLoading ? (
         <p role="status">Carregando solicitações…</p>
@@ -69,30 +95,56 @@ export function TechnicalScopeQueue() {
         </div>
       ) : q.data?.items.length ? (
         <ul className="divide-y divide-border">
-          {q.data.items.map((request) => (
-            <li key={request.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
-              <div className="space-y-1">
-                <h2 className="font-medium">{request.title}</h2>
-                <p className="text-sm text-muted-foreground">
-                  {request.assigneeName} · Escopo até {formatDateTime(request.deliveryDueAt)}
-                </p>
-                <Badge variant="outline">{technicalScopeStatusLabel[request.status]}</Badge>
-              </div>
-              <Button variant="outline" size="sm" asChild>
-                <Link
-                  to="/deals/$id/technical-scope"
-                  params={{ id: request.dealId }}
-                  search={{
-                    request: request.id,
-                    quote: request.quoteId ?? undefined,
-                    proposal: request.proposalId ?? undefined,
-                  }}
-                >
-                  Abrir solicitação
-                </Link>
-              </Button>
-            </li>
-          ))}
+          {q.data.items.map((request) => {
+            const deadlines = technicalScopeDeadlines(request, now);
+            return (
+              <li
+                key={request.id}
+                className="flex flex-wrap items-center justify-between gap-3 py-4"
+              >
+                <div className="space-y-1">
+                  <h2 className="font-medium">{request.title}</h2>
+                  <p className="text-sm text-muted-foreground">{request.assigneeName}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Badge variant="outline">{technicalScopeStatusLabel[request.status]}</Badge>
+                    {request.urgent && <Badge variant="secondary">Prioridade alta</Badge>}
+                  </div>
+                  <dl className="flex flex-wrap gap-x-5 gap-y-2 text-xs">
+                    <div className="space-y-1">
+                      <dt className="text-muted-foreground">
+                        Primeira resposta até {formatDateTime(request.firstResponseDueAt)}
+                      </dt>
+                      <dd>
+                        <TechnicalScopeDeadlineStatus deadline={deadlines.first} />
+                      </dd>
+                    </div>
+                    <div className="space-y-1">
+                      <dt className="text-muted-foreground">
+                        Escopo até {formatDateTime(request.deliveryDueAt)}
+                      </dt>
+                      <dd>
+                        <TechnicalScopeDeadlineStatus deadline={deadlines.delivery} />
+                      </dd>
+                    </div>
+                  </dl>
+                  <TechnicalScopeTaskStatus task={request.task} />
+                </div>
+                <Button variant="outline" size="sm" asChild>
+                  <Link
+                    to="/deals/$id/technical-scope"
+                    params={{ id: request.dealId }}
+                    search={{
+                      request: request.id,
+                      quote: request.quoteId ?? undefined,
+                      proposal: request.proposalId ?? undefined,
+                    }}
+                  >
+                    Abrir solicitação
+                  </Link>
+                </Button>
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p className="rounded-md bg-muted/40 p-6 text-sm text-muted-foreground">

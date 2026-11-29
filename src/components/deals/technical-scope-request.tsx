@@ -6,12 +6,19 @@ import { Textarea } from "@/components/ui/textarea";
 import { ActivityDateTimePicker } from "@/components/activity/activity-date-time-picker";
 import { formatDateTime } from "@/lib/crm";
 import { hasServiceScopeInput } from "@/lib/proposals/proposal-service-scope";
+import { technicalScopeDeadlines } from "@/lib/deals/technical-scope-deadlines";
+import { useTechnicalScopeClock } from "@/hooks/use-technical-scope-clock";
 import type {
   DealTechnicalScopeRequest,
   ManageDealTechnicalScopeInput,
 } from "@/lib/deals/technical-scope-types";
 import { TechnicalScopeHistory } from "./technical-scope-history";
 import { TechnicalScopeEditor } from "./technical-scope-editor";
+import {
+  TechnicalScopeDeadlineStatus,
+  TechnicalScopeSubstitutionStatus,
+  TechnicalScopeTaskStatus,
+} from "./technical-scope-deadline-status";
 
 export const technicalScopeStatusLabel = {
   requested: "Aguardando Técnico",
@@ -77,6 +84,8 @@ export function TechnicalScopeRequest({
   };
   const current = request.version === openedVersion;
   const active = !["ready", "cancelled"].includes(request.status);
+  const now = useTechnicalScopeClock(active);
+  const deadlines = technicalScopeDeadlines(request, now);
   const writable = !readOnly && !busy && current && active;
   const canTechnical = writable && request.capabilities.canRespondTechnical;
   const canCommercial = writable && request.capabilities.canRespondCommercial;
@@ -158,13 +167,32 @@ export function TechnicalScopeRequest({
         </div>
         <div>
           <dt className="text-muted-foreground">Primeira resposta até</dt>
-          <dd>{formatDateTime(request.firstResponseDueAt)}</dd>
+          <dd className="space-y-1">
+            <div>{formatDateTime(request.firstResponseDueAt)}</div>
+            <TechnicalScopeDeadlineStatus deadline={deadlines.first} />
+          </dd>
         </div>
         <div>
           <dt className="text-muted-foreground">Escopo pronto até</dt>
-          <dd>{formatDateTime(request.deliveryDueAt)}</dd>
+          <dd className="space-y-1">
+            <div>{formatDateTime(request.deliveryDueAt)}</div>
+            <TechnicalScopeDeadlineStatus deadline={deadlines.delivery} />
+          </dd>
         </div>
       </dl>
+      <div className="space-y-1 text-xs text-muted-foreground">
+        <TechnicalScopeTaskStatus task={request.task} />
+        <p>
+          Ler ou adiar uma notificação não registra a primeira resposta nem conclui esta
+          solicitação.
+        </p>
+      </div>
+      <TechnicalScopeSubstitutionStatus
+        substitution={request.substitution}
+        activeOverdue={
+          active && (deadlines.first.state === "overdue" || deadlines.delivery.state === "overdue")
+        }
+      />
       {!current && (
         <div role="alert" className="space-y-2 rounded-md bg-muted p-3 text-sm">
           <p>

@@ -153,10 +153,10 @@ describe("catálogo compatível com notificações históricas", () => {
     },
   );
 
-  it("makes the thirty-seven supported events operational while preserving all 22 legacy aliases", () => {
+  it("makes the forty-five supported events operational while preserving all 22 legacy aliases", () => {
     expect(
       NOTIFICATION_EVENT_CATALOG.filter((event) => event.availability === "active"),
-    ).toHaveLength(37);
+    ).toHaveLength(45);
     expect(
       NOTIFICATION_EVENT_CATALOG.filter((event) => event.availability === "legacy"),
     ).toHaveLength(22);

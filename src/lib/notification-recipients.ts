@@ -7,6 +7,7 @@ const automatic = z
       "workflow_owner",
       "source_responsible",
       "source_creator",
+      "technical_substitute",
       "area_manager",
       "pending_approvers",
       "project_members",

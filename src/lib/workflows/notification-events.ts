@@ -1,5 +1,12 @@
 import { z } from "zod";
 import {
+  TECHNICAL_SCOPE_EVENT_KEYS,
+  TECHNICAL_SCOPE_EVENT_DEFINITIONS,
+  TECHNICAL_SCOPE_NOTIFICATION_FIELDS,
+  isTechnicalScopeEvent,
+  technicalScopeActionProblem,
+} from "./technical-scope-events";
+import {
   INBOX_CHANNEL_EVENT_KEYS,
   INBOX_CHANNEL_EVENT_DEFINITIONS,
   INBOX_OCCURRENCE_FIELDS,
@@ -36,6 +43,7 @@ export const WORKFLOW_NOTIFICATION_EVENT_KEYS = [
   "finance.invoice.received",
   "shared.message.received",
   ...INBOX_CHANNEL_EVENT_KEYS,
+  ...TECHNICAL_SCOPE_EVENT_KEYS,
 ] as const;
 export type WorkflowNotificationEventKey = (typeof WORKFLOW_NOTIFICATION_EVENT_KEYS)[number];
 export type WorkflowNotificationEventSelection = {
@@ -283,6 +291,7 @@ export const WORKFLOW_NOTIFICATION_EVENTS = [
     deadline: false,
   },
   ...INBOX_CHANNEL_EVENT_DEFINITIONS,
+  ...TECHNICAL_SCOPE_EVENT_DEFINITIONS,
 ] as const satisfies readonly {
   key: WorkflowNotificationEventKey;
   label: string;
@@ -302,6 +311,7 @@ export function isMinimalNotificationEvent(key: unknown): boolean {
   const moduleKey = getWorkflowNotificationEvent(key)?.moduleKey;
   return (
     key === "shared.message.received" ||
+    isTechnicalScopeEvent(key) ||
     inboxEventChannel(key) !== null ||
     moduleKey === "ats" ||
     moduleKey === "people" ||
@@ -350,6 +360,7 @@ export const WHATSAPP_NOTIFICATION_MESSAGE_FIELDS = [
 
 /** null preserves the existing public field catalogue for the other events and generic workflows. */
 export function workflowNotificationEventFields(key: unknown): readonly string[] | null {
+  if (isTechnicalScopeEvent(key)) return TECHNICAL_SCOPE_NOTIFICATION_FIELDS;
   if (inboxEventChannel(key)) return INBOX_OCCURRENCE_FIELDS;
   if (key === "shared.message.received") return WHATSAPP_NOTIFICATION_MESSAGE_FIELDS;
   const definition = getWorkflowNotificationEvent(key);
@@ -417,12 +428,15 @@ export function notificationEventConfigurationProblem(
   if (fields === null) return null;
   const available = Object.fromEntries(fields.map((field) => [field, true]));
   const whatsapp = key === "shared.message.received" || inboxEventChannel(key) !== null;
+  const technical = isTechnicalScopeEvent(key);
   const fieldProblem = (field: unknown) =>
     typeof field === "string" && fields.includes(field)
       ? null
-      : whatsapp
-        ? "Campo indisponível neste evento de mensagem; use somente os metadados oferecidos, sem corpo, dados do cliente ou conteúdo bruto."
-        : "Campo indisponível neste aviso financeiro; use somente os identificadores, estados e datas oferecidos.";
+      : technical
+        ? "Campo indisponível neste evento técnico; use somente os identificadores, estados e prazos oferecidos."
+        : whatsapp
+          ? "Campo indisponível neste evento de mensagem; use somente os metadados oferecidos, sem corpo, dados do cliente ou conteúdo bruto."
+          : "Campo indisponível neste aviso financeiro; use somente os identificadores, estados e datas oferecidos.";
   const visit = (value: unknown): string | null => {
     if (typeof value === "string") {
       for (const match of value.matchAll(/{{\s*([^{}]+?)\s*}}/g)) {
@@ -451,6 +465,7 @@ export function notificationEventConfigurationProblem(
       return "Este evento não altera mensagens nem responde ao cliente; use ações independentes autorizadas ou a notificação protegida.";
     if (
       !whatsapp &&
+      !technical &&
       (FINANCE_SOURCE_MUTATIONS.includes(String(object.type)) ||
         (["create_record", "update_record", "delete_record"].includes(String(object.type)) &&
           FINANCE_WRITE_TABLES.includes(String(object.table))))
@@ -510,6 +525,7 @@ export function notificationEventActionProblem(
   if (schedulingProblem) return schedulingProblem;
   const financeProblem = notificationEventConfigurationProblem(key, actions);
   if (financeProblem) return financeProblem;
+  if (isTechnicalScopeEvent(key)) return technicalScopeActionProblem(actions, key);
   if (key !== "people.approval.pending") return null;
   for (const value of actions) {
     if (!value || typeof value !== "object") continue;

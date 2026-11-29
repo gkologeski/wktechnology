@@ -3445,6 +3445,20 @@
       "when": 1795894500003,
       "tag": "0493_deal_technical_scope_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 492,
+      "version": "7",
+      "when": 1795894500004,
+      "tag": "0494_technical_scope_followups",
+      "breakpoints": true
+    },
+    {
+      "idx": 493,
+      "version": "7",
+      "when": 1795894500005,
+      "tag": "0495_technical_scope_notifications",
+      "breakpoints": true
     }
   ]
 }

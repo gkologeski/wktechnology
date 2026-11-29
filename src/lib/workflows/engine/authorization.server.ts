@@ -1,4 +1,8 @@
 import { INBOX_OCCURRENCE_FIELDS } from "../inbox-channel-events";
+import {
+  TECHNICAL_SCOPE_NOTIFICATION_FIELDS,
+  technicalScopeActionProblem,
+} from "../technical-scope-events";
 import { notificationSchedulingActionProblem } from "@/lib/notifications/scheduling-types";
 import { workRpc } from "@/lib/access-control/work-core.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -76,6 +80,7 @@ export const WORKFLOW_PRIVATE_SOURCE_FIELDS: Readonly<Record<string, readonly st
 };
 
 const minimalSourceFields: Readonly<Record<string, readonly string[]>> = {
+  deal_technical_scope_requests: TECHNICAL_SCOPE_NOTIFICATION_FIELDS,
   inbox_channel_occurrences: INBOX_OCCURRENCE_FIELDS,
   whatsapp_messages: WHATSAPP_NOTIFICATION_MESSAGE_FIELDS,
   financial_entries: FINANCE_NOTIFICATION_ENTRY_FIELDS,
@@ -241,6 +246,14 @@ export async function authorizeWorkflowStep(
       row(assoc.target_table, String(ctx.after[assoc.fk_column]));
 
   if (action) {
+    if (ctx.entity === "deal_technical_scope_requests") {
+      const problem = technicalScopeActionProblem(
+        [action],
+        ctx.notificationEventKey,
+        ctx.after?.urgent === true,
+      );
+      if (problem) throw new Error(problem);
+    }
     const schedulingProblem = notificationSchedulingActionProblem(ctx.notificationEventKey, [
       action,
     ]);

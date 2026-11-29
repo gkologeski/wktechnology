@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -13,6 +13,7 @@ import {
 import { usePermissions } from "@/lib/access-control/use-permissions";
 import { useAuth } from "@/lib/auth";
 import { readViewAs } from "@/lib/view-as-client";
+import { unitLabel } from "@/lib/catalog/billing-model";
 import {
   configureDealTechnicalScope,
   createDealTechnicalScopeRequest,
@@ -95,6 +96,34 @@ export function TechnicalScopeWorkspace({
   const [activeId, setActiveId] = useState<string | null>(requestId ?? null);
   const [proposal, setProposal] = useState<ProposalSource | null>(null);
   const [proposalRequestId, setProposalRequestId] = useState<string | undefined>();
+  const identity = JSON.stringify([
+    p.workspaceId,
+    user?.id,
+    source.dealId,
+    source.quoteId,
+    source.proposalId,
+    selectedRequestId,
+    activeId,
+    offset,
+  ]);
+  const current = useRef({ identity, allowed, readOnly });
+  current.current = { identity, allowed, readOnly };
+  const pendingManage = useRef<{
+    identity: string;
+    requestId: string;
+    operationId: string;
+  } | null>(null);
+  const [terminalConfirmation, setTerminalConfirmation] = useState<{
+    identity: string;
+    requestId: string;
+    operationId: string;
+  } | null>(null);
+  useEffect(() => {
+    setTerminalConfirmation(null);
+    return () => {
+      pendingManage.current = null;
+    };
+  }, [identity]);
   const refresh = async () => {
     await qc.invalidateQueries({ queryKey: ["technical-scope"] });
   };
@@ -125,7 +154,22 @@ export function TechnicalScopeWorkspace({
         Carregando solicitações técnicas…
       </p>
     );
-  if (q.isError || !q.data)
+  if (q.isError || !q.data) {
+    if (
+      terminalConfirmation?.identity === identity &&
+      terminalConfirmation === pendingManage.current
+    )
+      return (
+        <div className="space-y-3 p-4">
+          <p role="status">Encerramento registrado com sucesso.</p>
+          <p className="text-sm text-muted-foreground">
+            A operação foi confirmada. Não foi possível reabrir os detalhes desta solicitação.
+          </p>
+          <Link to="/technical-scope" className="text-sm text-primary hover:underline">
+            Voltar para solicitações técnicas
+          </Link>
+        </div>
+      );
     return (
       <div role="alert" className="space-y-2 p-4">
         <p>Solicitações indisponíveis ou sem acesso para este negócio.</p>
@@ -134,6 +178,7 @@ export function TechnicalScopeWorkspace({
         </Button>
       </div>
     );
+  }
   const has = (resource: string, action: string) =>
     ["own", "team", "workspace"].some((scope) => p.can(`${resource}.${action}.${scope}`));
   const maskCapabilities = (cap: DealTechnicalScopeContext["capabilities"]) => ({
@@ -169,7 +214,19 @@ export function TechnicalScopeWorkspace({
     }
   };
   const manageRequest = async (input: ManageDealTechnicalScopeInput) => {
+    const operation = { identity, requestId: input.id, operationId: input.operationId };
+    pendingManage.current = operation;
+    setTerminalConfirmation(null);
     const saved = (await manage({ data: input })) as DealTechnicalScopeRequest;
+    if (
+      pendingManage.current !== operation ||
+      current.current.identity !== identity ||
+      !current.current.allowed ||
+      current.current.readOnly
+    )
+      return saved;
+    if (saved.id === input.id && ["ready", "cancelled"].includes(saved.status))
+      setTerminalConfirmation(operation);
     await refresh();
     return saved;
   };
@@ -236,7 +293,7 @@ export function TechnicalScopeWorkspace({
                 <strong>{item.name}</strong>
                 {item.quantity !== null && (
                   <span className="ml-2 text-muted-foreground">
-                    {item.quantity} {item.unit ?? "unidades"}
+                    {item.quantity} × {unitLabel(item.unit) ?? "unidade"}
                   </span>
                 )}
               </li>
@@ -264,6 +321,7 @@ export function TechnicalScopeWorkspace({
                 <span className="text-xs font-normal text-muted-foreground">
                   {technicalScopeStatusLabel[request.status]}
                 </span>
+                {request.urgent && <span className="text-xs font-medium">Prioridade alta</span>}
               </Button>
             ))}
           </nav>

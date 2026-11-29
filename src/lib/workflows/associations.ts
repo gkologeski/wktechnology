@@ -10,6 +10,8 @@ export type AssociationDef = {
 };
 
 export const ENTITY_ASSOCIATIONS: Record<WorkflowEntity, AssociationDef[]> = {
+  // Internal traceability never hydrates either party's commercial record into technical events.
+  deal_technical_scope_requests: [],
   inbox_channel_occurrences: [],
   leads: [
     {
