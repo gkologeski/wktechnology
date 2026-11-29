@@ -8,7 +8,10 @@ ON CONFLICT(key) DO NOTHING;
 
 CREATE SCHEMA services_private;
 REVOKE ALL ON SCHEMA services_private FROM PUBLIC,anon,authenticated,service_role;
-GRANT USAGE ON SCHEMA services_private TO techerp_api_subject;
+-- PostgreSQL requires CREATE for the destination owner during ALTER FUNCTION
+-- OWNER, including on Supabase's non-superuser postgres installer. The private
+-- non-login writer receives it only while these four helpers change owner.
+GRANT USAGE,CREATE ON SCHEMA services_private TO techerp_api_subject;
 DO $$BEGIN
  IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='techerp_api_subject' AND NOT rolcanlogin AND NOT rolbypassrls AND NOT rolsuper)
  THEN RAISE EXCEPTION 'Unsafe standalone-service RLS writer';END IF;
@@ -71,6 +74,7 @@ DECLARE s public.services;BEGIN
  IF s.id IS NULL THEN RAISE EXCEPTION 'Serviço indisponível.' USING ERRCODE='42501';END IF;RETURN s;
 END $$;
 ALTER FUNCTION services_private.start_service(uuid,date) OWNER TO techerp_api_subject;
+REVOKE CREATE ON SCHEMA services_private FROM techerp_api_subject;
 
 CREATE FUNCTION services_private.start_transition_authorized(p_service uuid,p_workspace uuid,p_start date) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,public AS $$

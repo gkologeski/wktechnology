@@ -294,7 +294,26 @@ beforeAll(async () => {
   await db`insert into contracts(id,workspace_id,owner_id,role,title,status,signed_at) values(${IDs[2]},${W},${U},'provider','Existing signed contract','active',now())`;
   await db`insert into services(id,workspace_id,owner_id,contract_id,role,name,type,status,quantity,unit_price) values('60000000-0000-4000-8000-000000000001',${W},${U},${IDs[2]},'provider','Existing service','one_time','pending',3,25)`;
   const [before] = await db`select contract_service_commercial_signature_hash(${IDs[2]}) hash`;
-  await db.unsafe(readFileSync("drizzle/migrations/0501_standalone_service_execution.sql", "utf8"));
+  // Supabase's postgres is a non-superuser with BYPASSRLS, and can SET ROLE to
+  // the non-bypass writer. A local bootstrap superuser would hide the new
+  // function owner's CREATE-schema prerequisite during ALTER FUNCTION OWNER.
+  await db.unsafe(`
+    CREATE ROLE techerp_fixture_installer NOLOGIN NOSUPERUSER BYPASSRLS INHERIT;
+    GRANT postgres,techerp_api_subject TO techerp_fixture_installer;
+  `);
+  await db.begin(async (tx) => {
+    await tx.unsafe("SET LOCAL ROLE techerp_fixture_installer");
+    const [installer] =
+      await tx`select current_user name,rolsuper,rolbypassrls from pg_roles where rolname=current_user`;
+    expect(installer).toMatchObject({
+      name: "techerp_fixture_installer",
+      rolsuper: false,
+      rolbypassrls: true,
+    });
+    await tx.unsafe(
+      readFileSync("drizzle/migrations/0501_standalone_service_execution.sql", "utf8"),
+    );
+  });
   const [after] = await db`select contract_service_commercial_signature_hash(${IDs[2]}) hash`;
   expect(after.hash).toBe(before.hash);
   for (const key of NORMAL)
@@ -379,6 +398,42 @@ async function noFinance(tx: Tx) {
   await tx.unsafe("RESET ROLE");
   expect((await tx`select count(*)::int n from financial_entries`)[0].n).toBe(0);
 }
+
+it("installs as a non-superuser without retaining private schema CREATE", async () => {
+  // Reproduce the actual pre-fix ownership failure, independently of the now
+  // installed migration. The entire probe transaction must roll back.
+  await expect(
+    db.begin(async (tx) => {
+      await tx.unsafe("SET LOCAL ROLE techerp_fixture_installer");
+      await tx.unsafe(`
+        CREATE SCHEMA service_owner_probe;
+        GRANT USAGE ON SCHEMA service_owner_probe TO techerp_api_subject;
+        CREATE FUNCTION service_owner_probe.visible_service() RETURNS boolean
+        LANGUAGE sql AS $$SELECT false$$;
+        ALTER FUNCTION service_owner_probe.visible_service() OWNER TO techerp_api_subject;
+      `);
+    }),
+  ).rejects.toMatchObject({ code: "42501" });
+  expect((await db`select to_regnamespace('service_owner_probe') is null gone`)[0].gone).toBe(true);
+  const [boundary] = await db`select
+    (select rolsuper from pg_roles where rolname='techerp_fixture_installer') installer_super,
+    (select rolbypassrls from pg_roles where rolname='techerp_api_subject') subject_bypass,
+    has_schema_privilege('techerp_api_subject','services_private','USAGE') subject_usage,
+    has_schema_privilege('techerp_api_subject','services_private','CREATE') subject_create,
+    has_schema_privilege('authenticated','services_private','CREATE') api_create,
+    has_table_privilege('techerp_api_subject','services_private.standalone_service_entries','SELECT,INSERT,UPDATE,DELETE') subject_audit_access,
+    (select count(*)::int from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+      where n.nspname='services_private' and pg_get_userbyid(p.proowner)='techerp_api_subject') writer_owned_functions`;
+  expect(boundary).toMatchObject({
+    installer_super: false,
+    subject_bypass: false,
+    subject_usage: true,
+    subject_create: false,
+    api_create: false,
+    subject_audit_access: false,
+    writer_owned_functions: 4,
+  });
+});
 
 it("Standalone service execution allows authorized member", async () =>
   actor(async (tx) => {
