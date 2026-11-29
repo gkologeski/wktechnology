@@ -8,7 +8,7 @@ route_pattern: /proposals/$id
 min_permission:
 audience: internal
 sort_order: 203
-version: 11
+version: 12
 is_published: true
 ---
 
@@ -72,6 +72,8 @@ No passo **Dados** informe **Parcelas** e **Dia de vencimento** (obrigatórios p
 Além de parcelas, vencimento e vigência, informe **Forma de pagamento** (PIX, TED, Boleto bancário, Transferência bancária ou Outro) e, se quiser, **Observação do pagamento**. O texto da proposta ganha a seção **Condições comerciais**, atualizada sozinha sempre que você muda esses campos, com o valor de cada parcela. Na **Revisão**, um aviso mostra condições vazias e trechos "[Escreva aqui ...]" ainda não preenchidos (o aviso não impede salvar). A forma de pagamento também é copiada para o contrato.
 
 ## Conferir o escopo antes do envio
+
+Para Fábrica de Software e Outsourcing, há bases visuais próprias em **Configurações → Modelos de proposta → Novo modelo visual**. Vincule cada modelo ao serviço do catálogo e salve-o antes de usá-lo. Na preparação de uma proposta vazia, a sugestão considera a cobertura de serviços, a especificidade e o formato visual válido; propostas já preenchidas mantêm o conteúdo e a seleção anteriores. Consulte [Manter modelos de proposta comercial](/ajuda/crm/manter-modelos-de-proposta-comercial).
 
 1. Na etapa **Conteúdo**, abra **Escopo por item** e confira os dados gerais e o escopo de cada item. As famílias de Consultoria Técnica, Fábrica de Software, Outsourcing de TI, Alocação de Squad, Hunting de TI e Engenharia de IA & Governança têm campos próprios. Consulte [Escopo por item](/ajuda/crm/gerenciar-propostas#escopo-por-item) para saber o que preencher.
 2. Se os itens da cotação ou do negócio mudaram, revise os itens atuais e suas respostas. Os itens removidos ficam no histórico interno e não compõem o escopo ativo do documento.

@@ -8,7 +8,7 @@ route_pattern: /settings/proposal-templates
 min_permission: techsales.proposal_templates.view.workspace
 audience: internal
 sort_order: 158
-version: 11
+version: 12
 is_published: true
 ---
 
@@ -25,7 +25,7 @@ is_published: true
 ## Passo a passo
 
 1. Abra /settings/proposal-templates.
-2. Use o menu de ações (`⋯`) em cada modelo da lista para **Editar**, **Duplicar** ou **Excluir**, ou clique em **Novo modelo visual** (editor de páginas) ou **Novo em texto** (texto rico).
+2. Use o menu de ações (`⋯`) em cada modelo da lista para **Editar**, **Duplicar** ou **Excluir**. Para criar, escolha **Novo modelo visual** e a base **Fábrica de Software**, **Outsourcing**, **Consultoria** ou **Layout editorial atual**; **Novo em texto** abre o formato de texto rico.
 3. Ao **Duplicar**, o sistema cria uma cópia com o mesmo conteúdo, descrição, serviços do catálogo e modelo de contrato vinculado, nomeada como `<nome> (cópia)` (ou `(cópia 2)` se já existir), e abre a cópia pronta para edição.
 4. Revise Nome, Descrição, serviços vinculados e Conteúdo no editor e clique em **Salvar**. Se tentar trocar de modelo com alterações não salvas, confirme se deseja descartá-las.
 5. Para **Excluir**, confirme no diálogo exibido (na lista ou no rodapé do editor). Propostas já criadas não são afetadas.
@@ -39,6 +39,22 @@ Além do formato em **Texto rico**, é possível criar modelos **Visual (página
 - **Blocos dinâmicos:** tabelas vinculadas aos itens da proposta e cartões repetíveis por serviço preenchem automaticamente os dados reais da cotação/proposta.
 - **Pré-visualização e saída única:** clique em **Pré-visualizar** para testar com uma proposta real do workspace. A renderização é a mesma na ficha interna, no link público `/proposal/<token>` e no PDF.
 - **Compatibilidade:** modelos antigos em texto rico continuam funcionando sem alterações obrigatórias.
+
+## Bases visuais de Fábrica de Software e Outsourcing
+
+As bases de venda seguem o mesmo padrão editorial de seis páginas da Consultoria. A criação preenche o nome, a descrição, as cores e o logo do workspace. O logo efetivo da emissora e o da empresa cliente seguem o contexto da proposta. O conteúdo concreto de cada serviço vem de **Escopo por item**, sem copiar dados da prestadora ou de um contrato de compra.
+
+1. Escolha **Novo modelo visual → Fábrica de Software** ou **Outsourcing**.
+2. Confira **Nome**, **Descrição** e **Serviços do catálogo**. Havendo um único serviço com o nome correspondente, ele já vem marcado. Se não houver correspondência única, escolha o serviço explicitamente; o sistema não decide entre cadastros duplicados.
+3. Confira o **Kit da Marca**, o conteúdo e a **Pré-visualização**. Em Fábrica, revise funcionalidades, entregas, marcos, esforço, prazos, aceite e mudanças de escopo. Em Outsourcing, revise perfis, senioridade, quantidade, carga horária, atuação e substituição no escopo do item.
+4. Clique em **Salvar modelo**. Abrir uma base não grava nem altera um modelo existente. Salvar cria um cadastro separado; não muda a Consultoria, os modelos de compra ou propostas já emitidas.
+5. Ao criar uma proposta a partir da cotação ou do negócio, confira o modelo sugerido. Para a mesma cobertura de serviços, o assistente prefere o visual válido e específico. Uma seleção já feita e um conteúdo já editado são preservados; trocar o conteúdo exige confirmação.
+
+Os valores, as quantidades e as condições comerciais são os negociados na própria venda. As bases não impõem carga horária, SLA, garantia, preço ou aceite por silêncio. O escopo técnico por item gera suas próprias páginas. A tabela de investimento das novas bases usa páginas de continuação quando necessário; conteúdo que ultrapasse os limites suportados deve ser reduzido ou reorganizado, nunca enviado com linhas ocultas.
+
+Se a identidade do workspace ou o catálogo não carregar, use **Tentar novamente** e aguarde a consulta. Trocar de workspace ou usuário descarta o rascunho local e exige carregar o contexto correto antes de salvar.
+
+Estas bases são de **venda ao cliente**. Para uma proposta técnica de contratação da prestadora, use [Gerar proposta técnica de compra](/ajuda/contracts/gerar-proposta-tecnica-compra) no contrato de compra. O vínculo interno entre compra e venda não compartilha preços, custos, margens ou documentos entre as partes.
 
 ## Resultado esperado
 

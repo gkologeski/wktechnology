@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { AlertCircle, Info, Loader2, Printer, RotateCcw } from "lucide-react";
@@ -23,6 +23,7 @@ import {
   loadProposalPreviewContext,
 } from "@/lib/proposals/proposal-assets.functions";
 import { usePermissions } from "@/lib/access-control/use-permissions";
+import { useAuth } from "@/lib/auth";
 import type { VisualDesign } from "@/lib/proposals/visual-design";
 import {
   designUsesClientLogo,
@@ -78,24 +79,35 @@ export function VisualPreviewModal({
   draftContext = null,
   draftLabel,
 }: VisualPreviewModalProps) {
-  const { can } = usePermissions();
-  const canLoadReal = ["own", "team", "workspace"].some(
-    (s) => can(`techsales.proposal_templates.view.${s}`) || can(`techsales.proposals.view.${s}`),
-  );
-  const [selectedProposalId, setSelectedProposalId] = useState<string>(
-    draftContext ? "__draft__" : "__demo__",
-  );
+  const { can, workspaceId, isLoading, isError } = usePermissions();
+  const { user } = useAuth();
+  const identity = JSON.stringify([workspaceId, user?.id ?? null]);
+  const identityReady = !!workspaceId && !!user && !isLoading && !isError;
+  const canLoadReal =
+    identityReady &&
+    ["own", "team", "workspace"].some(
+      (s) => can(`techsales.proposal_templates.view.${s}`) || can(`techsales.proposals.view.${s}`),
+    );
+  const initialSelection = draftContext ? "__draft__" : "__demo__";
+  const [selection, setSelection] = useState({ identity, id: initialSelection });
+  const selectedProposalId = selection.identity === identity ? selection.id : initialSelection;
+  const setSelectedProposalId = (id: string) => setSelection({ identity, id });
+  useEffect(() => {
+    setSelection((current) =>
+      current.identity === identity ? current : { identity, id: initialSelection },
+    );
+  }, [identity, initialSelection]);
   const listFn = useServerFn(listProposalsForPreview);
   const ctxFn = useServerFn(loadProposalPreviewContext);
 
   const proposalsQ = useQuery({
-    queryKey: ["proposal-visual-preview-list"],
+    queryKey: ["proposal-visual-preview-list", identity],
     enabled: open && canLoadReal,
     queryFn: () => listFn(),
   });
 
   const realCtxQ = useQuery({
-    queryKey: ["proposal-visual-preview-ctx", selectedProposalId],
+    queryKey: ["proposal-visual-preview-ctx", identity, selectedProposalId],
     enabled:
       open &&
       canLoadReal &&
@@ -107,10 +119,14 @@ export function VisualPreviewModal({
 
   const isDraftSelected = selectedProposalId === "__draft__" && Boolean(draftContext);
   const isRealSelected = selectedProposalId !== "__demo__" && selectedProposalId !== "__draft__";
-  const hasRealError = isRealSelected && realCtxQ.isError;
+  const hasRealError = isRealSelected && (!canLoadReal || realCtxQ.isError);
   const isRealLoading = isRealSelected && realCtxQ.isLoading;
   const usesClientLogo = useMemo(() => designUsesClientLogo(design), [design]);
-  const activeRealContext = isDraftSelected ? draftContext : isRealSelected ? realCtxQ.data : null;
+  const activeRealContext = isDraftSelected
+    ? draftContext
+    : isRealSelected && canLoadReal
+      ? realCtxQ.data
+      : null;
   const missingClientLogo =
     Boolean(activeRealContext) && usesClientLogo && !activeRealContext?.clientLogoUrl;
 
@@ -119,12 +135,20 @@ export function VisualPreviewModal({
     return mergeVisualPreviewContext(base, design, signedUrls, workspaceLogoUrl);
   }, [activeRealContext, design, signedUrls, workspaceLogoUrl]);
 
-  const renderedHtml = useMemo(
-    () => renderVisualDesignPagesHtml(design, mergedContext),
-    [design, mergedContext],
-  );
+  const rendered = useMemo(() => {
+    try {
+      return { html: renderVisualDesignPagesHtml(design, mergedContext), error: null };
+    } catch (error) {
+      return {
+        html: "",
+        error: error instanceof Error ? error.message : "Não foi possível preparar esta prévia.",
+      };
+    }
+  }, [design, mergedContext]);
 
   function handlePrint() {
+    if (rendered.error || (isRealSelected && (!canLoadReal || isRealLoading || hasRealError)))
+      return;
     const html = renderVisualDesignPrintDocument(design, mergedContext);
     const win = window.open("", "_blank", "noopener,noreferrer");
     if (!win) return;
@@ -156,7 +180,7 @@ export function VisualPreviewModal({
                     <SelectItem value="__draft__">{draftLabel || "Proposta atual"}</SelectItem>
                   )}
                   <SelectItem value="__demo__">Dados de exemplo (Nexxus)</SelectItem>
-                  {(proposalsQ.data ?? []).map((p) => (
+                  {(canLoadReal ? (proposalsQ.data ?? []) : []).map((p) => (
                     <SelectItem key={p.id} value={p.id}>
                       {p.title}
                       {p.company_name ? ` — ${p.company_name}` : ""}
@@ -169,7 +193,7 @@ export function VisualPreviewModal({
                 size="sm"
                 variant="outline"
                 className="gap-1.5"
-                disabled={isRealLoading || hasRealError}
+                disabled={isRealLoading || hasRealError || !!rendered.error}
                 onClick={handlePrint}
               >
                 <Printer className="h-3.5 w-3.5" />
@@ -238,10 +262,16 @@ export function VisualPreviewModal({
                 </Button>
               </div>
             </div>
+          ) : rendered.error ? (
+            <Alert variant="destructive" className="mx-auto max-w-lg">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Não foi possível preparar a prévia</AlertTitle>
+              <AlertDescription className="mt-1 text-xs">{rendered.error}</AlertDescription>
+            </Alert>
           ) : (
             <div
               className="mx-auto w-fit origin-top"
-              dangerouslySetInnerHTML={{ __html: renderedHtml }}
+              dangerouslySetInnerHTML={{ __html: rendered.html }}
             />
           )}
         </div>

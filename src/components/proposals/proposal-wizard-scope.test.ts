@@ -114,8 +114,17 @@ vi.mock("@/components/ui/dialog", () => ({
 vi.mock("@/components/date-picker", () => ({ DatePicker: () => null }));
 vi.mock("@/components/sales/payment-terms-editor", () => ({ PaymentTermsEditor: () => null }));
 vi.mock("@/components/word-editor-lazy", () => ({
-  WordEditor: ({ value }: { value: string }) =>
-    createElement("div", { "data-testid": "raw-body" }, value),
+  WordEditor: ({ value, onChange }: { value: string; onChange: (value: string) => void }) =>
+    createElement(
+      "div",
+      null,
+      createElement("div", { "data-testid": "raw-body" }, value),
+      createElement("textarea", {
+        id: "mock-proposal-body",
+        value,
+        onChange: (event: { target: { value: string } }) => onChange(event.target.value),
+      }),
+    ),
 }));
 vi.mock("@/components/proposals/visual-editor/visual-proposal-editor", () => ({
   VisualProposalEditor: ({ value }: { value: unknown }) =>
@@ -359,6 +368,7 @@ it("disponibiliza respostas técnicas anteriores sem expor billing ou valor mist
 
 const SALE_MODEL = "50000000-0000-4000-8000-000000000001";
 const PURCHASE_MODEL = "50000000-0000-4000-8000-000000000002";
+const VISUAL_SALE_MODEL = "50000000-0000-4000-8000-000000000003";
 const CONTRACT_MODEL = "60000000-0000-4000-8000-000000000001";
 const CATALOG_SERVICE = "70000000-0000-4000-8000-000000000001";
 function template(id: string, name: string, html: string, contractId: string | null = null) {
@@ -373,6 +383,112 @@ function template(id: string, name: string, html: string, contractId: string | n
     design_json: null,
   };
 }
+
+function visualTemplate(id: string, name: string) {
+  const design = createBlankVisualDesign();
+  design.pages[0]!.name = name;
+  return { ...template(id, name, ""), layout_kind: "visual" as const, design_json: design };
+}
+
+it("sugere o visual elegível do serviço sem oferecer o visual de compra", async () => {
+  m.draft!.body = "";
+  m.draft!.items[0]!.service_catalog_id = CATALOG_SERVICE;
+  m.draft!.eligible_sales_template_ids = [SALE_MODEL, VISUAL_SALE_MODEL];
+  const sale = visualTemplate(VISUAL_SALE_MODEL, "Venda visual específica");
+  m.templates = [
+    template(SALE_MODEL, "Venda anterior em texto", "<p>VENDA_TEXTO</p>"),
+    visualTemplate(PURCHASE_MODEL, "COMPRA_VISUAL_PRIVADA"),
+    sale,
+  ];
+  await render({ dealId: DEAL });
+  await content();
+  expect(host.textContent).not.toContain("COMPRA_VISUAL_PRIVADA");
+  expect(host.querySelector('[data-testid="raw-design"]')?.textContent).toContain(sale.name);
+  await click("Salvar rascunho");
+  expect(m.save.mock.calls[0]?.[0].data.proposalTemplateId).toBe(VISUAL_SALE_MODEL);
+  expect(m.save.mock.calls[0]?.[0].data.designJson).toEqual(sale.design_json);
+});
+
+it("preserva a seleção salva ao reabrir mesmo quando um novo visual é sugerido", async () => {
+  m.draft!.body = "";
+  m.draft!.proposal_template_id = SALE_MODEL;
+  m.draft!.items[0]!.service_catalog_id = CATALOG_SERVICE;
+  m.draft!.eligible_sales_template_ids = [SALE_MODEL, VISUAL_SALE_MODEL];
+  m.templates = [
+    template(SALE_MODEL, "Modelo salvo", "<p>MODELO_NAO_REAPLICADO</p>"),
+    visualTemplate(VISUAL_SALE_MODEL, "Novo visual sugerido"),
+  ];
+  await render();
+  await content();
+  expect(host.querySelector('[data-testid="raw-design"]')).toBeNull();
+  expect(host.querySelector('[data-testid="raw-body"]')?.textContent).toBe("");
+  expect(host.textContent).not.toContain("MODELO_NAO_REAPLICADO");
+  await click("Salvar rascunho");
+  expect(m.save.mock.calls[0]?.[0].data.proposalTemplateId).toBe(SALE_MODEL);
+  expect(m.save.mock.calls[0]?.[0].data.designJson).toBeNull();
+});
+
+it("não substitui redação local ao voltar de etapa depois da chegada de um visual novo", async () => {
+  m.draft!.items[0]!.service_catalog_id = CATALOG_SERVICE;
+  m.draft!.eligible_sales_template_ids = [SALE_MODEL];
+  m.templates = [template(SALE_MODEL, "Modelo anterior", "<p>MODELO_NAO_APLICADO</p>")];
+  await render();
+  await content();
+  await input("mock-proposal-body", "<p>Redação local negociada</p>");
+  await click("Voltar");
+  m.draft!.eligible_sales_template_ids = [SALE_MODEL, VISUAL_SALE_MODEL];
+  m.templates = [...m.templates, visualTemplate(VISUAL_SALE_MODEL, "Novo visual sugerido")];
+  await render();
+  await click("Avançar");
+  expect(host.querySelector('[data-testid="raw-body"]')?.textContent).toBe(
+    "<p>Redação local negociada</p>",
+  );
+  expect(host.querySelector('[data-testid="raw-design"]')).toBeNull();
+  await click("Salvar rascunho");
+  expect(m.save.mock.calls[0]?.[0].data.body).toContain("Redação local negociada");
+  expect(m.save.mock.calls[0]?.[0].data.proposalTemplateId).toBeNull();
+});
+
+it("ignora visual inválido na sugestão e recusa sua seleção sem destruir conteúdo", async () => {
+  m.draft!.body = "";
+  m.draft!.items[0]!.service_catalog_id = CATALOG_SERVICE;
+  m.draft!.eligible_sales_template_ids = [SALE_MODEL, VISUAL_SALE_MODEL];
+  m.templates = [
+    { ...visualTemplate(VISUAL_SALE_MODEL, "Visual inválido"), design_json: { pages: [] } },
+    template(SALE_MODEL, "Texto de venda válido", "<p>CONTEUDO_PRESERVADO</p>"),
+  ];
+  await render();
+  await content();
+  const invalid = Array.from(host.querySelectorAll<HTMLButtonElement>('[role="radio"]')).find(
+    (item) => item.textContent?.startsWith("Visual inválido"),
+  );
+  expect(invalid).toBeDefined();
+  expect(invalid?.getAttribute("aria-checked")).toBe("false");
+  expect(m.error).not.toHaveBeenCalled();
+  await act(async () => invalid!.click());
+  expect(m.error).toHaveBeenCalledWith(expect.stringContaining("Modelo visual inválido"));
+  expect(host.querySelector('[data-testid="raw-body"]')?.textContent).toContain(
+    "CONTEUDO_PRESERVADO",
+  );
+  expect(host.querySelector('[data-testid="raw-design"]')).toBeNull();
+  await click("Salvar rascunho");
+  expect(m.save.mock.calls[0]?.[0].data.proposalTemplateId).toBe(SALE_MODEL);
+});
+
+it("não seleciona um visual vazio quando todos os modelos disponíveis são inválidos", async () => {
+  m.draft!.body = "";
+  m.draft!.eligible_sales_template_ids = [VISUAL_SALE_MODEL];
+  m.templates = [
+    { ...visualTemplate(VISUAL_SALE_MODEL, "Visual inválido"), design_json: { pages: [] } },
+  ];
+  await render();
+  await content();
+  expect(host.querySelector('[data-testid="raw-body"]')?.textContent).toBe("");
+  expect(host.querySelector('[data-testid="raw-design"]')).toBeNull();
+  expect(m.error).not.toHaveBeenCalled();
+  await click("Salvar rascunho");
+  expect(m.save.mock.calls[0]?.[0].data.proposalTemplateId).toBeNull();
+});
 
 it("mostra e sugere somente modelos de venda elegíveis mesmo com compra no catálogo", async () => {
   m.draft!.body = "";

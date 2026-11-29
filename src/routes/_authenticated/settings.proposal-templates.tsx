@@ -31,9 +31,16 @@ import {
   type VisualDesign,
 } from "@/lib/proposals/visual-design";
 import { createNexxusStarterDesign } from "@/lib/proposals/nexxus-starter-template";
+import { createConsultoriaStarterDesign } from "@/lib/proposals/consultoria-starter-template";
+import {
+  createFactorySalesStarterDesign,
+  createOutsourcingSalesStarterDesign,
+} from "@/lib/proposals/sales-service-starter-templates";
+import { listBrandKitContext } from "@/lib/proposals/proposal-assets.functions";
 import { extractPlainSummaryFromDesign } from "@/lib/proposals/visual-renderer";
 import { listContractTemplates } from "@/lib/contracts/templates.functions";
 import { usePermissions } from "@/lib/access-control/use-permissions";
+import { useAuth } from "@/lib/auth";
 import {
   Select,
   SelectContent,
@@ -41,6 +48,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export const Route = createFileRoute("/_authenticated/settings/proposal-templates")({
   head: () => ({
@@ -77,6 +90,28 @@ const EMPTY: Draft = {
   design_json: null,
 };
 
+const SALES_STARTERS = {
+  factory: {
+    name: "[Venda/FS/Fábrica de Software]",
+    description: "Proposta visual de venda de Fábrica de Software, com escopo técnico por item.",
+    service: "Fábrica de Software",
+    build: createFactorySalesStarterDesign,
+  },
+  outsourcing: {
+    name: "[Venda/OUT/Alocação de Profissionais]",
+    description: "Proposta visual de venda de Outsourcing, com perfis, alocação e substituição.",
+    service: "Outsourcing de TI",
+    build: createOutsourcingSalesStarterDesign,
+  },
+  consulting: {
+    name: "[Venda/CT/Consultoria]",
+    description: "Proposta visual de Consultoria, com diagnóstico, metodologia e plano de ação.",
+    service: "Consultoria Técnica",
+    build: createConsultoriaStarterDesign,
+  },
+} as const;
+type SalesStarter = keyof typeof SALES_STARTERS;
+
 function toDraft(t: ProposalTemplateItem): Draft {
   const layoutKind = t.layout_kind === "visual" ? "visual" : "rich_text";
   const parsedDesign =
@@ -110,43 +145,116 @@ const VARIABLES = [
   "{{provider.logo}}",
 ];
 
+type TemplateSession = {
+  identity: string;
+  workspaceId: string;
+  current: (action?: string) => boolean;
+};
+
 function ProposalTemplatesPage() {
+  const permissions = usePermissions();
+  const { user } = useAuth();
+  const ready =
+    !!user &&
+    !!permissions.workspaceId &&
+    !permissions.isLoading &&
+    !permissions.isError &&
+    ["own", "team", "workspace"].some((scope) =>
+      permissions.can(`techsales.proposal_templates.view.${scope}`),
+    );
+  const identity = JSON.stringify([permissions.workspaceId, user?.id ?? null]);
+  const availableIdentity = ready ? identity : null;
+  const active = useRef(true);
+  const context = useRef({ identity: availableIdentity, can: permissions.can, generation: 0 });
+  context.current = {
+    identity: availableIdentity,
+    can: permissions.can,
+    generation:
+      context.current.generation + (context.current.identity === availableIdentity ? 0 : 1),
+  };
+  const generation = context.current.generation;
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
+  if (!ready) {
+    return (
+      <p role={permissions.isLoading ? "status" : "alert"} className="p-6 text-sm">
+        {permissions.isLoading
+          ? "Verificando acesso aos modelos de proposta…"
+          : "Você não tem permissão para consultar os modelos de proposta neste workspace."}
+      </p>
+    );
+  }
+  const current = (action?: string) =>
+    active.current &&
+    context.current.identity === identity &&
+    context.current.generation === generation &&
+    (!action ||
+      ["own", "team", "workspace"].some((scope) =>
+        context.current.can(`techsales.proposal_templates.${action}.${scope}`),
+      ));
+  return (
+    <ProposalTemplatesWorkspace
+      key={`${identity}:${generation}`}
+      session={{ identity, workspaceId: permissions.workspaceId!, current }}
+    />
+  );
+}
+
+function ProposalTemplatesWorkspace({ session }: { session: TemplateSession }) {
   const qc = useQueryClient();
   const list = useServerFn(listProposalTemplates);
   const save = useServerFn(saveProposalTemplate);
   const del = useServerFn(deleteProposalTemplate);
   const duplicate = useServerFn(duplicateProposalTemplate);
   const listContracts = useServerFn(listContractTemplates);
+  const loadBrand = useServerFn(listBrandKitContext);
   const { can } = usePermissions();
+  const { identity, workspaceId, current } = session;
   const allowed = (resource: string, action: string) =>
     ["own", "team", "workspace"].some((s) => can(`${resource}.${action}.${s}`));
   const [draft, setDraft] = useState<Draft | null>(null);
   const [dirty, setDirty] = useState(false);
   const [editorNonce, setEditorNonce] = useState(0);
   const nameInputRef = useRef<HTMLInputElement>(null);
-  const canCreate = allowed("techsales.proposal_templates", "create");
-  const canUpdate = allowed("techsales.proposal_templates", "update");
-  const canDelete = allowed("techsales.proposal_templates", "delete");
+  const canCreate = current("create");
+  const canUpdate = current("update");
+  const canDelete = current("delete");
   const canSave = draft?.id ? canUpdate : canCreate;
   const canReadContracts = allowed("techcontracts.contract_templates", "view");
 
   const contractsQ = useQuery({
-    queryKey: ["proposal-contract-models"],
+    queryKey: ["proposal-contract-models", identity],
     queryFn: () => listContracts({ data: { status: "published" } }),
-    enabled: canReadContracts,
+    enabled: current() && canReadContracts,
   });
 
-  const templatesQ = useQuery({ queryKey: ["proposal-templates-admin"], queryFn: () => list() });
+  const templatesQ = useQuery({
+    queryKey: ["proposal-templates-admin", identity],
+    queryFn: () => list(),
+    enabled: current(),
+  });
   const servicesQ = useQuery({
-    queryKey: ["service-catalog-min"],
+    queryKey: ["service-catalog-min", identity],
+    enabled: current(),
     queryFn: async () => {
       const { data, error } = await supabase
         .from("service_catalog")
         .select("id, name")
+        .eq("workspace_id", workspaceId)
         .order("name");
       if (error) throw error;
       return data ?? [];
     },
+  });
+  const brandQ = useQuery({
+    queryKey: ["sales-template-starter-brand", identity],
+    queryFn: () => loadBrand(),
+    enabled: current() && canCreate,
+    staleTime: 60_000,
   });
   const templates = useMemo(() => templatesQ.data ?? [], [templatesQ.data]);
 
@@ -157,17 +265,20 @@ function ProposalTemplatesPage() {
   }, [templates, draft, dirty]);
 
   const invalidate = () => {
-    void qc.invalidateQueries({ queryKey: ["proposal-templates-admin"] });
+    void qc.invalidateQueries({ queryKey: ["proposal-templates-admin", identity] });
     void qc.invalidateQueries({ queryKey: ["proposal-templates"] });
   };
 
   const updateDraft = (patch: Partial<Draft>) => {
+    if (!current(draft?.id ? "update" : "create")) return;
     setDraft((prev) => (prev ? { ...prev, ...patch } : prev));
     setDirty(true);
   };
 
   const saveM = useMutation({
     mutationFn: (d: Draft) => {
+      if (!current(d.id ? "update" : "create"))
+        throw new Error("O acesso ao modelo mudou. Reabra a tela antes de salvar.");
       const html =
         d.layout_kind === "visual" && d.design_json
           ? d.html.trim() || extractPlainSummaryFromDesign(d.design_json)
@@ -183,20 +294,27 @@ function ProposalTemplatesPage() {
         },
       });
     },
-    onSuccess: (r) => {
+    onSuccess: (r, saved) => {
+      if (!current(saved.id ? "update" : "create")) return;
       toast.success("Modelo salvo.");
       setDraft((d) => (d ? { ...d, id: r.id } : d));
       setDirty(false);
       invalidate();
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => {
+      if (current()) toast.error(e.message);
+    },
   });
 
   const duplicateM = useMutation({
-    mutationFn: (id: string) => duplicate({ data: { id } }),
+    mutationFn: (id: string) => {
+      if (!current("create")) throw new Error("O acesso ao modelo mudou.");
+      return duplicate({ data: { id } });
+    },
     onSuccess: (created) => {
+      if (!current("create")) return;
       toast.success("Modelo duplicado.");
-      qc.setQueryData<ProposalTemplateItem[]>(["proposal-templates-admin"], (prev) =>
+      qc.setQueryData<ProposalTemplateItem[]>(["proposal-templates-admin", identity], (prev) =>
         prev
           ? [...prev.filter((item) => item.id !== created.id), created].sort((a, b) =>
               a.name.localeCompare(b.name, "pt-BR"),
@@ -207,16 +325,24 @@ function ProposalTemplatesPage() {
       setDirty(false);
       setEditorNonce((n) => n + 1);
       invalidate();
-      requestAnimationFrame(() => nameInputRef.current?.focus());
+      requestAnimationFrame(() => {
+        if (current()) nameInputRef.current?.focus();
+      });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => {
+      if (current()) toast.error(e.message);
+    },
   });
 
   const deleteM = useMutation({
-    mutationFn: (id: string) => del({ data: { id } }),
+    mutationFn: (id: string) => {
+      if (!current("delete")) throw new Error("O acesso ao modelo mudou.");
+      return del({ data: { id } });
+    },
     onSuccess: (_res, deletedId) => {
+      if (!current("delete")) return;
       toast.success("Modelo excluído.");
-      qc.setQueryData<ProposalTemplateItem[]>(["proposal-templates-admin"], (prev) =>
+      qc.setQueryData<ProposalTemplateItem[]>(["proposal-templates-admin", identity], (prev) =>
         prev ? prev.filter((item) => item.id !== deletedId) : prev,
       );
       if (draft?.id === deletedId) {
@@ -227,7 +353,9 @@ function ProposalTemplatesPage() {
       }
       invalidate();
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => {
+      if (current()) toast.error(e.message);
+    },
   });
 
   const isBusy = saveM.isPending || duplicateM.isPending || deleteM.isPending;
@@ -247,30 +375,59 @@ function ProposalTemplatesPage() {
   }
 
   async function openTemplate(t: ProposalTemplateItem, focusName = false) {
+    if (!current()) return;
     if (draft?.id === t.id) {
       if (focusName) nameInputRef.current?.focus();
       return;
     }
     if (!(await confirmDiscardIfDirty())) return;
+    if (!current()) return;
     setDraft(toDraft(t));
     setDirty(false);
     setEditorNonce((n) => n + 1);
     if (focusName) {
-      requestAnimationFrame(() => nameInputRef.current?.focus());
+      requestAnimationFrame(() => {
+        if (current()) nameInputRef.current?.focus();
+      });
     }
   }
 
-  async function startNew(kind: "rich_text" | "visual" = "rich_text") {
-    if (!canCreate || isBusy) return;
+  async function startNew(kind: "rich_text" | "visual" = "rich_text", starter?: SalesStarter) {
+    if (!current("create") || isBusy) return;
+    if (starter && (!workspaceId || !brandQ.isSuccess || !servicesQ.isSuccess)) {
+      toast.error("Carregue a identidade do workspace e os serviços antes de criar o modelo.");
+      return;
+    }
     if (!(await confirmDiscardIfDirty())) return;
+    if (!current("create")) return;
+    const base = starter ? SALES_STARTERS[starter] : null;
+    // A base de venda nunca herda o modelo jurídico ou os dados de compra abertos na tela.
+    const matchingServices = base
+      ? (servicesQ.data ?? []).filter(
+          (s) =>
+            s.name.trim().toLocaleLowerCase("pt-BR") === base.service.toLocaleLowerCase("pt-BR"),
+        )
+      : [];
+    const brand = {
+      ...(brandQ.data?.workspacePrimaryColor
+        ? { primaryColor: brandQ.data.workspacePrimaryColor }
+        : {}),
+      ...(brandQ.data?.workspaceLogoUrl ? { logoUrl: brandQ.data.workspaceLogoUrl } : {}),
+    };
     setDraft({
       ...EMPTY,
+      name: base?.name ?? "",
+      description: base?.description ?? "",
+      services: matchingServices.length === 1 ? [matchingServices[0].id] : [],
       layout_kind: kind,
-      design_json: kind === "visual" ? createNexxusStarterDesign() : null,
+      design_json:
+        kind === "visual" ? (base ? base.build(brand) : createNexxusStarterDesign()) : null,
     });
     setDirty(false);
     setEditorNonce((n) => n + 1);
-    requestAnimationFrame(() => nameInputRef.current?.focus());
+    requestAnimationFrame(() => {
+      if (current()) nameInputRef.current?.focus();
+    });
   }
 
   async function switchLayoutKind(nextKind: "rich_text" | "visual") {
@@ -290,6 +447,7 @@ function ProposalTemplatesPage() {
         confirmLabel: "Continuar",
       });
       if (!ok) return;
+      if (!current(draft.id ? "update" : "create")) return;
     }
     updateDraft({
       layout_kind: nextKind,
@@ -300,13 +458,14 @@ function ProposalTemplatesPage() {
   }
 
   async function handleDuplicate(t: ProposalTemplateItem) {
-    if (!canCreate || isBusy) return;
+    if (!current("create") || isBusy) return;
     if (!(await confirmDiscardIfDirty())) return;
+    if (!current("create")) return;
     duplicateM.mutate(t.id);
   }
 
   async function remove(target: { id: string; name: string }) {
-    if (!canDelete || isBusy) return;
+    if (!current("delete") || isBusy) return;
     const ok = await confirmDialog({
       title: `Excluir modelo "${target.name}"?`,
       description: "Propostas já criadas não são afetadas.",
@@ -314,6 +473,7 @@ function ProposalTemplatesPage() {
       variant: "destructive",
     });
     if (!ok) return;
+    if (!current("delete")) return;
     deleteM.mutate(target.id);
   }
 
@@ -335,11 +495,47 @@ function ProposalTemplatesPage() {
           >
             <Plus className="mr-1 h-4 w-4" /> Novo em texto
           </Button>
-          <Button disabled={!canCreate || isBusy} onClick={() => void startNew("visual")}>
-            <LayoutTemplate className="mr-1 h-4 w-4" /> Novo modelo visual
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button disabled={!canCreate || isBusy}>
+                <LayoutTemplate className="mr-1 h-4 w-4" /> Novo modelo visual
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {(
+                [
+                  ["factory", "Fábrica de Software"],
+                  ["outsourcing", "Outsourcing"],
+                  ["consulting", "Consultoria"],
+                ] as const
+              ).map(([key, label]) => (
+                <DropdownMenuItem
+                  key={key}
+                  disabled={!canCreate || isBusy || !brandQ.isSuccess || !servicesQ.isSuccess}
+                  onSelect={() => void startNew("visual", key)}
+                >
+                  {label}
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuItem
+                disabled={!canCreate || isBusy}
+                onSelect={() => void startNew("visual")}
+              >
+                Layout editorial atual
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
+
+      {canCreate && brandQ.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          Não foi possível carregar a identidade do workspace para os modelos de serviço.{" "}
+          <button type="button" className="underline" onClick={() => void brandQ.refetch()}>
+            Tentar novamente
+          </button>
+        </p>
+      )}
 
       {(duplicateM.isPending || deleteM.isPending) && (
         <div role="status" aria-live="polite" className="sr-only">
@@ -560,7 +756,7 @@ function ProposalTemplatesPage() {
                     ) : (
                       <Save className="mr-1 h-4 w-4" aria-hidden="true" />
                     )}{" "}
-                    Salvar
+                    Salvar modelo
                   </Button>
                 </div>
               </CardContent>
