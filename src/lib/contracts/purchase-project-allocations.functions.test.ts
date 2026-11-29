@@ -189,6 +189,38 @@ describe("purchase allocation server boundary", () => {
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
+  it("passes every one of the 200 authorized links to the transactional RPC", async () => {
+    const items = Array.from({ length: 4 }, (_, i) => ({
+      projectId: uuid(i + 100),
+      basisPoints: 0,
+      deals: Array.from({ length: 50 }, (_, j) => ({ dealId: uuid(j + 200), basisPoints: 0 })),
+    }));
+    expect(await invoke(endpoints[3], { ...command, items })).toBe(response);
+    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith(
+      userClient,
+      "contract_purchase_allocation_save",
+      { ...endpoints[3].args, p_items: items },
+    );
+    expect(userClient.from).not.toHaveBeenCalled();
+  });
+
+  it("rejects the 201st link before source checks or RPC calls", async () => {
+    const items = Array.from({ length: 4 }, (_, i) => ({
+      projectId: uuid(i + 100),
+      basisPoints: 0,
+      deals: Array.from({ length: 50 }, (_, j) => ({ dealId: uuid(j + 200), basisPoints: 0 })),
+    }));
+    await expect(
+      invoke(endpoints[3], {
+        ...command,
+        items: [...items, { projectId, basisPoints: 0, deals: [{ dealId, basisPoints: 0 }] }],
+      }),
+    ).rejects.toThrow("200");
+    expect(mocks.record).not.toHaveBeenCalled();
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(userClient.from).not.toHaveBeenCalled();
+  });
+
   it.each([
     "missing allocation key",
     "explicit deny",

@@ -153,7 +153,7 @@ BEGIN
    OR jsonb_typeof(item->'deals')<>'array' OR jsonb_array_length(item->'deals')>50
   THEN RAISE EXCEPTION 'Projeto ou campos do rateio inválidos.' USING ERRCODE='22023';END IF;
   relations:=relations+jsonb_array_length(item->'deals');
-  IF relations>500 THEN RAISE EXCEPTION 'O plano permite até 500 relações entre projetos e negócios. Nenhum item foi removido; revise a distribuição.' USING ERRCODE='22023';END IF;
+  IF relations>200 THEN RAISE EXCEPTION 'O plano permite até 200 relações entre projetos e negócios. Nenhum item foi removido; revise a distribuição.' USING ERRCODE='22023';END IF;
   pid:=(item->>'projectId')::uuid;
   IF pid=ANY(seen) THEN RAISE EXCEPTION 'Projeto repetido no plano.' USING ERRCODE='22023';END IF;seen:=array_append(seen,pid);
   bp:=NULL;
@@ -256,7 +256,7 @@ BEGIN
    -- modified, omitted silently, or treated as an authorization success.
    SELECT coalesce(array_agg(x.id ORDER BY x.id),'{}') INTO candidate_projects FROM(SELECT unnest(history_projects) id UNION SELECT (i.value->>'projectId')::uuid FROM jsonb_array_elements(h.items)i)x;
    SELECT coalesce(array_agg(x.id ORDER BY x.id),'{}') INTO candidate_deals FROM(SELECT unnest(history_deals) id UNION SELECT (d.value->>'dealId')::uuid FROM jsonb_array_elements(h.items)i CROSS JOIN LATERAL jsonb_array_elements(i.value->'deals')d)x;
-   IF cardinality(candidate_projects)>50 OR cardinality(candidate_deals)>500 THEN history_limited:=true;EXIT;END IF;
+   IF cardinality(candidate_projects)>50 OR cardinality(candidate_deals)>200 THEN history_limited:=true;EXIT;END IF;
    history_projects:=candidate_projects;history_deals:=candidate_deals;
    history_items:=history_items||h.items;
    history:=history||jsonb_build_array(jsonb_build_object('revision',h.revision,'reason',h.reason,'createdAt',h.created_at,'actorName',(SELECT f.full_name FROM public.profiles f WHERE f.id=h.actor_id AND EXISTS(SELECT 1 FROM public.workspace_members m WHERE m.workspace_id=p.workspace_id AND m.user_id=f.id))));

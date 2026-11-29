@@ -38,14 +38,14 @@ Uma nova revisão registra o plano interno. Origens canônicas, documentos envia
 
 ## Regras e limites
 
-- Cada plano aceita até 50 projetos, até 50 negócios por projeto e no máximo 500 relações projeto-negócio no total. A tela mostra o contador. Ao atingir o limite global, retire uma relação antes de incluir outra; o sistema não trunca nem redistribui o plano automaticamente.
+- Cada plano aceita até 50 projetos, até 50 negócios por projeto e no máximo 200 relações projeto-negócio no total. A tela mostra o contador. Ao atingir o limite global, retire uma relação antes de incluir outra; o sistema não trunca nem redistribui o plano automaticamente.
 
 - O percentual deve estar entre 0% e 100%, com até duas casas decimais. Entre projetos, as parcelas são explícitas; entre negócios do mesmo projeto, o detalhamento é opcional.
 - É preciso informar a parcela do projeto antes de distribuí-la entre negócios. Um negócio só é oferecido quando a relação com o projeto e a venda é válida e visível.
 - Selecionar projeto ou negócio não cria o vínculo por nome e não altera a origem canônica do projeto.
 - A soma pode ser inferior a 100%. O saldo fica **A distribuir**, sem se tornar custo ou resultado presumido.
 - Remover todos os projetos cria uma revisão sem vínculos, com motivo e histórico preservados. Isso não exclui projetos ou contratos.
-- O histórico é consultado em uma página de até 20 revisões, limitada também à união de 50 projetos e 500 negócios distintos. Se a próxima revisão exceder esse limite de consulta, a tela informa que há outras revisões. Todas as revisões continuam guardadas; essa limitação da página não trunca o plano atual nem altera seu saldo.
+- O histórico é consultado em uma página de até 20 revisões, limitada também à união de 50 projetos e 200 negócios distintos. Se a próxima revisão exceder esse limite de consulta, a tela informa que há outras revisões. Todas as revisões continuam guardadas; essa limitação da página não trunca o plano atual nem altera seu saldo.
 - Para retirar uma venda utilizada em uma distribuição por negócio, revise esse rateio primeiro. O sistema impede remover relações que ainda sustentam o plano atual.
 - Se um destino ficar oculto ou indisponível, a edição é bloqueada. A tela não usa a parte visível para sobrescrever vínculos que a pessoa não pode consultar.
 - Uma revisão concorrente ou mudança na origem exige nova conferência. O rascunho não substitui a revisão atual silenciosamente. Feche e reabra para reler o plano antes de revisar.

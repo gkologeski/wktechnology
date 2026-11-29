@@ -11,7 +11,7 @@ export const PURCHASE_ALLOCATION_BASIS_POINTS = 10_000;
 export const PURCHASE_ALLOCATION_LIMITS = {
   projects: 50,
   deals: 50,
-  totalDeals: 500,
+  totalDeals: 200,
   search: 160,
 } as const;
 

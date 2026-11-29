@@ -94,6 +94,9 @@ vi.mock("@/hooks/use-workspace-members", () => ({
   useWorkspaceMembers: () => ({ members: [], nameFor: () => "Pessoa" }),
 }));
 vi.mock("@/components/projects/project-origin-card", () => ({ ProjectOriginCard: () => null }));
+vi.mock("@/components/projects/project-purchase-allocations-card", () => ({
+  ProjectPurchaseAllocationsCard: () => null,
+}));
 vi.mock("@/components/projects/task-details-sheet", () => ({
   TaskDetailsSheet: ({ task, open }: { task: { title: string } | null; open: boolean }) =>
     open && task ? createElement("aside", { "aria-label": "Ficha autorizada" }, task.title) : null,

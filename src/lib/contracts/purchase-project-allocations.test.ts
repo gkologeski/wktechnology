@@ -203,19 +203,19 @@ describe("purchase-project allocation command boundary", () => {
     ).toBe(false);
   });
 
-  it("preserves all 500 project-deal links at the global boundary", () => {
-    const items = Array.from({ length: 10 }, (_, i) => ({
+  it("preserves all 200 project-deal links at the global boundary", () => {
+    const items = Array.from({ length: 4 }, (_, i) => ({
       projectId: uuid(i + 100),
       basisPoints: 0,
       deals: Array.from({ length: 50 }, (_, j) => ({ dealId: uuid(j + 200), basisPoints: 0 })),
     }));
     const result = purchaseProjectAllocationSaveSchema.parse({ ...command, items });
     expect(result.items).toEqual(items);
-    expect(result.items.reduce((count, item) => count + item.deals.length, 0)).toBe(500);
+    expect(result.items.reduce((count, item) => count + item.deals.length, 0)).toBe(200);
   });
 
-  it("rejects the 501st project-deal link without truncation, even for repeated targets", () => {
-    const items = Array.from({ length: 10 }, (_, i) => ({
+  it("rejects the 201st project-deal link without truncation, even for repeated targets", () => {
+    const items = Array.from({ length: 4 }, (_, i) => ({
       projectId: uuid(i + 100),
       basisPoints: 0,
       deals: Array.from({ length: 50 }, (_, j) => ({ dealId: uuid(j + 200), basisPoints: 0 })),
@@ -227,7 +227,7 @@ describe("purchase-project allocation command boundary", () => {
     expect(result.success).toBe(false);
     if (!result.success)
       expect(result.error.issues).toContainEqual(
-        expect.objectContaining({ path: ["items"], message: expect.stringContaining("500") }),
+        expect.objectContaining({ path: ["items"], message: expect.stringContaining("200") }),
       );
   });
 

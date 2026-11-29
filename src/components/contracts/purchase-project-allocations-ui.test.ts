@@ -593,13 +593,13 @@ it("discards cached references and an editing draft when the simulated view sess
 });
 
 function fullPlan(): PurchaseProjectAllocationContext["items"] {
-  return Array.from({ length: 10 }, (_, index) => ({
+  return Array.from({ length: 4 }, (_, index) => ({
     project: {
       id: `a0000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
       name: `Projeto de escala ${index + 1}`,
       status: "active",
     },
-    basisPoints: 1000,
+    basisPoints: 2500,
     deals: Array.from({ length: 50 }, (_, dealIndex) => ({
       deal: {
         id: `b0000000-0000-4000-8000-${String(dealIndex + 1).padStart(12, "0")}`,
@@ -612,14 +612,14 @@ function fullPlan(): PurchaseProjectAllocationContext["items"] {
 it("counts every project-deal relationship and offers additions again only after explicit removal", async () => {
   await dialog(fixture({ items: fullPlan(), remainingBasisPoints: 0 }));
   await click("Continuar");
-  expect(host.textContent).toContain("Relações projeto-negócio: 500/500");
+  expect(host.textContent).toContain("Relações projeto-negócio: 200/200");
   expect(host.textContent).toContain("Limite global atingido");
-  expect(host.querySelectorAll('input[id^="deal-percent-"]')).toHaveLength(500);
+  expect(host.querySelectorAll('input[id^="deal-percent-"]')).toHaveLength(200);
   expect(host.querySelector('input[id^="allocation-deal-"]')).toBeNull();
   expect(button("Continuar")?.disabled).toBe(false);
   await click("Remover negócio");
-  expect(host.textContent).toContain("Relações projeto-negócio: 499/500");
-  expect(host.querySelectorAll('input[id^="deal-percent-"]')).toHaveLength(499);
+  expect(host.textContent).toContain("Relações projeto-negócio: 199/200");
+  expect(host.querySelectorAll('input[id^="deal-percent-"]')).toHaveLength(199);
   expect(document.getElementById("allocation-deal-0")).toBeTruthy();
   expect(m.save).not.toHaveBeenCalled();
 });
@@ -636,9 +636,9 @@ it("preserves an over-limit received plan and blocks conference instead of trunc
   });
   await dialog(fixture({ items, remainingBasisPoints: 0 }));
   await click("Continuar");
-  expect(host.textContent).toContain("Relações projeto-negócio: 501/500");
+  expect(host.textContent).toContain("Relações projeto-negócio: 201/200");
   expect(host.textContent).toContain("O limite global foi excedido");
-  expect(host.querySelectorAll('input[id^="deal-percent-"]')).toHaveLength(501);
+  expect(host.querySelectorAll('input[id^="deal-percent-"]')).toHaveLength(201);
   expect(button("Continuar")?.disabled).toBe(true);
   expect(m.save).not.toHaveBeenCalled();
 });

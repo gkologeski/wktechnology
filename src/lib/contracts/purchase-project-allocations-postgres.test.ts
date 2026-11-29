@@ -897,7 +897,7 @@ it.each(["dense", "unique"] as const)(
       const projects = Array.from({ length: 50 }, () => randomUUID());
       const deals = [
         D,
-        ...Array.from({ length: scenario === "dense" ? 9 : 499 }, () => randomUUID()),
+        ...Array.from({ length: scenario === "dense" ? 3 : 199 }, () => randomUUID()),
       ];
       const seed = deals
         .slice(1)
@@ -926,8 +926,8 @@ it.each(["dense", "unique"] as const)(
       const items = projects.map((projectId, index) => ({
         projectId,
         basisPoints: 200,
-        deals: (scenario === "dense" ? deals : deals.slice(index * 10, index * 10 + 10)).map(
-          (dealId) => ({ dealId, basisPoints: 1000 }),
+        deals: (scenario === "dense" ? deals : deals.slice(index * 4, index * 4 + 4)).map(
+          (dealId) => ({ dealId, basisPoints: 2500 }),
         ),
       }));
       for (const item of items) {
@@ -993,7 +993,7 @@ it.each(["dense", "unique"] as const)(
           JSON.stringify(
             {
               scenario,
-              relations: 500,
+              relations: 200,
               uniqueDeals: deals.length,
               historyRevisions: 20,
               statementBudgetMs: 8000,
@@ -1049,13 +1049,13 @@ it("permits a real workspace FK cascade without mistaking a merely hidden parent
   });
 });
 
-it("rejects relation501 before source or destination RLS and never truncates zero-percent links", async () => {
+it("rejects relation201 before source or destination RLS and never truncates zero-percent links", async () => {
   await subject(
     async (tx) => {
-      const items = Array.from({ length: 11 }, (_, index) => ({
+      const items = Array.from({ length: 5 }, (_, index) => ({
         projectId: randomUUID(),
         basisPoints: 0,
-        deals: Array.from({ length: index < 10 ? 50 : 1 }, () => ({
+        deals: Array.from({ length: index < 4 ? 50 : 1 }, () => ({
           dealId: randomUUID(),
           basisPoints: 0,
         })),
@@ -1127,7 +1127,7 @@ it("bounds historical distinct deals before authorizing expired destinations wit
       {
         projectId: J,
         basisPoints: 10000,
-        deals: Array.from({ length: 500 }, () => ({ dealId: randomUUID(), basisPoints: 20 })),
+        deals: Array.from({ length: 200 }, () => ({ dealId: randomUUID(), basisPoints: 50 })),
       },
     ];
     await tx`insert into purchase_allocations_private.revisions(workspace_id,purchase_id,revision,actor_id,request_id,request_fingerprint,reason,items,graph_stamp)
