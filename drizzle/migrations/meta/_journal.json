@@ -3466,6 +3466,13 @@
       "when": 1795894500006,
       "tag": "0496_proposal_technical_scope_authorship",
       "breakpoints": true
+    },
+    {
+      "idx": 495,
+      "version": "7",
+      "when": 1795932891000,
+      "tag": "0497_retire_apollo_mobile_5000",
+      "breakpoints": true
     }
   ]
 }
