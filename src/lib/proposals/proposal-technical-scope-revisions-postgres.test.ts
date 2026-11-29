@@ -12,6 +12,24 @@ afterAll(async () => {
   if (f) await f.close();
 }, 30000);
 type Tx = postgres.TransactionSql;
+function anotherFixtureConnection() {
+  const options = f.db.options;
+  // Only this disposable fixture's socket/port and generated test password.
+  // ParsedOptions is not an input Options object (host/port are arrays).
+  const password: unknown = options.pass;
+  return postgres({
+    host: options.host[0],
+    port: options.port[0],
+    path: options.path,
+    database: options.database,
+    username: options.user,
+    password: typeof password === "string" ? password : undefined,
+    ssl: false,
+    max: 1,
+    connect_timeout: 1,
+    onnotice: () => {},
+  });
+}
 async function ready(tx: Tx, commercial = false) {
   const r = await f.create(tx);
   if (!commercial) await f.claims(tx, f.ids.O);
@@ -578,7 +596,7 @@ it("technical email prepare SQL rejects readonly and pending technical changes b
   });
 });
 it("technical email prepare SQL freezes current source rows and FK inserts until commit", async () => {
-  const other = postgres({ ...f.db.options, max: 1 });
+  const other = anotherFixtureConnection();
   try {
     await f.subject(async (tx) => {
       const r = await ready(tx);
@@ -602,7 +620,7 @@ it("technical email prepare SQL freezes current source rows and FK inserts until
   }
 });
 it("technical revision SQL discards an ignored insert racing a foreign privileged creator", async () => {
-  const other = postgres({ ...f.db.options, max: 1 }),
+  const other = anotherFixtureConnection(),
     id = randomUUID();
   let release!: () => void, inserted!: () => void;
   const seen = new Promise<void>((resolve) => {
