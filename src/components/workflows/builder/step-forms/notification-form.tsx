@@ -30,6 +30,7 @@ const LABELS: Record<Kind, string> = {
   user: "Membro específico",
   source_responsible: "Responsável pelo registro",
   source_creator: "Criador do registro",
+  technical_substitute: "Substituto técnico acionado",
   area_manager: "Gestor da área",
   pending_approvers: "Aprovadores da etapa atual",
   project_members: "Membros do projeto",
@@ -64,15 +65,34 @@ export function NotificationForm({
   // Merely opening an old workflow does not rewrite it or activate new targeting rules.
   const rules: NotificationRecipientRule[] =
     action.recipients ??
-    (action.user_id ? [{ kind: "user", id: action.user_id }] : [{ kind: "workflow_owner" }]);
+    (action.user_id
+      ? [{ kind: "user", id: action.user_id }]
+      : [
+          {
+            kind:
+              entity === "deal_technical_scope_requests" ? "source_responsible" : "workflow_owner",
+          },
+        ]);
   const options: Kind[] = preparationApproval
     ? ["pending_approvers"]
     : ["workflow_owner", "user", "source_responsible", "source_creator"];
+  if (entity === "deal_technical_scope_requests")
+    options.splice(
+      0,
+      options.length,
+      "source_responsible",
+      "source_creator",
+      "technical_substitute",
+    );
   if (["people", "deals", "ats_jobs"].includes(entity)) options.push("area_manager");
   if (entity === "contracts") options.push("pending_approvers");
   if (["projects", "project_tasks", "project_milestones"].includes(entity))
     options.push("project_members");
   const labelFor = (kind: Kind) => {
+    if (entity === "deal_technical_scope_requests" && kind === "source_responsible")
+      return "Responsável técnico atual";
+    if (entity === "deal_technical_scope_requests" && kind === "source_creator")
+      return "Comercial solicitante";
     if (entity === "hiring_fiscal_documents" && kind === "source_responsible")
       return "Responsável Financeiro da formalização";
     if (entity === "hiring_fiscal_documents" && kind === "source_creator")

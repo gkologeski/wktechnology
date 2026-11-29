@@ -1,4 +1,5 @@
 import { tickNotificationDeliveries } from "@/lib/notifications/delivery-worker.server";
+import { tickTechnicalScopeNotifications } from "@/lib/workflows/technical-scope-tick.server";
 import { workRpc } from "@/lib/access-control/work-core.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
@@ -20,6 +21,11 @@ export const Route = createFileRoute("/api/public/hooks/workflows-tick")({
               "[view-as] Contas de teste desativadas aguardando revisão:",
               cleanup.blocked,
             );
+          // Reserve a small technical queue slice first, then always drain the
+          // established queues even if the new domain producer needs a retry.
+          const [technical] = await Promise.allSettled([
+            tickTechnicalScopeNotifications(supabaseAdmin),
+          ]);
           const [workflows, handoffs, notifications] = await Promise.allSettled([
             tickWorkflows(supabaseAdmin, 50),
             workRpc<Record<string, number>>(supabaseAdmin, "contract_handoff_tick", {
@@ -28,6 +34,7 @@ export const Route = createFileRoute("/api/public/hooks/workflows-tick")({
             tickNotificationDeliveries(supabaseAdmin, 20),
           ]);
           if (
+            technical.status === "rejected" ||
             workflows.status === "rejected" ||
             handoffs.status === "rejected" ||
             notifications.status === "rejected"
@@ -39,6 +46,7 @@ export const Route = createFileRoute("/api/public/hooks/workflows-tick")({
             ...workflows.value,
             contract_handoffs: handoffs.value,
             notifications: notifications.value,
+            technical_scope: technical.value,
           } as unknown as Record<string, unknown>;
         });
         if (run.status === "error") {

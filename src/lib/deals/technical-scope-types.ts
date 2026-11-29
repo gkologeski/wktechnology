@@ -55,6 +55,14 @@ export type TechnicalScopeHistoryPage = TechnicalScopePage & {
   events: TechnicalScopeEvent[];
   version: number;
 };
+export type TechnicalScopeTaskSummary = {
+  id: string;
+  status: "pending" | "working" | "done" | "cancelled" | "blocked";
+  dueAt: string;
+  /** Generic task routes keep their own permissions; execute from the scoped request. */
+  href: string | null;
+  executeHref: string;
+};
 export type DealTechnicalScopeRequest = {
   id: string;
   dealId: string;
@@ -84,6 +92,8 @@ export type DealTechnicalScopeRequest = {
   history: TechnicalScopeEvent[];
   historyTotal: number;
   capabilities: TechnicalScopeCapabilities;
+  task?: TechnicalScopeTaskSummary | null;
+  substitution?: { state: "waiting" | "unavailable" | "delegated"; label: string } | null;
 };
 export type DealTechnicalScopeContext = {
   dealId: string;
@@ -139,6 +149,9 @@ export type TechnicalScopeQueueItem = Pick<
   | "deliveryDueAt"
   | "assigneeId"
   | "assigneeName"
+  | "urgent"
+  | "firstRespondedAt"
+  | "task"
   | "capabilities"
 >;
 export type TechnicalScopeQueuePage = TechnicalScopePage & { items: TechnicalScopeQueueItem[] };

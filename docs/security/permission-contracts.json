@@ -10009,7 +10009,7 @@
       "files": {
         "src/components/deals/role-profiles/role-profile-detail.tsx": "57b2a2dc47bf767ed04812e20bb022bc663d33e97935751ca646c863077f043b",
         "src/lib/ats/job-postings.functions.ts": "4292f04bf86a1a47087016f80bb432d4768706718857e66e658146b6a7e6f36b",
-        "src/lib/workflows/engine/authorization.server.ts": "36a882abe3bd078291c9882988d3c62accac0c2d24b6cbea24ed2115a6e968ed",
+        "src/lib/workflows/engine/authorization.server.ts": "240395744f5502f115ba6555448610ecf88e68125a15ccdf067dc267b58b2a71",
         "src/routes/_authenticated/settings.esign.tsx": "7a285fee5c59ada113d69aeaa9c174c56c40ccf97009d3e32815ef46868d5c5f",
         "drizzle/migrations/0309_hiring_signature_evidence.sql": "c6b987b07b48893eb357f691847550659eb9c3bbc50268084713719e31c1f852",
         "drizzle/migrations/0310_hiring_recruitment_authorization.sql": "ebe0575b8b21f78d49302a69ecce109ca49f43d106d678411b2aec89d8cc4fac",
@@ -10431,8 +10431,8 @@
       "rationale": "Pure declarative workflow types, validation schemas and UI draft-template definitions; no IO, route or execution. Hiring templates remain unpublished drafts. Runtime actions and persisted permissions are independently guarded by stage4 business contract. | DESLIGA-AGENDA 07/11/2026: declares/exposes the two new offboarding actions (disconnect_integrations, transfer_portfolio); no new key. P8 reviewed: eight proven commercial/contract events, protected event identity, explicit deadline settings and source-checked workspace rules. Generic selectors and legacy notifications remain; no automatic activation, role grant or publication. P9 reviewed: four proven project events, actual DATE/status metadata, canonical task/milestone destinations, and fresh user/workspace/RLS reads. Existing business actions, legacy notifications, eight P8 events and provider restrictions are preserved; no automatic activation or publication. P10 reviewed: six canonical TechHire/TechPeople selectors, source-scoped read-only access, minimal HR event snapshots, current approval-stage eligibility, exact fresh authorized navigation and preserved legacy notifications. No production application or automatic activation. P11 reviewed: five exact Finance notification keys, current payment-derived balance, same-day/post-publication deadline semantics, private canonical fiscal receipt with no raw SELECT grant, minimal event fields and read-only mutation fences. Fresh authorized destinations preserve permissions and saved state; no production application or automatic activation. P12 reviewed: explicit default-off digest consent separate from visual grouping, civil IANA slots, private batch/occurrence ledger, bounded original-step reminders and explicit escalation. Current identity/source/proof/version/permission/consent and delivery fences remain mandatory; approvals reuse their canonical notice and cannot escalate. No source mutation, inferred CEO, real message or production activation. Workflow WhatsApp inbound reviewed: adds only the named read-only message source and fixed minimal fields; no generic write-table entry, grant or auto-activation. Package2 review: adds only the read-only Inbox occurrence type and explicit source metadata fields. Writable-table enumeration is unchanged. The entity picker is gated by feature availability; actual source, actor and operation access remain server/SQL decisions. No new grant or implicit Workflow activation.",
       "files": {
         "src/lib/workflows/hiring-templates.ts": "657b1ce58925d0169860c04affd0fc1033aa84ee51154ff3f01806d4419799ff",
-        "src/lib/workflows/types.ts": "2eb8d995eadd4201158ab9a22df392ddce4b84ccfed763db4fce072466601a2b",
-        "src/lib/workflows/schemas.ts": "a8056cc40716193a6c9e46e2320beb3046baadd62d662cf8d348e22680f834ba"
+        "src/lib/workflows/types.ts": "a14273d700f4a46e09a656534592c0a084c974d3dc60c7ed05bbdca91e611fee",
+        "src/lib/workflows/schemas.ts": "97f87ddbe33e5d37844e933f2e052386957be0e91170dd8d6efb1149a605c711"
       }
     },
     {
@@ -15508,7 +15508,7 @@
         "src/lib/contracts/handoffs.functions.ts": "58db32e47fb0392a097f403ad628deda3bdf101c11a2120c36426ca144669288",
         "src/components/contracts/contract-handoffs.tsx": "0d8a4034b23300f822c28ea3584908964cd7fd0fb495e3d638acecb4eb6ed90c",
         "src/components/contracts/contract-handoff-settings.tsx": "3928bbe6690b74f487fab848d5a943f8c3f85802f3ef07a18f58f67ab95883ff",
-        "src/routes/api/public/hooks/workflows-tick.ts": "03adda3c15acdedafd20d3225bd1534039bd643be8e60c9aeb1d15b26880845c",
+        "src/routes/api/public/hooks/workflows-tick.ts": "65efa1cb10721bead1797e8b1a4388fc0c4b447da2f2f8d1141e134723c8f4d5",
         "src/components/activity/activity-card-controls.tsx": "82420449efa44e8421c611d908f7857b7af2b8eda8a35bcda9a0b1b2a74bd483",
         "src/routes/_authenticated/tasks.$id.tsx": "da49a3b7024c23bce2e0bbaaf72b2569abebb7369e77518aead863ddf2d7370e",
         "drizzle/migrations/0363_contract_handoff_terminal_state.sql": "91e9dd8741fae95dfcd6397d20d15bdf115035d29eb10dec1aec2ad7e2a43791"
@@ -19132,7 +19132,7 @@
       "kind": "presentation",
       "rationale": "Pure static metadata and exact legacy adapters; no I/O, authorization decision, UI action, producer activation, registry writes or grants. Planned entries are explicitly inactive contracts for later packages. P8 reviewed: eight proven commercial/contract events, protected event identity, explicit deadline settings and source-checked workspace rules. Generic selectors and legacy notifications remain; no automatic activation, role grant or publication. P9 reviewed: four proven project events, actual DATE/status metadata, canonical task/milestone destinations, and fresh user/workspace/RLS reads. Existing business actions, legacy notifications, eight P8 events and provider restrictions are preserved; no automatic activation or publication. P10 reviewed: six canonical TechHire/TechPeople selectors, source-scoped read-only access, minimal HR event snapshots, current approval-stage eligibility, exact fresh authorized navigation and preserved legacy notifications. No production application or automatic activation. P11 reviewed: five exact Finance notification keys, current payment-derived balance, same-day/post-publication deadline semantics, private canonical fiscal receipt with no raw SELECT grant, minimal event fields and read-only mutation fences. Fresh authorized destinations preserve permissions and saved state; no production application or automatic activation. Workflow WhatsApp inbound reviewed: the existing shared.message.received catalogue entry gains the explicitly implemented named WhatsApp producer; other channels are not implicitly enabled. Package2 review: appends thirteen explicitly supported Inbox occurrence descriptors, keeping the twenty-four existing Workflow keys and WhatsApp semantics unchanged. This static display catalogue neither produces occurrences nor activates rules; feature availability and authorized configuration are enforced separately.",
       "files": {
-        "src/lib/notification-catalog.ts": "b1f25e6d2384443035e90ab44283798175d50937c074767f4c136b11008d5eeb"
+        "src/lib/notification-catalog.ts": "76ea8d6d4df265a3b4c39d917df9d1e5cd6bd85062fb2dbb30a0abdb5136a1a1"
       }
     },
     {
@@ -19148,7 +19148,7 @@
       "kind": "presentation",
       "rationale": "Pure strict recipient intent schemas and legacy selection adapter. No I/O, authorization grant, recipient lookup or dispatch.",
       "files": {
-        "src/lib/notification-recipients.ts": "3ae6b1410aababb825d1fe755dc22a51860aa447d99e2dfa750727741c4649ec"
+        "src/lib/notification-recipients.ts": "e469e9cf69ac8f5d82fa44c7834c3856d31d66d179706cc8a6c1baeec5578160"
       }
     },
     {
@@ -19905,7 +19905,7 @@
         "src/lib/notification-dispatch.server.ts": "9c31756e679af62e9c2485f7d1cf5dd522211df55fc6a6f912f7c4b9cb86ffeb",
         "src/lib/workflows/engine-actions.server.ts": "e3fd84d431f5a46b31b2981a26a71bbc88dd64c6e7137b2d2f74e1ec5441bc25",
         "src/lib/workflows/engine/actions-messaging.server.ts": "6a2674eb1befce5b454e0453a107891ef6a0ca7fe8180665c0984f1fe464d4cb",
-        "src/components/workflows/builder/step-forms/notification-form.tsx": "ba445b897795d70258bcee0984d7e71c8a8a16e2bf0bd7e7d5f64284e4ca82d4"
+        "src/components/workflows/builder/step-forms/notification-form.tsx": "c3c968cf192f3b92b2f425e7cb4b45241cf696c66f6ab34d542b16b07f5f7b09"
       }
     },
     {
@@ -20507,7 +20507,7 @@
       "rationale": "Pure verified internal notification destination parsing and shell route classification metadata; no I/O, business reads, grants or action execution. Destination pages retain their own permission gates. P10 reviewed: six canonical TechHire/TechPeople selectors, source-scoped read-only access, minimal HR event snapshots, current approval-stage eligibility, exact fresh authorized navigation and preserved legacy notifications. No production application or automatic activation. P11 reviewed: five exact Finance notification keys, current payment-derived balance, same-day/post-publication deadline semantics, private canonical fiscal receipt with no raw SELECT grant, minimal event fields and read-only mutation fences. Fresh authorized destinations preserve permissions and saved state; no production application or automatic activation.",
       "files": {
         "src/lib/menu-config-erp.ts": "020ab63c23b207448391b0398a1412fed60149d73a5d43f5a2722c8655732888",
-        "src/lib/notification-href.ts": "4d49b4e34c7827d6dcbc2548a5730f1d1e4680d1ed1986a2ae018933ace19a18"
+        "src/lib/notification-href.ts": "f8223b2de3d896c21504cd49b78361eac4146b2ebeb737672f3f267e36e03860"
       }
     },
     {
@@ -23326,7 +23326,7 @@
         "src/components/workflows/workflow-builder.tsx": "4b66cdd5940653ea39ad5f83ffc43d147ca090424d5205a0c2928fc2e9259704",
         "src/lib/workflows/engine-runtime.server.ts": "3fc8c1e9ec8102f647403d6acbe7d30fc6ec34db9c9c4a560e9664dc2ac5f82e",
         "src/lib/workflows/engine-time-triggers.server.ts": "a2057b372ff7f83069ab9ce262ec4177bf4fa5880e8d818dbdeaf8755b0ea191",
-        "src/lib/workflows/notification-events.ts": "07d8bfdde32e95fa30b19e611e42a41d3d7f3a3872c0759483c980963fc3ade4"
+        "src/lib/workflows/notification-events.ts": "dce4907ff748042dec5dcfd8b6b04600759ee9f1e6b5288b4e981006a3f55f5a"
       }
     },
     {
@@ -24214,7 +24214,7 @@
       "kind": "presentation",
       "rationale": "Pure metadata or display-only framing for the read-only fiscal Workflow source. It performs no query, persistence, permission decision, download or financial operation. Interactive callers and server readers retain their own authorization contracts. Workflow WhatsApp inbound reviewed: declares an empty association list for message metadata, preventing body or customer-record hydration through generic associations. Package2 review: the new read-only Inbox occurrence has an empty association list. It introduces no target lookup, join, cross-record read or mutation.",
       "files": {
-        "src/lib/workflows/associations.ts": "44ccada72aee0e023520e337a87e7e0c9e5624ddb8a667be9a598db3e5709a80"
+        "src/lib/workflows/associations.ts": "8f00a51f7d2f05800d6719ee6648a6ac55338787ee10069538e691f596a74766"
       }
     },
     {
@@ -25987,9 +25987,9 @@
     {
       "id": "workflow-whatsapp-field-metadata",
       "kind": "presentation",
-      "rationale": "Authorization impact is limited to fixed message-metadata labels and Portuguese token aliases. No new endpoint, permission decision, write or persistence is added. The existing field-options hook still delegates non-WhatsApp catalog reads to the authenticated getEntityFieldCatalog server function; for this new read-only WhatsApp source it disables that generic query and exposes only the eleven fixed minimal metadata fields. Runtime source/row access and token projection remain independently enforced by the inbound and engine contracts. Package2 review: generic field-catalogue lookup is also disabled for Inbox occurrences, whose fixed minimal metadata list is supplied declaratively. No body, recipient contact information, credential, raw envelope or private proof is offered.",
+      "rationale": "Authorization impact is limited to fixed message-metadata labels and Portuguese token aliases. No new endpoint, permission decision, write or persistence is added. The existing field-options hook still delegates non-WhatsApp catalog reads to the authenticated getEntityFieldCatalog server function; for this new read-only WhatsApp source it disables that generic query and exposes only the eleven fixed minimal metadata fields. Runtime source/row access and token projection remain independently enforced by the inbound and engine contracts. Package2 review: generic field-catalogue lookup is also disabled for Inbox occurrences, whose fixed minimal metadata list is supplied declaratively. No body, recipient contact information, credential, raw envelope or private proof is offered. Package7: fixed typed metadata for technical requests disables generic catalogue RPCs for this source; urgency is boolean, status is a closed enum and dates are dates. No question/answer, body, financial or party fields are exposed; all other source branches are unchanged.",
       "files": {
-        "src/components/workflows/builder/use-entity-field-options.ts": "edebef7f029f5d5846cfc39d22cc1ae2552299035aae3156fdb8e2ef571431ac",
+        "src/components/workflows/builder/use-entity-field-options.ts": "2167f627be43281feeea7871ebe956234c61a8b8cfb11e178a7aa2d5d324989f",
         "src/lib/workflows/token-aliases.ts": "f0fb97c9317204ab2a13d87f80d0fd88709d95be9cc77efa356aa2f732e0274d"
       }
     },
@@ -29924,13 +29924,13 @@
       },
       "files": {
         "src/components/deals/technical-scope-editor.tsx": "c97048107ceb54ddce775c306a1ced711f7c8816921b23c3c612eacbe9709e05",
-        "src/components/deals/technical-scope-forms.tsx": "7e7fdb64f7c952d36c08d6d92e62ad17e035cc8b6bbe0b450a26d022d11507f7",
+        "src/components/deals/technical-scope-forms.tsx": "fcdb2ed766db084b9ec161fde48147c7001fd1ac18f84aa0f8d656e77663e70c",
         "src/components/deals/technical-scope-history.tsx": "97730d21e90d8e36f43d5ae3d5b1b4d4c44b52b73d779117eeae0faa5a04c880",
         "src/components/deals/technical-scope-link.tsx": "842c92686a478174e6cf6d04a5f405afda0586aa16e3fbc858023cdf93e91eee",
         "src/components/deals/technical-scope-proposal-support.tsx": "5066e8af9084e828bd2a01f0a9d86b74b1d705028a468a91158a499ee1b12a87",
-        "src/components/deals/technical-scope-queue.tsx": "f0f7fac4126ed6ecb31656c0f5aa0ef846e2f48e9fee82a8888ef2e02cd62a35",
-        "src/components/deals/technical-scope-request.tsx": "6146f315cd20879ca8b61b9bfd3145336022d5586045d50b461e70beb32513f3",
-        "src/components/deals/technical-scope-workspace.tsx": "b41d9dc13d1dfd91e9a46df9b20e7136331368043432c93b61310c2cdc6feba0",
+        "src/components/deals/technical-scope-queue.tsx": "d6f9683ccdfc88fa14b0fd38f8dcb47d57aab82f052710f79964708a72c11d4b",
+        "src/components/deals/technical-scope-request.tsx": "754513a96ad1946c5cf6a0504ddd4ca13a433ff4e665032a8987633b183c01b7",
+        "src/components/deals/technical-scope-workspace.tsx": "dea37d4388d1d05ffa46bc21cf40148b13ecb9e3d9dfc8cb23cd47a87c7f5f61",
         "src/lib/deals/technical-scope.functions.ts": "4d3dabbf66af094e338c1ec923006352f4d52cbadc4889c393a95facad6a6896",
         "src/routes/_authenticated/deals.$id_.technical-scope.tsx": "21a3a1ce77f51a859a7c982a8cd519245760e3fe8dcaea9360bfc2a921d44d05",
         "src/routes/_authenticated/technical-scope.tsx": "207b919ee0c4441137af2e79ddb958770c2ad168eba6271fa95c69ca80c499e7",
@@ -29943,8 +29943,436 @@
       "kind": "presentation",
       "rationale": "Client-safe type/status declarations and pure mapping of an already-authorized technical response to an in-memory draft. No I/O, endpoints, UI handlers, permissions resolution or automatic persistence. Runtime authorization belongs to the parent technical UI and authenticated SQL RPCs; the mapper additionally validates status, capability and exact source identities.",
       "files": {
-        "src/lib/deals/technical-scope-types.ts": "7c2580118cc5c743db4961c391882f15278f14483103fa59622864bfd22c308a",
+        "src/lib/deals/technical-scope-types.ts": "d8a71e3eea103dcfdd376af1d7f9d0e26315ce98bc47c1dce587f2d13c477905",
         "src/components/deals/technical-scope-apply.ts": "9e2f41e2fbf0f882153c049b433070e6c28533270b938aebd1cd50737e6291af"
+      }
+    },
+    {
+      "id": "technical-scope-priority-notifications",
+      "kind": "internal",
+      "resources": [
+        "techsales.technical_scope",
+        "techsales.technical_scope_reply",
+        "system.workflows",
+        "system.notification_settings",
+        "techsales.deals",
+        "techsales.quotes",
+        "techsales.proposals",
+        "techsales.inbox.email",
+        "techsales.inbox.whatsapp"
+      ],
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "assign",
+        "manage"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "system.notification_settings.manage.workspace",
+        "system.notification_settings.view.workspace",
+        "system.workflows.create.workspace",
+        "system.workflows.manage.workspace",
+        "system.workflows.update.workspace",
+        "system.workflows.view.workspace",
+        "techsales.deals.view.own",
+        "techsales.deals.view.team",
+        "techsales.deals.view.workspace",
+        "techsales.inbox.email.create.workspace",
+        "techsales.inbox.email.view.workspace",
+        "techsales.inbox.whatsapp.create.workspace",
+        "techsales.inbox.whatsapp.view.workspace",
+        "techsales.proposals.create.own",
+        "techsales.proposals.create.team",
+        "techsales.proposals.create.workspace",
+        "techsales.proposals.update.own",
+        "techsales.proposals.update.team",
+        "techsales.proposals.update.workspace",
+        "techsales.proposals.view.own",
+        "techsales.proposals.view.team",
+        "techsales.proposals.view.workspace",
+        "techsales.quotes.view.own",
+        "techsales.quotes.view.team",
+        "techsales.quotes.view.workspace",
+        "techsales.technical_scope.assign.workspace",
+        "techsales.technical_scope.create.own",
+        "techsales.technical_scope.update.own",
+        "techsales.technical_scope.update.team",
+        "techsales.technical_scope.update.workspace",
+        "techsales.technical_scope.view.own",
+        "techsales.technical_scope.view.team",
+        "techsales.technical_scope.view.workspace",
+        "techsales.technical_scope_reply.update.own",
+        "techsales.technical_scope_reply.update.team",
+        "techsales.technical_scope_reply.update.workspace",
+        "techsales.technical_scope_reply.view.own",
+        "techsales.technical_scope_reply.view.team",
+        "techsales.technical_scope_reply.view.workspace"
+      ],
+      "rationale": "Package7: managed neutral tasks derive from the authorized technical request only, without CRM financial or customer/supplier hydration. Immutable human events and separate service occurrences prove notification identity. Bounded deadline cron delegates only to the explicitly configured active currently eligible substitute after a missed deadline, with no generic CRM or Task grants, automatic reassignment or CEO fallback. Human read receipts never satisfy response or delivery. Interactive setup derives current active workspace and asserts expected workspace to prevent stale tenant forms; explicit idempotent activation uses actual user/RLS Workflows draft/publication rules, preserves user edits and never enables channels, consent, roles or historical opening replay. Canonical Workflows and NOTIFICA-CENTRAL dispatch/preflight retain executor, recipient, source, version, consent, quiet-hours, quality and budget gates. Read-only technical source accepts only proved notification actions with strict projection and purpose/target constraints. Private helper ownership uses existing NOLOGIN/NOBYPASSRLS role, preserving canonical function OIDs/ACL and legacy source branches. UI task/deadline/substitute indicators do not claim transport delivery. The shared conditions editor converts Sim/Não to literal boolean only for the technical source; other entities retain their existing value handling. Actual editor interaction tests cover typed values and no generic metadata API lookup. FilterRow is the local typed-value boundary, not an authorization grant: it edits only an unsaved filter passed by the parent builder. Save/publication/execution remain subject to authenticated Workflow RLS and the technical action/event proof guards.",
+      "exception": {
+        "mechanism": "Authenticated caller and expected selected active workspace for setup/activation; named CRON_SECRET endpoint and service-role-only bounded due/batch RPCs for timers. Private subject-role helpers read through actual technical request RLS, with no JWT/session invention or human role grants.",
+        "boundary": "Managed task ledger authorizes only canonical source-derived rows/fields, leaving ordinary activities unchanged. Deadline delegation bound to request, actual deadline/reschedule version and configured target. Exactly eight workspace-scoped event rules; neutral metadata only, no content/question/price/margin/party hydration or generic source mutations.",
+        "revocation": "Inactive member, explicit deny, workspace mismatch, reassignment/substitute change, reschedule, completion/cancellation, workflow disable/version or consent/transport revocation stops authority and relevant queued delivery at canonical preflight.",
+        "review_by": "2027-02-28"
+      },
+      "controls": [
+        {
+          "file": "src/integrations/supabase/auth-middleware.ts",
+          "symbol": "requireSupabaseAuth"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "workRpc"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "usePermissions"
+        },
+        {
+          "file": "src/lib/workflows/engine/authorization.server.ts",
+          "symbol": "authorizeWorkflowStep"
+        },
+        {
+          "file": "src/lib/workflows/technical-scope-tick.server.ts",
+          "symbol": "tickTechnicalScopeNotifications"
+        },
+        {
+          "file": "src/components/workflows/builder/conditions-editor.tsx",
+          "symbol": "FilterRow"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0495_technical_scope_notifications.sql",
+          "symbol": "techerp_api.technical_scope_event"
+        },
+        {
+          "file": "drizzle/migrations/0495_technical_scope_notifications.sql",
+          "symbol": "techerp_api.technical_scope_subject_visible"
+        },
+        {
+          "file": "drizzle/migrations/0495_technical_scope_notifications.sql",
+          "symbol": "techerp_api.technical_scope_center_visible"
+        },
+        {
+          "file": "drizzle/migrations/0495_technical_scope_notifications.sql",
+          "symbol": "techerp_api.technical_scope_actions_valid"
+        },
+        {
+          "file": "drizzle/migrations/0495_technical_scope_notifications.sql",
+          "symbol": "techerp_api.technical_scope_workflow_guard"
+        },
+        {
+          "file": "drizzle/migrations/0495_technical_scope_notifications.sql",
+          "symbol": "techerp_api.technical_scope_proof_current"
+        },
+        {
+          "file": "drizzle/migrations/0495_technical_scope_notifications.sql",
+          "symbol": "techerp_api.technical_scope_event_check"
+        },
+        {
+          "file": "drizzle/migrations/0495_technical_scope_notifications.sql",
+          "symbol": "techerp_api.technical_scope_emit"
+        },
+        {
+          "file": "drizzle/migrations/0495_technical_scope_notifications.sql",
+          "symbol": "techerp_api.technical_scope_capture"
+        },
+        {
+          "file": "drizzle/migrations/0495_technical_scope_notifications.sql",
+          "symbol": "public.deal_technical_scope_notification_batches"
+        },
+        {
+          "file": "drizzle/migrations/0495_technical_scope_notifications.sql",
+          "symbol": "techerp_api.technical_scope_notification_actor"
+        },
+        {
+          "file": "drizzle/migrations/0495_technical_scope_notifications.sql",
+          "symbol": "techerp_api.technical_scope_workflow_definition"
+        },
+        {
+          "file": "drizzle/migrations/0495_technical_scope_notifications.sql",
+          "symbol": "techerp_api.technical_scope_workflow_install"
+        },
+        {
+          "file": "drizzle/migrations/0495_technical_scope_notifications.sql",
+          "symbol": "public.deal_technical_scope_notification_setup"
+        },
+        {
+          "file": "drizzle/migrations/0495_technical_scope_notifications.sql",
+          "symbol": "public.deal_technical_scope_notifications_activate"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/workflows/technical-scope-notifications-postgres.test.ts",
+          "name": "technical notification setup allows an active authorized workspace manager"
+        },
+        "missing_permission": {
+          "file": "src/lib/workflows/technical-scope-notifications-postgres.test.ts",
+          "name": "technical notification setup rejects missing permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/workflows/technical-scope-notifications-postgres.test.ts",
+          "name": "technical notification activation rejects explicit deny"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/workflows/technical-scope-notifications-postgres.test.ts",
+          "name": "technical notification setup rejects foreign workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/workflows/technical-scope-notifications-postgres.test.ts",
+          "name": "technical notification setup rejects inactive membership"
+        }
+      },
+      "files": {
+        "drizzle/migrations/0495_technical_scope_notifications.sql": "d8d75c8be7388411dd1f7950bb60bb3932f75cebfa2a3d3123bf7806e6c2e996",
+        "src/components/deals/technical-scope-notification-setup.tsx": "1ddb4aafa18a80cc28fd8be6231cf641475f8a257c11ad83d3b0d784d7ff94fd",
+        "src/lib/deals/technical-scope-notifications.functions.ts": "0c9543b75fcfc85f3121ed5665066c353c8cc9a270fa882e8c58605e5ffe3831",
+        "src/lib/workflows/technical-scope-tick.server.ts": "a765185c4f2644bfa0b47098461e00bfde74c08f560589b5b9d44f55dce7d42a",
+        "src/components/workflows/builder/conditions-editor.tsx": "2c66720eee10794528cf3c992a8f08ff393df30163fa218aacb73027499181ba"
+      }
+    },
+    {
+      "id": "technical-scope-priority-static",
+      "kind": "presentation",
+      "rationale": "Pure typed technical notification/deadline declarations, synchronous conservative action validation and neutral snapshot projection. The clock only updates local rendering on minute/focus, without API, persistence, events or permission decisions. Parent authenticated APIs and row-aware SQL guards remain authoritative; pure selectors never load CRM or supplier/customer data.",
+      "files": {
+        "src/lib/deals/technical-scope-deadlines.ts": "438b7b8f1b08cee0c2a8cc80bdd70be6a5be5cbdea4ee3e29425e0f23930df7c",
+        "src/hooks/use-technical-scope-clock.ts": "7c6f149db134a6c65353d359b055e3ca925a6377d4994743dbae6eafd6cd6538",
+        "src/lib/deals/technical-scope-notification-types.ts": "75c9d752595f702a72c60e8a329acf730e86891416c4b97624f4cebfc65f5e45",
+        "src/lib/workflows/technical-scope-events.ts": "87ca207131aac74fc90698ad8bd2f1edf21f61825ae88a7c4174ff9ab9838a8c",
+        "src/components/deals/technical-scope-deadline-status.tsx": "c414eee1d236de7f70f5c8ccf9234970463ad56895550dc4c3eecdcac87d9257"
+      }
+    },
+    {
+      "id": "technical-scope-priority-domain",
+      "kind": "internal",
+      "resources": [
+        "techsales.technical_scope",
+        "techsales.technical_scope_reply",
+        "system.workflows",
+        "system.notification_settings",
+        "techsales.deals",
+        "techsales.quotes",
+        "techsales.proposals",
+        "techsales.inbox.email",
+        "techsales.inbox.whatsapp"
+      ],
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "assign",
+        "manage"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "system.notification_settings.manage.workspace",
+        "system.notification_settings.view.workspace",
+        "system.workflows.create.workspace",
+        "system.workflows.manage.workspace",
+        "system.workflows.update.workspace",
+        "system.workflows.view.workspace",
+        "techsales.deals.view.own",
+        "techsales.deals.view.team",
+        "techsales.deals.view.workspace",
+        "techsales.inbox.email.create.workspace",
+        "techsales.inbox.email.view.workspace",
+        "techsales.inbox.whatsapp.create.workspace",
+        "techsales.inbox.whatsapp.view.workspace",
+        "techsales.proposals.create.own",
+        "techsales.proposals.create.team",
+        "techsales.proposals.create.workspace",
+        "techsales.proposals.update.own",
+        "techsales.proposals.update.team",
+        "techsales.proposals.update.workspace",
+        "techsales.proposals.view.own",
+        "techsales.proposals.view.team",
+        "techsales.proposals.view.workspace",
+        "techsales.quotes.view.own",
+        "techsales.quotes.view.team",
+        "techsales.quotes.view.workspace",
+        "techsales.technical_scope.assign.workspace",
+        "techsales.technical_scope.create.own",
+        "techsales.technical_scope.update.own",
+        "techsales.technical_scope.update.team",
+        "techsales.technical_scope.update.workspace",
+        "techsales.technical_scope.view.own",
+        "techsales.technical_scope.view.team",
+        "techsales.technical_scope.view.workspace",
+        "techsales.technical_scope_reply.update.own",
+        "techsales.technical_scope_reply.update.team",
+        "techsales.technical_scope_reply.update.workspace",
+        "techsales.technical_scope_reply.view.own",
+        "techsales.technical_scope_reply.view.team",
+        "techsales.technical_scope_reply.view.workspace"
+      ],
+      "rationale": "Package7: managed neutral tasks derive from the authorized technical request only, without CRM financial or customer/supplier hydration. Immutable human events and separate service occurrences prove notification identity. Bounded deadline cron delegates only to the explicitly configured active currently eligible substitute after a missed deadline, with no generic CRM or Task grants, automatic reassignment or CEO fallback. Human read receipts never satisfy response or delivery. Interactive setup derives current active workspace and asserts expected workspace to prevent stale tenant forms; explicit idempotent activation uses actual user/RLS Workflows draft/publication rules, preserves user edits and never enables channels, consent, roles or historical opening replay. Canonical Workflows and NOTIFICA-CENTRAL dispatch/preflight retain executor, recipient, source, version, consent, quiet-hours, quality and budget gates. Read-only technical source accepts only proved notification actions with strict projection and purpose/target constraints. Private helper ownership uses existing NOLOGIN/NOBYPASSRLS role, preserving canonical function OIDs/ACL and legacy source branches. UI task/deadline/substitute indicators do not claim transport delivery. Measured hardening: managed-task denial IDs are computed once per query/workspace in a private-schema set function, avoiding per-ordinary-row lookups. App roles have no schema USAGE, so they cannot invoke or enumerate the internal set; EXECUTE exists solely for the stored policy expression. Native tests prove direct SQL denial and equivalent allowed/deny/inactive/foreign predicates, including fail-closed NULL handling. Other-workspace rows retain the original narrow predicate.",
+      "exception": {
+        "mechanism": "Authenticated caller and expected selected active workspace for setup/activation; named CRON_SECRET endpoint and service-role-only bounded due/batch RPCs for timers. Private subject-role helpers read through actual technical request RLS, with no JWT/session invention or human role grants.",
+        "boundary": "Managed task ledger authorizes only canonical source-derived rows/fields, leaving ordinary activities unchanged. Deadline delegation bound to request, actual deadline/reschedule version and configured target. Exactly eight workspace-scoped event rules; neutral metadata only, no content/question/price/margin/party hydration or generic source mutations. The private task-policy schema denies namespace USAGE to PUBLIC/anon/authenticated/service_role. Its stored-policy-only helper returns no data through any caller-resolvable SQL or public RPC path; actual permission/visibility results are unchanged.",
+        "revocation": "Inactive member, explicit deny, workspace mismatch, reassignment/substitute change, reschedule, completion/cancellation, workflow disable/version or consent/transport revocation stops authority and relevant queued delivery at canonical preflight.",
+        "review_by": "2027-02-28"
+      },
+      "controls": [
+        {
+          "file": "src/integrations/supabase/auth-middleware.ts",
+          "symbol": "requireSupabaseAuth"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "workRpc"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "usePermissions"
+        },
+        {
+          "file": "src/lib/workflows/engine/authorization.server.ts",
+          "symbol": "authorizeWorkflowStep"
+        },
+        {
+          "file": "src/lib/workflows/technical-scope-tick.server.ts",
+          "symbol": "tickTechnicalScopeNotifications"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0494_technical_scope_followups.sql",
+          "symbol": "public.deal_technical_scope_href"
+        },
+        {
+          "file": "drizzle/migrations/0494_technical_scope_followups.sql",
+          "symbol": "public.deal_technical_scope_delegate_current"
+        },
+        {
+          "file": "drizzle/migrations/0494_technical_scope_followups.sql",
+          "symbol": "public.deal_technical_scope_responder"
+        },
+        {
+          "file": "drizzle/migrations/0494_technical_scope_followups.sql",
+          "symbol": "public.deal_technical_scope_notification_substitute"
+        },
+        {
+          "file": "drizzle/migrations/0494_technical_scope_followups.sql",
+          "symbol": "public.deal_technical_scope_notification_snapshot"
+        },
+        {
+          "file": "drizzle/migrations/0494_technical_scope_followups.sql",
+          "symbol": "public.deal_technical_scope_occurrence_snapshot"
+        },
+        {
+          "file": "drizzle/migrations/0494_technical_scope_followups.sql",
+          "symbol": "public.deal_technical_scope_occurrence_current"
+        },
+        {
+          "file": "drizzle/migrations/0494_technical_scope_followups.sql",
+          "symbol": "public.deal_technical_scope_occurrence_target"
+        },
+        {
+          "file": "drizzle/migrations/0494_technical_scope_followups.sql",
+          "symbol": "public.deal_technical_scope_task_visible"
+        },
+        {
+          "file": "drizzle/migrations/0494_technical_scope_followups.sql",
+          "symbol": "techerp_technical_policy.blocked_tasks"
+        },
+        {
+          "file": "drizzle/migrations/0494_technical_scope_followups.sql",
+          "symbol": "public.deal_technical_scope_task_authority"
+        },
+        {
+          "file": "drizzle/migrations/0494_technical_scope_followups.sql",
+          "symbol": "public.deal_technical_scope_task_guard"
+        },
+        {
+          "file": "drizzle/migrations/0494_technical_scope_followups.sql",
+          "symbol": "public.deal_technical_scope_task_sync"
+        },
+        {
+          "file": "drizzle/migrations/0494_technical_scope_followups.sql",
+          "symbol": "public.deal_technical_scope_task_summary"
+        },
+        {
+          "file": "drizzle/migrations/0494_technical_scope_followups.sql",
+          "symbol": "public.deal_technical_scope_occurrence_add"
+        },
+        {
+          "file": "drizzle/migrations/0494_technical_scope_followups.sql",
+          "symbol": "public.deal_technical_scope_followup_capture"
+        },
+        {
+          "file": "drizzle/migrations/0494_technical_scope_followups.sql",
+          "symbol": "public.deal_technical_scope_due_tick"
+        },
+        {
+          "file": "drizzle/migrations/0494_technical_scope_followups.sql",
+          "symbol": "public.deal_technical_scope_access"
+        },
+        {
+          "file": "drizzle/migrations/0494_technical_scope_followups.sql",
+          "symbol": "public.deal_technical_scope_capabilities"
+        },
+        {
+          "file": "drizzle/migrations/0494_technical_scope_followups.sql",
+          "symbol": "public.deal_technical_scope_substitution_summary"
+        },
+        {
+          "file": "drizzle/migrations/0494_technical_scope_followups.sql",
+          "symbol": "public.deal_technical_scope_document"
+        },
+        {
+          "file": "drizzle/migrations/0494_technical_scope_followups.sql",
+          "symbol": "public.deal_technical_scope_context"
+        },
+        {
+          "file": "drizzle/migrations/0494_technical_scope_followups.sql",
+          "symbol": "public.deal_technical_scope_manage"
+        },
+        {
+          "file": "drizzle/migrations/0494_technical_scope_followups.sql",
+          "symbol": "public.sales_row_guard"
+        },
+        {
+          "file": "drizzle/migrations/0494_technical_scope_followups.sql",
+          "symbol": "public.deal_technical_scope_queue"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/deals/technical-scope-followups-postgres.test.ts",
+          "name": "technical followups SQL permits authorized source-bound task"
+        },
+        "missing_permission": {
+          "file": "src/lib/deals/technical-scope-followups-postgres.test.ts",
+          "name": "technical followups SQL rejects missing permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/deals/technical-scope-followups-postgres.test.ts",
+          "name": "technical followups SQL respects explicit deny"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/deals/technical-scope-followups-postgres.test.ts",
+          "name": "technical followups SQL isolates another workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/deals/technical-scope-followups-postgres.test.ts",
+          "name": "technical followups SQL rejects inactive member"
+        }
+      },
+      "files": {
+        "drizzle/migrations/0494_technical_scope_followups.sql": "f9a5cf1c80e4e4dbafdbc44dcee1dce9b1104f1b4aed35d40d15ad792d0b66ab"
       }
     }
   ],

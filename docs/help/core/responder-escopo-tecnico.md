@@ -8,7 +8,7 @@ route_pattern: /deals/$id/technical-scope
 min_permission:
 audience: internal
 sort_order: 183
-version: 1
+version: 2
 is_published: true
 ---
 
@@ -16,7 +16,7 @@ is_published: true
 
 **Para que serve:** Registrar a colaboração entre Comercial e Área Técnica no negócio, com escopo por serviço e resposta preservada.
 
-**Quem pode fazer:** O Comercial autorizado no pedido e no negócio pode solicitar apoio, complementar informações e concluir o escopo pelo Comercial. A resposta técnica exige atribuição ativa ao responsável e permissão em `techsales.technical_scope_reply`. Configurar os responsáveis exige `techsales.technical_scope.assign.workspace`.
+**Quem pode fazer:** O Comercial autorizado no pedido e no negócio pode solicitar apoio, complementar informações e concluir o escopo pelo Comercial. A resposta técnica exige permissão em `techsales.technical_scope_reply` e atribuição ativa ao responsável ou uma delegação válida ao substituto naquele pedido. Configurar os responsáveis exige `techsales.technical_scope.assign.workspace`.
 
 **Onde fica:** Abra o pedido em **Geral → Solicitações técnicas** ou pelo acesso a **Escopo técnico** na ficha do negócio. Durante a elaboração da proposta, a seção de escopo também permite solicitar apoio e conferir respostas compatíveis.
 
@@ -27,7 +27,7 @@ is_published: true
 1. No negócio ou no assistente da proposta, abra **Escopo técnico** e solicite apoio técnico.
 2. Descreva o que precisa ser definido, confira o responsável e informe os prazos de **primeira resposta** e de **entrega do escopo**. A primeira resposta deve estar no futuro e ocorrer até o prazo de entrega.
 3. Confira os itens e o escopo técnico inicial. Registre o pedido e acompanhe seu estado e histórico na mesma visão.
-4. Como responsável técnico, assuma o atendimento. Se faltarem dados, peça complementação com uma mensagem objetiva. O Comercial poderá acrescentar as informações solicitadas.
+4. Como responsável técnico, use **Iniciar elaboração** ou peça complementação com uma mensagem objetiva. São ações expressas de atendimento; apenas abrir ou ler o aviso não registra primeira resposta. O Comercial poderá acrescentar as informações solicitadas.
 5. Preencha a resposta e os campos de escopo de cada serviço. Eles incluem os dados gerais e os conjuntos próprios de Consultoria, Fábrica de Software, Outsourcing, Squad, Hunting e IA & Governança.
 6. Confira o conteúdo e entregue a resposta. O histórico identifica o autor e registra a conclusão pela Área Técnica. Se o Comercial concluir o pedido por conta própria, a autoria será Comercial.
 7. Como Comercial, abra a elaboração da proposta da mesma origem e escolha utilizar a resposta pronta. Confira o aviso de substituição antes de aplicar; a ação altera somente o rascunho que você está editando.
@@ -43,6 +43,9 @@ O negócio reúne a solicitação, os prazos e a resposta identificada. O Comerc
 - Cada serviço mantém seus próprios campos e vínculo à origem. Não se presume que dois itens com o mesmo nome representem o mesmo escopo.
 - Se a origem ou seus itens mudarem, confira e atualize o pedido antes de aplicar a resposta. O sistema não deve substituir silenciosamente itens diferentes.
 - A leitura do pedido não cumpre o prazo de resposta. Pedir complementação e entregar o escopo são ações expressas, com autoria e histórico.
+- A tarefa vinculada acompanha o estado da solicitação. Uma marcação de leitura na central de notificações não conclui essa tarefa nem libera a proposta.
+- Pedir informações ao Comercial não muda o prazo de entrega. Se for necessário ajustá-lo, registre a alteração e a justificativa no pedido.
+- Após um atraso, o substituto ativo e habilitado pode ser acionado para aquele pedido. A resposta mantém o autor real, sem trocar automaticamente o responsável original ou compartilhar a ficha comercial completa.
 - A conclusão pelo Comercial não se apresenta como aprovação técnica.
 - Os dados de venda ao cliente e os dados de compra da prestadora continuam independentes. Uma resposta técnica não compartilha documentos ou valores de uma parte com a outra.
 - Salvar a solicitação e utilizar sua resposta não cria contratos, assinaturas ou lançamentos financeiros.
@@ -58,5 +61,6 @@ O negócio reúne a solicitação, os prazos e a resposta identificada. O Comerc
 ## Relacionados
 
 - [Acompanhar solicitações de escopo técnico](/ajuda/core/acompanhar-solicitacoes-tecnicas)
+- [Ativar avisos e acompanhamento do escopo técnico](/ajuda/core/ativar-avisos-tecnicos)
 - [Gerenciar propostas](/ajuda/crm/gerenciar-propostas)
 - [Editar e enviar uma proposta](/ajuda/crm/editar-enviar-proposta)

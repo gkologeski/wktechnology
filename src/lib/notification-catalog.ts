@@ -1,4 +1,5 @@
 import { INBOX_CHANNEL_EVENT_DEFINITIONS } from "./workflows/inbox-channel-events";
+import { TECHNICAL_SCOPE_EVENT_DEFINITIONS } from "./workflows/technical-scope-events";
 
 // Shared metadata only. Registration never emits an event, grants access or enables a channel.
 export const NOTIFICATION_CATEGORIES = [
@@ -157,6 +158,9 @@ export const NOTIFICATION_EVENT_CATALOG = [
   active("shared.message.received", "Mensagem de WhatsApp recebida", "message", "crm"),
   ...INBOX_CHANNEL_EVENT_DEFINITIONS.map(({ key, label, moduleKey }) =>
     active(key, label, "message", moduleKey),
+  ),
+  ...TECHNICAL_SCOPE_EVENT_DEFINITIONS.map(({ key, label, moduleKey, scheduling }) =>
+    active(key, label, scheduling === "overdue" ? "sla" : "task", moduleKey),
   ),
   planned("shared.mention.created", "Menção recebida", "mention", null),
 ] as const satisfies readonly EventDefinition[];

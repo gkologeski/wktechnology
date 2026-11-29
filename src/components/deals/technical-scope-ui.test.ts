@@ -21,6 +21,8 @@ const m = vi.hoisted(() => ({
   permissions: vi.fn(),
   viewAs: vi.fn(),
   auth: vi.fn(),
+  notificationSetup: vi.fn(),
+  activateNotifications: vi.fn(),
 }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-router", async () => {
@@ -37,6 +39,10 @@ vi.mock("@/lib/deals/technical-scope.functions", () => ({
   getTechnicalScopeMembers: m.members,
   getTechnicalScopeQueue: m.queue,
   getTechnicalScopeHistory: m.history,
+}));
+vi.mock("@/lib/deals/technical-scope-notifications.functions", () => ({
+  getTechnicalScopeNotificationSetup: m.notificationSetup,
+  activateTechnicalScopeNotifications: m.activateNotifications,
 }));
 vi.mock("@/lib/access-control/use-permissions", () => ({ usePermissions: m.permissions }));
 vi.mock("@/lib/auth", () => ({ useAuth: m.auth }));
@@ -204,6 +210,15 @@ beforeEach(() => {
   m.viewAs.mockReturnValue(null);
   m.confirm.mockResolvedValue(false);
   m.get.mockResolvedValue(context());
+  m.notificationSetup.mockResolvedValue({
+    canManage: true,
+    enabled: false,
+    workflows: [],
+    readiness: {
+      email: { status: "disabled", reason: null },
+      whatsapp: { status: "disabled", reason: null },
+    },
+  });
   (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 });
 afterEach(async () => {
@@ -219,6 +234,24 @@ async function render(component: React.ReactNode) {
   });
 }
 const workspace = () => createElement(TechnicalScopeWorkspace, { source: { dealId: DEAL } });
+async function deliverTechnicalScope() {
+  const message = host.querySelector('textarea[id^="technical-message-"]')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(
+      message,
+      "Escopo concluído com critérios técnicos verificáveis.",
+    );
+    message.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await act(async () =>
+    Array.from(host.querySelectorAll("button"))
+      .find((button) => button.textContent === "Entregar escopo técnico")!
+      .click(),
+  );
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  });
+}
 
 it("technical scope UI denies missing permission before reading context", async () => {
   m.permissions.mockReturnValue(permissions([]));
@@ -231,6 +264,56 @@ it("technical scope UI fails closed when permissions fail", async () => {
   await render(workspace());
   expect(m.get).not.toHaveBeenCalled();
   expect(host.textContent).toContain("Não foi possível verificar");
+});
+it("technical scope UI confirms an actual backup completion before the subsequent request access closes", async () => {
+  const value = context();
+  value.requests[0]!.assigneeId = "50000000-0000-4000-8000-000000000001";
+  value.requests[0]!.question = "PRIVATE_CLOSED_REQUEST";
+  const ready = { ...value.requests[0]!, status: "ready" as const, version: 2 };
+  m.get.mockResolvedValue(value);
+  m.manage.mockImplementationOnce(async () => {
+    m.get.mockRejectedValue(new Error("permission denied"));
+    return ready;
+  });
+  await render(workspace());
+  await deliverTechnicalScope();
+  expect(m.manage).toHaveBeenCalledWith({
+    data: expect.objectContaining({ id: ready.id, action: "respond_technical" }),
+  });
+  expect(host.textContent).toContain("Encerramento registrado com sucesso.");
+  expect(host.textContent).toContain("Voltar para solicitações técnicas");
+  expect(host.textContent).not.toContain("PRIVATE_CLOSED_REQUEST");
+  expect(host.querySelector("textarea")).toBeNull();
+  expect(host.textContent).not.toContain("Solicitações indisponíveis");
+});
+it("technical scope UI does not report terminal success for an unsuccessful write", async () => {
+  m.manage.mockRejectedValueOnce(new Error("Resposta não registrada no servidor."));
+  await render(workspace());
+  await deliverTechnicalScope();
+  expect(host.textContent).toContain("Resposta não registrada no servidor.");
+  expect(host.textContent).not.toContain("Encerramento registrado com sucesso.");
+  expect(m.get).toHaveBeenCalledTimes(1);
+});
+it("technical scope UI discards a late terminal confirmation after changing user and workspace", async () => {
+  const value = context();
+  let resolve!: (saved: DealTechnicalScopeContext["requests"][number]) => void;
+  m.manage.mockReturnValueOnce(
+    new Promise<DealTechnicalScopeContext["requests"][number]>((done) => {
+      resolve = done;
+    }),
+  );
+  await render(workspace());
+  await deliverTechnicalScope();
+  const next = context();
+  next.requests[0]!.question = "CURRENT_USER_REQUEST";
+  m.get.mockResolvedValue(next);
+  m.auth.mockReturnValue({ user: { id: "70000000-0000-4000-8000-000000000001" } });
+  m.permissions.mockReturnValue(permissions(allKeys, { workspaceId: "another-workspace" }));
+  await render(workspace());
+  await act(async () => resolve({ ...value.requests[0]!, status: "ready", version: 2 }));
+  expect(host.textContent).toContain("CURRENT_USER_REQUEST");
+  expect(host.textContent).not.toContain("Encerramento registrado com sucesso.");
+  expect(m.get).toHaveBeenCalledTimes(2);
 });
 it("technical scope UI requires an active workspace and session", async () => {
   m.permissions.mockReturnValue(permissions(allKeys, { workspaceId: null }));
@@ -267,11 +350,44 @@ it("technical scope UI never renders a failed context as an empty authorized lis
 });
 it("technical scope UI shows quantities and scope without financial source fields", async () => {
   await render(workspace());
-  expect(host.textContent).toContain("170 h");
+  expect(host.textContent).toContain("170 × h");
   expect(host.textContent).toContain("Funcionalidades e solução");
   expect(host.textContent).not.toContain("Valor total");
   expect(host.textContent).not.toContain("Condições de pagamento");
   expect(host.textContent).not.toContain("R$");
+});
+it("technical scope UI uses the shared catalogue unit label without exposing billing values", async () => {
+  const value = context();
+  value.items[0]!.unit = "hour";
+  m.get.mockResolvedValue(value);
+  await render(workspace());
+  expect(host.textContent).toContain("170 × hora");
+  expect(host.textContent).not.toContain("170 hour");
+  expect(host.textContent).not.toContain("R$");
+});
+it("technical scope UI explains unavailable substitution only for an active overdue request", async () => {
+  const value = context();
+  value.requests[0]!.firstResponseDueAt = new Date(Date.now() - 3_600_000).toISOString();
+  value.requests[0]!.deliveryDueAt = new Date(Date.now() - 1_800_000).toISOString();
+  value.requests[0]!.substitution = { state: "unavailable", label: "PRIVATE_SERVER_LABEL" };
+  m.get.mockResolvedValue(value);
+  await render(workspace());
+  expect(host.textContent).toContain(
+    "Sem substituto ativo e autorizado; o responsável original permanece.",
+  );
+  expect(host.textContent).not.toContain("PRIVATE_SERVER_LABEL");
+});
+it("technical scope UI hides an old substitution warning when the request is completed", async () => {
+  const value = context();
+  value.requests[0]!.status = "ready";
+  value.requests[0]!.firstResponseDueAt = new Date(Date.now() - 3_600_000).toISOString();
+  value.requests[0]!.deliveryDueAt = new Date(Date.now() - 1_800_000).toISOString();
+  value.requests[0]!.substitution = { state: "unavailable", label: "PRIVATE_SERVER_LABEL" };
+  m.get.mockResolvedValue(value);
+  await render(workspace());
+  expect(host.textContent).not.toContain("Sem substituto ativo e autorizado");
+  expect(host.textContent).not.toContain("PRIVATE_SERVER_LABEL");
+  expect(host.textContent).not.toContain("Entrega do escopo atrasada");
 });
 for (const family of [
   "consultoria",
@@ -586,4 +702,69 @@ it("technical scope settings retain only the selected manager while searching fo
     substituteId: substitute.id,
     operationId: expect.any(String),
   });
+});
+
+it("technical scope settings keep activation separate and protect responsible edits while it is pending", async () => {
+  const value = context();
+  value.capabilities.canConfigure = true;
+  const manager = { id: ACTOR, name: "Gestor técnico", active: true, eligible: true };
+  value.settings.manager = manager;
+  m.members.mockResolvedValue([manager]);
+  m.permissions.mockReturnValue(
+    permissions([
+      ...allKeys,
+      "techsales.technical_scope.assign.workspace",
+      "system.workflows.view.workspace",
+      "system.workflows.create.workspace",
+      "system.workflows.update.workspace",
+      "system.workflows.manage.workspace",
+    ]),
+  );
+  let resolve!: (value: unknown) => void;
+  m.activateNotifications.mockReturnValue(
+    new Promise((done) => {
+      resolve = done;
+    }),
+  );
+  const save = vi.fn();
+  await render(createElement(TechnicalScopeSettings, { context: value, disabled: false, save }));
+  await act(async () =>
+    Array.from(host.querySelectorAll("button"))
+      .find((button) => button.textContent === "Responsáveis técnicos")!
+      .click(),
+  );
+  await act(async () => {
+    await new Promise((done) => setTimeout(done, 25));
+  });
+  const activate = Array.from(document.body.querySelectorAll<HTMLButtonElement>("button")).find(
+    (button) => button.textContent === "Ativar avisos técnicos",
+  )!;
+  const responsibleSave = Array.from(
+    document.body.querySelectorAll<HTMLButtonElement>("button"),
+  ).find((button) => button.textContent === "Salvar responsáveis")!;
+  expect(responsibleSave.disabled).toBe(false);
+  await act(async () => activate.click());
+  expect(responsibleSave.disabled).toBe(true);
+  expect(
+    Array.from(document.body.querySelectorAll<HTMLButtonElement>("button")).find(
+      (button) => button.textContent === "Cancelar",
+    )!.disabled,
+  ).toBe(true);
+  expect(save).not.toHaveBeenCalled();
+  const enabled = {
+    canManage: true,
+    enabled: true,
+    workflows: [],
+    readiness: {
+      email: { status: "disabled", reason: null },
+      whatsapp: { status: "disabled", reason: null },
+    },
+  };
+  m.notificationSetup.mockResolvedValue(enabled);
+  await act(async () => resolve(enabled));
+  await act(async () => {
+    await new Promise((done) => setTimeout(done, 25));
+  });
+  expect(responsibleSave.disabled).toBe(false);
+  expect(save).not.toHaveBeenCalled();
 });

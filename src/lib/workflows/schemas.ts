@@ -41,6 +41,7 @@ export const EntityEnum = z.enum([
   "hiring_fiscal_documents",
   "whatsapp_messages",
   "inbox_channel_occurrences",
+  "deal_technical_scope_requests",
 ]);
 
 const WritableTableEnum = z.enum([

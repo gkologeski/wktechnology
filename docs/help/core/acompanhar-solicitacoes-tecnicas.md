@@ -8,7 +8,7 @@ route_pattern: /technical-scope
 min_permission:
 audience: internal
 sort_order: 182
-version: 1
+version: 2
 is_published: true
 ---
 
@@ -25,7 +25,7 @@ is_published: true
 ## Passo a passo
 
 1. Abra **Solicitações técnicas** no grupo **Geral**.
-2. Confira os pedidos disponíveis para você, o estado e os prazos de primeira resposta e entrega do escopo. A lista considera seu acesso atual.
+2. Confira os pedidos disponíveis para você, a prioridade e os prazos de primeira resposta e entrega do escopo. A fila distingue atraso atual de uma resposta que já aconteceu depois do prazo.
 3. Abra o pedido para consultar o contexto técnico, os itens e o histórico. A visão técnica exibe somente os dados necessários ao escopo, quantidades, horas e prazos.
 4. Se você for o responsável técnico autorizado, assuma o atendimento, peça complementação ou prepare a resposta. Consulte [Responder e concluir o escopo técnico](/ajuda/core/responder-escopo-tecnico).
 5. Use os controles de página para consultar outros pedidos. O histórico de cada pedido também é paginado e mantém a versão que você está conferindo.
@@ -36,6 +36,16 @@ is_published: true
 
 O pedido mantém prazo, responsável, estado e autoria da resposta. A Área Técnica participa sem precisar de acesso à ficha comercial completa. Abrir ou ler o pedido não equivale a responder ou concluir o escopo.
 
+## Tarefas e avisos
+
+- Cada pedido novo possui uma tarefa vinculada. Execute-a pelo próprio pedido; o estado acompanha o início, a entrega ou o cancelamento da solicitação.
+- Acesso à solicitação técnica não concede acesso geral a todas as tarefas ou aos valores do negócio.
+- Com os avisos técnicos ativados no workspace, a abertura e as mudanças relevantes geram avisos na central existente. O Comercial recebe o aviso de escopo pronto para continuar a proposta.
+- Primeira resposta e entrega são acompanhadas separadamente. Ler a notificação não cumpre nenhum dos dois prazos.
+- Um atraso pode acionar o substituto configurado, desde que esteja ativo, autorizado e com acesso limitado àquele pedido. O responsável original não é trocado automaticamente.
+- E-mail e WhatsApp respeitam a configuração dos canais, as preferências e os horários permitidos. WhatsApp exige consentimento e fica limitado aos pedidos urgentes e aos atrasos previstos nas regras.
+- Uma solicitação pronta ou cancelada deixa de ser mostrada como atraso ativo. O histórico da resposta permanece disponível.
+
 ## Regras e limites
 
 - A primeira resposta e a entrega são definidas em cada solicitação; a primeira resposta deve estar no futuro e até o prazo de entrega. Não existe um prazo padrão que substitua essas escolhas.
@@ -44,7 +54,7 @@ O pedido mantém prazo, responsável, estado e autoria da resposta. A Área Téc
 - O Comercial pode responder por conta própria. Essa conclusão é identificada como **Comercial**, sem atribuir validação à Área Técnica.
 - As respostas e alterações preservam histórico. Uma alteração concorrente exige atualizar o pedido antes de continuar.
 - A fila não envia documentos ao cliente ou à prestadora, não cria contratos e não gera pagamentos ou recebimentos.
-- A prioridade registrada orienta o acompanhamento do pedido. Marcar prioridade não envia e-mail ou WhatsApp por si só. Acompanhe o estado e os prazos na fila.
+- A prioridade orienta a fila e os avisos configurados. Ela não dispensa consentimento, limites de envio ou horário de silêncio, nem confirma que uma mensagem foi entregue.
 
 ## Erros comuns
 
@@ -56,5 +66,6 @@ O pedido mantém prazo, responsável, estado e autoria da resposta. A Área Téc
 ## Relacionados
 
 - [Responder e concluir o escopo técnico](/ajuda/core/responder-escopo-tecnico)
+- [Ativar avisos e acompanhamento do escopo técnico](/ajuda/core/ativar-avisos-tecnicos)
 - [Gerenciar propostas](/ajuda/crm/gerenciar-propostas)
 - [Editar e enviar uma proposta](/ajuda/crm/editar-enviar-proposta)

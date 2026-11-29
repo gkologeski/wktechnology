@@ -1,4 +1,5 @@
 import { INBOX_CHANNEL_RUNTIME_READY, INBOX_OCCURRENCE_FIELDS } from "./inbox-channel-events";
+import { TECHNICAL_SCOPE_NOTIFICATION_FIELDS } from "./technical-scope-events";
 import type { NotificationDeliveryConfig } from "@/lib/notifications/delivery-types";
 import type { NotificationRecipientRule } from "@/lib/notification-recipients";
 import type { WorkflowNotificationEventSelection } from "./notification-events";
@@ -33,7 +34,8 @@ export type WorkflowEntity =
   | "hiring_preparation_requests"
   | "hiring_fiscal_documents"
   | "whatsapp_messages"
-  | "inbox_channel_occurrences";
+  | "inbox_channel_occurrences"
+  | "deal_technical_scope_requests";
 
 /** Named occurrences can read these sources; generic actions cannot mutate them. */
 export const WORKFLOW_READONLY_SOURCE_TABLES = [
@@ -43,6 +45,7 @@ export const WORKFLOW_READONLY_SOURCE_TABLES = [
   "hiring_fiscal_documents",
   "whatsapp_messages",
   "inbox_channel_occurrences",
+  "deal_technical_scope_requests",
 ] as const;
 
 export function isWorkflowReadonlySource(table: string): boolean {
@@ -583,11 +586,23 @@ export const ENTITY_LABELS: Record<WorkflowEntity, string> = {
   hiring_fiscal_documents: "Documentos fiscais de contratação",
   whatsapp_messages: "Mensagens de WhatsApp (Inbox)",
   inbox_channel_occurrences: "Atendimento multicanal (Inbox)",
+  deal_technical_scope_requests: "Solicitações de escopo técnico",
 };
 
 // Grupos por módulo (para dropdown do builder).
 export const ENTITY_GROUPS: Array<{ label: string; entities: WorkflowEntity[] }> = [
-  { label: "Vendas", entities: ["leads", "contacts", "companies", "deals", "quotes", "proposals"] },
+  {
+    label: "Vendas",
+    entities: [
+      "leads",
+      "contacts",
+      "companies",
+      "deals",
+      "quotes",
+      "proposals",
+      "deal_technical_scope_requests",
+    ],
+  },
   {
     label: "Atendimento",
     entities: [
@@ -864,6 +879,7 @@ export const RECORD_ACTION_MODULES: RecordActionModule[] = [
 
 // Common fields by entity, used in filter dropdowns and set_field actions
 export const ENTITY_FIELDS: Record<WorkflowEntity, string[]> = {
+  deal_technical_scope_requests: [...TECHNICAL_SCOPE_NOTIFICATION_FIELDS],
   inbox_channel_occurrences: [...INBOX_OCCURRENCE_FIELDS],
   whatsapp_messages: [
     "id",

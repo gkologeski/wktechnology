@@ -443,9 +443,14 @@ function previewRuleRow(entity: string, trigger: unknown, actions?: unknown[]) {
       {
         type: "send_notification",
         title: "Atualização no TechERP",
-        ...(entity === "hiring_preparation_requests"
-          ? { recipients: [{ kind: "pending_approvers" }] }
-          : {}),
+        ...(entity === "deal_technical_scope_requests"
+          ? {
+              recipients: [{ kind: "source_responsible" }],
+              delivery: { channels: ["inapp", "email"], fallback: "none", priority: "normal" },
+            }
+          : entity === "hiring_preparation_requests"
+            ? { recipients: [{ kind: "pending_approvers" }] }
+            : {}),
       },
     ],
     draft_trigger: null,
@@ -490,6 +495,63 @@ it("does not describe an arbitrary recipient as an executable preparation approv
   const result = await call(previewNotificationWorkflow, { workspaceId: W, workflowId: U });
   expect(result).toMatchObject({ realMessages: 0, notificationSteps: 0 });
   expect(from.mock.calls.map(([table]) => table)).toEqual(["workflows"]);
+});
+
+it.each([
+  {
+    label: "missing delivery",
+    action: {
+      type: "send_notification",
+      title: "Atualização técnica",
+      recipients: [{ kind: "source_responsible" }],
+    },
+  },
+  {
+    label: "missing recipients",
+    action: {
+      type: "send_notification",
+      title: "Atualização técnica",
+      delivery: { channels: ["inapp"], fallback: "none" },
+    },
+  },
+  {
+    label: "arbitrary workflow-owner recipient",
+    action: {
+      type: "send_notification",
+      title: "Atualização técnica",
+      recipients: [{ kind: "workflow_owner" }],
+      delivery: { channels: ["inapp"], fallback: "none" },
+    },
+  },
+  {
+    label: "WhatsApp without an urgent branch",
+    action: {
+      type: "send_notification",
+      title: "Atualização técnica",
+      recipients: [{ kind: "source_responsible" }],
+      delivery: { channels: ["inapp", "whatsapp"], fallback: "email", priority: "high" },
+    },
+  },
+  {
+    label: "direct external transport",
+    action: { type: "webhook", url: "https://example.test/technical-notice" },
+  },
+])("refuses an invalid technical notification draft: $label", async ({ action }) => {
+  previewRuleRow(
+    "deal_technical_scope_requests",
+    workflowNotificationEventTrigger("crm.technical_scope.requested"),
+    [action],
+  );
+  const result = await call(previewNotificationWorkflow, { workspaceId: W, workflowId: U });
+  expect(result).toEqual({
+    notificationSteps: 0,
+    channels: [],
+    realMessages: 0,
+    issues: ["Há campos incompletos na regra. Revise e salve o rascunho."],
+  });
+  expect(state.rpc).not.toHaveBeenCalled();
+  expect(from.mock.calls.map(([table]) => table)).toEqual(["workflows"]);
+  expect(state.record).toHaveBeenCalledWith(ctx.supabase, "workflows", U, "view");
 });
 
 it.each([
