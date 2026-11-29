@@ -557,7 +557,6 @@ END $function$;
 -- Callback/private worker identities retain no direct API execution.
 REVOKE ALL ON FUNCTION public.contract_handoff_enqueue(text,uuid),public.contract_handoff_source_event(),public.contract_handoff_state(public.contract_handoffs),public.contract_handoff_tick(int) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.contract_handoff_tick(int) TO service_role;
-NOTIFY pgrst,'reload schema';
 
 -- Creates only a draft contract; its legal/financial approval chain and signature remain independent.
 CREATE OR REPLACE FUNCTION public.sales_standalone_contract_from_draft(p_draft uuid,p_reason text,p_fields jsonb DEFAULT '{}')
@@ -576,7 +575,7 @@ BEGIN
  IF jsonb_typeof(f->'total_value') IS DISTINCT FROM 'number' OR jsonb_typeof(f->'currency') IS DISTINCT FROM 'string' OR EXISTS(SELECT 1 FROM jsonb_each(f)x WHERE x.key IN('starts_at','ends_at','title','number') AND jsonb_typeof(x.value) NOT IN('string','null')) THEN
   RAISE EXCEPTION 'Valor e moeda inválidos.' USING ERRCODE='22023';END IF;
  v_total:=(f->>'total_value')::numeric;v_currency:=coalesce(nullif(btrim(f->>'currency'),''),'BRL');
- IF v_total IS NULL OR v_total::text IN('NaN','Infinity','-Infinity') OR v_total<0 OR v_total>9999999999999 OR v_currency !~ '^[A-Z]{3}$' OR length(coalesce(f->>'title',''))>255 OR length(coalesce(f->>'number',''))>100 THEN
+ IF v_total IS NULL OR v_total::text IN('NaN','Infinity','-Infinity') OR v_total<0 OR v_total>999999999999.99 OR v_total<>round(v_total,2) OR v_currency !~ '^[A-Z]{3}$' OR length(coalesce(f->>'title',''))>255 OR length(coalesce(f->>'number',''))>100 THEN
   RAISE EXCEPTION 'Confira valor, moeda, título e número.' USING ERRCODE='22023';END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended(p_draft::text,0));
  SELECT * INTO d FROM public.contract_drafts WHERE id=p_draft AND workspace_id=w FOR UPDATE;
@@ -588,6 +587,8 @@ BEGIN
  SELECT * INTO de FROM public.deals WHERE id=d.deal_id AND workspace_id=w AND deleted_at IS NULL;
  IF de.id IS NULL THEN RAISE EXCEPTION 'Negócio indisponível.' USING ERRCODE='42501';END IF;
  IF de.company_id IS NOT NULL AND NOT public.sales_record_access('companies',de.company_id,'view') THEN RAISE EXCEPTION 'Cliente indisponível.' USING ERRCODE='42501';END IF;
+ IF d.legal_entity_id IS NULL OR NOT EXISTS(SELECT 1 FROM public.legal_entities e WHERE e.id=d.legal_entity_id AND e.workspace_id=w AND e.active) THEN
+  RAISE EXCEPTION 'A entidade legal da minuta aceita deve estar definida e ativa neste workspace. Solicite revisão jurídica e novo aceite se precisar alterá-la.' USING ERRCODE='23514';END IF;
  SELECT document_id INTO existing FROM sales_private.document_standalone_entries WHERE kind='contract' AND source_draft_id=d.id;
  IF existing IS NOT NULL THEN
   IF NOT public.work_record_access('techcontracts.contracts',existing,'view') THEN RAISE EXCEPTION 'Contrato indisponível.' USING ERRCODE='42501';END IF;
@@ -599,12 +600,14 @@ BEGIN
  VALUES('contract',i,w,d.deal_id,auth.uid(),btrim(p_reason),ARRAY['quote','proposal'],d.id);
  INSERT INTO sales_private.document_entry_insert_tickets(document_id,workspace_id,actor_id,transaction_id) VALUES(i,w,auth.uid(),txid_current());
  INSERT INTO public.contracts(id,workspace_id,owner_id,assigned_to,title,role,document_kind,status,deal_id,counterparty_company_id,
-   contracting_legal_entity_id,legal_entity_id,body_html,total_value,currency,starts_at,ends_at,number,metadata)
+   contracting_legal_entity_id,legal_entity_id,body_html,total_value,currency,starts_at,ends_at,number,metadata,public_token)
  VALUES(i,w,auth.uid(),auth.uid(),coalesce(nullif(btrim(f->>'title'),''),d.title),'provider','main','draft',d.deal_id,de.company_id,
-   d.legal_entity_id,d.legal_entity_id,d.body_html,v_total,v_currency,v_start,v_end,nullif(f->>'number',''),'{}');
+   d.legal_entity_id,d.legal_entity_id,d.body_html,v_total,v_currency,v_start,v_end,nullif(f->>'number',''),'{}',encode(extensions.gen_random_bytes(24),'hex'));
  INSERT INTO public.contract_events(workspace_id,contract_id,actor_id,event_type,payload)
  VALUES(w,i,auth.uid(),'standalone_draft_converted',jsonb_build_object('draft_id',d.id,'revision',d.revision,'skipped_steps',ARRAY['quote','proposal']));
  RETURN jsonb_build_object('contract_id',i,'created',true);
 END $$;
 REVOKE ALL ON FUNCTION public.sales_standalone_contract_from_draft(uuid,text,jsonb) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.sales_standalone_contract_from_draft(uuid,text,jsonb) TO authenticated;
+
+NOTIFY pgrst,'reload schema';

@@ -30754,7 +30754,7 @@
         }
       ],
       "files": {
-        "drizzle/migrations/0498_standalone_sales_documents.sql": "56b68bd89c31af3df199d868aced5d0d196880b817d0a9b0fdbd78103e0ed773",
+        "drizzle/migrations/0498_standalone_sales_documents.sql": "e3475276136b405b29dafe53abd31d9857ea955eb782eb59094cde2c60be8e84",
         "src/components/contracts/contract-entry-reason-field.tsx": "05f500cd8a2c316e77e684b99ae8c6df750b87965771fd98bb5959f9b675c3b2",
         "src/components/contracts/quick-create-contract-dialog.tsx": "782bacebe41fe125888ce6bc7d2d4d9fc4c567096d6c8882b6da9f822f9f4610",
         "src/components/contracts/standalone-entry-history.tsx": "7f706d391b30bfd3421c3cf315045b62737754148cbed19a1e109eb51872fb72",

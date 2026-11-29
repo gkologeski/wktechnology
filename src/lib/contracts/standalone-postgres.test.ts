@@ -157,6 +157,7 @@ beforeAll(async () => {
     ["0218_order3_completion_prepare.sql", "work_action_prefix"],
     ["0218_order3_completion_prepare.sql", "work_context_access"],
     ["0216_work_core_prepare.sql", "work_record_access"],
+    ["0216_work_core_prepare.sql", "work_time_project_reference_allowed"],
     ["0222_order4_sales_prepare.sql", "sales_access_context"],
     ["0222_order4_sales_prepare.sql", "sales_context_access"],
     ["0222_order4_sales_prepare.sql", "sales_record_context_access"],
@@ -170,17 +171,17 @@ beforeAll(async () => {
   );
   await db.unsafe(readFileSync("tests/fixtures/contract-proposal.sql", "utf8"));
   await db.unsafe(`
-    CREATE SCHEMA extensions; CREATE EXTENSION pgcrypto SCHEMA extensions;
+    CREATE SCHEMA extensions; CREATE EXTENSION pgcrypto SCHEMA extensions; GRANT USAGE ON SCHEMA extensions TO authenticated,service_role;
     INSERT INTO sales_resource_catalog(table_name,resource,responsibles,shared,id_column) VALUES('proposals','techsales.proposals',ARRAY['assigned_to','owner_id'],false,'id');
     ALTER TABLE workspaces ADD COLUMN name text;
     CREATE TABLE quotes(id uuid PRIMARY KEY,workspace_id uuid,owner_id uuid,assigned_to uuid,status text);
     ALTER TABLE proposals ALTER COLUMN id SET DEFAULT gen_random_uuid();
     ALTER TABLE proposals ADD COLUMN variables jsonb NOT NULL DEFAULT '{}',ADD COLUMN legal_entity_id uuid,ADD COLUMN expires_at timestamptz;
     ALTER TABLE proposals ALTER COLUMN status SET DEFAULT 'draft';ALTER TABLE proposals ALTER COLUMN locked SET DEFAULT false;ALTER TABLE proposals ALTER COLUMN version SET DEFAULT 1;
-    ALTER TABLE deals ADD COLUMN deleted_at timestamptz,ADD COLUMN company_id uuid,ADD COLUMN pipeline_id uuid,ADD COLUMN stage text,ADD COLUMN stage_substatus_id uuid;
+    ALTER TABLE deals ADD COLUMN deleted_at timestamptz,ADD COLUMN company_id uuid,ADD COLUMN pipeline_id uuid,ADD COLUMN stage text,ADD COLUMN stage_substatus_id uuid,ADD COLUMN legal_entity_id uuid;
     ALTER TABLE deal_line_items ADD COLUMN created_at timestamptz DEFAULT now();
     ALTER TABLE contracts ALTER COLUMN id SET DEFAULT gen_random_uuid();
-    ALTER TABLE contracts ADD COLUMN role text DEFAULT 'provider',ADD COLUMN document_kind text DEFAULT 'main',ADD COLUMN title text,ADD COLUMN body_html text,ADD COLUMN contracting_legal_entity_id uuid,ADD COLUMN legal_entity_id uuid,ADD COLUMN total_value numeric,ADD COLUMN currency text DEFAULT 'BRL',ADD COLUMN payment_method text,ADD COLUMN payment_terms jsonb,ADD COLUMN starts_at date,ADD COLUMN ends_at date,ADD COLUMN number text,ADD COLUMN hiring_request_origin uuid,ADD COLUMN created_at timestamptz DEFAULT now(),ADD COLUMN updated_at timestamptz DEFAULT now();
+    ALTER TABLE contracts ADD COLUMN role text DEFAULT 'provider',ADD COLUMN document_kind text DEFAULT 'main',ADD COLUMN title text,ADD COLUMN body_html text,ADD COLUMN contracting_legal_entity_id uuid,ADD COLUMN legal_entity_id uuid,ADD COLUMN total_value numeric(14,2),ADD COLUMN currency text DEFAULT 'BRL',ADD COLUMN payment_method text,ADD COLUMN payment_terms jsonb,ADD COLUMN starts_at date,ADD COLUMN ends_at date,ADD COLUMN number text,ADD COLUMN hiring_request_origin uuid,ADD COLUMN created_at timestamptz DEFAULT now(),ADD COLUMN updated_at timestamptz DEFAULT now(),ADD COLUMN public_token text;
     ALTER TABLE contracts ALTER COLUMN status SET DEFAULT 'draft';
     CREATE TABLE contract_templates(id uuid PRIMARY KEY,workspace_id uuid,name text,role text,body_html text,defaults jsonb DEFAULT '{}',service_type text,status text,is_default boolean DEFAULT false);
     CREATE TABLE contract_template_services(workspace_id uuid,template_id uuid,service_catalog_id uuid);
@@ -199,7 +200,7 @@ beforeAll(async () => {
     CREATE TABLE contract_forsign_operations(id uuid,workspace_id uuid,contract_id uuid,contract_hash text,operation_id bigint,status text);
     CREATE FUNCTION public.contract_legacy_validated(uuid,uuid) RETURNS boolean LANGUAGE sql AS $$SELECT false$$;
     CREATE FUNCTION public.hiring_contract_fingerprint(uuid) RETURNS text LANGUAGE sql AS $$SELECT ''::text$$;
-    GRANT SELECT,INSERT,UPDATE ON proposals TO authenticated;GRANT SELECT ON deals,companies,contract_templates TO authenticated;
+    GRANT SELECT,INSERT,UPDATE ON proposals TO authenticated;GRANT SELECT ON deals,companies,contract_templates,legal_entities TO authenticated;
     CREATE POLICY proposal_view ON proposals FOR SELECT TO authenticated USING(sales_context_access((SELECT work_access_context()),workspace_id,'techsales.proposals','view',ARRAY[coalesce(assigned_to,owner_id)]));
     CREATE POLICY proposal_create ON proposals FOR INSERT TO authenticated WITH CHECK(sales_context_access((SELECT work_access_context()),workspace_id,'techsales.proposals','create',ARRAY[coalesce(assigned_to,owner_id)]));
     CREATE POLICY proposal_update ON proposals FOR UPDATE TO authenticated USING(sales_context_access((SELECT work_access_context()),workspace_id,'techsales.proposals','update',ARRAY[coalesce(assigned_to,owner_id)]));
@@ -228,8 +229,20 @@ beforeAll(async () => {
   await db.unsafe(
     `CREATE TRIGGER sales_proposal_guard BEFORE INSERT OR UPDATE ON proposals FOR EACH ROW EXECUTE FUNCTION sales_proposal_guard();`,
   );
+  for (const [file, name] of [
+    ["0219_order3_completion_activate.sql", "contract_process_guard"],
+    ["0217_work_core_activate.sql", "work_core_guard"],
+    ["0316_cnpj_operational_linkage_and_summary.sql", "record_legal_entity_guard"],
+  ])
+    await db.unsafe(sourceFunction("drizzle/migrations/" + file, name));
+  await db.unsafe(`CREATE TRIGGER zzz_work_core_guard BEFORE INSERT OR UPDATE OR DELETE ON contracts FOR EACH ROW EXECUTE FUNCTION work_core_guard();
+    CREATE TRIGGER zzzz_contract_process_guard BEFORE INSERT OR UPDATE ON contracts FOR EACH ROW EXECUTE FUNCTION contract_process_guard();
+    CREATE TRIGGER cnpj_active_legal_entity_id BEFORE INSERT OR UPDATE OF legal_entity_id,workspace_id ON contract_drafts FOR EACH ROW EXECUTE FUNCTION record_legal_entity_guard('legal_entity_id');
+    CREATE TRIGGER cnpj_active_contracting_legal_entity_id BEFORE INSERT OR UPDATE OF contracting_legal_entity_id,workspace_id ON contracts FOR EACH ROW EXECUTE FUNCTION record_legal_entity_guard('contracting_legal_entity_id');
+    CREATE TRIGGER cnpj_active_legal_entity_id BEFORE INSERT OR UPDATE OF legal_entity_id,workspace_id ON contracts FOR EACH ROW EXECUTE FUNCTION record_legal_entity_guard('legal_entity_id');`);
   await db.unsafe(readFileSync("drizzle/migrations/0498_standalone_sales_documents.sql", "utf8"));
   await db`insert into workspaces(id) values(${W}),(${B})`;
+  await db`insert into legal_entities(id,workspace_id,created_by,is_default,active) values(${IDs[2]},${W},${U},true,true)`;
   await db`insert into profiles(id,active_workspace_id,full_name) values(${U},${W},'Responsável de teste'),(${O},${W},'Jurídico de teste')`;
   await db`insert into workspace_members(workspace_id,user_id) values(${W},${U}),(${W},${O})`;
   await db`insert into job_roles(id,workspace_id) values(${R},${W})`;
@@ -264,6 +277,7 @@ const NORMAL = [
   "techcontracts.contracts.create.workspace",
   "techcontracts.contracts.view.workspace",
   "techcontracts.contracts.update.workspace",
+  "techcontracts.contracts.assign.workspace",
   "techcontracts.contract_drafts.create.workspace",
   "techcontracts.contract_drafts.view.workspace",
   "techcontracts.contract_drafts.approve.workspace",
@@ -555,17 +569,34 @@ it("standalone SQL preserves accepted draft text and real Legal/Finance handoffs
     ).toBe(1);
     await tx`select set_config('request.jwt.claims',${JSON.stringify({ sub: U, role: "authenticated" })},true)`;
     await tx.unsafe("SET LOCAL ROLE authenticated");
+    for (const mode of ["inactive", "foreign"]) {
+      await tx.unsafe("RESET ROLE");
+      if (mode === "inactive") await tx`update legal_entities set active=false where id=${IDs[2]}`;
+      else await tx`update legal_entities set workspace_id=${B} where id=${IDs[2]}`;
+      await tx.unsafe("SET LOCAL ROLE authenticated");
+      await expect(
+        tx.savepoint(async (sp) => {
+          await sp`select sales_standalone_contract_from_draft(${d.draft_id},'Entidade aceita deve continuar válida',${sp.json({ total_value: 17000, currency: "BRL" })})`;
+        }),
+      ).rejects.toThrow(/entidade legal/);
+      await tx.unsafe("RESET ROLE");
+      await tx`update legal_entities set active=true,workspace_id=${W} where id=${IDs[2]}`;
+      await tx.unsafe("SET LOCAL ROLE authenticated");
+    }
     const [result] =
       await tx`select sales_standalone_contract_from_draft(${d.draft_id},'Preparação após aceite real da minuta',${tx.json({ total_value: 17000, currency: "BRL", title: "Contrato preparado da minuta" })}) result`;
     const [row] =
-      await tx`select status,body_html,proposal_id,quote_id,total_value,metadata from contracts where id=${result.result.contract_id}`;
+      await tx`select status,body_html,proposal_id,quote_id,total_value,metadata,public_token,legal_entity_id,contracting_legal_entity_id from contracts where id=${result.result.contract_id}`;
     expect(row).toMatchObject({
       status: "draft",
       proposal_id: null,
       quote_id: null,
       body_html: "<p>Texto de venda efetivamente aprovado pelo Jurídico e aceito pelo cliente.</p>",
-      total_value: "17000",
     });
+    expect(Number(row.total_value)).toBe(17000);
+    expect(row.public_token).toMatch(/^[0-9a-f]{48}$/);
+    expect(row.legal_entity_id).toBe(IDs[2]);
+    expect(row.contracting_legal_entity_id).toBe(IDs[2]);
     expect(row.metadata.accepted_contract_draft.id).toBe(d.draft_id);
     expect(row.metadata).not.toHaveProperty("accepted_proposal");
     await tx.unsafe("RESET ROLE");
@@ -838,5 +869,16 @@ it("standalone SQL keeps legal review and template helpers in the active workspa
     expect(
       (await tx`select revision,status from contract_drafts where id=${d.draft_id}`)[0],
     ).toMatchObject({ revision: 1, status: "pending_legal" });
+  });
+});
+
+it("standalone SQL validates exact monetary precision before creating a contract", async () => {
+  await subject(async (tx) => {
+    for (const value of [1.234, 1_000_000_000_000])
+      await expect(
+        tx.savepoint(async (sp) => {
+          await sp`select sales_standalone_contract_from_draft(${IDs[0]},'Valor precisa caber sem arredondamento',${sp.json({ total_value: value, currency: "BRL" })})`;
+        }),
+      ).rejects.toThrow(/Confira valor/);
   });
 });
