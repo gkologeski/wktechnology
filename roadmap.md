@@ -552,6 +552,7 @@ Pendências preservadas: C1 (68 sugestões, divergência Clockify 12 pessoas, 40
 - [ ] Revisão independente A/B/C1/C2, conciliação com revisões locais e plano completo, CI integral e preflight (Codex).
 
 # FILTROS-AVANCADOS-CONTATOS (M, 90–120 min)
-- [ ] Reutilizar editor de público em painel lateral, grupos E/OU, entidades/campos e URL.
-- [ ] Aplicar filtro à lista/contagem, fila, seleção e exportação sem ampliar acesso.
-- [ ] Testes, permissões, Ajuda, auditoria e Playwright; não publicar.
+- [x] Editor compartilhado em painel lateral, grupos E/OU, entidades/campos, duplicação e URL.
+- [x] Lista/contagem, fila, seleção e exportação usam critérios únicos, leituras RLS em lotes e recusa explícita acima de 5.000 resultados.
+- [x] 52 testes aprovados; Ajuda v3/catálogo preparados (258/258); lint 0 erros/4 avisos herdados; compilação automática OK. Playwright autenticado: WhatsApp+nome retornou 148 contatos, recarga/limpeza e mobile sem overflow; nenhuma alteração de dados. Contrato de permissões específico sem findings.
+- [ ] Gate global bloqueado por contrato preexistente desatualizado de types.ts (não alterado); performance bloqueada por artefatos globais incompletos/desatualizados. CI integral e aplicação editorial da Ajuda/publicação não executadas. Sem migration.
