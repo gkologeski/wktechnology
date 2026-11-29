@@ -171,7 +171,10 @@ describe("filtering and credits", () => {
 function prepare(db = fakeDb()) {
   mock.workspace.mockResolvedValue("wk");
   vi.stubEnv("APOLLO_MOBILE_5000_WORKSPACE_ID", "wk");
-  vi.stubEnv("APOLLO_MOBILE_5000_DIRECT_KEY", "fake-not-a-credential");
+  vi.stubEnv("APOLLO_API_KEY", "fake-tech-connection");
+  vi.stubEnv("APOLLO_MOBILE_5000_DIRECT_KEY", "fake-old-credential");
+  vi.stubEnv("APOLLO_MOBILE_5000_VERIFIED_CONNECTION", "techerp");
+  vi.stubEnv("LOVABLE_API_KEY", "");
   vi.stubEnv("APOLLO_MOBILE_5000_VERIFIED_UNIT_MAX", "9");
   const fetch = vi.fn();
   vi.stubGlobal("fetch", fetch);
@@ -180,7 +183,7 @@ function prepare(db = fakeDb()) {
 it("não chama Apollo sem tarifa validada", async () => {
   const { actor, fetch } = prepare();
   vi.stubEnv("APOLLO_MOBILE_5000_VERIFIED_UNIT_MAX", "10");
-  await expect(dispatchMobileCampaign(actor, "contact")).rejects.toThrow("Valide o plano");
+  await expect(dispatchMobileCampaign(actor, "contact")).rejects.toThrow("Valide a conexão");
   expect(mock.admin.rpc).not.toHaveBeenCalled();
   expect(fetch).not.toHaveBeenCalled();
 });
@@ -359,7 +362,7 @@ it.each([
     );
     await expect(reconcileMobileCampaign(actor, "contact")).resolves.toBe(status);
     expect(fetch).toHaveBeenCalledOnce();
-    expect(fetch.mock.calls[0][0]).toMatch(/\/webhook_result\/-9223372036854775808$/);
+    expect(String(fetch.mock.calls[0][0])).toMatch(/\/webhook_result\/-9223372036854775808$/);
     expect(fetch.mock.calls[0][1].method).toBe("GET");
     expect(mock.admin.rpc).not.toHaveBeenCalled();
     expect(db.from).toHaveBeenCalledTimes(2); // load contact and company only
@@ -367,3 +370,62 @@ it.each([
     else expect(q.update).not.toHaveBeenCalled();
   },
 );
+
+it("ignora a credencial antiga e mantém o fluxo desarmado sem validação explícita da conexão", async () => {
+  const { actor, fetch } = prepare();
+  vi.stubEnv("APOLLO_MOBILE_5000_VERIFIED_CONNECTION", "");
+  await expect(dispatchMobileCampaign(actor, "contact")).rejects.toThrow("Valide a conexão");
+  expect(mock.admin.rpc).not.toHaveBeenCalled();
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it("reaproveita o gateway do TechERP, pede só telefone e reserva pelo id de topo", async () => {
+  const { actor, fetch } = prepare();
+  vi.stubEnv("LOVABLE_API_KEY", "fake-gateway");
+  mock.admin.rpc.mockResolvedValue({ data: 1, error: null });
+  const row = { update: vi.fn(), eq: vi.fn() };
+  row.update.mockReturnValue(row);
+  row.eq.mockReturnValue(row);
+  mock.admin.from.mockReturnValue(row);
+  fetch.mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        match_confidence: "high",
+        request_id_str: "-9045486258674686251",
+        phone_enrichment: { status: "pending", request_id: "111" },
+        person: { id: "p", email: "ti@example.org" },
+      }),
+    ),
+  );
+  await expect(dispatchMobileCampaign(actor, "contact")).resolves.toBe("pending");
+  expect(fetch).toHaveBeenCalledOnce();
+  const [url, options] = fetch.mock.calls[0];
+  expect(String(url)).toBe("https://connector-gateway.lovable.dev/apollo/api/v1/people/match");
+  expect(options.headers).toMatchObject({
+    Authorization: "Bearer fake-gateway",
+    "X-Connection-Api-Key": "fake-tech-connection",
+  });
+  expect(options.headers["X-Api-Key"]).toBeUndefined();
+  expect(options.redirect).toBe("error");
+  expect(JSON.parse(options.body)).not.toHaveProperty("webhook_url");
+  expect(row.update).toHaveBeenCalledWith({
+    status: "pending",
+    request_id: "-9045486258674686251",
+    person_id: "p",
+  });
+});
+
+it("pausa em erro de autorização sem repetir ou expor a resposta bruta", async () => {
+  const { actor, fetch } = prepare();
+  mock.admin.rpc.mockResolvedValue({ data: 1, error: null });
+  const row = { update: vi.fn(), eq: vi.fn() };
+  row.update.mockReturnValue(row);
+  row.eq.mockReturnValue(row);
+  mock.admin.from.mockReturnValue(row);
+  fetch.mockResolvedValue(new Response("provider-detail-do-not-expose", { status: 403 }));
+  await expect(dispatchMobileCampaign(actor, "contact")).rejects.toThrow(
+    /^A conexão não autorizou a consulta\. O crédito ficou reservado e a consulta não será repetida\. Lote pausado\.$/,
+  );
+  expect(fetch).toHaveBeenCalledOnce();
+  expect(row.update).toHaveBeenCalledWith({ status: "uncertain" });
+});
