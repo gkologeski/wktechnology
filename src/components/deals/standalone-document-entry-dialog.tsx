@@ -23,6 +23,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { WordEditor } from "@/components/word-editor-lazy";
+import { STANDALONE_SERVICE_PERMISSIONS } from "@/lib/services/standalone-execution";
+
+type EntryKind = StandaloneDocumentKind | "service";
 
 const resources = {
   proposal: "techsales.proposals",
@@ -33,6 +36,7 @@ const labels = {
   proposal: "Proposta sem cotação",
   draft: "Minuta sem proposta",
   contract: "Contrato sem minuta ou proposta",
+  service: "Serviço sem contrato",
 } as const;
 export function StandaloneDocumentEntryDialog({
   dealId,
@@ -40,19 +44,21 @@ export function StandaloneDocumentEntryDialog({
   onProposal,
   onContract,
   onDraft,
+  onService,
 }: {
   dealId: string;
   onClose: () => void;
   onProposal: (reason: string) => void;
   onContract: (reason: string) => void;
   onDraft: (id: string) => void;
+  onService?: (reason: string) => void;
 }) {
   const p = usePermissions();
   const { user } = useAuth();
   const permissionFingerprint = Array.from(p.permissions ?? [])
     .sort()
     .join("|");
-  const contextKey = `${user?.id}:${p.workspaceId}:${dealId}:${permissionFingerprint}:${!!readViewAs()?.readOnly}:${readViewAs()?.mode}`;
+  const contextKey = `${user?.id}:${p.workspaceId}:${dealId}:${permissionFingerprint}:${p.isLoading}:${p.isError}:${!!readViewAs()?.readOnly}:${readViewAs()?.mode}`;
   const currentContext = useRef(contextKey);
   currentContext.current = contextKey;
   useEffect(
@@ -61,7 +67,7 @@ export function StandaloneDocumentEntryDialog({
     },
     [],
   );
-  const [kind, setKind] = useState<StandaloneDocumentKind>("proposal");
+  const [kind, setKind] = useState<EntryKind>("proposal");
   const [reason, setReason] = useState("");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -74,14 +80,23 @@ export function StandaloneDocumentEntryDialog({
     !!p.workspaceId &&
     !readViewAs()?.readOnly &&
     readViewAs()?.mode !== "role";
-  const allowed = (value: StandaloneDocumentKind) =>
+  const allowed = (value: EntryKind) =>
     writable &&
-    p.can(STANDALONE_ENTRY_PERMISSIONS[value]) &&
-    p.canAny(["own", "team", "workspace"].map((s) => `${resources[value]}.create.${s}`)) &&
-    p.canAny(["own", "team", "workspace"].map((s) => `${resources[value]}.view.${s}`));
+    (value === "service"
+      ? !!onService &&
+        p.can(STANDALONE_SERVICE_PERMISSIONS.create) &&
+        p.canAny(["own", "team", "workspace"].map((s) => `techservice.services.create.${s}`)) &&
+        p.canAny(["own", "team", "workspace"].map((s) => `techservice.services.view.${s}`))
+      : p.can(STANDALONE_ENTRY_PERMISSIONS[value]) &&
+        p.canAny(["own", "team", "workspace"].map((s) => `${resources[value]}.create.${s}`)) &&
+        p.canAny(["own", "team", "workspace"].map((s) => `${resources[value]}.view.${s}`)));
   const valid = standaloneReasonSchema.safeParse(reason).success;
   const proceed = async () => {
     if (!allowed(kind) || !valid || busy) return;
+    if (kind === "service") {
+      onService?.(reason.trim());
+      return;
+    }
     if (kind === "proposal") {
       onProposal(reason.trim());
       return;
@@ -117,22 +132,24 @@ export function StandaloneDocumentEntryDialog({
         <DialogHeader>
           <DialogTitle>Começar por outra etapa</DialogTitle>
           <DialogDescription>
-            Escolha o documento de venda deste negócio. O motivo será privado; cada documento mantém
-            suas aprovações e assinaturas.
+            Escolha a etapa deste negócio. O motivo será privado; documentos mantêm suas aprovações
+            e assinaturas. A execução sem contrato mantém o financeiro manual.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-wrap gap-2" aria-label="Documento inicial">
-          {(Object.keys(labels) as StandaloneDocumentKind[]).map((value) => (
-            <Button
-              key={value}
-              variant={kind === value ? "default" : "outline"}
-              disabled={!allowed(value) || busy}
-              onClick={() => setKind(value)}
-              aria-pressed={kind === value}
-            >
-              {labels[value]}
-            </Button>
-          ))}
+          {(Object.keys(labels) as EntryKind[])
+            .filter((value) => value !== "service" || !!onService)
+            .map((value) => (
+              <Button
+                key={value}
+                variant={kind === value ? "default" : "outline"}
+                disabled={!allowed(value) || busy}
+                onClick={() => setKind(value)}
+                aria-pressed={kind === value}
+              >
+                {labels[value]}
+              </Button>
+            ))}
         </div>
         {!allowed(kind) && (
           <p role="alert" className="text-sm text-destructive">
@@ -151,8 +168,10 @@ export function StandaloneDocumentEntryDialog({
             aria-describedby="standalone-entry-explanation"
           />
           <p id="standalone-entry-explanation" className="text-xs text-muted-foreground">
-            Mínimo de 10 caracteres. As etapas anteriores ficam como não utilizadas, sem registrar
-            aceite. O motivo não acompanha o documento do cliente.
+            Mínimo de 10 caracteres. Nenhum aceite de etapas anteriores é registrado. O motivo não
+            acompanha os documentos do cliente.{" "}
+            {kind === "service" &&
+              "O serviço nasce pendente e não gera cobranças ou pagamentos automaticamente."}
           </p>
         </div>
         {kind === "draft" && (

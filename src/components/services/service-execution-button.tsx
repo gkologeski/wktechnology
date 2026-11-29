@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2 } from "lucide-react";
@@ -19,6 +19,7 @@ import { completeServiceExecution } from "@/lib/services.functions";
 import { usePermissions } from "@/lib/access-control/use-permissions";
 import { readViewAs } from "@/lib/view-as-client";
 import { formatIsoDate } from "@/lib/iso-date";
+import { useAuth } from "@/lib/auth";
 
 /** Conclusão operacional auditada; nunca gera cobrança ou presume assinatura. */
 export function ServiceExecutionButton({
@@ -26,12 +27,15 @@ export function ServiceExecutionButton({
   status,
   canUpdate,
   contractId,
+  manualExecution = false,
 }: {
   serviceId: string;
   status: string;
   canUpdate: boolean;
   contractId?: string | null;
+  manualExecution?: boolean;
 }) {
+  const { user } = useAuth();
   const permissions = usePermissions();
   const complete = useServerFn(completeServiceExecution);
   const qc = useQueryClient();
@@ -40,6 +44,8 @@ export function ServiceExecutionButton({
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const allowed =
+    !!user?.id &&
+    !!permissions.workspaceId &&
     canUpdate &&
     !permissions.isLoading &&
     !permissions.isError &&
@@ -47,12 +53,28 @@ export function ServiceExecutionButton({
     readViewAs()?.mode !== "role" &&
     permissions.can("techservice.service_execution.manage.workspace") &&
     ["active", "paused"].includes(status);
+  const contextKey = `${user?.id}:${permissions.workspaceId}:${serviceId}:${Array.from(
+    permissions.permissions ?? [],
+  )
+    .sort()
+    .join("|")}:${allowed}`;
+  const currentContext = useRef(contextKey);
+  currentContext.current = contextKey;
+  useEffect(
+    () => () => {
+      currentContext.current = "unmounted";
+    },
+    [],
+  );
   if (!allowed) return null;
 
   async function submit() {
+    if (!allowed || busy || !completedAt || reason.trim().length < 10) return;
+    const expected = contextKey;
     setBusy(true);
     try {
       await complete({ data: { id: serviceId, completedAt, reason: reason.trim() } });
+      if (currentContext.current !== expected) return;
       toast.success(
         "Execução concluída. A assinatura e o faturamento seguem seus próprios registros.",
       );
@@ -65,11 +87,13 @@ export function ServiceExecutionButton({
         qc.invalidateQueries({ queryKey: ["contract-services", contractId] }),
         qc.invalidateQueries({ queryKey: ["journey-services"] }),
         qc.invalidateQueries({ queryKey: ["deal-contracting-journey"] }),
+        qc.invalidateQueries({ queryKey: ["standalone-deal-services"] }),
       ]);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Não foi possível concluir a execução.");
+      if (currentContext.current === expected)
+        toast.error(e instanceof Error ? e.message : "Não foi possível concluir a execução.");
     } finally {
-      setBusy(false);
+      if (currentContext.current !== "unmounted") setBusy(false);
     }
   }
 
@@ -84,8 +108,10 @@ export function ServiceExecutionButton({
             <DialogTitle>Concluir execução do serviço</DialogTitle>
             <DialogDescription>
               Registre quando o trabalho foi entregue. A conclusão não registra assinatura nem gera
-              lançamento financeiro. Sem aceite do contrato ou assinatura, a cobrança permanece
-              retida.
+              lançamento financeiro.{" "}
+              {manualExecution
+                ? "O financeiro desta execução é manual; nenhuma cobrança ou pagamento é liberado por esta ação."
+                : "Sem aceite do contrato ou assinatura, a cobrança permanece retida."}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">

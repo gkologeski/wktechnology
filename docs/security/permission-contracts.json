@@ -9284,7 +9284,8 @@
         "techcontracts.supplier_requests",
         "techpeople.hiring_requests.fiscal_documents",
         "techcontracts.supplier_requests.fiscal_documents",
-        "techsales.inbox.whatsapp"
+        "techsales.inbox.whatsapp",
+        "techservice.services"
       ],
       "actions": [
         "view",
@@ -9312,9 +9313,17 @@
         "techhire.hiring_demands.update.workspace",
         "techhire.jobs.publish.workspace",
         "techsales.role_profiles.view.workspace",
-        "techsales.role_profiles.manage.workspace"
+        "techsales.role_profiles.manage.workspace",
+        "system.workflows.view.workspace",
+        "system.workflows.update.workspace",
+        "techservice.services.view.own",
+        "techservice.services.view.team",
+        "techservice.services.view.workspace",
+        "techfinance.entries.create.workspace",
+        "techfinance.entries.update.workspace",
+        "techfinance.entries.delete.workspace"
       ],
-      "rationale": "Stage 3: explicit commercial contract/evidence binding; no timestamp/status inference. Signature actions require active selected workspace, effective view/manage keys plus current contract record read/update and read-only denial. Immutable private PDF objects are uploaded by the server only after authorization, hashed and bound to actor/contract revision; SQL matches immutable metadata before recording human external attestation. Native preparation reuses authenticated esign create/send/signing with two explicit parties and a sealed document; signing offer documents never qualifies. Recruitment reads require hiring demand view and HR row scope; linking requires update, CAS and same-tenant/client/deal. Before provider publishing, HR access/publish permission and a fresh SQL business preflight run; every relevant ATS write rechecks approval/signature/date/current source. Historical records are preserved and activation is per workspace. Background hiring runs after sales_worker_authorize then current application-derived business gate, and Hunting does not provision internal hiring. Existing record/field permissions and contract legal approvals remain active. | Signature operations moved to TechContracts; legacy settings URL only redirects to the same HrScreenAccess-protected destination. Contract/deal evidence stays source-bound; read-only sessions cannot prepare evidence. | ETAPA-ASSINA 14/11/2026: etapa selecionada com círculo vazado (apresentação); documento de assinatura guarda o HTML do contrato (0358 recria hiring_contract_native_prepare com os mesmos gates; helper hiring_contract_esign_body só service_role/definer) e telas renderizam via sanitizeTemplateHtml. Sem nova ação, chave ou grant. Package 4 review: optional neutral external notification delivery uses service-only versioned recipient RPC and fenced delivery worker. Existing legacy paths preserved; final pre-POST permission/lease guard is delegated by Cloud helper without changing other callers. P9 reviewed: four proven project events, actual DATE/status metadata, canonical task/milestone destinations, and fresh user/workspace/RLS reads. Existing business actions, legacy notifications, eight P8 events and provider restrictions are preserved; no automatic activation or publication. P10 reviewed: six canonical TechHire/TechPeople selectors, source-scoped read-only access, minimal HR event snapshots, current approval-stage eligibility, exact fresh authorized navigation and preserved legacy notifications. No production application or automatic activation. P11 reviewed: five exact Finance notification keys, current payment-derived balance, same-day/post-publication deadline semantics, private canonical fiscal receipt with no raw SELECT grant, minimal event fields and read-only mutation fences. Fresh authorized destinations preserve permissions and saved state; no production application or automatic activation. P12 reviewed: explicit default-off digest consent separate from visual grouping, civil IANA slots, private batch/occurrence ledger, bounded original-step reminders and explicit escalation. Current identity/source/proof/version/permission/consent and delivery fences remain mandatory; approvals reuse their canonical notice and cannot escalate. No source mutation, inferred CEO, real message or production activation. Workflow WhatsApp inbound reviewed: read-only message metadata and explicit account/receiving-number intersection are revalidated against active workspace, current executor/source/recipient access and deny precedence. Only verified new Cloud/Lovable occurrences after activation are eligible; publishing does not enable a rule or transport. Private body/customer data are not projected; legacy unread assignee notices are reused rather than duplicated implicitly. No role grant, source mutation or inferred recipient is introduced. Inbox package2: source snapshot adds only the closed minimal metadata allowlist; canonical authorizeWorkflowStep, current private source/worker proof and source mutation fences remain mandatory. No message content, provider capability, credentials, business-role grant or recipient fallback is added.",
+      "rationale": "Stage 3: explicit commercial contract/evidence binding; no timestamp/status inference. Signature actions require active selected workspace, effective view/manage keys plus current contract record read/update and read-only denial. Immutable private PDF objects are uploaded by the server only after authorization, hashed and bound to actor/contract revision; SQL matches immutable metadata before recording human external attestation. Native preparation reuses authenticated esign create/send/signing with two explicit parties and a sealed document; signing offer documents never qualifies. Recruitment reads require hiring demand view and HR row scope; linking requires update, CAS and same-tenant/client/deal. Before provider publishing, HR access/publish permission and a fresh SQL business preflight run; every relevant ATS write rechecks approval/signature/date/current source. Historical records are preserved and activation is per workspace. Background hiring runs after sales_worker_authorize then current application-derived business gate, and Hunting does not provision internal hiring. Existing record/field permissions and contract legal approvals remain active. | Signature operations moved to TechContracts; legacy settings URL only redirects to the same HrScreenAccess-protected destination. Contract/deal evidence stays source-bound; read-only sessions cannot prepare evidence. | ETAPA-ASSINA 14/11/2026: etapa selecionada com círculo vazado (apresentação); documento de assinatura guarda o HTML do contrato (0358 recria hiring_contract_native_prepare com os mesmos gates; helper hiring_contract_esign_body só service_role/definer) e telas renderizam via sanitizeTemplateHtml. Sem nova ação, chave ou grant. Package 4 review: optional neutral external notification delivery uses service-only versioned recipient RPC and fenced delivery worker. Existing legacy paths preserved; final pre-POST permission/lease guard is delegated by Cloud helper without changing other callers. P9 reviewed: four proven project events, actual DATE/status metadata, canonical task/milestone destinations, and fresh user/workspace/RLS reads. Existing business actions, legacy notifications, eight P8 events and provider restrictions are preserved; no automatic activation or publication. P10 reviewed: six canonical TechHire/TechPeople selectors, source-scoped read-only access, minimal HR event snapshots, current approval-stage eligibility, exact fresh authorized navigation and preserved legacy notifications. No production application or automatic activation. P11 reviewed: five exact Finance notification keys, current payment-derived balance, same-day/post-publication deadline semantics, private canonical fiscal receipt with no raw SELECT grant, minimal event fields and read-only mutation fences. Fresh authorized destinations preserve permissions and saved state; no production application or automatic activation. P12 reviewed: explicit default-off digest consent separate from visual grouping, civil IANA slots, private batch/occurrence ledger, bounded original-step reminders and explicit escalation. Current identity/source/proof/version/permission/consent and delivery fences remain mandatory; approvals reuse their canonical notice and cannot escalate. No source mutation, inferred CEO, real message or production activation. Workflow WhatsApp inbound reviewed: read-only message metadata and explicit account/receiving-number intersection are revalidated against active workspace, current executor/source/recipient access and deny precedence. Only verified new Cloud/Lovable occurrences after activation are eligible; publishing does not enable a rule or transport. Private body/customer data are not projected; legacy unread assignee notices are reused rather than duplicated implicitly. No role grant, source mutation or inferred recipient is introduced. Inbox package2: source snapshot adds only the closed minimal metadata allowlist; canonical authorizeWorkflowStep, current private source/worker proof and source mutation fences remain mandatory. No message content, provider capability, credentials, business-role grant or recipient fallback is added. | P12: after canonical live workflow/executor/version/source proof, service-origin financial steps read only the current source id/workspace/contract. NULL contract provenance is immutable and blocks automatic financial obligations; stale event snapshots never classify the service. Missing or mismatched rows fail closed. Contracted sources and nonfinancial notifications preserve their existing authorization, with no grants or manual Finance changes.",
       "controls": [
         {
           "file": "src/lib/access-control/enforce.server.ts",
@@ -9439,6 +9448,14 @@
         {
           "file": "src/lib/notifications/scheduling-types.ts",
           "symbol": "notificationSchedulingActionProblem"
+        },
+        {
+          "file": "src/lib/workflows/engine/standalone-service-finance-guard.server.ts",
+          "symbol": "assertServiceWorkflowFinanceAllowed"
+        },
+        {
+          "file": "src/lib/workflows/engine/standalone-service-finance-guard.server.ts",
+          "symbol": "isServiceWorkflowFinancialAction"
         }
       ],
       "database": [
@@ -9973,6 +9990,14 @@
         {
           "file": "drizzle/migrations/0469_signature_context_is_purchase.sql",
           "symbol": "hiring_contract_signature_context"
+        },
+        {
+          "file": "drizzle/migrations/0222_order4_sales_prepare.sql",
+          "symbol": "public.sales_worker_authorize"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.protect_standalone_service"
         }
       ],
       "tests": {
@@ -10000,7 +10025,7 @@
       "files": {
         "src/components/deals/role-profiles/role-profile-detail.tsx": "57b2a2dc47bf767ed04812e20bb022bc663d33e97935751ca646c863077f043b",
         "src/lib/ats/job-postings.functions.ts": "4292f04bf86a1a47087016f80bb432d4768706718857e66e658146b6a7e6f36b",
-        "src/lib/workflows/engine/authorization.server.ts": "240395744f5502f115ba6555448610ecf88e68125a15ccdf067dc267b58b2a71",
+        "src/lib/workflows/engine/authorization.server.ts": "101573cf09fb4c829f7b0ee943315e1670a841c19482bffbcd936ebe57af13a6",
         "src/routes/_authenticated/settings.esign.tsx": "7a285fee5c59ada113d69aeaa9c174c56c40ccf97009d3e32815ef46868d5c5f",
         "drizzle/migrations/0309_hiring_signature_evidence.sql": "c6b987b07b48893eb357f691847550659eb9c3bbc50268084713719e31c1f852",
         "drizzle/migrations/0310_hiring_recruitment_authorization.sql": "ebe0575b8b21f78d49302a69ecce109ca49f43d106d678411b2aec89d8cc4fac",
@@ -12137,9 +12162,9 @@
     {
       "id": "whatsapp-cloud-database-types",
       "kind": "presentation",
-      "rationale": "Generated database type declarations (regenerated after schema migrations, incl. contract drafts). Types only; no runtime I/O, routes or actions. Generated types regenerated after additive proposal columns; previewAuthStorage is generated client storage, no authorization logic. | 14/11/2026: regenerated types reviewed for migration 0356 (draft revisions, prepared terms and four authorized RPC signatures); types only, no runtime grants. | ETAPA-ASSINA 14/11/2026: etapa selecionada com círculo vazado (apresentação); documento de assinatura guarda o HTML do contrato (0358 recria hiring_contract_native_prepare com os mesmos gates; helper hiring_contract_esign_body só service_role/definer) e telas renderizam via sanitizeTemplateHtml. Sem nova ação, chave ou grant. VOZ-AUDIO-FILA 16/11/2026: presentation-only update (recent calls exclude queue; recording plays through the RLS-checked signed-link function); no access change. INBOX-SO-WHATSAPP 16/11/2026: 0370 adds last_wa_message_at/preview (trigger definer, revoked from PUBLIC/anon/authenticated) and the WhatsApp tab list/history exclude call rows; same RLS (RPC stays invoker), no new key or grant. | PACOTE-4 audit 19/11/2026: reviewed 588 generated declaration lines for applied 0375–0380 (six hiring tables, contract/draft origins, restricted RPC signatures). Types only, no runtime or grants. | PACOTE-4 release 19/11/2026: native generation for applied 0381–0384 independently reviewed: 17 additive tables, 60 additive functions, no removed tables/views/functions; hiring_engagements adds request origin and nullable ATS job/model columns as reviewed. Typecheck passed; declarations only, no runtime or grants. | LEGADO/PACOTE-5 19/11/2026: native types from applied 0385–0387 reviewed: four additive legacy tables and fourteen additive function declarations, no removed declarations; private helpers appearing in types do not grant EXECUTE. No runtime behavior or grants. | 21/11/2026: reviewed Lovable-generated NOTIFICA-CENTRAL tables/RPC declarations after 0391–0401 and the exact Json-returning 0402 sender RPC signature. Compile-time schema compatibility only; no runtime I/O, permission grant, private table access or channel activation. Revisão 21/11/2026: central Meta de modelos no workspace; navegação e ações exigem as novas permissões específicas, preservando gates anteriores e consumidores de envio aprovados. Credenciais privadas e perfis restritos permanecem protegidos. Inbox package2 generated schema reviewed through0444: new private occurrence/receipt/queue fields and RPC signatures are type declarations only, not grants or public serializer fields. Current main PostgREST14.5 metadata is preserved across the isolated generator version; trailing blank line normalized. No credential values, user records or hand-edited business permissions. Native451 adds only service recovery RPC type declarations; existing PostgREST14.5 metadata is preserved. | Model-only supplier factory configuration reviewed22Nov: explicit proposal-to-contract model reference, selected WK entity name/CNPJ variables; no business records or finance activation. Linked models require explicit selection, never service-only automatic suggestion. | 23/11/2026 CONTAS-A-PAGAR-COMPRA: generated types add only the contract_purchase_payables_generate RPC signature; no table/grant change. 23/11/2026: regenerated for contract_purchase_sales table and contract_purchase_sale_set RPC (no new grants). | 24/11/2026 EMPRESA-PRESTADORA: contract_draft_merge_source returns legal_entity_id/legal_entity with draft->supplier->proposal->quote->workspace-default fallback; contract_draft_open inherits proposal/quote legal_entity_id; editable drafts/contracts/quotes allow changing active workspace legal entity via authorized RPCs (contract_draft_set_legal_entity requires listed active approver; contract_set_legal_entity requires work_area_authorize update + unsigned + no accepted_contract_draft) with audit events; accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts remain immutable; UI uses LegalEntityField backed by finance_reference_list (no direct legal_entities RLS bypass). | 26/11/2026: reviewed the additive generated declarations already present on main c031bf155 after imports 0479–0482. Compile-time types only; no runtime permission or grant change. | 27/11/2026: regenerated after additive project_updates.progress_value column (0483_project_updates_decimal_progress); compile-time types only, no runtime permission or grant change. | 27/11/2026: regenerated after private helper hiring_contract_esign_body_without_attachments_purchase_v2 (0484_purchase_contract_esign_header); compile-time declaration only, EXECUTE revoked from PUBLIC/anon/authenticated/service_role/techerp_request_writer. | 29/11/2026: reviewed concurrent Lovable regeneration: 1302 additive declaration lines for already-applied 0487–0496, 15 tables,70RPCs and four0488attachment fields; no removed declaration and the sole runtime Constants object is byte-identical. Type declarations do not grant access; existing RPC ACLs, RLS and private-helper revocations remain unchanged. | 29/11/2026: regenerated after additive contacts_advanced_search RPC returning SETOF shared_fields_contacts (0497/0498); compile-time declaration only, runtime access enforced in contacts-advanced-filters.",
+      "rationale": "Generated database type declarations (regenerated after schema migrations, incl. contract drafts). Types only; no runtime I/O, routes or actions. Generated types regenerated after additive proposal columns; previewAuthStorage is generated client storage, no authorization logic. | 14/11/2026: regenerated types reviewed for migration 0356 (draft revisions, prepared terms and four authorized RPC signatures); types only, no runtime grants. | ETAPA-ASSINA 14/11/2026: etapa selecionada com círculo vazado (apresentação); documento de assinatura guarda o HTML do contrato (0358 recria hiring_contract_native_prepare com os mesmos gates; helper hiring_contract_esign_body só service_role/definer) e telas renderizam via sanitizeTemplateHtml. Sem nova ação, chave ou grant. VOZ-AUDIO-FILA 16/11/2026: presentation-only update (recent calls exclude queue; recording plays through the RLS-checked signed-link function); no access change. INBOX-SO-WHATSAPP 16/11/2026: 0370 adds last_wa_message_at/preview (trigger definer, revoked from PUBLIC/anon/authenticated) and the WhatsApp tab list/history exclude call rows; same RLS (RPC stays invoker), no new key or grant. | PACOTE-4 audit 19/11/2026: reviewed 588 generated declaration lines for applied 0375–0380 (six hiring tables, contract/draft origins, restricted RPC signatures). Types only, no runtime or grants. | PACOTE-4 release 19/11/2026: native generation for applied 0381–0384 independently reviewed: 17 additive tables, 60 additive functions, no removed tables/views/functions; hiring_engagements adds request origin and nullable ATS job/model columns as reviewed. Typecheck passed; declarations only, no runtime or grants. | LEGADO/PACOTE-5 19/11/2026: native types from applied 0385–0387 reviewed: four additive legacy tables and fourteen additive function declarations, no removed declarations; private helpers appearing in types do not grant EXECUTE. No runtime behavior or grants. | 21/11/2026: reviewed Lovable-generated NOTIFICA-CENTRAL tables/RPC declarations after 0391–0401 and the exact Json-returning 0402 sender RPC signature. Compile-time schema compatibility only; no runtime I/O, permission grant, private table access or channel activation. Revisão 21/11/2026: central Meta de modelos no workspace; navegação e ações exigem as novas permissões específicas, preservando gates anteriores e consumidores de envio aprovados. Credenciais privadas e perfis restritos permanecem protegidos. Inbox package2 generated schema reviewed through0444: new private occurrence/receipt/queue fields and RPC signatures are type declarations only, not grants or public serializer fields. Current main PostgREST14.5 metadata is preserved across the isolated generator version; trailing blank line normalized. No credential values, user records or hand-edited business permissions. Native451 adds only service recovery RPC type declarations; existing PostgREST14.5 metadata is preserved. | Model-only supplier factory configuration reviewed22Nov: explicit proposal-to-contract model reference, selected WK entity name/CNPJ variables; no business records or finance activation. Linked models require explicit selection, never service-only automatic suggestion. | 23/11/2026 CONTAS-A-PAGAR-COMPRA: generated types add only the contract_purchase_payables_generate RPC signature; no table/grant change. 23/11/2026: regenerated for contract_purchase_sales table and contract_purchase_sale_set RPC (no new grants). | 24/11/2026 EMPRESA-PRESTADORA: contract_draft_merge_source returns legal_entity_id/legal_entity with draft->supplier->proposal->quote->workspace-default fallback; contract_draft_open inherits proposal/quote legal_entity_id; editable drafts/contracts/quotes allow changing active workspace legal entity via authorized RPCs (contract_draft_set_legal_entity requires listed active approver; contract_set_legal_entity requires work_area_authorize update + unsigned + no accepted_contract_draft) with audit events; accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts remain immutable; UI uses LegalEntityField backed by finance_reference_list (no direct legal_entities RLS bypass). | 26/11/2026: reviewed the additive generated declarations already present on main c031bf155 after imports 0479–0482. Compile-time types only; no runtime permission or grant change. | 27/11/2026: regenerated after additive project_updates.progress_value column (0483_project_updates_decimal_progress); compile-time types only, no runtime permission or grant change. | 27/11/2026: regenerated after private helper hiring_contract_esign_body_without_attachments_purchase_v2 (0484_purchase_contract_esign_header); compile-time declaration only, EXECUTE revoked from PUBLIC/anon/authenticated/service_role/techerp_request_writer. | 29/11/2026: reviewed concurrent Lovable regeneration: 1302 additive declaration lines for already-applied 0487–0496, 15 tables,70RPCs and four0488attachment fields; no removed declaration and the sole runtime Constants object is byte-identical. Type declarations do not grant access; existing RPC ACLs, RLS and private-helper revocations remain unchanged. | 29/11/2026: regenerated after additive contacts_advanced_search RPC returning SETOF shared_fields_contacts (0497/0498); compile-time declaration only, runtime access enforced in contacts-advanced-filters. | P12 adds new operational-only services through the independently declared standalone-service-execution-runtime contract: new service NULL origins require private provenance; no existing contracted service is converted, no automatic Finance or fabricated document state, and all prior gates remain. New create/start keys are exact independent actions, never grants.",
       "files": {
-        "src/integrations/supabase/types.ts": "0cc1cbfb10cea83a4d51b9329f08231f1515ef922328031f62232716b2150c3b",
+        "src/integrations/supabase/types.ts": "dd11d61eb5706089659e1c277b7ffe8a4f09f13ed32689b3835bbe44e8e0bcd4",
         "src/integrations/supabase/previewAuthStorage.ts": "03dd0ffe0501fa1f0b055d8644e079c573e7197a36e2e08fd494e70831484d18"
       }
     },
@@ -13268,7 +13293,13 @@
       "actions": [
         "update",
         "manage",
-        "create"
+        "create",
+        "view",
+        "create_without_contract",
+        "start_without_contract",
+        "delete",
+        "assign",
+        "export"
       ],
       "scopes": [
         "own",
@@ -13282,17 +13313,30 @@
         "techservice.billing.manage.workspace",
         "techfinance.entries.create.own",
         "techfinance.entries.create.workspace",
-        "techservice.service_execution.manage.workspace"
+        "techservice.service_execution.manage.workspace",
+        "techservice.services.view.own",
+        "techservice.services.view.team",
+        "techservice.services.view.workspace",
+        "techservice.services.create.own",
+        "techservice.services.create.team",
+        "techservice.services.create.workspace",
+        "techservice.services.delete.own",
+        "techservice.services.delete.team",
+        "techservice.services.delete.workspace",
+        "techservice.services.assign.workspace",
+        "techservice.services.export.workspace",
+        "techservice.services.create_without_contract.workspace",
+        "techservice.services.start_without_contract.workspace"
       ],
-      "rationale": "CONDICOES-PAGAMENTO: activateService (requireWorkPermission techservice.services update) lê serviço e contrato pelo cliente do usuário (RLS) e, quando o contrato tem condições de pagamento válidas, chama service_activate_with_terms (0327, SECURITY DEFINER) com o cronograma calculado. A função exige sessão, repete as mesmas autorizações de service_bill_checked (work_area_authorize de serviço e billing, finance_scope_access e criação de lançamentos), confere contrato do mesmo workspace e soma igual ao valor do contrato, cria as contas uma única vez por contrato (external_ref) e desliga a cobrança automática do serviço para não cobrar em dobro. Recusa de autorização não cai na cobrança antiga. EXECUTE só para authenticated. O cartão da ficha do contrato é somente leitura sobre dados já autorizados. ATIVA-COBRA 14/11/2026: activation stays authorized by the same RPC checks; when the linked contract is unsigned, the RPCs activate without creating entries and hold billing. Release runs only from the contracts trigger through service-only service_release_signature_billing (revoked from anon/authenticated). Services page only shows the hold badge. | 26/11/2026: explicit service_execution_complete authorizes active membership, canonical service update and the dedicated execution key; immutable dated proof, no invoices and retained hold. Billing activation is independent of completion. PostgreSQL acceptance scenarios additionally test each special action and denials.",
+      "rationale": "CONDICOES-PAGAMENTO: activateService (requireWorkPermission techservice.services update) lê serviço e contrato pelo cliente do usuário (RLS) e, quando o contrato tem condições de pagamento válidas, chama service_activate_with_terms (0327, SECURITY DEFINER) com o cronograma calculado. A função exige sessão, repete as mesmas autorizações de service_bill_checked (work_area_authorize de serviço e billing, finance_scope_access e criação de lançamentos), confere contrato do mesmo workspace e soma igual ao valor do contrato, cria as contas uma única vez por contrato (external_ref) e desliga a cobrança automática do serviço para não cobrar em dobro. Recusa de autorização não cai na cobrança antiga. EXECUTE só para authenticated. O cartão da ficha do contrato é somente leitura sobre dados já autorizados. ATIVA-COBRA 14/11/2026: activation stays authorized by the same RPC checks; when the linked contract is unsigned, the RPCs activate without creating entries and hold billing. Release runs only from the contracts trigger through service-only service_release_signature_billing (revoked from anon/authenticated). Services page only shows the hold badge. | 26/11/2026: explicit service_execution_complete authorizes active membership, canonical service update and the dedicated execution key; immutable dated proof, no invoices and retained hold. Billing activation is independent of completion. PostgreSQL acceptance scenarios additionally test each special action and denials. | P12 adds new operational-only services through the independently declared standalone-service-execution-runtime contract: new service NULL origins require private provenance; no existing contracted service is converted, no automatic Finance or fabricated document state, and all prior gates remain. New create/start keys are exact independent actions, never grants.",
       "files": {
         "drizzle/migrations/0327_service_activate_payment_terms.sql": "13b08044f99e75576b63e6a01fdf667bbeb694f8904d19f3ef7966f5c70a00d6",
         "src/lib/services/activation-terms.ts": "cbcc49d31367a2a3e00306de4d1eb77b4a3f639eebb4864388c6d451490c3068",
         "src/lib/services/activation-terms.write.ts": "9188bd5a91297a19257babf48e4e03d7a1c38d3f3e85a530864c6de872ac9a63",
-        "src/lib/services.functions.ts": "fb2912f20a89c3dff2a25acb5116125ea44d822e26cf58f07b8799d47609a888",
+        "src/lib/services.functions.ts": "49af38bce52fbbab112e2429cce9a279d590906d85a349a8062f95bb15945a2a",
         "src/components/contracts/contract-payment-terms-card.tsx": "e2b9713ddc7fe49f4e677ff03b7b59ec634ed6e79d68c76bc83e010b5e6000c5",
         "drizzle/migrations/0361_service_billing_awaits_signature.sql": "82a8098a1050b905ba2fe05113f587954177819f2ecdc421eec51f00a3583486",
-        "src/routes/_authenticated/services.$id.tsx": "f8bde3ab3c798415d721fa024d3c2834a56d914e2ce61818a30e33fdd3da1776"
+        "src/routes/_authenticated/services.$id.tsx": "2408a9dff1c0cf4950bc757f8b4908936a50d7e256a48453b329b67bc9d14b20"
       },
       "controls": [
         {
@@ -13318,6 +13362,38 @@
         {
           "file": "src/components/work-action.tsx",
           "symbol": "WorkAction"
+        },
+        {
+          "file": "src/lib/access-control/sales-permission.middleware.ts",
+          "symbol": "requireSalesPermission"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "workRpc"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "usePermissions"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "Can"
+        },
+        {
+          "file": "src/lib/access-control/use-work-capabilities.ts",
+          "symbol": "useWorkCapabilities"
+        },
+        {
+          "file": "src/components/work-access.tsx",
+          "symbol": "WorkScreenAccess"
+        },
+        {
+          "file": "src/components/work-access.tsx",
+          "symbol": "WorkRecordAccess"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.protect_standalone_service"
         }
       ],
       "database": [
@@ -13336,6 +13412,58 @@
         {
           "file": "drizzle/migrations/0483_contract_commercial_acceptance.sql",
           "symbol": "public.service_execution_complete"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.standalone_service_entries"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.execution_starts"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.standalone_service_insert_tickets"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.protect_standalone_service"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.operational_service_authorized"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.prevent_derived_standalone_link"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_standalone_create"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_execution_start"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_execution_context"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_standalone_for_deal"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.work_service_billing_guard"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_bill_checked"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_activate_with_terms"
         }
       ],
       "tests": {
@@ -14740,7 +14868,9 @@
         "techcontracts.signature_evidence",
         "techservice.services",
         "techcontracts.approvals",
-        "techcontracts.audit"
+        "techcontracts.audit",
+        "techservice.service_execution",
+        "techservice.billing"
       ],
       "actions": [
         "view",
@@ -14750,7 +14880,12 @@
         "manage",
         "create_without_quote",
         "create_without_proposal",
-        "create_without_origin"
+        "create_without_origin",
+        "create_without_contract",
+        "start_without_contract",
+        "delete",
+        "assign",
+        "export"
       ],
       "scopes": [
         "own",
@@ -14771,9 +14906,27 @@
         "techcontracts.audit.view.workspace",
         "techsales.proposals.create_without_quote.workspace",
         "techcontracts.contract_drafts.create_without_proposal.workspace",
-        "techcontracts.contracts.create_without_origin.workspace"
+        "techcontracts.contracts.create_without_origin.workspace",
+        "techservice.services.view.own",
+        "techservice.services.view.team",
+        "techservice.services.view.workspace",
+        "techservice.services.create.own",
+        "techservice.services.create.team",
+        "techservice.services.create.workspace",
+        "techservice.services.update.own",
+        "techservice.services.update.team",
+        "techservice.services.update.workspace",
+        "techservice.services.delete.own",
+        "techservice.services.delete.team",
+        "techservice.services.delete.workspace",
+        "techservice.services.assign.workspace",
+        "techservice.services.export.workspace",
+        "techservice.billing.manage.workspace",
+        "techservice.service_execution.manage.workspace",
+        "techservice.services.create_without_contract.workspace",
+        "techservice.services.start_without_contract.workspace"
       ],
-      "rationale": "Ficha aprovada: resumo somente de negócio autorizado, consultas opcionais precedidas por gate de cada área e filtradas por workspace/negócio sob RLS. Não retorna corpos, tokens ou arquivos. Uma origem explícita por jornada. Abertura de minuta manual exige create próprio, membro ativo e proposta/negócio visíveis e aceitos; advisory row lock e workflow interno idempotente. Nenhuma concessão automática. Novos contratos principais de proposta exigem minuta juridicamente aprovada e aceita; gatilho preserva corpo e proveniência e proíbe alterações posteriores. Contratos históricos preservados. Assinatura real via hiring_contract_signature_context; status ativo não basta. Ações existentes mantêm seus gates (sales/work capabilities, send/share/approve/esign/serviços); readonly nega novas ações. Textos anteriores capturados por trigger e SELECT RLS do pai, sem reconstruir histórico; carregamento de um corpo por vez. Revisão jurídica continua exigindo aprovador listado, CAS e nova aprovação do cliente; chamadas diretas sujeitas às mesmas invariantes. | ETAPA-ASSINA 14/11/2026: etapa selecionada com círculo vazado (apresentação); documento de assinatura guarda o HTML do contrato (0358 recria hiring_contract_native_prepare com os mesmos gates; helper hiring_contract_esign_body só service_role/definer) e telas renderizam via sanitizeTemplateHtml. Sem nova ação, chave ou grant. | JORNADA-ASSINA 15/11/2026: resumo da contratação marca cláusulas pela aprovação jurídica vigente do contrato quando não há minuta (leitura de contract_approvals pelo usuário/RLS no mesmo workspace) e mostra o progresso ForSign já lido por getContractOps; sem nova ação, chave ou grant. | 24/11/2026 EMPRESA-PRESTADORA: contract_draft_merge_source returns legal_entity_id/legal_entity with draft->supplier->proposal->quote->workspace-default fallback; contract_draft_open inherits proposal/quote legal_entity_id; editable drafts/contracts/quotes allow changing active workspace legal entity via authorized RPCs (contract_draft_set_legal_entity requires listed active approver; contract_set_legal_entity requires work_area_authorize update + unsigned + no accepted_contract_draft) with audit events; accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts remain immutable; UI uses LegalEntityField backed by finance_reference_list (no direct legal_entities RLS bypass). | 26/11/2026: approval panel only adds PT-BR labels for commercial acceptance and execution audit events. Existing approval/audit reads, manage/approve and parent capabilities are unchanged; no new action or recipient. New execution/acceptance summaries hide cached results immediately when the current read gate is denied; permission scope is part of the query key and cached-data regressions cover allowed-to-restricted transitions. | Explicit approval substitution in this panel is separately governed by contract-approval-supervised-substitution; it does not decide for the previous reviewer. | 27/11/2026: loadDealContractingJourney includes provider amendments of the same workspace/deal under the same techcontracts.contracts view gate and RLS so proposals already formalized as an amendment open in the contract panel instead of a blank sheet; fallback UI shows link/retry without bypassing contract view RLS and hides main-only supplier purchase on amendments. P11 standalone entry preserves this existing boundary; new exception operations and negative SQL cases are declared in standalone-sales-documents-runtime.",
+      "rationale": "Ficha aprovada: resumo somente de negócio autorizado, consultas opcionais precedidas por gate de cada área e filtradas por workspace/negócio sob RLS. Não retorna corpos, tokens ou arquivos. Uma origem explícita por jornada. Abertura de minuta manual exige create próprio, membro ativo e proposta/negócio visíveis e aceitos; advisory row lock e workflow interno idempotente. Nenhuma concessão automática. Novos contratos principais de proposta exigem minuta juridicamente aprovada e aceita; gatilho preserva corpo e proveniência e proíbe alterações posteriores. Contratos históricos preservados. Assinatura real via hiring_contract_signature_context; status ativo não basta. Ações existentes mantêm seus gates (sales/work capabilities, send/share/approve/esign/serviços); readonly nega novas ações. Textos anteriores capturados por trigger e SELECT RLS do pai, sem reconstruir histórico; carregamento de um corpo por vez. Revisão jurídica continua exigindo aprovador listado, CAS e nova aprovação do cliente; chamadas diretas sujeitas às mesmas invariantes. | ETAPA-ASSINA 14/11/2026: etapa selecionada com círculo vazado (apresentação); documento de assinatura guarda o HTML do contrato (0358 recria hiring_contract_native_prepare com os mesmos gates; helper hiring_contract_esign_body só service_role/definer) e telas renderizam via sanitizeTemplateHtml. Sem nova ação, chave ou grant. | JORNADA-ASSINA 15/11/2026: resumo da contratação marca cláusulas pela aprovação jurídica vigente do contrato quando não há minuta (leitura de contract_approvals pelo usuário/RLS no mesmo workspace) e mostra o progresso ForSign já lido por getContractOps; sem nova ação, chave ou grant. | 24/11/2026 EMPRESA-PRESTADORA: contract_draft_merge_source returns legal_entity_id/legal_entity with draft->supplier->proposal->quote->workspace-default fallback; contract_draft_open inherits proposal/quote legal_entity_id; editable drafts/contracts/quotes allow changing active workspace legal entity via authorized RPCs (contract_draft_set_legal_entity requires listed active approver; contract_set_legal_entity requires work_area_authorize update + unsigned + no accepted_contract_draft) with audit events; accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts remain immutable; UI uses LegalEntityField backed by finance_reference_list (no direct legal_entities RLS bypass). | 26/11/2026: approval panel only adds PT-BR labels for commercial acceptance and execution audit events. Existing approval/audit reads, manage/approve and parent capabilities are unchanged; no new action or recipient. New execution/acceptance summaries hide cached results immediately when the current read gate is denied; permission scope is part of the query key and cached-data regressions cover allowed-to-restricted transitions. | Explicit approval substitution in this panel is separately governed by contract-approval-supervised-substitution; it does not decide for the previous reviewer. | 27/11/2026: loadDealContractingJourney includes provider amendments of the same workspace/deal under the same techcontracts.contracts view gate and RLS so proposals already formalized as an amendment open in the contract panel instead of a blank sheet; fallback UI shows link/retry without bypassing contract view RLS and hides main-only supplier purchase on amendments. P11 standalone entry preserves this existing boundary; new exception operations and negative SQL cases are declared in standalone-sales-documents-runtime. | P12 adds new operational-only services through the independently declared standalone-service-execution-runtime contract: new service NULL origins require private provenance; no existing contracted service is converted, no automatic Finance or fabricated document state, and all prior gates remain. New create/start keys are exact independent actions, never grants.",
       "controls": [
         {
           "file": "src/lib/deals/contracting-journey.server.ts",
@@ -14806,6 +14959,30 @@
         {
           "file": "src/components/sales-access.tsx",
           "symbol": "SalesAction"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "Can"
+        },
+        {
+          "file": "src/lib/access-control/use-work-capabilities.ts",
+          "symbol": "useWorkCapabilities"
+        },
+        {
+          "file": "src/components/work-access.tsx",
+          "symbol": "WorkScreenAccess"
+        },
+        {
+          "file": "src/components/work-access.tsx",
+          "symbol": "WorkRecordAccess"
+        },
+        {
+          "file": "src/components/work-action.tsx",
+          "symbol": "WorkAction"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.protect_standalone_service"
         }
       ],
       "database": [
@@ -14828,6 +15005,58 @@
         {
           "file": "drizzle/migrations/0356_deal_contracting_journey.sql",
           "symbol": "contract_draft_ready_guard"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.standalone_service_entries"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.execution_starts"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.standalone_service_insert_tickets"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.protect_standalone_service"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.operational_service_authorized"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.prevent_derived_standalone_link"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_standalone_create"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_execution_start"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_execution_context"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_standalone_for_deal"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.work_service_billing_guard"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_bill_checked"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_activate_with_terms"
         }
       ],
       "tests": {
@@ -14854,7 +15083,7 @@
       },
       "files": {
         "drizzle/migrations/0356_deal_contracting_journey.sql": "8fc0fa2805b2c5ae3f9508242532cb01fe3bf62cb0411d3f78eded6ac6bd5f6f",
-        "src/components/deals/deal-contracting-journey.tsx": "b2542f689b0e1211321de48c5cdd77ae2d8131adf9dd5a5b8919ca3c2bae11d7",
+        "src/components/deals/deal-contracting-journey.tsx": "4fe8a85e3bf8d48176e36c4978c41d4c7d54dc92e826d2849ec8dbefa1871a7b",
         "src/lib/deals/contracting-journey.functions.ts": "20e51a0e73599b7462b188572d108e1a28cf23256a11e7dd78a68b9584a7897d",
         "src/lib/deals/contracting-journey.server.ts": "31fc7c62036590142028e029e0cc682fb68bb3d68171eb95d08888417ef238b5",
         "src/routes/_authenticated/deals.$id.tsx": "cff38517e99886a4cd832a33b8d9884a6b934af536fcaed4fb163711bd838678",
@@ -28910,7 +29139,12 @@
         "update",
         "approve",
         "manage",
-        "create"
+        "create",
+        "create_without_contract",
+        "start_without_contract",
+        "delete",
+        "assign",
+        "export"
       ],
       "scopes": [
         "own",
@@ -28926,15 +29160,31 @@
         "techcontracts.contracts.update.workspace",
         "techservice.billing.manage.workspace",
         "techfinance.entries.create.workspace",
-        "techcontracts.esign_share.manage.workspace"
+        "techcontracts.esign_share.manage.workspace",
+        "techservice.services.view.own",
+        "techservice.services.view.team",
+        "techservice.services.view.workspace",
+        "techservice.services.create.own",
+        "techservice.services.create.team",
+        "techservice.services.create.workspace",
+        "techservice.services.update.own",
+        "techservice.services.update.team",
+        "techservice.services.update.workspace",
+        "techservice.services.delete.own",
+        "techservice.services.delete.team",
+        "techservice.services.delete.workspace",
+        "techservice.services.assign.workspace",
+        "techservice.services.export.workspace",
+        "techservice.services.create_without_contract.workspace",
+        "techservice.services.start_without_contract.workspace"
       ],
-      "rationale": "Commercial acceptance is distinct from signature and execution. Authenticated actions use the caller RLS client and SQL current active workspace, membership, record scope, readonly and per-action deny checks. New keys grant no roles automatically. Explicit Finance release preserves internal approvals, creates provider receivables only using the held schedule and agreed due date, never sets signature fields, and is idempotent. Public read/assent is limited to a revocable 256-bit hashed capability for the current immutable commercial revision, requiring a currently active authorized issuer; no finance or signature is possible via the public boundary. Completion stores dated proof with no financial mutation. Canonical old activation grants remain enforced. Real managed Postgres default function/table grants are reproduced in isolated SQL tests. Private helpers and authenticated-only new RPCs explicitly revoke inherited service-role EXECUTE. The five private proof/cache tables also revoke optional sandbox/request-writer raw grants, including a BYPASSRLS sandbox role, without altering global defaults. Installation tests load the original canonical RBAC DDL (label_pt/is_system, enum action/scope and required defaults), not a permissive synthetic table. These two corrected migration headers have never been applied; the failed install was fully rolled back and the ledger remains at 0482. Generating and resolving a public acceptance link require the existing registered esign_share.manage.workspace authority, current parent view/update and the new acceptance manage key; nonexistent financial-view keys are not used. Links-only revocation retains acceptance management and parent update for privacy cleanup after sharing authority is lost.",
+      "rationale": "Commercial acceptance is distinct from signature and execution. Authenticated actions use the caller RLS client and SQL current active workspace, membership, record scope, readonly and per-action deny checks. New keys grant no roles automatically. Explicit Finance release preserves internal approvals, creates provider receivables only using the held schedule and agreed due date, never sets signature fields, and is idempotent. Public read/assent is limited to a revocable 256-bit hashed capability for the current immutable commercial revision, requiring a currently active authorized issuer; no finance or signature is possible via the public boundary. Completion stores dated proof with no financial mutation. Canonical old activation grants remain enforced. Real managed Postgres default function/table grants are reproduced in isolated SQL tests. Private helpers and authenticated-only new RPCs explicitly revoke inherited service-role EXECUTE. The five private proof/cache tables also revoke optional sandbox/request-writer raw grants, including a BYPASSRLS sandbox role, without altering global defaults. Installation tests load the original canonical RBAC DDL (label_pt/is_system, enum action/scope and required defaults), not a permissive synthetic table. These two corrected migration headers have never been applied; the failed install was fully rolled back and the ledger remains at 0482. Generating and resolving a public acceptance link require the existing registered esign_share.manage.workspace authority, current parent view/update and the new acceptance manage key; nonexistent financial-view keys are not used. Links-only revocation retains acceptance management and parent update for privacy cleanup after sharing authority is lost. | P12 adds new operational-only services through the independently declared standalone-service-execution-runtime contract: new service NULL origins require private provenance; no existing contracted service is converted, no automatic Finance or fabricated document state, and all prior gates remain. New create/start keys are exact independent actions, never grants.",
       "files": {
         "drizzle/migrations/0483_contract_commercial_acceptance.sql": "635b2e290194d28c52f621bca622baa1c33d7e53f6d369698e67168a2926a4d0",
         "src/lib/contracts/acceptance.functions.ts": "7930fc4fa5b0e9bc594121279c15262204900d9ecf82fe5ecc14fca1a006182d",
         "src/components/contracts/contract-acceptance-card.tsx": "e7d7dd6b08abb8fc2a9e15a489e5cc1930f2ba2227a9a30f2ea14f24a1d0ff7c",
         "src/routes/contract-acceptance.$token.tsx": "6c9bd5a0dc0d2e8458ccdb6652335f3cc5ef291a51901abc7510fca1a327a4de",
-        "src/components/services/service-execution-button.tsx": "8f1a4f7fd1b1cf2d61828f2f34ffcb0a1c187f0c2a33133ffba50f1296e63a4a"
+        "src/components/services/service-execution-button.tsx": "ad70e99a8b1575b436b36b846295def2475be179a988fe7a790b8a2665716008"
       },
       "controls": [
         {
@@ -28964,6 +29214,38 @@
         {
           "file": "src/lib/contracts/acceptance.functions.ts",
           "symbol": "decidePublicContractAcceptance"
+        },
+        {
+          "file": "src/lib/access-control/work-permission.middleware.ts",
+          "symbol": "requireWorkPermission"
+        },
+        {
+          "file": "src/lib/access-control/sales-permission.middleware.ts",
+          "symbol": "requireSalesPermission"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "Can"
+        },
+        {
+          "file": "src/lib/access-control/use-work-capabilities.ts",
+          "symbol": "useWorkCapabilities"
+        },
+        {
+          "file": "src/components/work-access.tsx",
+          "symbol": "WorkScreenAccess"
+        },
+        {
+          "file": "src/components/work-access.tsx",
+          "symbol": "WorkRecordAccess"
+        },
+        {
+          "file": "src/components/work-action.tsx",
+          "symbol": "WorkAction"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.protect_standalone_service"
         }
       ],
       "database": [
@@ -29002,6 +29284,58 @@
         {
           "file": "drizzle/migrations/0483_contract_commercial_acceptance.sql",
           "symbol": "public.service_execution_complete"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.standalone_service_entries"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.execution_starts"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.standalone_service_insert_tickets"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.protect_standalone_service"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.operational_service_authorized"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.prevent_derived_standalone_link"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_standalone_create"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_execution_start"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_execution_context"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_standalone_for_deal"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.work_service_billing_guard"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_bill_checked"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_activate_with_terms"
         }
       ],
       "tests": {
@@ -30599,7 +30933,10 @@
         "techsales.quotes",
         "techsales.deals",
         "techcontracts.contracts",
-        "techcontracts.contract_drafts"
+        "techcontracts.contract_drafts",
+        "techservice.services",
+        "techservice.service_execution",
+        "techservice.billing"
       ],
       "actions": [
         "view",
@@ -30608,7 +30945,13 @@
         "approve",
         "create_without_quote",
         "create_without_proposal",
-        "create_without_origin"
+        "create_without_origin",
+        "manage",
+        "create_without_contract",
+        "start_without_contract",
+        "delete",
+        "assign",
+        "export"
       ],
       "scopes": [
         "own",
@@ -30641,9 +30984,27 @@
         "techcontracts.contracts.create.workspace",
         "techcontracts.contract_drafts.view.workspace",
         "techcontracts.contract_drafts.create.workspace",
-        "techcontracts.contract_drafts.approve.workspace"
+        "techcontracts.contract_drafts.approve.workspace",
+        "techservice.services.view.own",
+        "techservice.services.view.team",
+        "techservice.services.view.workspace",
+        "techservice.services.create.own",
+        "techservice.services.create.team",
+        "techservice.services.create.workspace",
+        "techservice.services.update.own",
+        "techservice.services.update.team",
+        "techservice.services.update.workspace",
+        "techservice.services.delete.own",
+        "techservice.services.delete.team",
+        "techservice.services.delete.workspace",
+        "techservice.services.assign.workspace",
+        "techservice.services.export.workspace",
+        "techservice.billing.manage.workspace",
+        "techservice.service_execution.manage.workspace",
+        "techservice.services.create_without_contract.workspace",
+        "techservice.services.start_without_contract.workspace"
       ],
-      "rationale": "P11: standalone customer sales documents require their ordinary create/view rights plus a separate exact action key, current active workspace/member, caller RLS, and a 10–2000 character internal reason. Database INSERT triggers consume one-use provenance into an immutable private table; identity, time and skipped stages cannot be forged or updated. Entry creates draft/pending-legal state only: no predecessor acceptance, legal/finance approval, signature, service activation or financial posting is inferred. Actual accepted proposal paths retain their draft gate; standalone accepted drafts are consumed through an authorized idempotent RPC. Supplier purchases never inherit customer deal/quote/proposal/items. Public documents omit provenance and commercial cross-party context. UI matrices keep the three exception keys separate even while the database action enum stays create; no roles or grants are added. Existing CRUD/approval/handoff gates remain authoritative; the SQL scenarios exercise new entry rights and their negative cases. The inherited public verifyEsignHash endpoint keeps its existing hex-hash capability validation and finite esign_verify_hash RPC response; parsePublicEsignHash is an extracted equivalent input guard, not a new authenticated requirement.",
+      "rationale": "P11: standalone customer sales documents require their ordinary create/view rights plus a separate exact action key, current active workspace/member, caller RLS, and a 10–2000 character internal reason. Database INSERT triggers consume one-use provenance into an immutable private table; identity, time and skipped stages cannot be forged or updated. Entry creates draft/pending-legal state only: no predecessor acceptance, legal/finance approval, signature, service activation or financial posting is inferred. Actual accepted proposal paths retain their draft gate; standalone accepted drafts are consumed through an authorized idempotent RPC. Supplier purchases never inherit customer deal/quote/proposal/items. Public documents omit provenance and commercial cross-party context. UI matrices keep the three exception keys separate even while the database action enum stays create; no roles or grants are added. Existing CRUD/approval/handoff gates remain authoritative; the SQL scenarios exercise new entry rights and their negative cases. The inherited public verifyEsignHash endpoint keeps its existing hex-hash capability validation and finite esign_verify_hash RPC response; parsePublicEsignHash is an extracted equivalent input guard, not a new authenticated requirement. | P12 adds new operational-only services through the independently declared standalone-service-execution-runtime contract: new service NULL origins require private provenance; no existing contracted service is converted, no automatic Finance or fabricated document state, and all prior gates remain. New create/start keys are exact independent actions, never grants.",
       "controls": [
         {
           "file": "src/lib/access-control/enforce.server.ts",
@@ -30716,6 +31077,18 @@
         {
           "file": "src/lib/proposals.functions.ts",
           "symbol": "parsePublicEsignHash"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "Can"
+        },
+        {
+          "file": "src/components/work-action.tsx",
+          "symbol": "WorkAction"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.protect_standalone_service"
         }
       ],
       "database": [
@@ -30750,6 +31123,58 @@
         {
           "file": "drizzle/migrations/0498_standalone_sales_documents.sql",
           "symbol": "contract_draft_reopen"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.standalone_service_entries"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.execution_starts"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.standalone_service_insert_tickets"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.protect_standalone_service"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.operational_service_authorized"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.prevent_derived_standalone_link"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_standalone_create"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_execution_start"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_execution_context"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_standalone_for_deal"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.work_service_billing_guard"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_bill_checked"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_activate_with_terms"
         }
       ],
       "files": {
@@ -30757,7 +31182,7 @@
         "src/components/contracts/contract-entry-reason-field.tsx": "05f500cd8a2c316e77e684b99ae8c6df750b87965771fd98bb5959f9b675c3b2",
         "src/components/contracts/quick-create-contract-dialog.tsx": "782bacebe41fe125888ce6bc7d2d4d9fc4c567096d6c8882b6da9f822f9f4610",
         "src/components/contracts/standalone-entry-history.tsx": "7f706d391b30bfd3421c3cf315045b62737754148cbed19a1e109eb51872fb72",
-        "src/components/deals/standalone-document-entry-dialog.tsx": "3701a28ce20a82bfd3a607c6bd174bc586cd46bc16dc303c20bbe60c54dfbddb",
+        "src/components/deals/standalone-document-entry-dialog.tsx": "f0ce915a32b6c4d821ad363022ded22fc7fc1a42081e8711c1a7eb8550f69141",
         "src/components/import-contract-wizard.tsx": "5967d6a04cc9c946b8ee8b44d8d540ce7dd7e11d32570ef18f7acceba13699d3",
         "src/lib/proposals.functions.ts": "b2aa9757081bcbef12eb73fc711cc3b034236b18042a08920fb76acd9761c4d3",
         "src/lib/sales/standalone-entry.functions.ts": "9689a70723b8923952f986e01d7ed36338414dff154a09bb14185e5c2dd9253d",
@@ -30791,15 +31216,15 @@
       "kind": "presentation",
       "files": {
         "src/lib/contracts/contract-entry.ts": "6d52db6569744e542bb0e5d1635d9ea44bd989340c67ac104d2b16e77dda5f15",
-        "src/lib/access-control/action-matrix.ts": "d82b9aefddc6fa936d5ff007fb2549b8df24cd2081f91a36a7fda2063766d54e",
+        "src/lib/access-control/action-matrix.ts": "7f82d8e57edf63c2ff5b0cf83781acb351a9fbd49e649db9a053f9c6c63c520f",
         "src/lib/sales/standalone-entry.ts": "3df723a844f7d8302d948a7a33a2aad962a22d6e15126d09952761c699aad643",
-        "src/lib/access-control/scope-matrix.ts": "531600fb60e64912ba9c5b4febd4cdc2b0e89648c48e8c09c5522188181e5846"
+        "src/lib/access-control/scope-matrix.ts": "1046e9482a9dab39911dae91f6d8f873f78546035c757854ef771b76a2ecb27c"
       },
       "resources": [],
       "actions": [],
       "scopes": [],
       "permission_keys": [],
-      "rationale": "Pure schemas, constants, source-selection presentation and validation/party-separation helpers perform no IO, persist nothing and grant no permission. The two pure permission-matrix builders map only the three exact standalone keys to distinct labels/actions, preventing them from merging with normal creation or changing other grants. Runtime SQL/server/UI enforcement is declared separately in standalone-sales-documents-runtime.",
+      "rationale": "Pure schemas, constants, source-selection presentation and validation/party-separation helpers perform no IO, persist nothing and grant no permission. The two pure permission-matrix builders map only the three exact standalone keys to distinct labels/actions, preventing them from merging with normal creation or changing other grants. Runtime SQL/server/UI enforcement is declared separately in standalone-sales-documents-runtime. | P12 adds new operational-only services through the independently declared standalone-service-execution-runtime contract: new service NULL origins require private provenance; no existing contracted service is converted, no automatic Finance or fabricated document state, and all prior gates remain. New create/start keys are exact independent actions, never grants.",
       "controls": [],
       "database": [],
       "tests": {}
@@ -31061,6 +31486,289 @@
         "src/lib/integrations/enrichment-engine.server.ts": "552c2840df06462849caf66b8673760b6263451fa966c4d94e667325fc3199ac",
         "src/lib/integrations/apollo.functions.ts": "289e5661f99be8839a660057a6fb060570ad71db05789b3a70584df069f3ad8d",
         "src/lib/integrations/lusha.functions.ts": "08caff904d74520d3085c5140124cd3c427f6c92d95d229d8bc35861bdbafc25"
+      }
+    },
+    {
+      "id": "standalone-service-execution-runtime",
+      "kind": "business",
+      "resources": [
+        "techservice.services",
+        "techservice.billing",
+        "techservice.service_execution",
+        "techsales.deals",
+        "techprojects.projects",
+        "techprojects.billing",
+        "techfinance.entries"
+      ],
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "manage",
+        "assign",
+        "export",
+        "create_without_contract",
+        "start_without_contract"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techservice.services.view.own",
+        "techservice.services.view.team",
+        "techservice.services.view.workspace",
+        "techservice.services.create.own",
+        "techservice.services.create.team",
+        "techservice.services.create.workspace",
+        "techservice.services.update.own",
+        "techservice.services.update.team",
+        "techservice.services.update.workspace",
+        "techservice.services.delete.own",
+        "techservice.services.delete.team",
+        "techservice.services.delete.workspace",
+        "techservice.services.assign.workspace",
+        "techservice.services.export.workspace",
+        "techservice.billing.manage.workspace",
+        "techservice.service_execution.manage.workspace",
+        "techservice.services.create_without_contract.workspace",
+        "techservice.services.start_without_contract.workspace",
+        "techsales.deals.view.own",
+        "techsales.deals.view.team",
+        "techsales.deals.view.workspace"
+      ],
+      "rationale": "P12 introduces only NEW operational services: caller active selected workspace, ordinary scoped create/view plus a dedicated create key, 10–2000 character reason and request-bound idempotency. A private immutable ledger and one-use tickets authorize NULL contract inserts; no new service columns, signed row changes, prices, payment schedules, metadata markers or predecessor acceptance. Explicit provider/client roles cannot inherit the other party: customer-deal origins are provider-only, visible through caller RLS, and the deal projection contains operational fields only. Explicit start uses scoped update/view, execution.manage and a separate start key with actual date/reason; private start audit and scoped non-bypass RLS writer prevent raw status, identity, economic, origin or contract rewiring. Billing/terms/cron cannot generate accounts for this origin; project/config association and derived financial origins are blocked, while independently authorized manual Finance remains unchanged. No automatic role grants. The sole authenticated helper in the new private schema exposes a revalidated boolean, never table data, and is not a public PostgREST RPC. Existing active member, deny, workspace, own/team, read-only and additional restrictive RLS remain mandatory. UI hides monetary-zero placeholders and billing actions for new operational services, scopes caches and discards stale identity results. Completion reuses its existing audited service_execution_complete path. Future contract/project association and reconciliation are not implemented here.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/work-permission.middleware.ts",
+          "symbol": "requireWorkPermission"
+        },
+        {
+          "file": "src/lib/access-control/sales-permission.middleware.ts",
+          "symbol": "requireSalesPermission"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "workRpc"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "usePermissions"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "Can"
+        },
+        {
+          "file": "src/lib/access-control/use-work-capabilities.ts",
+          "symbol": "useWorkCapabilities"
+        },
+        {
+          "file": "src/components/work-access.tsx",
+          "symbol": "WorkScreenAccess"
+        },
+        {
+          "file": "src/components/work-access.tsx",
+          "symbol": "WorkRecordAccess"
+        },
+        {
+          "file": "src/components/work-action.tsx",
+          "symbol": "WorkAction"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.protect_standalone_service"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.standalone_service_entries"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.execution_starts"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.standalone_service_insert_tickets"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.protect_standalone_service"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.operational_service_authorized"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.prevent_derived_standalone_link"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_standalone_create"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_execution_start"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_execution_context"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_standalone_for_deal"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.work_service_billing_guard"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_bill_checked"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "public.service_activate_with_terms"
+        }
+      ],
+      "files": {
+        "drizzle/migrations/0501_standalone_service_execution.sql": "942f45d5af19e86c2d9975de57e40b6cbe6dfe6b2f9d06f6fc2100b129b25a4d",
+        "src/lib/services/standalone-execution.functions.ts": "39d9edb4c146a078b02b3e5a6dd2e4d69de77bf18422a4eb4bf43a5644b574f7",
+        "src/components/services/standalone-service-dialog.tsx": "50a2480606d52e9200a9f59be1fa78f93dfaa74f4af7b4117e9e23cbed63735a",
+        "src/components/services/standalone-service-execution.tsx": "8062709235c58678b7709314d9aa64a034e70106d0be6fde0f9e22f4cbf49852",
+        "src/routes/_authenticated/services.index.tsx": "5e0be37beebc34e146d8d23f628876af210c73397b41766cf71abc41ff3953ca"
+      },
+      "tests": {
+        "allowed": {
+          "file": "src/lib/services/standalone-execution-postgres.test.ts",
+          "name": "Standalone service execution allows authorized member"
+        },
+        "missing_permission": {
+          "file": "src/lib/services/standalone-execution-postgres.test.ts",
+          "name": "Standalone service execution rejects missing permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/services/standalone-execution-postgres.test.ts",
+          "name": "Standalone service execution rejects explicit deny"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/services/standalone-execution-postgres.test.ts",
+          "name": "Standalone service execution rejects foreign workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/services/standalone-execution-postgres.test.ts",
+          "name": "Standalone service execution rejects inactive member"
+        }
+      }
+    },
+    {
+      "id": "standalone-service-execution-pure-contracts",
+      "kind": "presentation",
+      "resources": [],
+      "actions": [],
+      "scopes": [],
+      "permission_keys": [],
+      "rationale": "Pure operational schemas and DTOs validate finite calendar dates, bounded quantity/precision, reasons and explicit provider/client separation; reject economic/identity/metadata inputs. Constants label exact exception keys without granting them. No IO, endpoint, state mutation or permission resolution; runtime authority is revalidated in the separate user/RLS/SQL contract.",
+      "controls": [],
+      "database": [],
+      "tests": {},
+      "files": {
+        "src/lib/services/standalone-execution.ts": "d4c11f6175dc88af316f6e83279e3cc9d8268d2539a477461806a8372ae7f809"
+      }
+    },
+    {
+      "id": "standalone-service-workflow-finance-guard",
+      "kind": "internal",
+      "resources": [
+        "system.workflows",
+        "techservice.services",
+        "techfinance.entries"
+      ],
+      "actions": [
+        "view",
+        "update",
+        "create",
+        "delete"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "system.workflows.view.workspace",
+        "system.workflows.update.workspace",
+        "techservice.services.view.own",
+        "techservice.services.view.team",
+        "techservice.services.view.workspace",
+        "techfinance.entries.create.workspace",
+        "techfinance.entries.update.workspace",
+        "techfinance.entries.delete.workspace"
+      ],
+      "rationale": "P12: after canonical live workflow/executor/version/source proof, service-origin financial steps read only the current source id/workspace/contract. NULL contract provenance is immutable and blocks automatic financial obligations; stale event snapshots never classify the service. Missing or mismatched rows fail closed. Contracted sources and nonfinancial notifications preserve their existing authorization, with no grants or manual Finance changes.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/sales-worker.server.ts",
+          "symbol": "assertSalesWorker"
+        },
+        {
+          "file": "src/lib/workflows/engine/authorization.server.ts",
+          "symbol": "authorizeWorkflowStep"
+        },
+        {
+          "file": "src/lib/workflows/engine/standalone-service-finance-guard.server.ts",
+          "symbol": "assertServiceWorkflowFinanceAllowed"
+        },
+        {
+          "file": "src/lib/workflows/engine/standalone-service-finance-guard.server.ts",
+          "symbol": "isServiceWorkflowFinancialAction"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0222_order4_sales_prepare.sql",
+          "symbol": "public.sales_worker_authorize"
+        },
+        {
+          "file": "drizzle/migrations/0501_standalone_service_execution.sql",
+          "symbol": "services_private.protect_standalone_service"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/workflows/engine/standalone-service-finance-guard.server.test.ts",
+          "name": "preserves an authorized contracted service's financial step despite a stale null snapshot"
+        },
+        "missing_permission": {
+          "file": "src/lib/workflows/engine/standalone-service-finance-guard.server.test.ts",
+          "name": "rejects missing permission before reading the service or reaching financial actions"
+        },
+        "explicit_deny": {
+          "file": "src/lib/workflows/engine/standalone-service-finance-guard.server.test.ts",
+          "name": "preserves explicit deny before reading the service or reaching financial actions"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/workflows/engine/standalone-service-finance-guard.server.test.ts",
+          "name": "isolates a foreign workspace through canonical source proof before the additional service read"
+        },
+        "inactive_member": {
+          "file": "src/lib/workflows/engine/standalone-service-finance-guard.server.test.ts",
+          "name": "rejects inactive membership before reading the service or reaching financial actions"
+        }
+      },
+      "exception": {
+        "mechanism": "Internal deny-only predicate called after assertSalesWorker proves current workflow, executor, version and source permissions; service-role transport does not grant an independent entry point.",
+        "boundary": "One fresh source read projected to id/workspace_id/contract_id and constrained by canonical source id and workspace; no source data returned or mutated. Only built-in financial writes from proven service sources are classified. NULL contract origin is private-ledger guarded by migration 0501.",
+        "revocation": "Canonical per-step active membership, selected workspace, effective permissions, deny and source checks run before this helper; current source read fails closed on error, absence or mismatch. No event snapshot or cache authorizes financial writes.",
+        "review_by": "2027-02-28"
+      },
+      "files": {
+        "src/lib/workflows/engine/standalone-service-finance-guard.server.ts": "085f2e7180281232d689faa19ed6621a45cafb12b3ada071f6c821dfe134288f"
       }
     },
     {

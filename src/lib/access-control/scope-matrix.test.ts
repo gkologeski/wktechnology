@@ -44,6 +44,7 @@ describe("buildScopeMatrixRows", () => {
       ["techsales", "proposals", "create_without_quote"],
       ["techcontracts", "contract_drafts", "create_without_proposal"],
       ["techcontracts", "contracts", "create_without_origin"],
+      ["techservice", "services", "create_without_contract"],
     ]) {
       const ordinary = perm(module, resource, "create", "own");
       const special = {
@@ -64,6 +65,22 @@ describe("buildScopeMatrixRows", () => {
       expect(keysForSelection(specialRow, null).revoke).toEqual([special.key]);
       expect(effectiveScope(ordinaryRow, new Set([special.key]))).toBeNull();
     }
+  });
+  it("altera a autorização de início operacional sem revogar a edição comum do serviço", () => {
+    const ordinary = perm("techservice", "services", "update", "workspace");
+    const special = {
+      ...ordinary,
+      key: "techservice.services.start_without_contract.workspace",
+      action: "manage",
+    };
+    const rows = buildScopeMatrixRows([ordinary, special]);
+    const start = rows.find((row) => row.action === "start_without_contract")!;
+    const update = rows.find((row) => row.action === "update")!;
+    expect(rows).toHaveLength(2);
+    expect(effectiveScope(start, new Set([ordinary.key]))).toBeNull();
+    expect(keysForSelection(start, "workspace")).toEqual({ grant: [special.key], revoke: [] });
+    expect(keysForSelection(start, null).revoke).toEqual([special.key]);
+    expect(update.allKeys).toEqual([ordinary.key]);
   });
   const rows = buildScopeMatrixRows(catalog);
   const byId = new Map(rows.map((r) => [r.id, r]));

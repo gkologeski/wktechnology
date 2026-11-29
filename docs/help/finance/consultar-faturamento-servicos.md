@@ -8,7 +8,7 @@ route_pattern: /services
 min_permission: techfinance.entries.view.own
 audience: internal
 sort_order: 270
-version: 2
+version: 3
 is_published: true
 ---
 # Consultar faturamento de serviços
@@ -24,7 +24,7 @@ is_published: true
 ## Passo a passo
 1. Abra Faturamento de Serviços no menu financeiro.
 2. Consulte a listagem e abra um serviço.
-3. Confira situação, quantidade, preço unitário e datas antes de operar o faturamento.
+3. Confira a origem, a situação, a quantidade e as datas antes de operar o faturamento. Serviços sem contrato indicam **Financeiro manual** e não apresentam zero como preço acordado.
 
 ## Resultado esperado
 Acesso à listagem compartilhada de serviços e sua ficha.
@@ -33,11 +33,13 @@ Acesso à listagem compartilhada de serviços e sua ficha.
 - A rota pertence a uma funcionalidade compartilhada e possui controles de acesso próprios.
 - Menu usa acesso de leitura de entries; isso não garante autorização para faturar.
 - Não confundir /services com catálogo em /catalog/services.
+- A execução sem contrato não produz contas a pagar ou receber. Seu início e conclusão possuem histórico operacional; o financeiro é registrado manualmente com autorização própria, sem associação ou conciliação automática.
 
 ## Erros comuns
 Se a tela ou ação estiver indisponível, confira permissões e acesso ao registro. Em falha de gravação, não presuma sucesso: recarregue a consulta antes de repetir. Ausência de resultados pode decorrer de filtros ou do escopo autorizado.
 
 ## Relacionados
+- [Criar e iniciar serviço sem contrato](/ajuda/contracts/criar-servico-sem-contrato)
 - [Campos e status](/ajuda/finance/campos-e-status)
 - [Permissões](/ajuda/finance/permissoes)
 - [Erros comuns](/ajuda/finance/erros-comuns)

@@ -38,6 +38,7 @@ export const listServices = createServerFn({ method: "POST" })
     let q = supabase
       .from("services")
       .select("*, contracts(id, number, title, counterparty_company_id)")
+      .eq("workspace_id", workspaceId)
       .order("created_at", { ascending: false })
       .limit(data.limit ?? 200);
     if (data.contractId) q = q.eq("contract_id", data.contractId);
@@ -111,7 +112,7 @@ export const listServiceIds = createServerFn({ method: "POST" })
       "techservice.services.view.own",
       "techservice.services.view.team",
     ]);
-    let q = supabase.from("services").select("id").order("id");
+    let q = supabase.from("services").select("id").eq("workspace_id", workspaceId).order("id");
     if (data.status) q = q.eq("status", data.status);
     if (data.type) q = q.eq("type", data.type);
     if (data.search?.trim()) q = q.ilike("name", `%${data.search.trim()}%`);
@@ -136,6 +137,7 @@ export const getService = createServerFn({ method: "POST" })
     const { data: row, error } = await supabase
       .from("services")
       .select("*, contracts(id, number, title, counterparty_company_id, currency)")
+      .eq("workspace_id", workspaceId)
       .eq("id", data.id)
       .maybeSingle();
     if (error) throw error;
@@ -146,7 +148,10 @@ export const getService = createServerFn({ method: "POST" })
       reason: string;
       created_at: string;
     } | null>(supabase, "service_execution_state", { p_service: data.id });
-    return { ...row, execution_completion: execution };
+    const executionContext = await workRpc<
+      import("@/lib/services/standalone-execution").StandaloneServiceExecutionContext | null
+    >(supabase, "service_execution_context", { p_service: data.id });
+    return { ...row, execution_completion: execution, execution_context: executionContext };
   });
 
 // ============= CREATE =============
@@ -323,6 +328,13 @@ export const activateService = createServerFn({ method: "POST" })
     // CONDICOES-PAGAMENTO: contrato com condições gera o cronograma de contas a receber.
     const { activateServiceCore } = await import("@/lib/services/activation-terms.write");
     const sb = context.supabase;
+    const executionContext = await workRpc<
+      import("@/lib/services/standalone-execution").StandaloneServiceExecutionContext | null
+    >(sb, "service_execution_context", { p_service: data.id });
+    if (executionContext)
+      throw new Error(
+        "Este serviço tem execução independente. Use Iniciar execução sem contrato; o financeiro é manual e separado.",
+      );
     return activateServiceCore<ServiceRow>(
       {
         readService: async (sid) => {

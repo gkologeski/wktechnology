@@ -31,6 +31,7 @@ import {
 } from "@/lib/access-control/work-cost-projection";
 import { findAssociation, ENTITY_ASSOCIATIONS } from "../associations";
 import { renderWorkflowTokens as renderTokens } from "../render-tokens";
+import { assertServiceWorkflowFinanceAllowed } from "./standalone-service-finance-guard.server";
 
 type Requirement = NonNullable<Parameters<typeof assertSalesWorker>[3]>[number];
 const privateFields = new Set<string>(Object.values(SALES_PRIVATE_COLUMNS).flat());
@@ -492,6 +493,7 @@ export async function authorizeWorkflowStep(
     }
   }
   await assertSalesWorker(client, "workflows", ctx.workflowId, refs);
+  if (action) await assertServiceWorkflowFinanceAllowed(client, ctx, action);
   if (
     ctx.entity === "ats_applications" &&
     action &&

@@ -8,7 +8,7 @@ route_pattern: /deals/$id
 min_permission:
 audience: internal
 sort_order: 1
-version: 10
+version: 11
 is_published: true
 ---
 # Acompanhar a jornada comercial e contratação
@@ -25,7 +25,7 @@ is_published: true
 5. Após o aceite da minuta, o **Financeiro** confere a origem e prepara o contrato. O texto é o da minuta aceita, sem regenerar cláusulas do modelo atual. Valores estruturados, itens, pagamento e vigência são preservados da origem aprovada. Se faltar valor estruturado, regularize a proposta antes de continuar. Criar não envia automaticamente para assinatura.
 6. Em **Contrato e assinaturas**, confira aprovações e signatários no próprio painel. Use **Enviar para assinatura por e-mail**, revise os destinatários e confirme. O convite é pessoal e seu resultado aparece por signatário. O reenvio alcança apenas pendentes, com intervalo mínimo de 60 segundos. O documento nativo é preparado e enviado pelos controles de Assinaturas; evidência externa exige o PDF e conferência autorizada. Assinatura parcial, evidência revogada ou conteúdo alterado não contam como assinatura concluída.
 7. Confira também **Aceite do contrato e faturamento**. A concordância comercial do cliente pode ser obtida por link ou registrada com comprovação por uma pessoa autorizada. O aceite da versão atual permite liberar faturamento de prestação com as permissões financeiras e os vencimentos conferidos; a assinatura continua pendente.
-8. Acompanhe a execução separadamente. Os serviços ficam acessíveis conforme suas permissões, mesmo com assinatura pendente. Para um trabalho já entregue, ative o serviço e use **Concluir execução**, informando a data real e a comprovação. A conclusão sozinha mantém a cobrança retida até uma liberação válida.
+8. Acompanhe a execução separadamente. Os serviços ficam acessíveis conforme suas permissões, mesmo com assinatura pendente. Sem contrato, use a criação operacional autorizada da jornada, informe motivo e mantenha o financeiro manual. Registre o início real por **Iniciar execução** e a entrega por **Concluir execução**. Serviços contratados preservam seus próprios controles de ativação e liberação da cobrança.
 9. Consulte **Documentos** e **Histórico** sem sair do contexto comercial. A timeline permanece no centro da ficha. A jornada abre na lateral, sem ocupar o histórico.
 
 ## Resultado esperado
@@ -40,6 +40,7 @@ Cotação → proposta aceita → minuta aprovada pelo cliente → contrato e ac
 - No quadro lateral "Contratação", "Cláusulas aprovadas" fica marcado quando o cliente aceitou a minuta ou, se o contrato foi gerado sem minuta, quando o Jurídico aprovou o próprio contrato (aparece "Aprovadas pelo Jurídico no contrato").
 - Durante a assinatura pelo ForSign, o item de assinatura mostra um relógio âmbar e "Em assinatura — X de Y assinaram". O visto de assinatura concluída só aparece quando todas as assinaturas da versão atual estiverem concluídas e verificáveis. Aceite comercial e execução concluída não preenchem esse visto.
 - Os serviços e sua execução são apresentados também enquanto a formalização está pendente. Concluir a execução não encerra automaticamente a tarefa de obter a assinatura do cliente.
+- **Serviço sem contrato** registra somente a execução da venda correspondente e suas quantidades/datas. Exige criação, leitura e a permissão específica; não transfere condições da venda à prestadora, cria contrato ou gera financeiro. A entrada da jornada permanece de prestação ao cliente; compras independentes usam o fluxo próprio da lista de serviços.
 - O aceite do contrato não é a proposta aceita nem o aceite da minuta. Ele registra a concordância sobre a versão do contrato apresentada e permite a liberação comercial de contas a receber, quando autorizada.
 - A assinatura posterior não deve gerar novamente títulos já liberados pelo aceite. A liberação não emite nota fiscal nem envia cobrança automaticamente.
 - O resumo carrega até 100 documentos por categoria e avisa quando há mais. Use as listagens completas nesse caso.
@@ -57,6 +58,7 @@ Cotação → proposta aceita → minuta aprovada pelo cliente → contrato e ac
 - **Sem versão preservada da proposta:** obtenha um novo aceite comercial. Não é possível reconstruir a versão histórica.
 
 ## Relacionados
+- [Criar e iniciar serviço sem contrato](/ajuda/contracts/criar-servico-sem-contrato)
 - [Atualizar negócio](/ajuda/crm/atualizar-negocio)
 - [Revisar minuta](/ajuda/contracts/revisar-minuta)
 - [Registrar assinatura](/ajuda/contracts/registrar-assinatura)

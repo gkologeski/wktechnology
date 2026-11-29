@@ -202,6 +202,10 @@ export function describeFunctionality(action: string, resourceLabel: string): st
       return `Permite visualizar registros de ${r} em listas, fichas e relatórios. ${SCOPE_HINT}`;
     case "create":
       return `Permite cadastrar novos registros de ${r}. O escopo é fixo: o registro nasce vinculado a quem o cria.`;
+    case "create_without_contract":
+      return "Permite criar serviço sem contrato, com justificativa e acesso de criação e leitura. Não gera cobranças ou pagamentos automaticamente.";
+    case "start_without_contract":
+      return "Permite iniciar serviço sem contrato, com data real, justificativa e acesso à execução e edição do registro. Não libera faturamento ou pagamentos.";
     case "update":
       return `Permite alterar registros de ${r}. ${SCOPE_HINT}`;
     case "delete":

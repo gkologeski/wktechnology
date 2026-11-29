@@ -3,6 +3,7 @@ import { act, createElement, type PropsWithChildren } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { STANDALONE_ENTRY_PERMISSIONS } from "@/lib/sales/standalone-entry";
+import { STANDALONE_SERVICE_PERMISSIONS } from "@/lib/services/standalone-execution";
 
 const m = vi.hoisted(() => ({
   workspace: "workspace-one",
@@ -15,6 +16,7 @@ const m = vi.hoisted(() => ({
   proposal: vi.fn(),
   contract: vi.fn(),
   draft: vi.fn(),
+  service: vi.fn(),
   close: vi.fn(),
   success: vi.fn(),
   toastError: vi.fn(),
@@ -25,7 +27,10 @@ vi.mock("@/lib/access-control/use-permissions", () => ({
     isLoading: m.loading,
     isError: m.error,
     permissions: new Set(
-      Object.values(STANDALONE_ENTRY_PERMISSIONS).filter((key) => !m.denied.has(key)),
+      [
+        ...Object.values(STANDALONE_ENTRY_PERMISSIONS),
+        ...Object.values(STANDALONE_SERVICE_PERMISSIONS),
+      ].filter((key) => !m.denied.has(key)),
     ),
     can: (key: string) => !m.denied.has(key),
     canAny: (keys: string[]) => keys.some((key) => !m.denied.has(key)),
@@ -89,6 +94,7 @@ async function render(dealId = DEAL) {
         onProposal: m.proposal,
         onContract: m.contract,
         onDraft: m.draft,
+        onService: m.service,
       }),
     ),
   );
@@ -189,6 +195,23 @@ it("uses the canonical contract form and its permissions instead of creating the
   await click("Continuar");
   expect(m.contract).toHaveBeenCalledWith(REASON);
   expect(m.prepare).not.toHaveBeenCalled();
+});
+it("opens a separate operational service form without fabricating a document predecessor", async () => {
+  await render();
+  await click("Serviço sem contrato");
+  await type("standalone-entry-reason", REASON);
+  await click("Continuar");
+  expect(m.service).toHaveBeenCalledWith(REASON);
+  expect(m.prepare).not.toHaveBeenCalled();
+  expect(m.proposal).not.toHaveBeenCalled();
+  expect(m.contract).not.toHaveBeenCalled();
+  expect(host.textContent).toContain("não gera cobranças ou pagamentos automaticamente");
+});
+it("does not offer the service entry with a denied service permission", async () => {
+  m.denied.add(STANDALONE_SERVICE_PERMISSIONS.create);
+  await render();
+  expect(button("Serviço sem contrato").disabled).toBe(true);
+  expect(m.service).not.toHaveBeenCalled();
 });
 it("preserves the draft and reports a creation failure without inventing an ID", async () => {
   m.prepare.mockRejectedValueOnce(new Error("Permissão de minuta revogada"));
