@@ -18,7 +18,7 @@ type EditorialSection = {
   note: string;
 };
 type SalesServiceEditorial = {
-  key: "factory" | "outsourcing";
+  key: "factory" | "outsourcing" | "squad" | "hunting" | "ai-governance";
   service: string;
   headline: string;
   summary: string;
@@ -28,7 +28,7 @@ type SalesServiceEditorial = {
 
 // Editorial guidance only. Quantities, dates, scope and negotiated conditions are
 // composed from the sale's own structured scope by composeProposalServiceScope.
-// Neither starter reads a contract, supplier document, project or purchase price.
+// No starter reads a contract, supplier document, project or purchase price.
 const FACTORY: SalesServiceEditorial = {
   key: "factory",
   service: "Fábrica de Software",
@@ -247,6 +247,339 @@ const OUTSOURCING: SalesServiceEditorial = {
         },
       ],
       note: "O preço por hora ou mensal e as regras de cobrança estão nas condições comerciais da própria venda.",
+    },
+  ],
+};
+
+const SQUAD: SalesServiceEditorial = {
+  key: "squad",
+  service: "Alocação de Squad",
+  headline: "Um time alinhado\naos seus objetivos",
+  summary:
+    "Equipe organizada para apoiar {{company.name}}, com composição, capacidade e acompanhamento definidos para a necessidade do cliente.",
+  pillars: "COMPOSIÇÃO + CAPACIDADE + EVOLUÇÃO",
+  sections: [
+    {
+      label: "Composição e objetivos",
+      title: "Um time com direção",
+      introduction:
+        "O escopo técnico por item descreve os objetivos e a composição prevista para {{counterparty.name}}, sem pressupor uma equipe ou dedicação padrão.",
+      cards: [
+        {
+          title: "Objetivos do time",
+          body: "Resultados esperados e necessidades do cliente orientam as atividades incluídas e os limites de atuação.",
+        },
+        {
+          title: "Papéis e perfis",
+          body: "Funções, competências, senioridade e quantidade de participantes são identificadas no escopo específico.",
+        },
+        {
+          title: "Responsabilidades",
+          body: "O direcionamento das demandas e a responsabilidade por decisões e validações são definidos entre as partes.",
+        },
+        {
+          title: "Dependências",
+          body: "Acessos, ambientes, informações e participação do cliente acompanham as atividades previstas para o time.",
+        },
+      ],
+      note: "A composição e os objetivos próprios desta venda constam nas páginas de escopo técnico.",
+    },
+    {
+      label: "Capacidade e dedicação",
+      title: "Capacidade bem definida",
+      introduction:
+        "A capacidade contratada acompanha a dedicação, a composição e o modelo de atuação acordados para este squad.",
+      cards: [
+        {
+          title: "Dedicação prevista",
+          body: "Carga horária, disponibilidade e período são descritos por papel ou composição, conforme a negociação.",
+        },
+        {
+          title: "Modelo de atuação",
+          body: "Forma de trabalho, local e pontos de interação são definidos conforme as necessidades do cliente e da equipe.",
+        },
+        {
+          title: "Organização da demanda",
+          body: "A priorização considera a capacidade disponível, as dependências e os responsáveis pelo direcionamento do trabalho.",
+        },
+        {
+          title: "Ajustes de capacidade",
+          body: "Mudanças de dedicação ou composição passam por avaliação de impacto e aprovação antes de alterar o combinado.",
+        },
+      ],
+      note: "A dedicação prevista não substitui critérios e compromissos de entrega expressamente acordados.",
+    },
+    {
+      label: "Ritos e acompanhamento",
+      title: "Uma rotina compartilhada",
+      introduction:
+        "A rotina do time combina planejamento, acompanhamento e validação conforme a modalidade e as responsabilidades do escopo.",
+      cards: [
+        {
+          title: "Planejamento",
+          body: "Objetivos, prioridades e dependências são alinhados com os pontos focais indicados para a atuação do squad.",
+        },
+        {
+          title: "Ritos de trabalho",
+          body: "Reuniões, participantes e cadência são especificados conforme a necessidade e o modelo de acompanhamento.",
+        },
+        {
+          title: "Visibilidade",
+          body: "O acompanhamento registra atividades, impedimentos e decisões pelos meios combinados entre as partes.",
+        },
+        {
+          title: "Validação",
+          body: "Entregáveis e critérios de aceite, quando previstos, são conferidos pelos responsáveis definidos no escopo.",
+        },
+      ],
+      note: "Indicadores, cadência e materiais de acompanhamento são específicos desta proposta.",
+    },
+    {
+      label: "Continuidade e evolução",
+      title: "Continuidade combinada",
+      introduction:
+        "A manutenção da capacidade e as alterações do time seguem os procedimentos e as condições específicos desta contratação.",
+      cards: [
+        {
+          title: "Início da atuação",
+          body: "O início considera a composição aprovada, os acessos, os participantes e as condições de mobilização acordadas.",
+        },
+        {
+          title: "Substituição",
+          body: "Critérios, comunicação, transição e prazos de eventual substituição dependem das condições expressamente negociadas.",
+        },
+        {
+          title: "Transferência de contexto",
+          body: "Documentação, orientações e participação nas transições acompanham o escopo e as responsabilidades definidos.",
+        },
+        {
+          title: "Evolução da demanda",
+          body: "Novas necessidades são avaliadas quanto ao impacto em perfis, capacidade, valores e prazos antes da aprovação.",
+        },
+      ],
+      note: "Vigência, renovação, substituições e condições de continuidade devem constar da negociação.",
+    },
+  ],
+};
+
+const HUNTING: SalesServiceEditorial = {
+  key: "hunting",
+  service: "Hunting de TI",
+  headline: "Talentos para\na sua necessidade",
+  summary:
+    "Busca e seleção de profissionais para {{company.name}}, com perfil, critérios e etapas definidos conforme a necessidade da contratação.",
+  pillars: "PERFIL + SELEÇÃO + DECISÃO",
+  sections: [
+    {
+      label: "Perfil e requisitos",
+      title: "Clareza sobre o perfil",
+      introduction:
+        "O escopo por item identifica o perfil procurado para {{counterparty.name}}, os requisitos de seleção e os limites do serviço.",
+      cards: [
+        {
+          title: "Necessidade da vaga",
+          body: "Função, responsabilidades e contexto da contratação orientam o perfil e os resultados esperados do processo.",
+        },
+        {
+          title: "Requisitos do perfil",
+          body: "Competências, senioridade, experiência e requisitos obrigatórios e desejáveis são definidos para cada posição.",
+        },
+        {
+          title: "Condições da posição",
+          body: "Quantidade, local, modelo de atuação e condições relevantes à busca são alinhados antes de iniciar a seleção.",
+        },
+        {
+          title: "Critérios de avaliação",
+          body: "Os critérios e as evidências de aderência ao perfil são combinados com os responsáveis pela decisão do cliente.",
+        },
+      ],
+      note: "Os requisitos e as condições próprios de cada posição estão nas páginas de escopo desta proposta.",
+    },
+    {
+      label: "Busca e seleção",
+      title: "Uma seleção estruturada",
+      introduction:
+        "A seleção acompanha o perfil aprovado e as etapas incluídas no escopo, com registro das informações necessárias à decisão.",
+      cards: [
+        {
+          title: "Alinhamento inicial",
+          body: "Conferir o perfil, as condições da posição, os critérios e os participantes do processo de seleção.",
+        },
+        {
+          title: "Busca e abordagem",
+          body: "Organizar a identificação e a abordagem de profissionais conforme os critérios e os meios previstos no serviço.",
+        },
+        {
+          title: "Avaliação",
+          body: "Conduzir as entrevistas e verificações incluídas, observando os critérios acordados para cada perfil.",
+        },
+        {
+          title: "Apresentação",
+          body: "Apresentar os profissionais e as informações de avaliação previstas para análise e decisão do cliente.",
+        },
+      ],
+      note: "Etapas, avaliações e materiais entregues são os que estiverem expressamente incluídos no escopo.",
+    },
+    {
+      label: "Prazos e participação",
+      title: "Decisões com alinhamento",
+      introduction:
+        "Os pontos de acompanhamento e as devolutivas do cliente são organizados conforme os prazos acordados para cada processo.",
+      cards: [
+        {
+          title: "Pontos focais",
+          body: "O cliente indica os responsáveis pelo alinhamento, pelas entrevistas e pela decisão sobre os profissionais apresentados.",
+        },
+        {
+          title: "Devolutivas",
+          body: "Prazos e forma de retorno sobre perfis, entrevistas e propostas são definidos nas condições específicas do serviço.",
+        },
+        {
+          title: "Agenda e informações",
+          body: "Disponibilidade para entrevistas e informações atualizadas da posição permitem organizar as etapas combinadas.",
+        },
+        {
+          title: "Mudanças no perfil",
+          body: "Alterações de requisitos ou condições são avaliadas quanto ao impacto na busca, nos prazos e nas condições comerciais.",
+        },
+      ],
+      note: "Datas e expectativas de apresentação devem considerar o perfil e as dependências acordados.",
+    },
+    {
+      label: "Conclusão e condições",
+      title: "Critérios bem combinados",
+      introduction:
+        "A conclusão do serviço e qualquer condição de reposição seguem o procedimento e os critérios expressamente definidos nesta contratação.",
+      cards: [
+        {
+          title: "Decisão do cliente",
+          body: "A decisão sobre a contratação é registrada pelos responsáveis indicados, conforme o processo acordado.",
+        },
+        {
+          title: "Conclusão do serviço",
+          body: "O fato que caracteriza a conclusão e as informações de encerramento constam nas condições específicas da proposta.",
+        },
+        {
+          title: "Reposição específica",
+          body: "Eventual reposição só se aplica quando expressamente negociada, com hipóteses, critérios, prazos e procedimento definidos.",
+        },
+        {
+          title: "Dados dos profissionais",
+          body: "As informações dos profissionais são usadas e compartilhadas apenas no contexto e pelos meios previstos para a seleção.",
+        },
+      ],
+      note: "Honorários, condições de cobrança e eventual reposição são próprios desta venda e não são presumidos pelo modelo.",
+    },
+  ],
+};
+
+const AI_GOVERNANCE: SalesServiceEditorial = {
+  key: "ai-governance",
+  service: "Engenharia de IA & Governança",
+  headline: "IA com propósito\ne critérios claros",
+  summary:
+    "Iniciativas de inteligência artificial e governança para {{company.name}}, com casos de uso, limites e critérios de avaliação definidos para esta proposta.",
+  pillars: "OBJETIVO + AVALIAÇÃO + GOVERNANÇA",
+  sections: [
+    {
+      label: "Objetivo e caso de uso",
+      title: "Do problema à iniciativa",
+      introduction:
+        "O escopo técnico por item delimita a necessidade de {{counterparty.name}}, o caso de uso e os resultados que serão avaliados.",
+      cards: [
+        {
+          title: "Necessidade do cliente",
+          body: "O problema, os participantes e o contexto de uso orientam a escolha e os limites da iniciativa.",
+        },
+        {
+          title: "Caso de uso",
+          body: "Processos, usuários e aplicação prevista são identificados junto aos responsáveis pela demanda.",
+        },
+        {
+          title: "Entregáveis incluídos",
+          body: "Diagnósticos, protótipos, integrações, documentação ou outros resultados são os expressamente previstos no escopo.",
+        },
+        {
+          title: "Limites e premissas",
+          body: "Restrições de uso, exclusões, dependências e responsabilidades delimitam o que será desenvolvido ou avaliado.",
+        },
+      ],
+      note: "Os resultados esperados e os limites próprios de cada iniciativa constam no escopo técnico.",
+    },
+    {
+      label: "Dados e acessos",
+      title: "Preparação com contexto",
+      introduction:
+        "A preparação considera as fontes de dados, os ambientes, as autorizações e as dependências necessários ao caso de uso definido.",
+      cards: [
+        {
+          title: "Fontes e qualidade",
+          body: "Origem, disponibilidade e condições de qualidade dos dados são identificadas conforme a avaliação prevista.",
+        },
+        {
+          title: "Acessos e ambientes",
+          body: "Sistemas, ambientes e acessos necessários são combinados com os responsáveis indicados pelo cliente.",
+        },
+        {
+          title: "Dados permitidos",
+          body: "Categorias de dados e restrições de uso e compartilhamento são definidas antes da utilização na iniciativa.",
+        },
+        {
+          title: "Dependências externas",
+          body: "Provedores, modelos, integrações e recursos de terceiros incluídos ou necessários são identificados no escopo.",
+        },
+      ],
+      note: "Acesso a dados e uso de serviços externos dependem das autorizações e das condições acordadas.",
+    },
+    {
+      label: "Avaliação e critérios",
+      title: "Resultados verificáveis",
+      introduction:
+        "A avaliação segue os critérios e o contexto definidos para o caso de uso, sem presumir desempenho ou resultados não negociados.",
+      cards: [
+        {
+          title: "Critérios de sucesso",
+          body: "Métricas, evidências e condições de avaliação são definidos para verificar os resultados previstos no escopo.",
+        },
+        {
+          title: "Cenários de teste",
+          body: "Amostras, cenários e limites de avaliação são combinados com os responsáveis pela verificação.",
+        },
+        {
+          title: "Validação humana",
+          body: "Pontos de revisão e responsáveis pela análise dos resultados são definidos conforme o risco e a aplicação prevista.",
+        },
+        {
+          title: "Limitações observadas",
+          body: "Limitações, dependências e encaminhamentos identificados na avaliação acompanham os materiais previstos para entrega.",
+        },
+      ],
+      note: "Metas, condições de aceite e eventual uso em produção devem estar expressos na negociação.",
+    },
+    {
+      label: "Governança e continuidade",
+      title: "Responsabilidades claras",
+      introduction:
+        "Os controles de segurança, a governança e a continuidade acompanham o contexto de uso e o alcance definido para esta contratação.",
+      cards: [
+        {
+          title: "Segurança e privacidade",
+          body: "Regras de acesso, proteção de dados e controles aplicáveis são delimitados com os responsáveis pela iniciativa.",
+        },
+        {
+          title: "Governança",
+          body: "Papéis, decisões, registros e critérios para mudanças são definidos conforme os entregáveis e os riscos previstos.",
+        },
+        {
+          title: "Documentação e entrega",
+          body: "Materiais, orientações e responsabilidades de operação são entregues conforme o conteúdo expressamente contratado.",
+        },
+        {
+          title: "Sustentação",
+          body: "Monitoramento, manutenção, suporte e evolução dependem de previsão específica de alcance e condições comerciais.",
+        },
+      ],
+      note: "Mudanças no caso de uso ou nos dados são avaliadas antes de alterar escopo, controles, valores ou prazos.",
     },
   ],
 };
@@ -567,4 +900,21 @@ export function createFactorySalesStarterDesign(brand?: Partial<VisualBrandKit>)
 /** Native sale starter; staffing quantities and commercial conditions remain deal-specific. */
 export function createOutsourcingSalesStarterDesign(brand?: Partial<VisualBrandKit>): VisualDesign {
   return createSalesServiceDesign(OUTSOURCING, brand);
+}
+
+/** Native sale starter; squad composition and capacity remain specific to each service item. */
+export function createSquadSalesStarterDesign(brand?: Partial<VisualBrandKit>): VisualDesign {
+  return createSalesServiceDesign(SQUAD, brand);
+}
+
+/** Native sale starter; selection, fees and any replacement terms require their own agreement. */
+export function createHuntingSalesStarterDesign(brand?: Partial<VisualBrandKit>): VisualDesign {
+  return createSalesServiceDesign(HUNTING, brand);
+}
+
+/** Native sale starter; data boundaries and evaluation criteria come from the customer's scope. */
+export function createAiGovernanceSalesStarterDesign(
+  brand?: Partial<VisualBrandKit>,
+): VisualDesign {
+  return createSalesServiceDesign(AI_GOVERNANCE, brand);
 }

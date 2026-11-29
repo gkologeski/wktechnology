@@ -35,6 +35,9 @@ import { createConsultoriaStarterDesign } from "@/lib/proposals/consultoria-star
 import {
   createFactorySalesStarterDesign,
   createOutsourcingSalesStarterDesign,
+  createSquadSalesStarterDesign,
+  createHuntingSalesStarterDesign,
+  createAiGovernanceSalesStarterDesign,
 } from "@/lib/proposals/sales-service-starter-templates";
 import { listBrandKitContext } from "@/lib/proposals/proposal-assets.functions";
 import { extractPlainSummaryFromDesign } from "@/lib/proposals/visual-renderer";
@@ -102,6 +105,26 @@ const SALES_STARTERS = {
     description: "Proposta visual de venda de Outsourcing, com perfis, alocação e substituição.",
     service: "Outsourcing de TI",
     build: createOutsourcingSalesStarterDesign,
+  },
+  squad: {
+    name: "[Venda/SQ/Alocação de Squad]",
+    description: "Proposta visual de venda de Squad, com composição, capacidade e acompanhamento.",
+    service: "Alocação de Squad",
+    build: createSquadSalesStarterDesign,
+  },
+  hunting: {
+    name: "[Venda/H/Hunting de TI]",
+    description:
+      "Proposta visual de venda de Hunting, com perfil, seleção e condições específicas.",
+    service: "Hunting de TI",
+    build: createHuntingSalesStarterDesign,
+  },
+  aiGovernance: {
+    name: "[Venda/IA/Engenharia de IA & Governança]",
+    description:
+      "Proposta visual de venda de IA e Governança, com caso de uso, avaliação e segurança.",
+    service: "Engenharia de IA & Governança",
+    build: createAiGovernanceSalesStarterDesign,
   },
   consulting: {
     name: "[Venda/CT/Consultoria]",
@@ -506,6 +529,9 @@ function ProposalTemplatesWorkspace({ session }: { session: TemplateSession }) {
                 [
                   ["factory", "Fábrica de Software"],
                   ["outsourcing", "Outsourcing"],
+                  ["squad", "Squad"],
+                  ["hunting", "Hunting"],
+                  ["aiGovernance", "IA/Governança"],
                   ["consulting", "Consultoria"],
                 ] as const
               ).map(([key, label]) => (

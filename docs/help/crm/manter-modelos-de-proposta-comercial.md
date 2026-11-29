@@ -8,7 +8,7 @@ route_pattern: /settings/proposal-templates
 min_permission: techsales.proposal_templates.view.workspace
 audience: internal
 sort_order: 158
-version: 12
+version: 13
 is_published: true
 ---
 
@@ -25,7 +25,7 @@ is_published: true
 ## Passo a passo
 
 1. Abra /settings/proposal-templates.
-2. Use o menu de ações (`⋯`) em cada modelo da lista para **Editar**, **Duplicar** ou **Excluir**. Para criar, escolha **Novo modelo visual** e a base **Fábrica de Software**, **Outsourcing**, **Consultoria** ou **Layout editorial atual**; **Novo em texto** abre o formato de texto rico.
+2. Use o menu de ações (`⋯`) em cada modelo da lista para **Editar**, **Duplicar** ou **Excluir**. Para criar, escolha **Novo modelo visual** e a base **Fábrica de Software**, **Outsourcing**, **Squad**, **Hunting**, **IA/Governança**, **Consultoria** ou **Layout editorial atual**; **Novo em texto** abre o formato de texto rico.
 3. Ao **Duplicar**, o sistema cria uma cópia com o mesmo conteúdo, descrição, serviços do catálogo e modelo de contrato vinculado, nomeada como `<nome> (cópia)` (ou `(cópia 2)` se já existir), e abre a cópia pronta para edição.
 4. Revise Nome, Descrição, serviços vinculados e Conteúdo no editor e clique em **Salvar**. Se tentar trocar de modelo com alterações não salvas, confirme se deseja descartá-las.
 5. Para **Excluir**, confirme no diálogo exibido (na lista ou no rodapé do editor). Propostas já criadas não são afetadas.
@@ -56,6 +56,17 @@ Se a identidade do workspace ou o catálogo não carregar, use **Tentar novament
 
 Estas bases são de **venda ao cliente**. Para uma proposta técnica de contratação da prestadora, use [Gerar proposta técnica de compra](/ajuda/contracts/gerar-proposta-tecnica-compra) no contrato de compra. O vínculo interno entre compra e venda não compartilha preços, custos, margens ou documentos entre as partes.
 
+## Bases visuais de Squad, Hunting e IA/Governança
+
+Em **Novo modelo visual**, escolha a base do serviço. Cada base tem seis páginas editáveis, usa a identidade do workspace e mantém o escopo concreto por item da proposta:
+
+- **Squad:** composição e papéis, dedicação e capacidade, ritos de acompanhamento, responsabilidades e continuidade da equipe.
+- **Hunting:** perfil e requisitos, etapas e critérios da seleção, participação e devolutivas do cliente e eventual reposição conforme as condições expressamente negociadas.
+- **IA/Governança:** objetivo e caso de uso, dados e acessos necessários, limites, avaliação e critérios de sucesso, segurança e governança, entregáveis e sustentação.
+
+Confira os serviços vinculados antes de salvar. O vínculo automático só ocorre quando existe um único cadastro com o nome correspondente. Sem correspondência única, selecione o serviço explicitamente. A sugestão de modelo na proposta usa esses vínculos reais; uma cotação antiga com apenas o nome do serviço pode exigir a escolha manual.
+
+O conteúdo editorial orienta o preenchimento e não fixa quantidade, capacidade, prazo, SLA, valor, percentual de honorários, garantia de contratação ou reposição. Registre as condições específicas na própria venda e confira o escopo e a prévia antes de enviar. Propostas com vários serviços mantêm os itens e escopos independentes. Estas bases não carregam documentos, custos ou condições da compra da prestadora; os modelos de compra e os documentos já emitidos permanecem separados.
 ## Resultado esperado
 
 A tela apresenta o resultado da consulta ou da ação descrita. Confira a confirmação e o estado exibidos; uma configuração gravada não prova execução no provedor externo.
