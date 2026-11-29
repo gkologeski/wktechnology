@@ -460,7 +460,9 @@
         "system.automation.macros",
         "system.communication.subscription_types",
         "system.linkedin",
-        "system.whatsapp_templates"
+        "system.whatsapp_templates",
+        "techsales.technical_scope",
+        "techsales.technical_scope_reply"
       ],
       "actions": [
         "view",
@@ -494,13 +496,23 @@
         "system.communication.subscription_types.view.workspace",
         "system.linkedin.view.own",
         "system.linkedin.view.workspace",
-        "system.whatsapp_templates.view.workspace"
+        "system.whatsapp_templates.view.workspace",
+        "techsales.technical_scope.view.own",
+        "techsales.technical_scope.view.team",
+        "techsales.technical_scope.view.workspace",
+        "techsales.technical_scope_reply.view.own",
+        "techsales.technical_scope_reply.view.team",
+        "techsales.technical_scope_reply.view.workspace"
       ],
-      "rationale": "Configuration permission repair: action-scoped active-workspace context, legacy macro aliases with cross-alias deny precedence and database RLS. No roles or grants are changed. The authenticated layout waits for the role check only on admin/manager-only routes and fails closed (blocked with retry) when the role query errors; useMyRole still derives the role only from workspace ownership and user_roles rows read under RLS. Review 01/11/2026: meeting WhatsApp reminders — settings menu link and route map entry (techsales.meeting_settings) / future-meeting reminder status in timeline (MeetingReminderStatus, server-checked); no access change to existing operations. Review 05/11/2026: header gains the Help '?' button (HelpButton), which only reads help articles through help.functions (help-center contract); no access change to existing routes. | CAMPANHA-LIGACOES 12/11/2026: voice campaign list/detail moved unchanged to /campaigns/calls (and call scripts to /campaigns/calls/scripts) under Captar menu; same techsales.marketing.campaigns / techsales.prospecting_scripts keys, server functions and RLS unchanged; old URLs only redirect. Personal LinkedIn has a specific route mapping; integration-administrator grants cannot replace its own view permission. Revisão 21/11/2026: central Meta de modelos no workspace; navegação e ações exigem as novas permissões específicas, preservando gates anteriores e consumidores de envio aprovados. Credenciais privadas e perfis restritos permanecem protegidos.",
+      "rationale": "Configuration permission repair: action-scoped active-workspace context, legacy macro aliases with cross-alias deny precedence and database RLS. No roles or grants are changed. The authenticated layout waits for the role check only on admin/manager-only routes and fails closed (blocked with retry) when the role query errors; useMyRole still derives the role only from workspace ownership and user_roles rows read under RLS. Review 01/11/2026: meeting WhatsApp reminders — settings menu link and route map entry (techsales.meeting_settings) / future-meeting reminder status in timeline (MeetingReminderStatus, server-checked); no access change to existing operations. Review 05/11/2026: header gains the Help '?' button (HelpButton), which only reads help articles through help.functions (help-center contract); no access change to existing routes. | CAMPANHA-LIGACOES 12/11/2026: voice campaign list/detail moved unchanged to /campaigns/calls (and call scripts to /campaigns/calls/scripts) under Captar menu; same techsales.marketing.campaigns / techsales.prospecting_scripts keys, server functions and RLS unchanged; old URLs only redirect. Personal LinkedIn has a specific route mapping; integration-administrator grants cannot replace its own view permission. Revisão 21/11/2026: central Meta de modelos no workspace; navegação e ações exigem as novas permissões específicas, preservando gates anteriores e consumidores de envio aprovados. Credenciais privadas e perfis restritos permanecem protegidos. Package6: exact technical-scope routes use dedicated read resources before the generic deals prefix; this does not authorize full CRM records.",
       "database": [
         {
           "file": "drizzle/migrations/0239_shared_configuration_permissions.sql",
           "symbol": "shared_configuration_access"
+        },
+        {
+          "file": "drizzle/migrations/0493_deal_technical_scope_requests.sql",
+          "symbol": "public.deal_technical_scope_access"
         }
       ],
       "tests": {
@@ -544,7 +556,7 @@
         "review_by": "2027-01-25"
       },
       "files": {
-        "src/lib/access-control/sales-route-map.ts": "a10ccb622293c293b8ff2665cd944961b11ce061f845246672770d1c653a5195",
+        "src/lib/access-control/sales-route-map.ts": "f2762dc9b83d74513d1401a8cabf5566bf44c4d4fc2beb6072d5ca333c6f2dfa",
         "src/routes/_authenticated/settings.tsx": "82a3ba0d7861c302eea307bce37ad4f62ef4adbe0b0924ce183772fa344324fc",
         "src/routes/_authenticated.tsx": "7c8525f0f33c6501b29c6ee3fe6316fcf608551f8c3f2f50a80d044bf2d6e708",
         "src/lib/use-my-role.ts": "374ad3e021567528dff3679f7220987bb0e278f166313343ade5c7e7f94cab54"
@@ -3657,7 +3669,7 @@
       "kind": "presentation",
       "rationale": "Static navigation entry and resource metadata for the new channel screen. Same system.channels resource as direct URL/server/RLS controls; no data queries, writes or grants in these files. Includes static multichannel sequence draft navigation; exact route and mutation boundaries are declared separately. | REMOVE-IMPRIMIR 10/11/2026: dashboard print screen and its PDF menu option/menu entry removed; no new data access, keys or grants. | CAMPANHA-LIGACOES 12/11/2026: voice campaign list/detail moved unchanged to /campaigns/calls (and call scripts to /campaigns/calls/scripts) under Captar menu; same techsales.marketing.campaigns / techsales.prospecting_scripts keys, server functions and RLS unchanged; old URLs only redirect. LinkedIn navigation accepts personal view as well as workspace view; server and RLS remain independently enforced. Revisão 21/11/2026: central Meta de modelos no workspace; navegação e ações exigem as novas permissões específicas, preservando gates anteriores e consumidores de envio aprovados. Credenciais privadas e perfis restritos permanecem protegidos.",
       "files": {
-        "src/lib/menu-config.ts": "51cae40df12dccad0f1a4cec9d182a1296668df4174d09055c11142704cc2b9c",
+        "src/lib/menu-config.ts": "c16a8b072b847b94fd5225b8c760789307558edba0f557f801d5ca0242c02ea6",
         "src/lib/menu-resources.ts": "9421c8c61535787aeee96518be1d0a956abc9416cc6303b9949c5cdc821dd932",
         "src/lib/access-control/sales-resources.ts": "b52f747ccc294edc4f31c933224958a42ce7193b480c0e3e6f8145d3fb0d2b31"
       }
@@ -4986,9 +4998,9 @@
       "kind": "presentation",
       "rationale": "PT-BR labels for the new techfinance.sales and contaazul_people resources and a sidebar entry for /finance/sales gated by techfinance.sales.view.workspace; menu visibility is cosmetic, the page and server function enforce the permission (contract finance-sales). | CAMPANHA-LIGACOES 12/11/2026: static PT-BR breadcrumb labels for /campaigns/calls; no access change. | SOLICITA-PREPARA: static preparation menu/breadcrumb, page and RPC enforce new per-module permissions. Legacy supplier-requests entry removed from the menu (route kept for existing links).",
       "files": {
-        "src/lib/access-control/resource-labels.ts": "b9486bd90fbd4e5aa1cf7af67fbb77163e7c88ac9d2a95dffcd041df79abfcef",
+        "src/lib/access-control/resource-labels.ts": "aad134ff89d8f6aff6eb7e23b9244115177cb190f941c053b2b1b675adaa3bf6",
         "src/lib/menu-config-finance.ts": "634465260359b9d97cfd6a635ae5bd7ade12cb9ab9a83ec9e96e507d83194e1d",
-        "src/lib/breadcrumb-labels.ts": "d54b84b03d9d083d0b38f7d0b34e9898299c2dbe8d16a756aa9a0097910501dd"
+        "src/lib/breadcrumb-labels.ts": "7305e79ad7c57a1672c33212639ee40ceb16f1da299065cc01e0d80cce06bf9f"
       }
     },
     {
@@ -10928,7 +10940,6 @@
       "files": {
         "drizzle/migrations/0306_help_center.sql": "cca26ff8086c7ed3a1cc551edc2d837565381dd318a2a07c534e2ad6da8034dd",
         "drizzle/migrations/0307_help_seed_crm.sql": "04af96f7572e80fef5c5776afab4c0b0407c0ceb6841f9aefce9f31d04b4f9df",
-        "src/components/app-sidebar.tsx": "fc70e123219d3ee6221ab0165acf6326ca7d13ebb9e1c8e802527ba93b1b1529",
         "src/components/help/help-button.tsx": "2b268ebe99b3235468f0049cb9e1d33fe2339b72557ba964e10a4c524318462e",
         "src/lib/help/help-access.server.ts": "79d713e8056a7cb37e13076ff21c637ae056da1f913cdc7e7cee063ae24bd88e",
         "src/lib/help/help-access.ts": "1ae9593cb60c3aac19b401fdf0a5b0f7334c27e1f63ab7dfceb21ee272bfe5dd",
@@ -12694,7 +12705,7 @@
         "drizzle/migrations/0334_contract_accepted_proposal.sql": "5273c83d4268d4c082c01df9943ec20a214f71549c693f6410211e720273229b",
         "src/components/contracts/contract-wizard.tsx": "acb9e2e990a5f17064c2756374f46aa20af8dfcac0473af85261ec2182625ca7",
         "src/lib/sales-flow.functions.ts": "05c7c1905198cb686d1d0b0b223f9cd2cf96b1bb1f10f687ddf866c0f9501c6e",
-        "src/components/proposals/proposal-wizard.tsx": "8031b8c2c62acc2b563da656d30c7c97a4b687e198022d2e80855848f3e232de",
+        "src/components/proposals/proposal-wizard.tsx": "07dfb81968cc004bfa5f68bb849bc1027bfaa020b9db2833253e30b635cc062e",
         "src/lib/proposals/proposal-draft.server.ts": "73361e8a682cc91932c45277c7ffd8733e487aad12159384503f76eea2933a3d",
         "drizzle/migrations/0320_proposal_contract_terms.sql": "6f14a18005010f97bac4e63c19af5cc7776c317e8583e40ca66179e289a9efa6",
         "drizzle/migrations/0321_proposal_versions_cascade.sql": "d74b28603f0279e6cb749f1af8ae34658c561ed0f659964fea8d6f4a2b257bcf",
@@ -14852,7 +14863,7 @@
         "src/components/deals/deal-contracting-journey.tsx": "248ed828f488a4361d72c757b0b5f89aff81048638397e2768efc6ab2af04733",
         "src/lib/deals/contracting-journey.functions.ts": "20e51a0e73599b7462b188572d108e1a28cf23256a11e7dd78a68b9584a7897d",
         "src/lib/deals/contracting-journey.server.ts": "753422088e1c3af6124c9887771401acd163d41f120cc8451a67174e6e090651",
-        "src/routes/_authenticated/deals.$id.tsx": "4a86b9805a7a53ae6cbf992dc059fa86fcefc8460d25cd5b0e0b1ee65ad98839",
+        "src/routes/_authenticated/deals.$id.tsx": "cff38517e99886a4cd832a33b8d9884a6b934af536fcaed4fb163711bd838678",
         "src/components/contracts/deal-contracts.tsx": "798d83688f028c055dd9fa1553079663f29b088746855fb5afd3efd75c96b4ac",
         "src/components/services/contract-services.tsx": "2e0fa984c420744b1413d33396c96a56166becd9ed53130437c5c35e1326eb19",
         "src/lib/workflows/engine/accepted-commercial-source.server.ts": "fda10abfddc77a282eaa181dc07f400b8852a393386d4885f9b847ff1b9572ec",
@@ -16019,7 +16030,7 @@
       "id": "workspace-layout-route-breadcrumbs",
       "kind": "presentation",
       "files": {
-        "src/components/route-breadcrumbs.tsx": "daf401684cef7d1242e0d87e5fd831fb444faa64fde3811834c9c29a06d2c505"
+        "src/components/route-breadcrumbs.tsx": "a35b23cf0a88b9c347464226b88db81797f0ded0b77852b5c282bd70873d31fa"
       },
       "rationale": "Presentation-only workspace layout catalogue, sanitization or scoped markup. No I/O, new routes, permissions, mutations or actions; preserves existing palette/assets and classic fallback."
     },
@@ -29770,6 +29781,170 @@
       "files": {
         "src/lib/proposals/proposal-sales-template.server.ts": "fcee4300fd78265d9b2a8f0d9f50fb4732ad910ba6f26cf21ca3c3022397dfad",
         "drizzle/migrations/0492_proposal_template_audience.sql": "aa7473dbb40f40d598ac9df9d8c33356ef980e23523665ddce90a9526c70b721"
+      }
+    },
+    {
+      "id": "deal-technical-scope-requests",
+      "kind": "business",
+      "resources": [
+        "techsales.technical_scope",
+        "techsales.technical_scope_reply",
+        "techsales.deals",
+        "techsales.quotes",
+        "techsales.proposals"
+      ],
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "assign"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techsales.technical_scope.assign.workspace",
+        "techsales.technical_scope.create.own",
+        "techsales.technical_scope.update.own",
+        "techsales.technical_scope.update.team",
+        "techsales.technical_scope.update.workspace",
+        "techsales.technical_scope.view.own",
+        "techsales.technical_scope.view.team",
+        "techsales.technical_scope.view.workspace",
+        "techsales.technical_scope_reply.update.own",
+        "techsales.technical_scope_reply.update.team",
+        "techsales.technical_scope_reply.update.workspace",
+        "techsales.technical_scope_reply.view.own",
+        "techsales.technical_scope_reply.view.team",
+        "techsales.technical_scope_reply.view.workspace",
+        "techsales.deals.view.own",
+        "techsales.deals.view.team",
+        "techsales.deals.view.workspace",
+        "techsales.quotes.view.own",
+        "techsales.quotes.view.team",
+        "techsales.quotes.view.workspace",
+        "techsales.proposals.view.own",
+        "techsales.proposals.view.team",
+        "techsales.proposals.view.workspace",
+        "techsales.proposals.create.own",
+        "techsales.proposals.create.team",
+        "techsales.proposals.create.workspace",
+        "techsales.proposals.update.own",
+        "techsales.proposals.update.team",
+        "techsales.proposals.update.workspace"
+      ],
+      "rationale": "Package6. Human operations use authenticated caller RPCs with active workspace, membership, effective deny-aware keys, real request ownership/team scope, current technical assignment and read-only checks. Strict technical DTOs contain scope, quantities, hours and dates; no prices, margin, commercial body, supplier records or archived scope. New internal NOLOGIN/NOBYPASSRLS source-reader role is inherited from authenticated only, never granted to human roles, and owns only the bounded stable source-reading helpers so actual source RLS remains effective inside outer ledger RPCs. Private helpers are not exposed to callers. Request/events are RPC-written with immutable authorship, optimistic versions and actor/workspace-bound retries. Commercial self-response is identified separately. Explicit response application refreshes authority/version and exact source item identities before changing an unsaved ProposalWizard scope; existing save/send approvals remain intact. Settings identify an active permitted manager and may preserve an inactive future substitute without activation. No automatic business-role grants. General navigation requires actual effective technical read keys; existing footer items retain their behavior. Existing Help navigation and White Label are preserved.",
+      "controls": [
+        {
+          "file": "src/integrations/supabase/auth-middleware.ts",
+          "symbol": "requireSupabaseAuth"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "workRpc"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "usePermissions"
+        },
+        {
+          "file": "src/components/deals/technical-scope-workspace.tsx",
+          "symbol": "TechnicalScopeWorkspace"
+        },
+        {
+          "file": "src/components/deals/technical-scope-queue.tsx",
+          "symbol": "TechnicalScopeQueue"
+        },
+        {
+          "file": "src/lib/access-control/sales-route-map.ts",
+          "symbol": "canViewSalesRoute"
+        },
+        {
+          "file": "src/components/deals/technical-scope-editor.tsx",
+          "symbol": "patchService"
+        },
+        {
+          "file": "src/components/deals/technical-scope-editor.tsx",
+          "symbol": "TechnicalScopeEditor"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0493_deal_technical_scope_requests.sql",
+          "symbol": "public.deal_technical_scope_access"
+        },
+        {
+          "file": "drizzle/migrations/0493_deal_technical_scope_requests.sql",
+          "symbol": "public.deal_technical_scope_context"
+        },
+        {
+          "file": "drizzle/migrations/0493_deal_technical_scope_requests.sql",
+          "symbol": "public.deal_technical_scope_create"
+        },
+        {
+          "file": "drizzle/migrations/0493_deal_technical_scope_requests.sql",
+          "symbol": "public.deal_technical_scope_manage"
+        },
+        {
+          "file": "drizzle/migrations/0493_deal_technical_scope_requests.sql",
+          "symbol": "public.deal_technical_scope_configure"
+        },
+        {
+          "file": "drizzle/migrations/0493_deal_technical_scope_requests.sql",
+          "symbol": "public.deal_technical_scope_origin"
+        },
+        {
+          "file": "drizzle/migrations/0493_deal_technical_scope_requests.sql",
+          "symbol": "public.deal_technical_scope_key"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/deals/technical-scope-postgres.test.ts",
+          "name": "technical scope SQL permits authorized request and assigned response"
+        },
+        "missing_permission": {
+          "file": "src/lib/deals/technical-scope-postgres.test.ts",
+          "name": "technical scope SQL rejects missing permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/deals/technical-scope-postgres.test.ts",
+          "name": "technical scope SQL respects explicit deny"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/deals/technical-scope-postgres.test.ts",
+          "name": "technical scope SQL isolates another workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/deals/technical-scope-postgres.test.ts",
+          "name": "technical scope SQL rejects inactive member"
+        }
+      },
+      "files": {
+        "src/components/deals/technical-scope-editor.tsx": "c97048107ceb54ddce775c306a1ced711f7c8816921b23c3c612eacbe9709e05",
+        "src/components/deals/technical-scope-forms.tsx": "7e7fdb64f7c952d36c08d6d92e62ad17e035cc8b6bbe0b450a26d022d11507f7",
+        "src/components/deals/technical-scope-history.tsx": "97730d21e90d8e36f43d5ae3d5b1b4d4c44b52b73d779117eeae0faa5a04c880",
+        "src/components/deals/technical-scope-link.tsx": "842c92686a478174e6cf6d04a5f405afda0586aa16e3fbc858023cdf93e91eee",
+        "src/components/deals/technical-scope-proposal-support.tsx": "5066e8af9084e828bd2a01f0a9d86b74b1d705028a468a91158a499ee1b12a87",
+        "src/components/deals/technical-scope-queue.tsx": "f0f7fac4126ed6ecb31656c0f5aa0ef846e2f48e9fee82a8888ef2e02cd62a35",
+        "src/components/deals/technical-scope-request.tsx": "6146f315cd20879ca8b61b9bfd3145336022d5586045d50b461e70beb32513f3",
+        "src/components/deals/technical-scope-workspace.tsx": "b41d9dc13d1dfd91e9a46df9b20e7136331368043432c93b61310c2cdc6feba0",
+        "src/lib/deals/technical-scope.functions.ts": "4d3dabbf66af094e338c1ec923006352f4d52cbadc4889c393a95facad6a6896",
+        "src/routes/_authenticated/deals.$id_.technical-scope.tsx": "21a3a1ce77f51a859a7c982a8cd519245760e3fe8dcaea9360bfc2a921d44d05",
+        "src/routes/_authenticated/technical-scope.tsx": "207b919ee0c4441137af2e79ddb958770c2ad168eba6271fa95c69ca80c499e7",
+        "drizzle/migrations/0493_deal_technical_scope_requests.sql": "1f963406585b7c0fe85276233fdc70df09965fe5d9deaf170e89a393c34f873b",
+        "src/components/app-sidebar.tsx": "d00bdaa55ee34d1e20c4af365919cbcf4ca9c6338d460c8ab3d69c27eae6edf5"
+      }
+    },
+    {
+      "id": "deal-technical-scope-static",
+      "kind": "presentation",
+      "rationale": "Client-safe type/status declarations and pure mapping of an already-authorized technical response to an in-memory draft. No I/O, endpoints, UI handlers, permissions resolution or automatic persistence. Runtime authorization belongs to the parent technical UI and authenticated SQL RPCs; the mapper additionally validates status, capability and exact source identities.",
+      "files": {
+        "src/lib/deals/technical-scope-types.ts": "7c2580118cc5c743db4961c391882f15278f14483103fa59622864bfd22c308a",
+        "src/components/deals/technical-scope-apply.ts": "9e2f41e2fbf0f882153c049b433070e6c28533270b938aebd1cd50737e6291af"
       }
     }
   ],

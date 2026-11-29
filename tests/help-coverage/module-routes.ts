@@ -175,6 +175,8 @@ export const MODULE_ROUTES: Record<string, string[]> = {
     "/settings/recurring",
   ],
   core: [
+    "/technical-scope",
+    "/deals/$id/technical-scope",
     "/accept-invite",
     "/accept-invite/$token",
     "/ajuda",

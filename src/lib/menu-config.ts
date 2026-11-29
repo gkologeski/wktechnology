@@ -469,6 +469,19 @@ export const SIDEBAR_PLATFORM_ITEMS: SidebarItem[] = [
 /** Itens gerais do rodapé, visíveis em todos os módulos. */
 export const SIDEBAR_GENERAL_ITEMS: SidebarItem[] = [
   { title: "Notificações", url: "/notifications", icon: Bell },
+  {
+    title: "Solicitações técnicas",
+    url: "/technical-scope",
+    icon: ListChecks,
+    permissionAny: [
+      "techsales.technical_scope.view.own",
+      "techsales.technical_scope.view.team",
+      "techsales.technical_scope.view.workspace",
+      "techsales.technical_scope_reply.view.own",
+      "techsales.technical_scope_reply.view.team",
+      "techsales.technical_scope_reply.view.workspace",
+    ],
+  },
   { title: "Trilhas de treinamento", url: "/ajuda/trilhas", icon: GraduationCap },
   { title: "Meus chamados", url: "/my-bug-reports", icon: Bug },
   { title: "Integrações", url: "/integrations", icon: Plug, need: "admin" },

@@ -8,18 +8,21 @@ route_pattern: /proposals/$id
 min_permission:
 audience: internal
 sort_order: 203
-version: 9
+version: 10
 is_published: true
 ---
+
 # Editar e enviar uma proposta
+
 **Para que serve:** Preparar o documento comercial, registrar a aprovação interna e disponibilizar a proposta ao cliente.
 **Quem pode fazer:** Membros ativos com acesso à proposta. Editar exige atualização em `techsales.proposals`. Compartilhar e baixar PDF exigem `techsales.proposal_share`; enviar exige `techsales.proposal_send`.
 **Onde fica:** Menu > TechSales > Propostas > Proposta (`/proposals/$id`).
 **Antes de começar:** Confira o status e se a proposta está marcada como "Travada".
 
 ## Passo a passo
+
 1. Clique em "Editar" para abrir o assistente, quando a proposta não estiver travada.
-2. Revise "Título *", "Responsável" e "Validade".
+2. Revise "Título \*", "Responsável" e "Validade".
 3. Confira os itens e o campo "Valor total da proposta".
 4. Revise o modelo e o conteúdo. Na etapa **Revisão**, propostas com modelo visual exibem a pré-visualização das páginas renderizadas com os dados reais e oferecem **Ver em tela cheia**; modelos em texto rico mostram o texto formatado. Avance pelas etapas e clique em "Salvar proposta".
 5. Para revisão interna de um rascunho, clique em "Enviar para aprovação".
@@ -27,12 +30,14 @@ is_published: true
 7. Para enviar ao cliente, clique em "Enviar ao cliente aprovar por e-mail": confira o remetente (sua conta conectada), o destinatário (preenchido com o contato da proposta e editável), Cc, assunto e mensagem, e clique em "Enviar". O e-mail leva o botão "Ver e aprovar proposta".
    Alternativa: clique em "Copiar link para cliente aprovar" para selar a proposta e copiar o link (por exemplo, para WhatsApp).
 8. Use "Copiar link" para compartilhar o endereço público ou "Baixar PDF" para obter o documento.
-![Tela: proposta com status, versão, Editar, Copiar link, Baixar PDF e Enviar ao cliente](/help-media/crm/editar-enviar-proposta.webp)
+   ![Tela: proposta com status, versão, Editar, Copiar link, Baixar PDF e Enviar ao cliente](/help-media/crm/editar-enviar-proposta.webp)
 
 ## Resultado esperado
+
 A edição atualiza a proposta. A solicitação de revisão mostra "Aprovação solicitada.". O envio mostra "Proposta enviada e selada.". A cópia mostra "Link copiado.".
 
 ## Regras e limites
+
 - "Editar" não aparece para uma proposta travada.
 - A solicitação de aprovação fica disponível para rascunhos não travados.
 - O revisor precisa de permissão de aprovação. Você não pode aprovar a própria solicitação.
@@ -45,17 +50,18 @@ A edição atualiza a proposta. A solicitação de revisão mostra "Aprovação 
 - Compartilhe o link público e o PDF apenas com os destinatários pretendidos.
 
 ## Erros comuns
-- "Informe o título.": preencha "Título *".
+
+- "Informe o título.": preencha "Título \*".
 - "Não foi possível carregar a proposta.": clique em "Tentar novamente".
 - "A origem não tem itens de linha.": confira a cotação ou o negócio de origem.
 - "A proposta mudou desde a abertura. Reabra o assistente antes de salvar.": feche e reabra a proposta para conferir a versão atual antes de tentar novamente.
 - Se "Enviar para revisão" estiver desabilitado, selecione um revisor.
 
 ## Relacionados
+
 - [Gerenciar propostas](/ajuda/crm/gerenciar-propostas)
 - [Gerenciar cotações e gerar propostas](/ajuda/crm/gerenciar-cotacoes)
 - [Gerar proposta técnica de compra](/ajuda/contracts/gerar-proposta-tecnica-compra)
-
 
 ## Condições para o contrato
 
@@ -74,3 +80,13 @@ Além de parcelas, vencimento e vigência, informe **Forma de pagamento** (PIX, 
 5. Envie pelo fluxo já existente, conforme suas permissões. Depois do envio e do selo, o documento enviado fica preservado, inclusive seu escopo técnico. Mudanças posteriores na cotação ou no negócio não alteram essa versão.
 
 O documento do cliente deve conter apenas as condições de venda. A proposta técnica de compra, preparada no contrato da prestadora, mantém escopo, horas, prazos e condições próprios. Associar compra e venda internamente não compartilha documentos nem autoriza mostrar informações comerciais de uma parte à outra.
+
+## Solicitar apoio técnico durante a proposta
+
+Na etapa **Conteúdo**, use **Solicitar apoio técnico** para encaminhar o escopo e os itens atuais ao gestor configurado. Descreva a informação necessária e informe os prazos de primeira resposta e entrega. A primeira resposta precisa estar no futuro e até o prazo de entrega.
+
+Acompanhe o pedido em **Geral → Solicitações técnicas** ou pelo acesso **Escopo técnico** na ficha do negócio. O Comercial também pode concluir o escopo por conta própria; a autoria fica identificada como Comercial.
+
+Quando houver uma resposta compatível, escolha **Usar resposta no rascunho** e confira a confirmação. O sistema verifica novamente o acesso, a versão e os itens da origem antes de aplicar. A ação substitui os campos do escopo no rascunho aberto; revise-os na etapa **Revisão** antes de salvar. Ela não envia a proposta nem altera um documento já selado.
+
+Consulte [Acompanhar solicitações técnicas](/ajuda/core/acompanhar-solicitacoes-tecnicas) e [Responder o escopo técnico](/ajuda/core/responder-escopo-tecnico). As permissões de solicitação e resposta são próprias e não concedem acesso às condições comerciais da cliente ou da prestadora.

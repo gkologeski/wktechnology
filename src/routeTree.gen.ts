@@ -52,6 +52,7 @@ import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedSurveysRouteImport } from './routes/_authenticated/surveys'
 import { Route as AuthenticatedTasksRouteImport } from './routes/_authenticated/tasks'
+import { Route as AuthenticatedTechnicalScopeRouteImport } from './routes/_authenticated/technical-scope'
 import { Route as AuthenticatedTicketsRouteImport } from './routes/_authenticated/tickets'
 import { Route as AcceptEmploymentTokenRouteImport } from './routes/accept-employment.$token'
 import { Route as AcceptInviteIndexRouteImport } from './routes/accept-invite.index'
@@ -312,6 +313,7 @@ import { Route as AuthenticatedContractsIdMedicoesRouteImport } from './routes/_
 import { Route as AuthenticatedContractsDraftsIdRouteImport } from './routes/_authenticated/contracts.drafts.$id'
 import { Route as AuthenticatedContractsTemplatesIndexRouteImport } from './routes/_authenticated/contracts.templates.index'
 import { Route as AuthenticatedContractsTemplatesIdRouteImport } from './routes/_authenticated/contracts.templates.$id'
+import { Route as AuthenticatedDealsIdTechnicalScopeRouteImport } from './routes/_authenticated/deals.$id_.technical-scope'
 import { Route as AuthenticatedFinanceBankingReconciliationRouteImport } from './routes/_authenticated/finance.banking.reconciliation'
 import { Route as AuthenticatedFinanceEntriesIdRouteImport } from './routes/_authenticated/finance.entries.$id'
 import { Route as AuthenticatedProjectsListsIdRouteImport } from './routes/_authenticated/projects.lists.$id'
@@ -677,6 +679,12 @@ const AuthenticatedTasksRoute = AuthenticatedTasksRouteImport.update({
   path: '/tasks',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedTechnicalScopeRoute =
+  AuthenticatedTechnicalScopeRouteImport.update({
+    id: '/technical-scope',
+    path: '/technical-scope',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedTicketsRoute = AuthenticatedTicketsRouteImport.update({
   id: '/tickets',
   path: '/tickets',
@@ -2183,6 +2191,12 @@ const AuthenticatedContractsTemplatesIdRoute =
     path: '/contracts/templates/$id',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedDealsIdTechnicalScopeRoute =
+  AuthenticatedDealsIdTechnicalScopeRouteImport.update({
+    id: '/$id_/technical-scope',
+    path: '/$id/technical-scope',
+    getParentRoute: () => AuthenticatedDealsRoute,
+  } as any)
 const AuthenticatedFinanceBankingReconciliationRoute =
   AuthenticatedFinanceBankingReconciliationRouteImport.update({
     id: '/reconciliation',
@@ -3034,6 +3048,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRouteWithChildren
   '/surveys': typeof AuthenticatedSurveysRoute
   '/tasks': typeof AuthenticatedTasksRouteWithChildren
+  '/technical-scope': typeof AuthenticatedTechnicalScopeRoute
   '/tickets': typeof AuthenticatedTicketsRouteWithChildren
   '/accept-employment/$token': typeof AcceptEmploymentTokenRoute
   '/accept-invite/$token': typeof AcceptInviteTokenRoute
@@ -3286,6 +3301,7 @@ export interface FileRoutesByFullPath {
   '/contracts/$id/medicoes': typeof AuthenticatedContractsIdMedicoesRoute
   '/contracts/drafts/$id': typeof AuthenticatedContractsDraftsIdRoute
   '/contracts/templates/$id': typeof AuthenticatedContractsTemplatesIdRoute
+  '/deals/$id/technical-scope': typeof AuthenticatedDealsIdTechnicalScopeRoute
   '/finance/banking/reconciliation': typeof AuthenticatedFinanceBankingReconciliationRoute
   '/finance/entries/$id': typeof AuthenticatedFinanceEntriesIdRoute
   '/projects/lists/$id': typeof AuthenticatedProjectsListsIdRoute
@@ -3473,6 +3489,7 @@ export interface FileRoutesByTo {
   '/reports': typeof AuthenticatedReportsRoute
   '/surveys': typeof AuthenticatedSurveysRoute
   '/tasks': typeof AuthenticatedTasksRouteWithChildren
+  '/technical-scope': typeof AuthenticatedTechnicalScopeRoute
   '/tickets': typeof AuthenticatedTicketsRouteWithChildren
   '/accept-employment/$token': typeof AcceptEmploymentTokenRoute
   '/accept-invite/$token': typeof AcceptInviteTokenRoute
@@ -3724,6 +3741,7 @@ export interface FileRoutesByTo {
   '/contracts/$id/medicoes': typeof AuthenticatedContractsIdMedicoesRoute
   '/contracts/drafts/$id': typeof AuthenticatedContractsDraftsIdRoute
   '/contracts/templates/$id': typeof AuthenticatedContractsTemplatesIdRoute
+  '/deals/$id/technical-scope': typeof AuthenticatedDealsIdTechnicalScopeRoute
   '/finance/banking/reconciliation': typeof AuthenticatedFinanceBankingReconciliationRoute
   '/finance/entries/$id': typeof AuthenticatedFinanceEntriesIdRoute
   '/projects/lists/$id': typeof AuthenticatedProjectsListsIdRoute
@@ -3918,6 +3936,7 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRouteWithChildren
   '/_authenticated/surveys': typeof AuthenticatedSurveysRoute
   '/_authenticated/tasks': typeof AuthenticatedTasksRouteWithChildren
+  '/_authenticated/technical-scope': typeof AuthenticatedTechnicalScopeRoute
   '/_authenticated/tickets': typeof AuthenticatedTicketsRouteWithChildren
   '/accept-employment/$token': typeof AcceptEmploymentTokenRoute
   '/accept-invite/$token': typeof AcceptInviteTokenRoute
@@ -4170,6 +4189,7 @@ export interface FileRoutesById {
   '/_authenticated/contracts/$id_/medicoes': typeof AuthenticatedContractsIdMedicoesRoute
   '/_authenticated/contracts/drafts/$id': typeof AuthenticatedContractsDraftsIdRoute
   '/_authenticated/contracts/templates/$id': typeof AuthenticatedContractsTemplatesIdRoute
+  '/_authenticated/deals/$id_/technical-scope': typeof AuthenticatedDealsIdTechnicalScopeRoute
   '/_authenticated/finance/banking/reconciliation': typeof AuthenticatedFinanceBankingReconciliationRoute
   '/_authenticated/finance/entries/$id': typeof AuthenticatedFinanceEntriesIdRoute
   '/_authenticated/projects/lists/$id': typeof AuthenticatedProjectsListsIdRoute
@@ -4364,6 +4384,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/surveys'
     | '/tasks'
+    | '/technical-scope'
     | '/tickets'
     | '/accept-employment/$token'
     | '/accept-invite/$token'
@@ -4616,6 +4637,7 @@ export interface FileRouteTypes {
     | '/contracts/$id/medicoes'
     | '/contracts/drafts/$id'
     | '/contracts/templates/$id'
+    | '/deals/$id/technical-scope'
     | '/finance/banking/reconciliation'
     | '/finance/entries/$id'
     | '/projects/lists/$id'
@@ -4803,6 +4825,7 @@ export interface FileRouteTypes {
     | '/reports'
     | '/surveys'
     | '/tasks'
+    | '/technical-scope'
     | '/tickets'
     | '/accept-employment/$token'
     | '/accept-invite/$token'
@@ -5054,6 +5077,7 @@ export interface FileRouteTypes {
     | '/contracts/$id/medicoes'
     | '/contracts/drafts/$id'
     | '/contracts/templates/$id'
+    | '/deals/$id/technical-scope'
     | '/finance/banking/reconciliation'
     | '/finance/entries/$id'
     | '/projects/lists/$id'
@@ -5247,6 +5271,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/_authenticated/surveys'
     | '/_authenticated/tasks'
+    | '/_authenticated/technical-scope'
     | '/_authenticated/tickets'
     | '/accept-employment/$token'
     | '/accept-invite/$token'
@@ -5499,6 +5524,7 @@ export interface FileRouteTypes {
     | '/_authenticated/contracts/$id_/medicoes'
     | '/_authenticated/contracts/drafts/$id'
     | '/_authenticated/contracts/templates/$id'
+    | '/_authenticated/deals/$id_/technical-scope'
     | '/_authenticated/finance/banking/reconciliation'
     | '/_authenticated/finance/entries/$id'
     | '/_authenticated/projects/lists/$id'
@@ -6096,6 +6122,13 @@ declare module '@tanstack/react-router' {
       path: '/tasks'
       fullPath: '/tasks'
       preLoaderRoute: typeof AuthenticatedTasksRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/technical-scope': {
+      id: '/_authenticated/technical-scope'
+      path: '/technical-scope'
+      fullPath: '/technical-scope'
+      preLoaderRoute: typeof AuthenticatedTechnicalScopeRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/tickets': {
@@ -7918,6 +7951,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedContractsTemplatesIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/deals/$id_/technical-scope': {
+      id: '/_authenticated/deals/$id_/technical-scope'
+      path: '/$id/technical-scope'
+      fullPath: '/deals/$id/technical-scope'
+      preLoaderRoute: typeof AuthenticatedDealsIdTechnicalScopeRouteImport
+      parentRoute: typeof AuthenticatedDealsRoute
+    }
     '/_authenticated/finance/banking/reconciliation': {
       id: '/_authenticated/finance/banking/reconciliation'
       path: '/reconciliation'
@@ -8930,10 +8970,13 @@ const AuthenticatedContactsRouteWithChildren =
 
 interface AuthenticatedDealsRouteChildren {
   AuthenticatedDealsIdRoute: typeof AuthenticatedDealsIdRoute
+  AuthenticatedDealsIdTechnicalScopeRoute: typeof AuthenticatedDealsIdTechnicalScopeRoute
 }
 
 const AuthenticatedDealsRouteChildren: AuthenticatedDealsRouteChildren = {
   AuthenticatedDealsIdRoute: AuthenticatedDealsIdRoute,
+  AuthenticatedDealsIdTechnicalScopeRoute:
+    AuthenticatedDealsIdTechnicalScopeRoute,
 }
 
 const AuthenticatedDealsRouteWithChildren =
@@ -9416,6 +9459,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRouteWithChildren
   AuthenticatedSurveysRoute: typeof AuthenticatedSurveysRoute
   AuthenticatedTasksRoute: typeof AuthenticatedTasksRouteWithChildren
+  AuthenticatedTechnicalScopeRoute: typeof AuthenticatedTechnicalScopeRoute
   AuthenticatedTicketsRoute: typeof AuthenticatedTicketsRouteWithChildren
   AuthenticatedatsAtsDashboardRoute: typeof AuthenticatedatsAtsDashboardRoute
   AuthenticatedatsBriefingRoute: typeof AuthenticatedatsBriefingRoute
@@ -9586,6 +9630,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedSettingsRoute: AuthenticatedSettingsRouteWithChildren,
   AuthenticatedSurveysRoute: AuthenticatedSurveysRoute,
   AuthenticatedTasksRoute: AuthenticatedTasksRouteWithChildren,
+  AuthenticatedTechnicalScopeRoute: AuthenticatedTechnicalScopeRoute,
   AuthenticatedTicketsRoute: AuthenticatedTicketsRouteWithChildren,
   AuthenticatedatsAtsDashboardRoute: AuthenticatedatsAtsDashboardRoute,
   AuthenticatedatsBriefingRoute: AuthenticatedatsBriefingRoute,

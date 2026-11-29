@@ -32,6 +32,7 @@ import { DatePicker } from "@/components/date-picker";
 import { WordEditor } from "@/components/word-editor-lazy";
 import { VisualProposalEditor } from "@/components/proposals/visual-editor/visual-proposal-editor";
 import { ProposalReviewPreview } from "@/components/proposals/proposal-review-preview";
+import { TechnicalScopeProposalSupport } from "@/components/deals/technical-scope-proposal-support";
 import { ProposalScopeCopilot } from "@/components/proposals/proposal-scope-copilot";
 import { useWorkspaceMembers } from "@/hooks/use-workspace-members";
 import { supabase } from "@/integrations/supabase/client";
@@ -113,6 +114,7 @@ type Template = {
 
 type Props = {
   source: ProposalSource | null;
+  technicalScopeRequestId?: string;
   onOpenChange: (open: boolean) => void;
   /** Chamado quando a proposta for criada/atualizada (ou já existir). */
   onDone?: (proposalId: string) => void;
@@ -129,9 +131,19 @@ function suggest(templates: Template[], serviceIds: string[]): Template | null {
   return best;
 }
 
-export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
+export function ProposalWizard({ source, onOpenChange, onDone, technicalScopeRequestId }: Props) {
   const open = !!source;
-  const editId = source && "proposalId" in source ? source.proposalId : null;
+  const [reusedTechnicalSource, setReusedTechnicalSource] = useState<{
+    key: string;
+    id: string;
+  } | null>(null);
+  const sourceKey = JSON.stringify(source);
+  const effectiveSource =
+    technicalScopeRequestId && reusedTechnicalSource?.key === sourceKey
+      ? { proposalId: reusedTechnicalSource.id }
+      : source;
+  const editId =
+    effectiveSource && "proposalId" in effectiveSource ? effectiveSource.proposalId : null;
   const navigate = useNavigate();
   const qc = useQueryClient();
   const getDraft = useServerFn(getProposalDraft);
@@ -141,8 +153,8 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
   const members = useWorkspaceMembers();
 
   const draftQ = useQuery({
-    queryKey: ["proposal-draft", source],
-    queryFn: () => getDraft({ data: source! }) as Promise<ProposalDraftResult>,
+    queryKey: ["proposal-draft", effectiveSource],
+    queryFn: () => getDraft({ data: effectiveSource! }) as Promise<ProposalDraftResult>,
     enabled: open,
     staleTime: 0,
     gcTime: 0,
@@ -238,17 +250,21 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
   // Cotação que já tem proposta: abre o documento existente.
   useEffect(() => {
     if (res?.reused) {
+      if (technicalScopeRequestId) {
+        setReusedTechnicalSource({ key: sourceKey, id: res.existingId });
+        return;
+      }
       toast.info("Esta cotação já tem proposta.");
       onOpenChange(false);
       onDone?.(res.existingId);
       void navigate({ to: "/proposals/$id", params: { id: res.existingId } });
     }
-  }, [res, navigate, onOpenChange, onDone]);
+  }, [res, navigate, onOpenChange, onDone, technicalScopeRequestId, sourceKey]);
 
   useEffect(() => {
     if (!open) initializedSource.current = null;
     if (!draft) return;
-    const sourceKey = JSON.stringify(source);
+    const sourceKey = JSON.stringify(effectiveSource);
     if (initializedSource.current === sourceKey) return;
     initializedSource.current = sourceKey;
     setOpenedVersion(draft.version);
@@ -290,7 +306,7 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
       setAmount(recurringTotal(draft.total_amount, suggested.plan.months));
     }
     setPayTerms(suggested);
-  }, [draft, open, source]);
+  }, [draft, open, effectiveSource]);
 
   // Parcelas/dia continuam existindo para os modelos de contrato: derivados das condições.
   useEffect(() => {
@@ -437,7 +453,7 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
   }
 
   async function submit(asDraft = false) {
-    if (!source || !draft || !canEditDraft || saving) return;
+    if (!effectiveSource || !draft || !canEditDraft || saving) return;
     if (composedPreview.error) return void toast.error(composedPreview.error);
     if (selectedTemplateUnavailable)
       return void toast.error(
@@ -455,7 +471,7 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
     try {
       const saved = await saveDraft({
         data: {
-          source,
+          source: effectiveSource,
           ...(editId && openedVersion != null ? { expectedVersion: openedVersion } : {}),
           title: title.trim(),
           body: designJson ? body.trim() || extractPlainSummaryFromDesign(designJson) : body,
@@ -929,6 +945,18 @@ export function ProposalWizard({ source, onOpenChange, onDone }: Props) {
                     </p>
                   )}
                 </div>
+                {draft.deal_id && (
+                  <TechnicalScopeProposalSupport
+                    source={{ dealId: draft.deal_id, quoteId: draft.quote_id, proposalId: editId }}
+                    requestId={technicalScopeRequestId}
+                    scope={scopeBrief}
+                    canEdit={canEditDraft}
+                    onApply={handleScopeBriefChange}
+                    onConfirmingChange={(confirming) => {
+                      confirmingRef.current = confirming;
+                    }}
+                  />
+                )}
                 <ProposalScopeCopilot
                   brief={scopeBrief}
                   canEdit={canEditDraft}

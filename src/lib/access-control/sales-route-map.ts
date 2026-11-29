@@ -31,6 +31,7 @@ const routes: Record<string, readonly string[]> = {
   "/contacts": ["techsales.contacts"],
   "/companies": ["techsales.companies"],
   "/deals": ["techsales.deals"],
+  "/technical-scope": ["techsales.technical_scope", "techsales.technical_scope_reply"],
   "/quotes": ["techsales.quotes"],
   "/proposals": ["techsales.proposals"],
   "/activities": ["techsales.activities", "techsales.tasks", "techsales.notes"],
@@ -123,6 +124,12 @@ const SHARED_CONFIG_RESOURCES = new Set([
 const prefixes = Object.keys(routes).sort((a, b) => b.length - a.length);
 export function salesRouteResources(url: string): readonly string[] | undefined {
   const path = url.split(/[?#]/, 1)[0].replace(/\/$/, "");
+  if (
+    /^\/deals\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/technical-scope$/i.test(
+      path,
+    )
+  )
+    return ["techsales.technical_scope", "techsales.technical_scope_reply"];
   const prefix = prefixes.find((p) => path === p || path.startsWith(p + "/"));
   return prefix ? routes[prefix] : undefined;
 }
