@@ -44,6 +44,9 @@ export async function createProposalTechnicalScopeFixture(
       ALTER TABLE proposal_document_versions OWNER TO technical_scope_migrator;
       ALTER TABLE proposal_approvals OWNER TO technical_scope_migrator;
       DO $$DECLARE f regprocedure;BEGIN FOR f IN SELECT p.oid::regprocedure FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname IN('sales_proposal_guard','proposal_service_scope_guard','proposal_source_visibility_guard','capture_proposal_document_version','sales_row_guard') LOOP EXECUTE format('ALTER FUNCTION %s OWNER TO technical_scope_migrator',f);END LOOP;END $$;
+      CREATE ROLE sandbox_exec NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+      ALTER DEFAULT PRIVILEGES FOR ROLE technical_scope_migrator IN SCHEMA public GRANT SELECT,INSERT ON TABLES TO sandbox_exec;
+      ALTER DEFAULT PRIVILEGES FOR ROLE technical_scope_migrator IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon,authenticated,service_role;
       SET ROLE technical_scope_migrator;
     `);
     if (options.applyRevisions !== false)
@@ -51,11 +54,11 @@ export async function createProposalTechnicalScopeFixture(
         readFileSync("drizzle/migrations/0496_proposal_technical_scope_authorship.sql", "utf8"),
       );
     await f.db.unsafe("RESET ROLE");
-    // Mirror production's explicit proposal column ACLs, including no access to
-    // the new private provenance column and the existing public capability token.
+    // Mirror production's explicit proposal column ACLs; its public capability
+    // token is not a caller-readable or caller-writable column.
     await f.db.unsafe(`REVOKE SELECT,INSERT,UPDATE ON proposals FROM authenticated;
     DO $$DECLARE columns text;BEGIN
-      SELECT string_agg(quote_ident(attname),',') INTO columns FROM pg_attribute WHERE attrelid='proposals'::regclass AND attnum>0 AND NOT attisdropped AND attname NOT IN('technical_scope_provenance','public_token');
+      SELECT string_agg(quote_ident(attname),',') INTO columns FROM pg_attribute WHERE attrelid='proposals'::regclass AND attnum>0 AND NOT attisdropped AND attname<>'public_token';
       EXECUTE format('GRANT SELECT(%s),INSERT(%s),UPDATE(%s) ON proposals TO authenticated',columns,columns,columns);
     END $$;`);
     await f.db`insert into job_role_permission_overrides(workspace_id,role_id,permission_key,effect)values(${f.ids.W},${f.ids.R},'techsales.proposals.update.own','grant'),(${f.ids.W},${f.ids.R},'techsales.proposal_send.manage.own','grant'),(${f.ids.W},${f.ids.R},'techsales.proposal_send.view.own','grant')`;

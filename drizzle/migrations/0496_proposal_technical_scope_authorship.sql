@@ -34,6 +34,15 @@ REVOKE ALL ON public.proposal_technical_scope_pending FROM PUBLIC,anon,authentic
 ALTER TABLE public.proposal_technical_scope_pending ENABLE ROW LEVEL SECURITY;
 CREATE INDEX proposal_technical_scope_changes_idx ON public.proposal_technical_scope_changes(workspace_id,proposal_id,created_at DESC,id);
 REVOKE ALL ON public.proposal_technical_scope_authorship,public.proposal_technical_scope_changes FROM PUBLIC,anon,authenticated,service_role;
+-- Managed environments may grant new public tables to the sandbox worker by
+-- default. These private ledgers are not part of that service's boundary.
+-- Do not alter workspace/global defaults or any pre-existing table ACL.
+DO $$BEGIN
+ IF EXISTS(SELECT 1 FROM pg_catalog.pg_roles WHERE rolname='sandbox_exec') THEN
+  REVOKE ALL ON TABLE public.proposal_technical_scope_authorship,public.proposal_technical_scope_changes,public.proposal_technical_scope_pending FROM sandbox_exec;
+ END IF;
+END $$;
+
 ALTER TABLE public.proposal_technical_scope_authorship ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.proposal_technical_scope_changes ENABLE ROW LEVEL SECURITY;
 CREATE TRIGGER proposal_technical_scope_changes_immutable BEFORE UPDATE OR DELETE ON public.proposal_technical_scope_changes FOR EACH ROW EXECUTE FUNCTION public.deal_technical_scope_immutable();

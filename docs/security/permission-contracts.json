@@ -30432,7 +30432,7 @@
         "techsales.email_accounts.view.team",
         "techsales.email_accounts.view.workspace"
       ],
-      "rationale": "Package8. Server-verified private attribution binds the real actor to a ready response, exact origin, version and current technical line quantities; never accepts a caller-selected technical author. Structured technical edits require a new source-bound request with explicit deadlines or an authorized and justified Commercial completion. Technical responses, commercial authorship, draft changes and sent snapshots stay distinct. All existing technical request operations preserve their active membership, selected tenant, own/team/workspace, current assignment, effective deny, read-only and optimistic/idempotent gates. Proposal edits retain canonical caller-RLS persistence and action-specific create/update; internal review reads revalidate actual proposal RLS and redact protected request history without technical view. No grants to human roles, public document enrichment, provider/customer sharing, credentials or financial notification content. UI uses workspace/user-scoped queries and discards stale identity results. Canonical sent/public documents remain immutable.",
+      "rationale": "Package8. Server-verified private attribution binds the real actor to a ready response, exact origin, version and current technical line quantities; never accepts a caller-selected technical author. Structured technical edits require a new source-bound request with explicit deadlines or an authorized and justified Commercial completion. Technical responses, commercial authorship, draft changes and sent snapshots stay distinct. All existing technical request operations preserve their active membership, selected tenant, own/team/workspace, current assignment, effective deny, read-only and optimistic/idempotent gates. Proposal edits retain canonical caller-RLS persistence and action-specific create/update; internal review reads revalidate actual proposal RLS and redact protected request history without technical view. No grants to human roles, public document enrichment, provider/customer sharing, credentials or financial notification content. UI uses workspace/user-scoped queries and discards stale identity results. Canonical sent/public documents remain immutable. New private tables also revoke the platform sandbox default table grant; legacy default ACLs and all existing objects remain unchanged.",
       "controls": [
         {
           "file": "src/lib/access-control/sales-permission.middleware.ts",
@@ -30560,7 +30560,7 @@
         }
       },
       "files": {
-        "drizzle/migrations/0496_proposal_technical_scope_authorship.sql": "7d1b1b11453840577a538ff294b9e544673de0dcd9be50a6ae2260342209ff75",
+        "drizzle/migrations/0496_proposal_technical_scope_authorship.sql": "1139622d3d887cb7eed72f7d0e810aed1c1ac44421b79cb4cfc31e4eff9b666d",
         "src/components/deals/technical-scope-forms.tsx": "92cfa2677d8c4acddf976634b0cb86a667f39944ce04158d382b5d12e51e9052",
         "src/components/deals/technical-scope-proposal-support.tsx": "29c086d55b804f3bc288a57f928e65f10f19511583a0a394ddb18d03510fd1e4",
         "src/components/deals/technical-scope-request.tsx": "4fa265253e587590b4e8cb205b5e9ecc53386f2f4fb06238722c193a1f52387c",

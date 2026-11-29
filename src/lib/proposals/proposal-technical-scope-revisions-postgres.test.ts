@@ -427,8 +427,8 @@ it("technical revision SQL hides the private provenance column and immutable tab
     ).rejects.toMatchObject({ code: "42501" });
     await tx.unsafe("RESET ROLE");
     const rights =
-      await tx`select r.rolname,t,has_table_privilege(r.oid,t,'SELECT,INSERT,UPDATE,DELETE') any_access from pg_roles r cross join unnest(array['proposal_technical_scope_authorship','proposal_technical_scope_changes'])t where r.rolname in('authenticated','anon','service_role')`;
-    expect(rights).toHaveLength(6);
+      await tx`select r.rolname,t,has_table_privilege(r.oid,t,'SELECT,INSERT,UPDATE,DELETE') any_access from pg_roles r cross join unnest(array['proposal_technical_scope_authorship','proposal_technical_scope_changes','proposal_technical_scope_pending'])t where r.rolname in('authenticated','anon','service_role','sandbox_exec')`;
+    expect(rights).toHaveLength(12);
     expect(rights.every((x) => !x.any_access)).toBe(true);
     expect(
       (
@@ -653,4 +653,53 @@ it("technical revision SQL discards an ignored insert racing a foreign privilege
     await f.db`delete from proposals where id=${id}`;
     await other.end();
   }
+});
+it("technical revision SQL revokes inherited sandbox defaults only on the new private ledgers", async () => {
+  const defaults =
+    await f.db`select x.privilege_type from pg_default_acl d cross join lateral aclexplode(d.defaclacl) x join pg_roles r on r.oid=x.grantee where d.defaclrole='technical_scope_migrator'::regrole and d.defaclnamespace='public'::regnamespace and d.defaclobjtype='r' and r.rolname='sandbox_exec' order by x.privilege_type`;
+  expect(defaults.map((x) => x.privilege_type)).toEqual(["INSERT", "SELECT"]);
+  await f.db.begin(async (tx) => {
+    await tx.unsafe("SET LOCAL ROLE sandbox_exec");
+    for (const table of [
+      "proposal_technical_scope_authorship",
+      "proposal_technical_scope_changes",
+      "proposal_technical_scope_pending",
+    ]) {
+      await expect(
+        tx.savepoint(async (sp) => {
+          await sp.unsafe("SELECT 1 FROM public." + table + " LIMIT 1");
+        }),
+      ).rejects.toMatchObject({ code: "42501" });
+      await expect(
+        tx.savepoint(async (sp) => {
+          await sp.unsafe("INSERT INTO public." + table + " DEFAULT VALUES");
+        }),
+      ).rejects.toMatchObject({ code: "42501" });
+    }
+  });
+});
+it("technical revision SQL removes inherited anonymous and service function grants and exposes only two authenticated entrypoints", async () => {
+  const acls =
+    await f.db`select p.proname,coalesce(r.rolname,'PUBLIC') role_name,x.privilege_type from pg_proc p join pg_namespace n on n.oid=p.pronamespace cross join lateral aclexplode(coalesce(p.proacl,acldefault('f',p.proowner)))x left join pg_roles r on r.oid=x.grantee where n.nspname='public' and p.proname like 'proposal_technical_scope_%'`;
+  expect(
+    acls.some((x) => ["PUBLIC", "anon", "service_role", "sandbox_exec"].includes(x.role_name)),
+  ).toBe(false);
+  expect(
+    acls
+      .filter((x) => x.role_name === "authenticated")
+      .map((x) => x.proname)
+      .sort(),
+  ).toEqual(["proposal_technical_scope_prepare_email", "proposal_technical_scope_review"]);
+  expect(
+    acls
+      .filter((x) => x.role_name !== "authenticated")
+      .every((x) =>
+        ["technical_scope_migrator", "techerp_technical_scope_reader"].includes(x.role_name),
+      ),
+  ).toBe(true);
+  const source = acls
+    .filter((x) => x.proname === "proposal_technical_scope_source")
+    .map((x) => x.role_name)
+    .sort();
+  expect(source).toEqual(["technical_scope_migrator", "techerp_technical_scope_reader"].sort());
 });
