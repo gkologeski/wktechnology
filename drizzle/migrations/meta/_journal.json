@@ -3431,6 +3431,13 @@
       "when": 1795894500001,
       "tag": "0491_proposal_service_scope_atomic",
       "breakpoints": true
+    },
+    {
+      "idx": 490,
+      "version": "7",
+      "when": 1795894500002,
+      "tag": "0492_proposal_template_audience",
+      "breakpoints": true
     }
   ]
 }

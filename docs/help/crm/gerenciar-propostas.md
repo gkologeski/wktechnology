@@ -8,7 +8,7 @@ route_pattern: /proposals
 min_permission:
 audience: internal
 sort_order: 202
-version: 8
+version: 9
 is_published: true
 ---
 # Gerenciar propostas
@@ -49,7 +49,7 @@ A mensagem "Proposta criada" confirma o cadastro. A proposta fica disponível na
 
 ## Salvar como rascunho
 
-Em qualquer etapa do assistente, antes da última, clique em **Salvar rascunho** para gravar o que já foi preenchido (basta ter o título). As condições de pagamento podem ficar incompletas no rascunho; o botão final **Criar proposta**/**Salvar proposta** continua exigindo condições válidas. A proposta fica com a situação **Rascunho** e pode ser reaberta para edição.
+Em qualquer etapa do assistente, antes da última, clique em **Salvar rascunho** para gravar o que já foi preenchido. Informe o título e escolha uma empresa emissora ativa. As condições de pagamento podem ficar incompletas no rascunho; o botão final **Criar proposta**/**Salvar proposta** continua exigindo condições válidas. A proposta fica com a situação **Rascunho** e pode ser reaberta para edição.
 
 ## Empresa emissora (CNPJ)
 Na primeira etapa do assistente, escolha em **Empresa emissora (CNPJ)** qual empresa do grupo emite a proposta. A lista mostra só as empresas ativas.
@@ -83,4 +83,10 @@ Os tipos anteriores de suporte, implantação e serviço personalizado continuam
 - Alterar o escopo não altera quantidades, preços ou itens da cotação e do negócio. Para modificar esses itens, edite a origem e reabra a proposta.
 - Quando um item sai da origem, suas respostas ficam preservadas no histórico interno do escopo. Esse histórico não integra o escopo ativo enviado ao cliente.
 - O escopo da proposta de venda pertence à relação com o cliente. Ele não preenche nem compartilha automaticamente a proposta técnica de compra da prestadora. Horas, prazos e valores de compra podem ser diferentes dos de venda.
+
+### Modelos de venda e de compra
+
+O seletor **Modelo de proposta** do TechSales oferece modelos destinados ao cliente. Um modelo de compra, em que a WK é contratante da prestadora, fica no fluxo de compra do TechContracts. Consulte [Gerar proposta técnica de compra](/ajuda/contracts/gerar-proposta-tecnica-compra).
+
+Se um rascunho antigo tiver um vínculo incompatível, o assistente preserva seu texto e layout para conferência. Escolha um modelo de venda ou use **Remover vínculo do modelo** antes de salvar. Retirar o vínculo mantém o conteúdo; revise as partes, o escopo e as condições antes do envio ao cliente.
 - Confira o conteúdo antes de compartilhar. Não inclua custos da prestadora, margem interna ou informações comerciais da compra no documento do cliente.

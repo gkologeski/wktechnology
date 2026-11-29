@@ -59,6 +59,19 @@ export async function saveProposalDraftAtomic(
   }
   const draft = built.draft;
   if (editing && draft.version !== data.expectedVersion) throw new Error(CONFLICT);
+  const selectingTemplate = data.proposalTemplateId !== draft.proposal_template_id;
+  const convertingScope =
+    data.serviceScope != null &&
+    JSON.stringify(data.serviceScope) !== JSON.stringify(draft.service_scope);
+  if (
+    data.proposalTemplateId &&
+    (selectingTemplate || convertingScope) &&
+    !draft.eligible_sales_template_ids?.includes(data.proposalTemplateId)
+  ) {
+    throw new Error(
+      "Modelo indisponível para proposta de venda ao cliente. Use modelos de compra de fornecedora no contrato de compra.",
+    );
+  }
   // Sales users may choose only the active legal entities offered by the same
   // workspace picker. This limited privileged read follows the exact action gate.
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

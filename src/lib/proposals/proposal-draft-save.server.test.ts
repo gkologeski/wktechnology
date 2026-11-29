@@ -245,3 +245,52 @@ it("rejects a visual draft whose composed scope would exceed forty pages", async
   ).rejects.toThrow("40 páginas");
   expect(update).not.toHaveBeenCalled();
 });
+it("rejects selecting a supplier purchasing template before any draft write", async () => {
+  await expect(
+    saveProposalDraftAtomic(client, U, { ...input(), proposalTemplateId: E }),
+  ).rejects.toThrow("venda ao cliente");
+  expect(update).not.toHaveBeenCalled();
+  expect(mocks.entity).not.toHaveBeenCalled();
+});
+it("allows selecting an eligible sales template in the atomic write", async () => {
+  const current = await mocks.draft();
+  mocks.draft.mockResolvedValue({
+    ...current,
+    draft: { ...current.draft, proposal_template_id: null, eligible_sales_template_ids: [E] },
+  });
+  await saveProposalDraftAtomic(client, U, { ...input(), proposalTemplateId: E });
+  expect(update.mock.calls[0]![0].proposal_template_id).toBe(E);
+});
+it("retains the existing provider template when it is absent from the visible catalogue", async () => {
+  const current = await mocks.draft();
+  mocks.draft.mockResolvedValue({
+    ...current,
+    draft: { ...current.draft, proposal_template_id: E, eligible_sales_template_ids: [E] },
+  });
+  await saveProposalDraftAtomic(client, U, { ...input(), proposalTemplateId: E });
+  expect(update).toHaveBeenCalledTimes(1);
+});
+it("rejects converting a legacy supplier template into structured sales scope", async () => {
+  const current = await mocks.draft();
+  mocks.draft.mockResolvedValue({
+    ...current,
+    draft: { ...current.draft, proposal_template_id: E, eligible_sales_template_ids: [] },
+  });
+  await expect(
+    saveProposalDraftAtomic(client, U, { ...input(), proposalTemplateId: E }),
+  ).rejects.toThrow("contrato de compra");
+  expect(update).not.toHaveBeenCalled();
+});
+it("preserves an unchanged legacy template pointer without a scope conversion", async () => {
+  const current = await mocks.draft();
+  mocks.draft.mockResolvedValue({
+    ...current,
+    draft: { ...current.draft, proposal_template_id: E, eligible_sales_template_ids: [] },
+  });
+  await saveProposalDraftAtomic(client, U, {
+    ...input(),
+    proposalTemplateId: E,
+    serviceScope: null,
+  });
+  expect(update).toHaveBeenCalledTimes(1);
+});
