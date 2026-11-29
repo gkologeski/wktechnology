@@ -429,3 +429,49 @@ it("pausa em erro de autorização sem repetir ou expor a resposta bruta", async
   expect(fetch).toHaveBeenCalledOnce();
   expect(row.update).toHaveBeenCalledWith({ status: "uncertain" });
 });
+
+const ONE_ACTOR = "eac09758-f3b2-4663-a068-d2bfd4ea52cb";
+const ONE_CONTACT = "f0a44d65-e498-41c9-b1ee-ca93730f39bd";
+const ANOTHER_CONTACT = "3b71c905-1b84-4937-a267-758adf343b92";
+
+it("teste único bloqueia outro ator e outro contato, mesmo com a configuração do lote presente", async () => {
+  const { actor, fetch } = prepare();
+  vi.stubEnv("APOLLO_MOBILE_5000_SINGLE_TEST", ONE_ACTOR + ":" + ONE_CONTACT);
+  await expect(dispatchMobileCampaign(actor, ONE_CONTACT)).rejects.toThrow("Valide a conexão");
+  await expect(
+    dispatchMobileCampaign({ ...actor, userId: ONE_ACTOR }, ANOTHER_CONTACT),
+  ).rejects.toThrow("Valide a conexão");
+  expect(mock.admin.rpc).not.toHaveBeenCalled();
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it("configuração inválida de teste único não entrega acesso ao lote", async () => {
+  const { actor, fetch } = prepare();
+  vi.stubEnv("APOLLO_MOBILE_5000_SINGLE_TEST", "incompleta");
+  await expect(dispatchMobileCampaign(actor, ONE_CONTACT)).rejects.toThrow("Valide a conexão");
+  expect(mock.admin.rpc).not.toHaveBeenCalled();
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it("teste único faz uma chamada só e não repete o cadastro após reserva incerta", async () => {
+  const { actor, fetch } = prepare();
+  vi.stubEnv("APOLLO_MOBILE_5000_SINGLE_TEST", ONE_ACTOR + ":" + ONE_CONTACT);
+  vi.stubEnv("APOLLO_MOBILE_5000_VERIFIED_UNIT_MAX", "");
+  mock.admin.rpc
+    .mockResolvedValueOnce({ data: 2, error: null })
+    .mockResolvedValueOnce({ data: null, error: null });
+  const row = { update: vi.fn(), eq: vi.fn() };
+  row.update.mockReturnValue(row);
+  row.eq.mockReturnValue(row);
+  mock.admin.from.mockReturnValue(row);
+  fetch.mockRejectedValue(new Error("timeout"));
+  const pinnedActor = { ...actor, userId: ONE_ACTOR };
+  await expect(dispatchMobileCampaign(pinnedActor, ONE_CONTACT)).rejects.toThrow("Lote pausado");
+  await expect(dispatchMobileCampaign(pinnedActor, ONE_CONTACT)).resolves.toBe("skipped");
+  expect(fetch).toHaveBeenCalledOnce();
+  expect(mock.admin.rpc).toHaveBeenCalledWith(
+    "reserve_apollo_mobile_5000",
+    expect.objectContaining({ u: ONE_ACTOR, c: ONE_CONTACT, w: "wk" }),
+  );
+  expect(row.update).toHaveBeenCalledWith({ status: "uncertain" });
+});

@@ -8,7 +8,7 @@ route_pattern: /settings/enrichment
 min_permission: techsales.prospecting_enrichment.view.own
 audience: internal
 sort_order: 161
-version: 7
+version: 8
 is_published: true
 ---
 # Enriquecer contatos, leads e empresas
@@ -33,6 +33,10 @@ Ela conta cadastros visíveis sem celular, com cargo de gestão de TI, vínculo 
 empresa cujo cadastro confirma pelo menos 100 funcionários e perfil LinkedIn ou
 e-mail corporativo identificável. Uma faixa que cruza 100 não comprova o porte.
 Registros sem porte confiável ficam fora.
+
+Quando um teste único for autorizado separadamente, a tela só libera o cadastro
+escolhido, uma vez, e mantém o lote desligado. A reserva estimada não é garantia
+do custo real desse teste. O resultado pode ser consultado sem novo enriquecimento.
 
 O piloto reaproveita a conexão Apollo do TechERP, sem executar o enriquecimento
 geral. Ele só pode ser liberado depois que essa conexão e seu custo forem validados.
