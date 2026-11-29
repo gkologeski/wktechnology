@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { usePermissions } from "@/lib/access-control/use-permissions";
+import { useAuth } from "@/lib/auth";
 import {
   createProposalAssetUpload,
   listBrandKitContext,
@@ -66,7 +67,15 @@ export function VisualProposalEditor({
   previewContext = null,
   previewLabel,
 }: VisualProposalEditorProps) {
-  const { can } = usePermissions();
+  const { can, workspaceId, isLoading, isError } = usePermissions();
+  const { user } = useAuth();
+  const identity = JSON.stringify([workspaceId, user?.id ?? null]);
+  const canReadBrand =
+    !!workspaceId &&
+    !!user &&
+    !isLoading &&
+    !isError &&
+    ["own", "team", "workspace"].some((scope) => can(`techsales.proposal_templates.view.${scope}`));
   const editable =
     editableProp &&
     ["own", "team", "workspace"].some(
@@ -101,10 +110,12 @@ export function VisualProposalEditor({
   const brandCtxFn = useServerFn(listBrandKitContext);
 
   const brandQ = useQuery({
-    queryKey: ["proposal-visual-brand-kit"],
+    queryKey: ["proposal-visual-brand-kit", identity],
     queryFn: () => brandCtxFn(),
+    enabled: canReadBrand,
     staleTime: 60_000,
   });
+  const brandContext = canReadBrand ? brandQ.data : undefined;
 
   const safePageIndex = Math.min(pageIndex, Math.max(0, value.pages.length - 1));
   const dims = pageSizeMm(value.orientation);
@@ -544,8 +555,8 @@ export function VisualProposalEditor({
             design={value}
             editable={editable}
             uploading={uploading}
-            brandEntities={brandQ.data?.legalEntities ?? []}
-            workspacePrimaryColor={brandQ.data?.workspacePrimaryColor ?? null}
+            brandEntities={brandContext?.legalEntities ?? []}
+            workspacePrimaryColor={brandContext?.workspacePrimaryColor ?? null}
             signedUrls={signedUrls}
             uploadedPaths={allStoragePaths}
             onAddElement={handleAddElement}
@@ -573,7 +584,7 @@ export function VisualProposalEditor({
           editable={editable}
           selectedIds={selectedIds}
           signedUrls={signedUrls}
-          workspaceLogoUrl={brandQ.data?.workspaceLogoUrl ?? null}
+          workspaceLogoUrl={brandContext?.workspaceLogoUrl ?? null}
           onSelect={setSelectedIds}
           onLiveElementsChange={handleLiveElementsChange}
           onCommitElementsChange={handleCommitElementsChange}
@@ -693,7 +704,7 @@ export function VisualProposalEditor({
         onOpenChange={setPreviewOpen}
         design={value}
         signedUrls={signedUrls}
-        workspaceLogoUrl={brandQ.data?.workspaceLogoUrl ?? null}
+        workspaceLogoUrl={brandContext?.workspaceLogoUrl ?? null}
         draftContext={previewContext}
         {...(previewLabel ? { draftLabel: previewLabel } : {})}
       />
