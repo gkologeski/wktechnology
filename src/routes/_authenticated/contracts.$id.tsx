@@ -51,6 +51,7 @@ import { Badge } from "@/components/ui/badge";
 import { CurrencyCommitInput } from "@/components/ui/currency-commit-input";
 import { WordEditor } from "@/components/word-editor-lazy";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ContractLaterAssociationsCard } from "@/components/contracts/contract-later-associations-card";
 import {
   Select,
   SelectContent,
@@ -812,6 +813,8 @@ function ContractDetail() {
               />
             </CardContent>
           </Card>
+
+          <ContractLaterAssociationsCard contractId={contract.id} />
 
           {(() => {
             const source = (

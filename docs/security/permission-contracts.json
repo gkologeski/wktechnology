@@ -2075,7 +2075,10 @@
       "resources": [
         "techfinance.entries",
         "techfinance.payments",
-        "techfinance.entry_cancellation"
+        "techfinance.entry_cancellation",
+        "techservice.services",
+        "techcontracts.contracts",
+        "techsales.companies"
       ],
       "actions": [
         "view",
@@ -2084,7 +2087,9 @@
         "create",
         "manage",
         "export",
-        "assign"
+        "assign",
+        "associate_contract",
+        "reconcile_contract"
       ],
       "scopes": [
         "own",
@@ -2101,9 +2106,30 @@
         "techfinance.entry_cancellation.manage.workspace",
         "techfinance.entries.create.workspace",
         "techfinance.entries.export.workspace",
-        "techfinance.entries.assign.workspace"
+        "techfinance.entries.assign.workspace",
+        "techservice.services.associate_contract.workspace",
+        "techfinance.entries.reconcile_contract.workspace",
+        "techservice.services.view.own",
+        "techservice.services.view.team",
+        "techservice.services.view.workspace",
+        "techservice.services.update.own",
+        "techservice.services.update.team",
+        "techservice.services.update.workspace",
+        "techcontracts.contracts.view.own",
+        "techcontracts.contracts.view.team",
+        "techcontracts.contracts.view.workspace",
+        "techcontracts.contracts.update.own",
+        "techcontracts.contracts.update.team",
+        "techcontracts.contracts.update.workspace",
+        "techfinance.entries.view.own",
+        "techfinance.entries.view.team",
+        "techfinance.entries.update.own",
+        "techfinance.entries.update.team",
+        "techsales.companies.view.own",
+        "techsales.companies.view.team",
+        "techsales.companies.view.workspace"
       ],
-      "rationale": "Civil date formatting only. Existing screen guard and record capabilities remain; every server mutation checks current entry/payment authorization and SQL enforces tenant, active membership and explicit denies. The shared payable/receivable list uses the same date-only formatter; create/export/assign remain gated by their own permissions and existing server/RLS boundaries. P11 reviewed: five exact Finance notification keys, current payment-derived balance, same-day/post-publication deadline semantics, private canonical fiscal receipt with no raw SELECT grant, minimal event fields and read-only mutation fences. Fresh authorized destinations preserve permissions and saved state; no production application or automatic activation. Formatting-only repair of the existing pageChecking expression for the required Prettier gate; its operands, screen/record guards, current-user reads and mutation permissions are unchanged.",
+      "rationale": "Civil date formatting only. Existing screen guard and record capabilities remain; every server mutation checks current entry/payment authorization and SQL enforces tenant, active membership and explicit denies. The shared payable/receivable list uses the same date-only formatter; create/export/assign remain gated by their own permissions and existing server/RLS boundaries. P11 reviewed: five exact Finance notification keys, current payment-derived balance, same-day/post-publication deadline semantics, private canonical fiscal receipt with no raw SELECT grant, minimal event fields and read-only mutation fences. Fresh authorized destinations preserve permissions and saved state; no production application or automatic activation. Formatting-only repair of the existing pageChecking expression for the required Prettier gate; its operands, screen/record guards, current-user reads and mutation permissions are unchanged. | P13 creates append-only INTERNAL later associations without rewriting services, contracts, financial entries or payments. Each current caller must be an active member of the selected workspace, retain scoped source view/update, the exact separate association/reconciliation key and live target-contract RLS visibility; deny and read-only remain authoritative. The service link requires P12 provenance, matching role, WK legal entity and any customer-deal counterparty; it never incorporates the service into a signed document or copies economic terms. Finance independently links an existing manual entry, optionally to a currently visible compatible already-associated service. It preserves amount, due date, payments, status and canonical origin, enforces currency/party/CNPJ and blocks automatic derived duplicates for a reconciled contract. Private RLS ledgers have no browser/service-role table ACL. Checked projections are finite, use current RLS and live party compatibility, and keep Finance outside service-only responses. Reverse lists are separate internal cards, never public document/PDF/signature composition. UI uses stable retry UUIDs, explicit review/reasons and identity/workspace/permission keyed state; failures are not empty results. No automatic grants, forged approvals or production test records.",
       "controls": [
         {
           "file": "src/lib/access-control/finance-records.server.ts",
@@ -2156,6 +2182,30 @@
         {
           "file": "src/lib/workflows/notification-events.ts",
           "symbol": "notificationEventConfigurationProblem"
+        },
+        {
+          "file": "src/lib/access-control/work-permission.middleware.ts",
+          "symbol": "requireWorkPermission"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "assertWorkRecord"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "workRpc"
+        },
+        {
+          "file": "src/lib/access-control/finance-records.server.ts",
+          "symbol": "financeRpc"
+        },
+        {
+          "file": "src/lib/finance.functions.ts",
+          "symbol": "updateFinancialEntry"
+        },
+        {
+          "file": "src/lib/workflows/engine/record-write.server.ts",
+          "symbol": "workflowRecord"
         }
       ],
       "database": [
@@ -2274,6 +2324,110 @@
         {
           "file": "drizzle/migrations/0400_notification_finance.sql",
           "symbol": "public.notification_center_lookup"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.contract_associations"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.association_target_matches"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.service_contract_association_context"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.service_contract_candidates"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.service_contract_associate"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.contract_later_service_associations"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.contract_associations"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_reconciliation_context"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_candidates"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_service_candidates"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_reconcile"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.contract_financial_reconciliations"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.association_service_update_visible"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.association_contract_identity"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.workflow_entry_receipts"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.workflow_source_contract_receipts"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.writable_entry"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.entry_actor"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.compatible_contract"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.protect_financial_source"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.capture_workflow_receipt"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.prevent_derived_finance"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.source_contract_refs"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.lock_workflow_source"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_source_automation_blocked"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.sales_workflow_record_reconciled"
         }
       ],
       "tests": {
@@ -2299,8 +2453,8 @@
         }
       },
       "files": {
-        "src/routes/_authenticated/finance.entries.$id.tsx": "a9be8ac907db7f5a29a3ad83685e68e0413efd578cd5ebb0cb501dea78355eda",
-        "src/components/finance/entries-list-page.tsx": "a5e9627394e0c82a734693dd006e234003753f74ee106c9b582ad60eaf1eddd1"
+        "src/routes/_authenticated/finance.entries.$id.tsx": "c6e999ca3b45bc1197655e58b907b99a1b40d0b75a20ebecedb233b06bff24cf",
+        "src/components/finance/entries-list-page.tsx": "4fbae12d0f972ff6a7337a462ba8b6402ad274950f85eb0134e7b90b9e4b8d45"
       }
     },
     {
@@ -10062,7 +10216,10 @@
         "system.workflows",
         "system.members",
         "techhire.hiring_demands",
-        "techcontracts.contract_templates"
+        "techcontracts.contract_templates",
+        "techservice.services",
+        "techfinance.entries",
+        "techsales.companies"
       ],
       "actions": [
         "view",
@@ -10071,7 +10228,9 @@
         "delete",
         "manage",
         "assign",
-        "export"
+        "export",
+        "associate_contract",
+        "reconcile_contract"
       ],
       "scopes": [
         "own",
@@ -10089,9 +10248,32 @@
         "system.members.manage.workspace",
         "system.members.view.workspace",
         "techhire.hiring_demands.view.workspace",
-        "techhire.hiring_demands.update.workspace"
+        "techhire.hiring_demands.update.workspace",
+        "techservice.services.associate_contract.workspace",
+        "techfinance.entries.reconcile_contract.workspace",
+        "techservice.services.view.own",
+        "techservice.services.view.team",
+        "techservice.services.view.workspace",
+        "techservice.services.update.own",
+        "techservice.services.update.team",
+        "techservice.services.update.workspace",
+        "techcontracts.contracts.view.own",
+        "techcontracts.contracts.view.team",
+        "techcontracts.contracts.view.workspace",
+        "techcontracts.contracts.update.own",
+        "techcontracts.contracts.update.team",
+        "techcontracts.contracts.update.workspace",
+        "techfinance.entries.view.own",
+        "techfinance.entries.view.team",
+        "techfinance.entries.view.workspace",
+        "techfinance.entries.update.own",
+        "techfinance.entries.update.team",
+        "techfinance.entries.update.workspace",
+        "techsales.companies.view.own",
+        "techsales.companies.view.team",
+        "techsales.companies.view.workspace"
       ],
-      "rationale": "Stage 4: immutable per-engagement access snapshots; administrator plus IAM manage for model publication and invites; HR/ATS row scope and current hiring approval/signature for transactional admission. Explicit existing-person choice, stable employment/legal entity and term inheritance, purchase role client and same WK entity; allocation guarded on every SQL writer. Recipient acceptance is intentionally authenticated capability: exact auth.users email plus random 256-bit invite, current unexpired engagement and active person; it cannot reset an existing password, broaden workspace role, add Sales role or consume generic permission sets. New-account public registration remains in existing token boundary, and access only follows authenticated recipient acceptance. Own grant sets are immutable and filtered by live engagement in existing canonical permission resolver; deny and active membership preserved. Restrictive project/task/time policies constrain allocation-only snapshots, and end removes only its assignment. Historical rows, manual permissions, unrelated memberships and other engagements remain intact. No invite is sent automatically. Role selection is part of the approved demand revision and admission checks the exact model role; changing model revokes only that origin and records its previous immutable snapshot. Commercial signature hash excludes schema-only professional-origin metadata, preserving pre-existing evidence. Directory pickers return only names to ordinary active members; contact details/pending invites need IAM view; mutations require active owner/admin plus effective IAM manage. Existing field-rule triggers remain authoritative for draft contract amounts. The approved model role contributes current deny overrides and field restrictions via private hiring_restricted_roles, never its implicit grants or permission sets. Restriction provenance survives until the engagement/grant is ended or explicitly revised. | DESLIGA-AGENDA 07/11/2026: declares/exposes the two new offboarding actions (disconnect_integrations, transfer_portfolio); no new key. Package 4 direct engagements stay visible in canonical person context under unchanged employment/hr gates; only allocation remains operational, ATS model/invite/lifecycle actions stay hidden and denied. No automatic IAM grant. P10 reviewed: six canonical TechHire/TechPeople selectors, source-scoped read-only access, minimal HR event snapshots, current approval-stage eligibility, exact fresh authorized navigation and preserved legacy notifications. No production application or automatic activation.",
+      "rationale": "Stage 4: immutable per-engagement access snapshots; administrator plus IAM manage for model publication and invites; HR/ATS row scope and current hiring approval/signature for transactional admission. Explicit existing-person choice, stable employment/legal entity and term inheritance, purchase role client and same WK entity; allocation guarded on every SQL writer. Recipient acceptance is intentionally authenticated capability: exact auth.users email plus random 256-bit invite, current unexpired engagement and active person; it cannot reset an existing password, broaden workspace role, add Sales role or consume generic permission sets. New-account public registration remains in existing token boundary, and access only follows authenticated recipient acceptance. Own grant sets are immutable and filtered by live engagement in existing canonical permission resolver; deny and active membership preserved. Restrictive project/task/time policies constrain allocation-only snapshots, and end removes only its assignment. Historical rows, manual permissions, unrelated memberships and other engagements remain intact. No invite is sent automatically. Role selection is part of the approved demand revision and admission checks the exact model role; changing model revokes only that origin and records its previous immutable snapshot. Commercial signature hash excludes schema-only professional-origin metadata, preserving pre-existing evidence. Directory pickers return only names to ordinary active members; contact details/pending invites need IAM view; mutations require active owner/admin plus effective IAM manage. Existing field-rule triggers remain authoritative for draft contract amounts. The approved model role contributes current deny overrides and field restrictions via private hiring_restricted_roles, never its implicit grants or permission sets. Restriction provenance survives until the engagement/grant is ended or explicitly revised. | DESLIGA-AGENDA 07/11/2026: declares/exposes the two new offboarding actions (disconnect_integrations, transfer_portfolio); no new key. Package 4 direct engagements stay visible in canonical person context under unchanged employment/hr gates; only allocation remains operational, ATS model/invite/lifecycle actions stay hidden and denied. No automatic IAM grant. P10 reviewed: six canonical TechHire/TechPeople selectors, source-scoped read-only access, minimal HR event snapshots, current approval-stage eligibility, exact fresh authorized navigation and preserved legacy notifications. No production application or automatic activation. | P13 creates append-only INTERNAL later associations without rewriting services, contracts, financial entries or payments. Each current caller must be an active member of the selected workspace, retain scoped source view/update, the exact separate association/reconciliation key and live target-contract RLS visibility; deny and read-only remain authoritative. The service link requires P12 provenance, matching role, WK legal entity and any customer-deal counterparty; it never incorporates the service into a signed document or copies economic terms. Finance independently links an existing manual entry, optionally to a currently visible compatible already-associated service. It preserves amount, due date, payments, status and canonical origin, enforces currency/party/CNPJ and blocks automatic derived duplicates for a reconciled contract. Private RLS ledgers have no browser/service-role table ACL. Checked projections are finite, use current RLS and live party compatibility, and keep Finance outside service-only responses. Reverse lists are separate internal cards, never public document/PDF/signature composition. UI uses stable retry UUIDs, explicit review/reasons and identity/workspace/permission keyed state; failures are not empty results. No automatic grants, forged approvals or production test records. Financial create/update/delete and association/field writes from the finite relevant source set carry canonical source table/id into the checked service-role writer in the SAME DML transaction. It reauthorizes workflow/version/source, locks current contract/model references, revalidates after waiting and delegates the untouched canonical writer; immutable private source receipts prevent a later reconciliation from ignoring an existing generated obligation. Named hiring financial writes preserve explicit source metadata for the same atomic trigger model. No client GUC or event payload establishes source authority.",
       "controls": [
         {
           "file": "src/lib/access-control/enforce.server.ts",
@@ -10192,6 +10374,26 @@
         {
           "file": "src/lib/workflows/notification-events.ts",
           "symbol": "getWorkflowNotificationEvent"
+        },
+        {
+          "file": "src/lib/access-control/work-permission.middleware.ts",
+          "symbol": "requireWorkPermission"
+        },
+        {
+          "file": "src/lib/access-control/finance-records.server.ts",
+          "symbol": "assertFinanceEntry"
+        },
+        {
+          "file": "src/lib/access-control/finance-records.server.ts",
+          "symbol": "financeRpc"
+        },
+        {
+          "file": "src/lib/finance.functions.ts",
+          "symbol": "updateFinancialEntry"
+        },
+        {
+          "file": "src/lib/workflows/engine/record-write.server.ts",
+          "symbol": "workflowRecord"
         }
       ],
       "database": [
@@ -10386,6 +10588,110 @@
         {
           "file": "drizzle/migrations/0399_notification_hire_people.sql",
           "symbol": "public.notification_center_badge"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.contract_associations"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.association_target_matches"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.service_contract_association_context"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.service_contract_candidates"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.service_contract_associate"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.contract_later_service_associations"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.contract_associations"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_reconciliation_context"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_candidates"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_service_candidates"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_reconcile"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.contract_financial_reconciliations"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.sales_workflow_record_reconciled"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.association_service_update_visible"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.association_contract_identity"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.workflow_entry_receipts"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.workflow_source_contract_receipts"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.writable_entry"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.entry_actor"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.compatible_contract"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.protect_financial_source"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.capture_workflow_receipt"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.prevent_derived_finance"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.source_contract_refs"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.lock_workflow_source"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_source_automation_blocked"
         }
       ],
       "tests": {
@@ -10415,7 +10721,7 @@
         "src/components/people/hire-candidate-dialog.tsx": "569ca07ac1070a7c406ee5edffa0984f7eab9cb9040294f776fd776a6eab886e",
         "src/components/workflows/builder/step-forms/hiring-forms.tsx": "3609246e0df6303db1051562d2609514236297d41b8a4c52b48e80764f0f9783",
         "src/lib/people/allocations.functions.ts": "462fc4923d9722430e112cd51965545af07896ee2bed5f14632051cf221c5053",
-        "src/lib/workflows/engine/actions-hiring.server.ts": "ea623a453c25411c96888d09eae78cbe9da9d0e8f07ad4ec40ab32649c44f0a8",
+        "src/lib/workflows/engine/actions-hiring.server.ts": "dc419c188a58d2692318d50ac06ace786897e06ec17605a6e2594eec764a7ba2",
         "src/lib/workspace-invites.functions.ts": "f8432694fbb9bca4170b6250dfb5e2d458c7f43086eda07c0a52823a9112d7ee",
         "src/routes/_authenticated/people.$id.tsx": "99e91eb48290e6e5132a83d2e924b11a80452ca790bedfe4bfa5172c9e16f024",
         "src/routes/_authenticated/settings.permissions.tsx": "a0950fe8296a5573020ae903b29b3db04c115de817a5635b71e154a024fd3b68",
@@ -13288,7 +13594,9 @@
         "techservice.services",
         "techservice.billing",
         "techfinance.entries",
-        "techservice.service_execution"
+        "techservice.service_execution",
+        "techcontracts.contracts",
+        "techsales.companies"
       ],
       "actions": [
         "update",
@@ -13299,7 +13607,9 @@
         "start_without_contract",
         "delete",
         "assign",
-        "export"
+        "export",
+        "associate_contract",
+        "reconcile_contract"
       ],
       "scopes": [
         "own",
@@ -13326,9 +13636,26 @@
         "techservice.services.assign.workspace",
         "techservice.services.export.workspace",
         "techservice.services.create_without_contract.workspace",
-        "techservice.services.start_without_contract.workspace"
+        "techservice.services.start_without_contract.workspace",
+        "techservice.services.associate_contract.workspace",
+        "techfinance.entries.reconcile_contract.workspace",
+        "techcontracts.contracts.view.own",
+        "techcontracts.contracts.view.team",
+        "techcontracts.contracts.view.workspace",
+        "techcontracts.contracts.update.own",
+        "techcontracts.contracts.update.team",
+        "techcontracts.contracts.update.workspace",
+        "techfinance.entries.view.own",
+        "techfinance.entries.view.team",
+        "techfinance.entries.view.workspace",
+        "techfinance.entries.update.own",
+        "techfinance.entries.update.team",
+        "techfinance.entries.update.workspace",
+        "techsales.companies.view.own",
+        "techsales.companies.view.team",
+        "techsales.companies.view.workspace"
       ],
-      "rationale": "CONDICOES-PAGAMENTO: activateService (requireWorkPermission techservice.services update) lê serviço e contrato pelo cliente do usuário (RLS) e, quando o contrato tem condições de pagamento válidas, chama service_activate_with_terms (0327, SECURITY DEFINER) com o cronograma calculado. A função exige sessão, repete as mesmas autorizações de service_bill_checked (work_area_authorize de serviço e billing, finance_scope_access e criação de lançamentos), confere contrato do mesmo workspace e soma igual ao valor do contrato, cria as contas uma única vez por contrato (external_ref) e desliga a cobrança automática do serviço para não cobrar em dobro. Recusa de autorização não cai na cobrança antiga. EXECUTE só para authenticated. O cartão da ficha do contrato é somente leitura sobre dados já autorizados. ATIVA-COBRA 14/11/2026: activation stays authorized by the same RPC checks; when the linked contract is unsigned, the RPCs activate without creating entries and hold billing. Release runs only from the contracts trigger through service-only service_release_signature_billing (revoked from anon/authenticated). Services page only shows the hold badge. | 26/11/2026: explicit service_execution_complete authorizes active membership, canonical service update and the dedicated execution key; immutable dated proof, no invoices and retained hold. Billing activation is independent of completion. PostgreSQL acceptance scenarios additionally test each special action and denials. | P12 adds new operational-only services through the independently declared standalone-service-execution-runtime contract: new service NULL origins require private provenance; no existing contracted service is converted, no automatic Finance or fabricated document state, and all prior gates remain. New create/start keys are exact independent actions, never grants.",
+      "rationale": "CONDICOES-PAGAMENTO: activateService (requireWorkPermission techservice.services update) lê serviço e contrato pelo cliente do usuário (RLS) e, quando o contrato tem condições de pagamento válidas, chama service_activate_with_terms (0327, SECURITY DEFINER) com o cronograma calculado. A função exige sessão, repete as mesmas autorizações de service_bill_checked (work_area_authorize de serviço e billing, finance_scope_access e criação de lançamentos), confere contrato do mesmo workspace e soma igual ao valor do contrato, cria as contas uma única vez por contrato (external_ref) e desliga a cobrança automática do serviço para não cobrar em dobro. Recusa de autorização não cai na cobrança antiga. EXECUTE só para authenticated. O cartão da ficha do contrato é somente leitura sobre dados já autorizados. ATIVA-COBRA 14/11/2026: activation stays authorized by the same RPC checks; when the linked contract is unsigned, the RPCs activate without creating entries and hold billing. Release runs only from the contracts trigger through service-only service_release_signature_billing (revoked from anon/authenticated). Services page only shows the hold badge. | 26/11/2026: explicit service_execution_complete authorizes active membership, canonical service update and the dedicated execution key; immutable dated proof, no invoices and retained hold. Billing activation is independent of completion. PostgreSQL acceptance scenarios additionally test each special action and denials. | P12 adds new operational-only services through the independently declared standalone-service-execution-runtime contract: new service NULL origins require private provenance; no existing contracted service is converted, no automatic Finance or fabricated document state, and all prior gates remain. New create/start keys are exact independent actions, never grants. | P13 creates append-only INTERNAL later associations without rewriting services, contracts, financial entries or payments. Each current caller must be an active member of the selected workspace, retain scoped source view/update, the exact separate association/reconciliation key and live target-contract RLS visibility; deny and read-only remain authoritative. The service link requires P12 provenance, matching role, WK legal entity and any customer-deal counterparty; it never incorporates the service into a signed document or copies economic terms. Finance independently links an existing manual entry, optionally to a currently visible compatible already-associated service. It preserves amount, due date, payments, status and canonical origin, enforces currency/party/CNPJ and blocks automatic derived duplicates for a reconciled contract. Private RLS ledgers have no browser/service-role table ACL. Checked projections are finite, use current RLS and live party compatibility, and keep Finance outside service-only responses. Reverse lists are separate internal cards, never public document/PDF/signature composition. UI uses stable retry UUIDs, explicit review/reasons and identity/workspace/permission keyed state; failures are not empty results. No automatic grants, forged approvals or production test records.",
       "files": {
         "drizzle/migrations/0327_service_activate_payment_terms.sql": "13b08044f99e75576b63e6a01fdf667bbeb694f8904d19f3ef7966f5c70a00d6",
         "src/lib/services/activation-terms.ts": "cbcc49d31367a2a3e00306de4d1eb77b4a3f639eebb4864388c6d451490c3068",
@@ -13336,7 +13663,7 @@
         "src/lib/services.functions.ts": "49af38bce52fbbab112e2429cce9a279d590906d85a349a8062f95bb15945a2a",
         "src/components/contracts/contract-payment-terms-card.tsx": "e2b9713ddc7fe49f4e677ff03b7b59ec634ed6e79d68c76bc83e010b5e6000c5",
         "drizzle/migrations/0361_service_billing_awaits_signature.sql": "82a8098a1050b905ba2fe05113f587954177819f2ecdc421eec51f00a3583486",
-        "src/routes/_authenticated/services.$id.tsx": "2408a9dff1c0cf4950bc757f8b4908936a50d7e256a48453b329b67bc9d14b20"
+        "src/routes/_authenticated/services.$id.tsx": "78358027f3d7e9bd31dba3cb0d4508dbcebeda8b0355888e1342e0336391e004"
       },
       "controls": [
         {
@@ -13394,6 +13721,26 @@
         {
           "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.protect_standalone_service"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "assertWorkRecord"
+        },
+        {
+          "file": "src/lib/access-control/finance-records.server.ts",
+          "symbol": "assertFinanceEntry"
+        },
+        {
+          "file": "src/lib/access-control/finance-records.server.ts",
+          "symbol": "financeRpc"
+        },
+        {
+          "file": "src/lib/finance.functions.ts",
+          "symbol": "updateFinancialEntry"
+        },
+        {
+          "file": "src/lib/workflows/engine/record-write.server.ts",
+          "symbol": "workflowRecord"
         }
       ],
       "database": [
@@ -13464,6 +13811,110 @@
         {
           "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_activate_with_terms"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.contract_associations"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.association_target_matches"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.service_contract_association_context"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.service_contract_candidates"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.service_contract_associate"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.contract_later_service_associations"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.contract_associations"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_reconciliation_context"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_candidates"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_service_candidates"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_reconcile"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.contract_financial_reconciliations"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.association_service_update_visible"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.association_contract_identity"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.workflow_entry_receipts"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.workflow_source_contract_receipts"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.writable_entry"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.entry_actor"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.compatible_contract"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.protect_financial_source"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.capture_workflow_receipt"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.prevent_derived_finance"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.source_contract_refs"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.lock_workflow_source"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_source_automation_blocked"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.sales_workflow_record_reconciled"
         }
       ],
       "tests": {
@@ -27024,7 +27475,10 @@
       "kind": "business",
       "resources": [
         "techcontracts.contracts",
-        "techcontracts.legacy_contracts"
+        "techcontracts.legacy_contracts",
+        "techservice.services",
+        "techfinance.entries",
+        "techsales.companies"
       ],
       "actions": [
         "view",
@@ -27032,7 +27486,9 @@
         "delete",
         "create",
         "approve",
-        "manage"
+        "manage",
+        "associate_contract",
+        "reconcile_contract"
       ],
       "scopes": [
         "own",
@@ -27044,9 +27500,30 @@
         "techcontracts.contracts.view.workspace",
         "techcontracts.contracts.update.workspace",
         "techcontracts.contracts.delete.workspace",
-        "techcontracts.contracts.delete.own"
+        "techcontracts.contracts.delete.own",
+        "techservice.services.associate_contract.workspace",
+        "techfinance.entries.reconcile_contract.workspace",
+        "techservice.services.view.own",
+        "techservice.services.view.team",
+        "techservice.services.view.workspace",
+        "techservice.services.update.own",
+        "techservice.services.update.team",
+        "techservice.services.update.workspace",
+        "techcontracts.contracts.view.own",
+        "techcontracts.contracts.view.team",
+        "techcontracts.contracts.update.own",
+        "techcontracts.contracts.update.team",
+        "techfinance.entries.view.own",
+        "techfinance.entries.view.team",
+        "techfinance.entries.view.workspace",
+        "techfinance.entries.update.own",
+        "techfinance.entries.update.team",
+        "techfinance.entries.update.workspace",
+        "techsales.companies.view.own",
+        "techsales.companies.view.team",
+        "techsales.companies.view.workspace"
       ],
-      "rationale": "DESCARTA-LEGADO: administrative soft-discard is equivalent to removing a pending contract from use, so canonical contract delete is reused (not a new broader permission), additionally requiring contract view/update and private legacy-view. All previous actions in the touched legacy/contract files retain their user/RLS gates. No role grants, physical deletion, legal status change, billing release or source/evidence deletion. An immutable private receipt binds actor, workspace, confirmed reason, revision, fingerprint and stable operation id. Only pending draft legacies with no governed origin or operational FK are eligible. Current FK child writes serialize on the parent and reject discarded records. Canonical mutations/regularization are blocked afterwards. List returns only authorized discarded ids, never reasons or private paths. Current generated types only describe this additive schema. New dialog requires explicit confirmation and has no side effect on cancel. | 23/11/2026 CONTAS-A-PAGAR-COMPRA: contract detail overview renders PurchasePayablesPanel (purchase contracts only); generation gated by usePermissions techfinance.entries.create and enforced again in the SQL RPC; no change to legacy discard. | 24/11/2026 EMPRESA-PRESTADORA: contract_draft_merge_source returns legal_entity_id/legal_entity with draft->supplier->proposal->quote->workspace-default fallback; contract_draft_open inherits proposal/quote legal_entity_id; editable drafts/contracts/quotes allow changing active workspace legal entity via authorized RPCs (contract_draft_set_legal_entity requires listed active approver; contract_set_legal_entity requires work_area_authorize update + unsigned + no accepted_contract_draft) with audit events; accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts remain immutable; UI uses LegalEntityField backed by finance_reference_list (no direct legal_entities RLS bypass). P11 standalone entry preserves this existing boundary; new exception operations and negative SQL cases are declared in standalone-sales-documents-runtime.",
+      "rationale": "DESCARTA-LEGADO: administrative soft-discard is equivalent to removing a pending contract from use, so canonical contract delete is reused (not a new broader permission), additionally requiring contract view/update and private legacy-view. All previous actions in the touched legacy/contract files retain their user/RLS gates. No role grants, physical deletion, legal status change, billing release or source/evidence deletion. An immutable private receipt binds actor, workspace, confirmed reason, revision, fingerprint and stable operation id. Only pending draft legacies with no governed origin or operational FK are eligible. Current FK child writes serialize on the parent and reject discarded records. Canonical mutations/regularization are blocked afterwards. List returns only authorized discarded ids, never reasons or private paths. Current generated types only describe this additive schema. New dialog requires explicit confirmation and has no side effect on cancel. | 23/11/2026 CONTAS-A-PAGAR-COMPRA: contract detail overview renders PurchasePayablesPanel (purchase contracts only); generation gated by usePermissions techfinance.entries.create and enforced again in the SQL RPC; no change to legacy discard. | 24/11/2026 EMPRESA-PRESTADORA: contract_draft_merge_source returns legal_entity_id/legal_entity with draft->supplier->proposal->quote->workspace-default fallback; contract_draft_open inherits proposal/quote legal_entity_id; editable drafts/contracts/quotes allow changing active workspace legal entity via authorized RPCs (contract_draft_set_legal_entity requires listed active approver; contract_set_legal_entity requires work_area_authorize update + unsigned + no accepted_contract_draft) with audit events; accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts remain immutable; UI uses LegalEntityField backed by finance_reference_list (no direct legal_entities RLS bypass). P11 standalone entry preserves this existing boundary; new exception operations and negative SQL cases are declared in standalone-sales-documents-runtime. | P13 creates append-only INTERNAL later associations without rewriting services, contracts, financial entries or payments. Each current caller must be an active member of the selected workspace, retain scoped source view/update, the exact separate association/reconciliation key and live target-contract RLS visibility; deny and read-only remain authoritative. The service link requires P12 provenance, matching role, WK legal entity and any customer-deal counterparty; it never incorporates the service into a signed document or copies economic terms. Finance independently links an existing manual entry, optionally to a currently visible compatible already-associated service. It preserves amount, due date, payments, status and canonical origin, enforces currency/party/CNPJ and blocks automatic derived duplicates for a reconciled contract. Private RLS ledgers have no browser/service-role table ACL. Checked projections are finite, use current RLS and live party compatibility, and keep Finance outside service-only responses. Reverse lists are separate internal cards, never public document/PDF/signature composition. UI uses stable retry UUIDs, explicit review/reasons and identity/workspace/permission keyed state; failures are not empty results. No automatic grants, forged approvals or production test records.",
       "controls": [
         {
           "file": "src/integrations/supabase/auth-middleware.ts",
@@ -27107,6 +27584,26 @@
         {
           "file": "src/lib/contracts.functions.ts",
           "symbol": "standardizeContractTitles"
+        },
+        {
+          "file": "src/lib/access-control/work-permission.middleware.ts",
+          "symbol": "requireWorkPermission"
+        },
+        {
+          "file": "src/lib/access-control/finance-records.server.ts",
+          "symbol": "assertFinanceEntry"
+        },
+        {
+          "file": "src/lib/access-control/finance-records.server.ts",
+          "symbol": "financeRpc"
+        },
+        {
+          "file": "src/lib/finance.functions.ts",
+          "symbol": "updateFinancialEntry"
+        },
+        {
+          "file": "src/lib/workflows/engine/record-write.server.ts",
+          "symbol": "workflowRecord"
         }
       ],
       "database": [
@@ -27137,6 +27634,110 @@
         {
           "file": "drizzle/migrations/0455_contract_legacy_discard_list_batch.sql",
           "symbol": "contract_legacy_discarded_ids"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.contract_associations"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.association_target_matches"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.service_contract_association_context"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.service_contract_candidates"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.service_contract_associate"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.contract_later_service_associations"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.contract_associations"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_reconciliation_context"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_candidates"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_service_candidates"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_reconcile"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.contract_financial_reconciliations"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.association_service_update_visible"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.association_contract_identity"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.workflow_entry_receipts"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.workflow_source_contract_receipts"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.writable_entry"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.entry_actor"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.compatible_contract"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.protect_financial_source"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.capture_workflow_receipt"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.prevent_derived_finance"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.source_contract_refs"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.lock_workflow_source"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_source_automation_blocked"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.sales_workflow_record_reconciled"
         }
       ],
       "tests": {
@@ -27166,7 +27767,7 @@
         "src/components/contracts/legacy/contract-legacy-panel.tsx": "c434e08ea45d5f0f37678bb05e87e9053df7e09f2ea23b9b516b119e1f666b0a",
         "src/lib/contracts/legacy.functions.ts": "29e306393c0daf2590d88a720bfd89bbe5683e9400af3efc0ebd85f04c3736a6",
         "src/lib/contracts/legacy.server.ts": "fdb7b015d3ccd7f3a081bb38900b362ab097d65a118d20420a4ea1a274dc5f47",
-        "src/routes/_authenticated/contracts.$id.tsx": "41562b54462379f585b3870aa81391862b05149450b53a0a5e6c4b9e7fb85717",
+        "src/routes/_authenticated/contracts.$id.tsx": "d8e36450831e657934ed8d6e818f59a797b07e043454c50bfc65651e6b2ebd01",
         "drizzle/migrations/0454_contract_legacy_discard_pending.sql": "7ee86112069b893634b01b4babc64a3339947bf9b02524cbc8152a35ad8fbe72",
         "drizzle/migrations/0455_contract_legacy_discard_list_batch.sql": "255ab07053c066122545fc1c0a1f856a52241d543f95e055b3c90213a17621ab"
       }
@@ -31216,15 +31817,15 @@
       "kind": "presentation",
       "files": {
         "src/lib/contracts/contract-entry.ts": "6d52db6569744e542bb0e5d1635d9ea44bd989340c67ac104d2b16e77dda5f15",
-        "src/lib/access-control/action-matrix.ts": "7f82d8e57edf63c2ff5b0cf83781acb351a9fbd49e649db9a053f9c6c63c520f",
+        "src/lib/access-control/action-matrix.ts": "c7d469b339b00de9f23481d06497dd128f4607a5fe291a920e1de3acbcef321a",
         "src/lib/sales/standalone-entry.ts": "3df723a844f7d8302d948a7a33a2aad962a22d6e15126d09952761c699aad643",
-        "src/lib/access-control/scope-matrix.ts": "1046e9482a9dab39911dae91f6d8f873f78546035c757854ef771b76a2ecb27c"
+        "src/lib/access-control/scope-matrix.ts": "393cb41c216976e7889202dc1a19e00e055a3f573e3257c3f746bf188e45e3ca"
       },
       "resources": [],
       "actions": [],
       "scopes": [],
       "permission_keys": [],
-      "rationale": "Pure schemas, constants, source-selection presentation and validation/party-separation helpers perform no IO, persist nothing and grant no permission. The two pure permission-matrix builders map only the three exact standalone keys to distinct labels/actions, preventing them from merging with normal creation or changing other grants. Runtime SQL/server/UI enforcement is declared separately in standalone-sales-documents-runtime. | P12 adds new operational-only services through the independently declared standalone-service-execution-runtime contract: new service NULL origins require private provenance; no existing contracted service is converted, no automatic Finance or fabricated document state, and all prior gates remain. New create/start keys are exact independent actions, never grants.",
+      "rationale": "Pure schemas, constants, source-selection presentation and validation/party-separation helpers perform no IO, persist nothing and grant no permission. The two pure permission-matrix builders map only the three exact standalone keys to distinct labels/actions, preventing them from merging with normal creation or changing other grants. Runtime SQL/server/UI enforcement is declared separately in standalone-sales-documents-runtime. | P12 adds new operational-only services through the independently declared standalone-service-execution-runtime contract: new service NULL origins require private provenance; no existing contracted service is converted, no automatic Finance or fabricated document state, and all prior gates remain. New create/start keys are exact independent actions, never grants. | P13 creates append-only INTERNAL later associations without rewriting services, contracts, financial entries or payments. Each current caller must be an active member of the selected workspace, retain scoped source view/update, the exact separate association/reconciliation key and live target-contract RLS visibility; deny and read-only remain authoritative. The service link requires P12 provenance, matching role, WK legal entity and any customer-deal counterparty; it never incorporates the service into a signed document or copies economic terms. Finance independently links an existing manual entry, optionally to a currently visible compatible already-associated service. It preserves amount, due date, payments, status and canonical origin, enforces currency/party/CNPJ and blocks automatic derived duplicates for a reconciled contract. Private RLS ledgers have no browser/service-role table ACL. Checked projections are finite, use current RLS and live party compatibility, and keep Finance outside service-only responses. Reverse lists are separate internal cards, never public document/PDF/signature composition. UI uses stable retry UUIDs, explicit review/reasons and identity/workspace/permission keyed state; failures are not empty results. No automatic grants, forged approvals or production test records.",
       "controls": [],
       "database": [],
       "tests": {}
@@ -31569,7 +32170,9 @@
         "techsales.deals",
         "techprojects.projects",
         "techprojects.billing",
-        "techfinance.entries"
+        "techfinance.entries",
+        "techcontracts.contracts",
+        "techsales.companies"
       ],
       "actions": [
         "view",
@@ -31580,7 +32183,9 @@
         "assign",
         "export",
         "create_without_contract",
-        "start_without_contract"
+        "start_without_contract",
+        "associate_contract",
+        "reconcile_contract"
       ],
       "scopes": [
         "own",
@@ -31608,9 +32213,26 @@
         "techservice.services.start_without_contract.workspace",
         "techsales.deals.view.own",
         "techsales.deals.view.team",
-        "techsales.deals.view.workspace"
+        "techsales.deals.view.workspace",
+        "techservice.services.associate_contract.workspace",
+        "techfinance.entries.reconcile_contract.workspace",
+        "techcontracts.contracts.view.own",
+        "techcontracts.contracts.view.team",
+        "techcontracts.contracts.view.workspace",
+        "techcontracts.contracts.update.own",
+        "techcontracts.contracts.update.team",
+        "techcontracts.contracts.update.workspace",
+        "techfinance.entries.view.own",
+        "techfinance.entries.view.team",
+        "techfinance.entries.view.workspace",
+        "techfinance.entries.update.own",
+        "techfinance.entries.update.team",
+        "techfinance.entries.update.workspace",
+        "techsales.companies.view.own",
+        "techsales.companies.view.team",
+        "techsales.companies.view.workspace"
       ],
-      "rationale": "P12 introduces only NEW operational services: caller active selected workspace, ordinary scoped create/view plus a dedicated create key, 10–2000 character reason and request-bound idempotency. A private immutable ledger and one-use tickets authorize NULL contract inserts; no new service columns, signed row changes, prices, payment schedules, metadata markers or predecessor acceptance. Explicit provider/client roles cannot inherit the other party: customer-deal origins are provider-only, visible through caller RLS, and the deal projection contains operational fields only. Explicit start uses scoped update/view, execution.manage and a separate start key with actual date/reason; private start audit and scoped non-bypass RLS writer prevent raw status, identity, economic, origin or contract rewiring. Billing/terms/cron cannot generate accounts for this origin; project/config association and derived financial origins are blocked, while independently authorized manual Finance remains unchanged. No automatic role grants. The sole authenticated helper in the new private schema exposes a revalidated boolean, never table data, and is not a public PostgREST RPC. Existing active member, deny, workspace, own/team, read-only and additional restrictive RLS remain mandatory. UI hides monetary-zero placeholders and billing actions for new operational services, scopes caches and discards stale identity results. Completion reuses its existing audited service_execution_complete path. Future contract/project association and reconciliation are not implemented here. | Installation compatibility: the non-login NOBYPASSRLS writer receives CREATE only on the new private namespace during its four helper ownership transfers; the same migration revokes CREATE immediately afterwards, before public RPC definitions. No application role grant or final API/table/schema CREATE privilege is added. The actual non-superuser/BYPASSRLS installer case and the pre-fix 42501 ownership failure are exercised in disposable PostgreSQL.",
+      "rationale": "P12 introduces only NEW operational services: caller active selected workspace, ordinary scoped create/view plus a dedicated create key, 10–2000 character reason and request-bound idempotency. A private immutable ledger and one-use tickets authorize NULL contract inserts; no new service columns, signed row changes, prices, payment schedules, metadata markers or predecessor acceptance. Explicit provider/client roles cannot inherit the other party: customer-deal origins are provider-only, visible through caller RLS, and the deal projection contains operational fields only. Explicit start uses scoped update/view, execution.manage and a separate start key with actual date/reason; private start audit and scoped non-bypass RLS writer prevent raw status, identity, economic, origin or contract rewiring. Billing/terms/cron cannot generate accounts for this origin; project/config association and derived financial origins are blocked, while independently authorized manual Finance remains unchanged. No automatic role grants. The sole authenticated helper in the new private schema exposes a revalidated boolean, never table data, and is not a public PostgREST RPC. Existing active member, deny, workspace, own/team, read-only and additional restrictive RLS remain mandatory. UI hides monetary-zero placeholders and billing actions for new operational services, scopes caches and discards stale identity results. Completion reuses its existing audited service_execution_complete path. Future contract/project association and reconciliation are not implemented here. | Installation compatibility: the non-login NOBYPASSRLS writer receives CREATE only on the new private namespace during its four helper ownership transfers; the same migration revokes CREATE immediately afterwards, before public RPC definitions. No application role grant or final API/table/schema CREATE privilege is added. The actual non-superuser/BYPASSRLS installer case and the pre-fix 42501 ownership failure are exercised in disposable PostgreSQL. | P13 creates append-only INTERNAL later associations without rewriting services, contracts, financial entries or payments. Each current caller must be an active member of the selected workspace, retain scoped source view/update, the exact separate association/reconciliation key and live target-contract RLS visibility; deny and read-only remain authoritative. The service link requires P12 provenance, matching role, WK legal entity and any customer-deal counterparty; it never incorporates the service into a signed document or copies economic terms. Finance independently links an existing manual entry, optionally to a currently visible compatible already-associated service. It preserves amount, due date, payments, status and canonical origin, enforces currency/party/CNPJ and blocks automatic derived duplicates for a reconciled contract. Private RLS ledgers have no browser/service-role table ACL. Checked projections are finite, use current RLS and live party compatibility, and keep Finance outside service-only responses. Reverse lists are separate internal cards, never public document/PDF/signature composition. UI uses stable retry UUIDs, explicit review/reasons and identity/workspace/permission keyed state; failures are not empty results. No automatic grants, forged approvals or production test records.",
       "controls": [
         {
           "file": "src/lib/access-control/work-permission.middleware.ts",
@@ -31651,6 +32273,26 @@
         {
           "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.protect_standalone_service"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "assertWorkRecord"
+        },
+        {
+          "file": "src/lib/access-control/finance-records.server.ts",
+          "symbol": "assertFinanceEntry"
+        },
+        {
+          "file": "src/lib/access-control/finance-records.server.ts",
+          "symbol": "financeRpc"
+        },
+        {
+          "file": "src/lib/finance.functions.ts",
+          "symbol": "updateFinancialEntry"
+        },
+        {
+          "file": "src/lib/workflows/engine/record-write.server.ts",
+          "symbol": "workflowRecord"
         }
       ],
       "database": [
@@ -31705,14 +32347,118 @@
         {
           "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "public.service_activate_with_terms"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.contract_associations"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.association_target_matches"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.service_contract_association_context"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.service_contract_candidates"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.service_contract_associate"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.contract_later_service_associations"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.contract_associations"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_reconciliation_context"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_candidates"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_service_candidates"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_reconcile"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.contract_financial_reconciliations"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.association_service_update_visible"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.association_contract_identity"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.workflow_entry_receipts"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.workflow_source_contract_receipts"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.writable_entry"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.entry_actor"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.compatible_contract"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.protect_financial_source"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.capture_workflow_receipt"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.prevent_derived_finance"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.source_contract_refs"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.lock_workflow_source"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_source_automation_blocked"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.sales_workflow_record_reconciled"
         }
       ],
       "files": {
         "drizzle/migrations/0501_standalone_service_execution.sql": "475e64df4f7fd6b56fe4ff4de38e6f99f6760f010f2898ff466ccc460fb5b812",
         "src/lib/services/standalone-execution.functions.ts": "39d9edb4c146a078b02b3e5a6dd2e4d69de77bf18422a4eb4bf43a5644b574f7",
         "src/components/services/standalone-service-dialog.tsx": "50a2480606d52e9200a9f59be1fa78f93dfaa74f4af7b4117e9e23cbed63735a",
-        "src/components/services/standalone-service-execution.tsx": "8062709235c58678b7709314d9aa64a034e70106d0be6fde0f9e22f4cbf49852",
-        "src/routes/_authenticated/services.index.tsx": "5e0be37beebc34e146d8d23f628876af210c73397b41766cf71abc41ff3953ca"
+        "src/components/services/standalone-service-execution.tsx": "0eda95c8cdc742f2b368b527cfff12acebe8a75f5574f08971febe2ea06b776d",
+        "src/routes/_authenticated/services.index.tsx": "2d52dd2efa159891d3f2eab0e0552dbedf38f365767e88939454092a739e3878"
       },
       "tests": {
         "allowed": {
@@ -31758,13 +32504,19 @@
       "resources": [
         "system.workflows",
         "techservice.services",
-        "techfinance.entries"
+        "techfinance.entries",
+        "techcontracts.contracts",
+        "techprojects.projects",
+        "techsales.companies"
       ],
       "actions": [
         "view",
         "update",
         "create",
-        "delete"
+        "delete",
+        "manage",
+        "associate_contract",
+        "reconcile_contract"
       ],
       "scopes": [
         "own",
@@ -31779,9 +32531,28 @@
         "techservice.services.view.workspace",
         "techfinance.entries.create.workspace",
         "techfinance.entries.update.workspace",
-        "techfinance.entries.delete.workspace"
+        "techfinance.entries.delete.workspace",
+        "techservice.services.associate_contract.workspace",
+        "techfinance.entries.reconcile_contract.workspace",
+        "techservice.services.update.own",
+        "techservice.services.update.team",
+        "techservice.services.update.workspace",
+        "techcontracts.contracts.view.own",
+        "techcontracts.contracts.view.team",
+        "techcontracts.contracts.view.workspace",
+        "techcontracts.contracts.update.own",
+        "techcontracts.contracts.update.team",
+        "techcontracts.contracts.update.workspace",
+        "techfinance.entries.view.own",
+        "techfinance.entries.view.team",
+        "techfinance.entries.view.workspace",
+        "techfinance.entries.update.own",
+        "techfinance.entries.update.team",
+        "techsales.companies.view.own",
+        "techsales.companies.view.team",
+        "techsales.companies.view.workspace"
       ],
-      "rationale": "P12: after canonical live workflow/executor/version/source proof, service-origin financial steps read only the current source id/workspace/contract. NULL contract provenance is immutable and blocks automatic financial obligations; stale event snapshots never classify the service. Missing or mismatched rows fail closed. Contracted sources and nonfinancial notifications preserve their existing authorization, with no grants or manual Finance changes.",
+      "rationale": "P12: after canonical live workflow/executor/version/source proof, service-origin financial steps read only the current source id/workspace/contract. NULL contract provenance is immutable and blocks automatic financial obligations; stale event snapshots never classify the service. Missing or mismatched rows fail closed. Contracted sources and nonfinancial notifications preserve their existing authorization, with no grants or manual Finance changes. | P13 extends the deny-only financial boundary after the unchanged canonical live workflow/executor/version/source authorization. A service-role-only boolean RPC resolves current references for the finite contracts/services/financial_entries/projects/project_tasks/project_milestones source allowlist, including private later associations. It denies financial create/update/delete and direct financial-source field mutations when the contract has a manual reconciliation, even when action payloads omit all relationship FKs. Original P12 NULL-contract services still fail before the new predicate. Unreconciled sources and non-financial notifications preserve existing authority and behavior; failures and unexpected predicate responses fail closed without exposing private diagnostics. No action or read is authorized by this predicate, no user can execute it, and no financial or party data is returned. | P13 creates append-only INTERNAL later associations without rewriting services, contracts, financial entries or payments. Each current caller must be an active member of the selected workspace, retain scoped source view/update, the exact separate association/reconciliation key and live target-contract RLS visibility; deny and read-only remain authoritative. The service link requires P12 provenance, matching role, WK legal entity and any customer-deal counterparty; it never incorporates the service into a signed document or copies economic terms. Finance independently links an existing manual entry, optionally to a currently visible compatible already-associated service. It preserves amount, due date, payments, status and canonical origin, enforces currency/party/CNPJ and blocks automatic derived duplicates for a reconciled contract. Private RLS ledgers have no browser/service-role table ACL. Checked projections are finite, use current RLS and live party compatibility, and keep Finance outside service-only responses. Reverse lists are separate internal cards, never public document/PDF/signature composition. UI uses stable retry UUIDs, explicit review/reasons and identity/workspace/permission keyed state; failures are not empty results. No automatic grants, forged approvals or production test records. Financial create/update/delete and association/field writes from the finite relevant source set carry canonical source table/id into the checked service-role writer in the SAME DML transaction. It reauthorizes workflow/version/source, locks current contract/model references, revalidates after waiting and delegates the untouched canonical writer; immutable private source receipts prevent a later reconciliation from ignoring an existing generated obligation. Named hiring financial writes preserve explicit source metadata for the same atomic trigger model. No client GUC or event payload establishes source authority.",
       "controls": [
         {
           "file": "src/lib/access-control/sales-worker.server.ts",
@@ -31798,6 +32569,38 @@
         {
           "file": "src/lib/workflows/engine/standalone-service-finance-guard.server.ts",
           "symbol": "isServiceWorkflowFinancialAction"
+        },
+        {
+          "file": "src/lib/access-control/work-permission.middleware.ts",
+          "symbol": "requireWorkPermission"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "assertWorkRecord"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "workRpc"
+        },
+        {
+          "file": "src/lib/access-control/finance-records.server.ts",
+          "symbol": "assertFinanceEntry"
+        },
+        {
+          "file": "src/lib/access-control/finance-records.server.ts",
+          "symbol": "financeRpc"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "usePermissions"
+        },
+        {
+          "file": "src/lib/finance.functions.ts",
+          "symbol": "updateFinancialEntry"
+        },
+        {
+          "file": "src/lib/workflows/engine/record-write.server.ts",
+          "symbol": "workflowRecord"
         }
       ],
       "database": [
@@ -31808,6 +32611,110 @@
         {
           "file": "drizzle/migrations/0501_standalone_service_execution.sql",
           "symbol": "services_private.protect_standalone_service"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_source_automation_blocked"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.contract_associations"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.association_target_matches"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.service_contract_association_context"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.service_contract_candidates"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.service_contract_associate"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.contract_later_service_associations"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.contract_associations"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_reconciliation_context"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_candidates"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_service_candidates"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_reconcile"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.contract_financial_reconciliations"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.sales_workflow_record_reconciled"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.association_service_update_visible"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.association_contract_identity"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.workflow_entry_receipts"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.workflow_source_contract_receipts"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.writable_entry"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.entry_actor"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.compatible_contract"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.protect_financial_source"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.capture_workflow_receipt"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.prevent_derived_finance"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.source_contract_refs"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.lock_workflow_source"
         }
       ],
       "tests": {
@@ -31833,13 +32740,15 @@
         }
       },
       "exception": {
-        "mechanism": "Internal deny-only predicate called after assertSalesWorker proves current workflow, executor, version and source permissions; service-role transport does not grant an independent entry point.",
-        "boundary": "One fresh source read projected to id/workspace_id/contract_id and constrained by canonical source id and workspace; no source data returned or mutated. Only built-in financial writes from proven service sources are classified. NULL contract origin is private-ledger guarded by migration 0501.",
-        "revocation": "Canonical per-step active membership, selected workspace, effective permissions, deny and source checks run before this helper; current source read fails closed on error, absence or mismatch. No event snapshot or cache authorizes financial writes.",
+        "mechanism": "Internal deny-only predicate called after assertSalesWorker proves current workflow, executor, version and source permissions. The additional boolean RPC is granted only to the existing service-role server transport; it never independently grants action authority.",
+        "boundary": "Only fresh canonical source IDs and workspace are passed from the proved workflow context. SQL resolves a finite source allowlist and current canonical/private references; boolean only, no business data or writes. Original NULL-contract service denial remains. Public/anon/authenticated cannot execute the new predicate.",
+        "revocation": "Each step revalidates canonical active membership, workflow/executor/version, permissions, deny and source access before the predicate. Missing source, workspace mismatch, database error or nonboolean result fails closed. Revoke service-role EXECUTE or disable the workflow/executor to withdraw transport; there is no user-facing independent endpoint.",
         "review_by": "2027-02-28"
       },
       "files": {
-        "src/lib/workflows/engine/standalone-service-finance-guard.server.ts": "085f2e7180281232d689faa19ed6621a45cafb12b3ada071f6c821dfe134288f"
+        "src/lib/workflows/engine/standalone-service-finance-guard.server.ts": "d3f146de033b5c3aef4a13996c24956064d47d52fe03d004995c07b6df7f77ff",
+        "src/lib/workflows/engine/record-write.server.ts": "5ef040a8c26803cc5ded98a2e55f897267d0eaa566a4a9fad530cabbed2b5a9e",
+        "src/lib/workflows/engine/actions-records.server.ts": "551988436d418f52667e9e5eaa20231e54b24270ceecaecd0cc3ac4f4bec4494"
       }
     },
     {
@@ -31941,6 +32850,464 @@
         "src/lib/integrations/apollo-phone-webhook.server.ts": "724b64c6f1abdbee8bba7208bf8d7a3b34ed8fafdc9a112734456bc75b1b6d86",
         "src/lib/people/person-photo.server.ts": "3babd0aa3e41a067c40d687fc718eeb968946062dce308de6a6a9b5a4f7edd1a",
         "src/lib/prospecting/qualification-enrichment.server.ts": "29b3f18a6f7e1cca93f22ed1dd18ea2e55cb1efafe5ddefad19fbfa105662b1d"
+      }
+    },
+    {
+      "id": "service-contract-association-runtime",
+      "kind": "business",
+      "resources": [
+        "techservice.services",
+        "techcontracts.contracts",
+        "techfinance.entries",
+        "techsales.companies"
+      ],
+      "actions": [
+        "view",
+        "update",
+        "manage",
+        "associate_contract",
+        "reconcile_contract"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techservice.services.associate_contract.workspace",
+        "techfinance.entries.reconcile_contract.workspace",
+        "techservice.services.view.own",
+        "techservice.services.view.team",
+        "techservice.services.view.workspace",
+        "techservice.services.update.own",
+        "techservice.services.update.team",
+        "techservice.services.update.workspace",
+        "techcontracts.contracts.view.own",
+        "techcontracts.contracts.view.team",
+        "techcontracts.contracts.view.workspace",
+        "techcontracts.contracts.update.own",
+        "techcontracts.contracts.update.team",
+        "techcontracts.contracts.update.workspace",
+        "techfinance.entries.view.own",
+        "techfinance.entries.view.team",
+        "techfinance.entries.view.workspace",
+        "techfinance.entries.update.own",
+        "techfinance.entries.update.team",
+        "techfinance.entries.update.workspace",
+        "techsales.companies.view.own",
+        "techsales.companies.view.team",
+        "techsales.companies.view.workspace"
+      ],
+      "rationale": "P13 creates append-only INTERNAL later associations without rewriting services, contracts, financial entries or payments. Each current caller must be an active member of the selected workspace, retain scoped source view/update, the exact separate association/reconciliation key and live target-contract RLS visibility; deny and read-only remain authoritative. The service link requires P12 provenance, matching role, WK legal entity and any customer-deal counterparty; it never incorporates the service into a signed document or copies economic terms. Finance independently links an existing manual entry, optionally to a currently visible compatible already-associated service. It preserves amount, due date, payments, status and canonical origin, enforces currency/party/CNPJ and blocks automatic derived duplicates for a reconciled contract. Private RLS ledgers have no browser/service-role table ACL. Checked projections are finite, use current RLS and live party compatibility, and keep Finance outside service-only responses. Reverse lists are separate internal cards, never public document/PDF/signature composition. UI uses stable retry UUIDs, explicit review/reasons and identity/workspace/permission keyed state; failures are not empty results. No automatic grants, forged approvals or production test records. Before reconciliation, a separate explicit company editor reuses the canonical Finance entry update and caller-RLS company search. It changes only an identified company FK under scoped entry update and company view; no automatic selection, amount/due/payment change or sidecar write. Already reconciled identity is SQL-protected.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/work-permission.middleware.ts",
+          "symbol": "requireWorkPermission"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "assertWorkRecord"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "workRpc"
+        },
+        {
+          "file": "src/lib/access-control/finance-records.server.ts",
+          "symbol": "assertFinanceEntry"
+        },
+        {
+          "file": "src/lib/access-control/finance-records.server.ts",
+          "symbol": "financeRpc"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "usePermissions"
+        },
+        {
+          "file": "src/lib/finance.functions.ts",
+          "symbol": "updateFinancialEntry"
+        },
+        {
+          "file": "src/lib/workflows/engine/record-write.server.ts",
+          "symbol": "workflowRecord"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.contract_associations"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.association_target_matches"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.service_contract_association_context"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.service_contract_candidates"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.service_contract_associate"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.contract_later_service_associations"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.contract_associations"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_reconciliation_context"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_candidates"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_service_candidates"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_reconcile"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.contract_financial_reconciliations"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.association_service_update_visible"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.association_contract_identity"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.workflow_entry_receipts"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.workflow_source_contract_receipts"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.writable_entry"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.entry_actor"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.compatible_contract"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.protect_financial_source"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.capture_workflow_receipt"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.prevent_derived_finance"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.source_contract_refs"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.lock_workflow_source"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_source_automation_blocked"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.sales_workflow_record_reconciled"
+        },
+        {
+          "file": "drizzle/migrations/0211_finance_core_activation.sql",
+          "symbol": "public.finance_core_guard"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/services/standalone-execution-postgres.test.ts",
+          "name": "Service contract association allows authorized member"
+        },
+        "missing_permission": {
+          "file": "src/lib/services/standalone-execution-postgres.test.ts",
+          "name": "Service contract association rejects missing permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/services/standalone-execution-postgres.test.ts",
+          "name": "Service contract association rejects explicit deny"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/services/standalone-execution-postgres.test.ts",
+          "name": "Service contract association rejects foreign workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/services/standalone-execution-postgres.test.ts",
+          "name": "Service contract association rejects inactive member"
+        }
+      },
+      "files": {
+        "drizzle/migrations/0502_service_contract_association.sql": "761586269913011b141090cda8e00a65be59ca7e117f61d1a8831a556fc81141",
+        "src/lib/services/contract-association.functions.ts": "554d8e3e4644cfc6744204121c40977b85ae08d54812484f41b1e6df841235b8",
+        "src/components/services/service-contract-association-card.tsx": "9896242a95258c0afac8b470c10cbf598c65eb7ed148d04582381ad0bd3ece0d",
+        "src/components/contracts/private-contract-association-dialog.tsx": "5b95985a40cffd2214a6a9e7ed616133b29083e237dd12572a2bc139dc0d67a8",
+        "src/components/contracts/contract-later-associations-card.tsx": "d4ac57bbb9fcc04ccae32a0c711f384e3520f033cab90831faa36e77b6ad12ac"
+      }
+    },
+    {
+      "id": "financial-contract-reconciliation-runtime",
+      "kind": "business",
+      "resources": [
+        "techservice.services",
+        "techcontracts.contracts",
+        "techfinance.entries",
+        "techsales.companies"
+      ],
+      "actions": [
+        "view",
+        "update",
+        "manage",
+        "associate_contract",
+        "reconcile_contract"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techservice.services.associate_contract.workspace",
+        "techfinance.entries.reconcile_contract.workspace",
+        "techservice.services.view.own",
+        "techservice.services.view.team",
+        "techservice.services.view.workspace",
+        "techservice.services.update.own",
+        "techservice.services.update.team",
+        "techservice.services.update.workspace",
+        "techcontracts.contracts.view.own",
+        "techcontracts.contracts.view.team",
+        "techcontracts.contracts.view.workspace",
+        "techcontracts.contracts.update.own",
+        "techcontracts.contracts.update.team",
+        "techcontracts.contracts.update.workspace",
+        "techfinance.entries.view.own",
+        "techfinance.entries.view.team",
+        "techfinance.entries.view.workspace",
+        "techfinance.entries.update.own",
+        "techfinance.entries.update.team",
+        "techfinance.entries.update.workspace",
+        "techsales.companies.view.own",
+        "techsales.companies.view.team",
+        "techsales.companies.view.workspace"
+      ],
+      "rationale": "P13 creates append-only INTERNAL later associations without rewriting services, contracts, financial entries or payments. Each current caller must be an active member of the selected workspace, retain scoped source view/update, the exact separate association/reconciliation key and live target-contract RLS visibility; deny and read-only remain authoritative. The service link requires P12 provenance, matching role, WK legal entity and any customer-deal counterparty; it never incorporates the service into a signed document or copies economic terms. Finance independently links an existing manual entry, optionally to a currently visible compatible already-associated service. It preserves amount, due date, payments, status and canonical origin, enforces currency/party/CNPJ and blocks automatic derived duplicates for a reconciled contract. Private RLS ledgers have no browser/service-role table ACL. Checked projections are finite, use current RLS and live party compatibility, and keep Finance outside service-only responses. Reverse lists are separate internal cards, never public document/PDF/signature composition. UI uses stable retry UUIDs, explicit review/reasons and identity/workspace/permission keyed state; failures are not empty results. No automatic grants, forged approvals or production test records. Before reconciliation, a separate explicit company editor reuses the canonical Finance entry update and caller-RLS company search. It changes only an identified company FK under scoped entry update and company view; no automatic selection, amount/due/payment change or sidecar write. Already reconciled identity is SQL-protected.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/work-permission.middleware.ts",
+          "symbol": "requireWorkPermission"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "assertWorkRecord"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "workRpc"
+        },
+        {
+          "file": "src/lib/access-control/finance-records.server.ts",
+          "symbol": "assertFinanceEntry"
+        },
+        {
+          "file": "src/lib/access-control/finance-records.server.ts",
+          "symbol": "financeRpc"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "usePermissions"
+        },
+        {
+          "file": "src/lib/finance.functions.ts",
+          "symbol": "updateFinancialEntry"
+        },
+        {
+          "file": "src/lib/workflows/engine/record-write.server.ts",
+          "symbol": "workflowRecord"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.contract_associations"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.association_target_matches"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.service_contract_association_context"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.service_contract_candidates"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.service_contract_associate"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "public.contract_later_service_associations"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.contract_associations"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_reconciliation_context"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_candidates"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_service_candidates"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_contract_reconcile"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.contract_financial_reconciliations"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.association_service_update_visible"
+        },
+        {
+          "file": "drizzle/migrations/0502_service_contract_association.sql",
+          "symbol": "services_private.association_contract_identity"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.workflow_entry_receipts"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.workflow_source_contract_receipts"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.writable_entry"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.entry_actor"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.compatible_contract"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.protect_financial_source"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.capture_workflow_receipt"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.prevent_derived_finance"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.source_contract_refs"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "finance_reconciliation_private.lock_workflow_source"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.finance_source_automation_blocked"
+        },
+        {
+          "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
+          "symbol": "public.sales_workflow_record_reconciled"
+        },
+        {
+          "file": "drizzle/migrations/0211_finance_core_activation.sql",
+          "symbol": "public.finance_core_guard"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/services/standalone-execution-postgres.test.ts",
+          "name": "Financial contract reconciliation allows authorized member"
+        },
+        "missing_permission": {
+          "file": "src/lib/services/standalone-execution-postgres.test.ts",
+          "name": "Financial contract reconciliation rejects missing permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/services/standalone-execution-postgres.test.ts",
+          "name": "Financial contract reconciliation rejects explicit deny"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/services/standalone-execution-postgres.test.ts",
+          "name": "Financial contract reconciliation rejects foreign workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/services/standalone-execution-postgres.test.ts",
+          "name": "Financial contract reconciliation rejects inactive member"
+        }
+      },
+      "files": {
+        "drizzle/migrations/0503_financial_contract_reconciliation.sql": "445f27c49c1aadc520798e2a0b473d8fc6120edd9c625ce5ed20e54806bd0150",
+        "src/lib/finance/contract-reconciliation.functions.ts": "a2028921d7c322afb2b6568ab81e50be3942070a8e9f773ec4a34c90c30b972b",
+        "src/components/finance/financial-contract-reconciliation-card.tsx": "94e07bcf1d24a3e474ed0a25309545536d8e05168b4de64efc8d4c4030f95606",
+        "src/components/finance/financial-entry-company-editor.tsx": "ad19232c900b71335b1962f175ed69beb0d60918d25d9c068c90351192b9e46b"
+      }
+    },
+    {
+      "id": "later-association-pure-contracts",
+      "kind": "presentation",
+      "resources": [],
+      "actions": [],
+      "scopes": [],
+      "permission_keys": [],
+      "rationale": "Pure finite DTOs and strict ID/reason-only schemas reject financial, origin and actor inputs. Shared dialog/history receive authorized projections and callbacks only; no direct persistence, resource loader, role grant or independent endpoint. All authority is rechecked by the two user/RLS/SQL runtime contracts. Confirmation describes later internal association, unchanged signature/execution and manual Finance.",
+      "controls": [],
+      "database": [],
+      "tests": {},
+      "files": {
+        "src/lib/services/contract-association.ts": "352bd07df2616fdaf53aa5503c122d53d91b51661b57872b154ea8c501bdbd65",
+        "src/lib/finance/contract-reconciliation.ts": "1999e61f803ba0c3c9cead78d93c726912f381817026346c653941a8690bdf57",
+        "src/components/contracts/private-contract-association-history.tsx": "49ed0ff2731dabd82aad46b53413b00c82995ee989b4f6076f7f62dc9c5a0b68"
       }
     }
   ],

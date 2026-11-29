@@ -8,7 +8,7 @@ route_pattern: /services/$id
 min_permission:
 audience: internal
 sort_order: 81
-version: 4
+version: 5
 is_published: true
 ---
 # Editar a ficha de um serviço
@@ -34,7 +34,7 @@ A mensagem "Alterações salvas." confirma a gravação.
 - Direção é A receber quando a WK presta o serviço; no caso contrário, A pagar.
 - Lançamentos gerados mostram até 50 registros recentes por vencimento, com acesso financeiro próprio.
 - Salvar o status Ativo não executa o mesmo procedimento da ação **Ativar**. Para operação sem contrato, registre início e motivo por **Iniciar execução**; não use Status para contornar a ação.
-- A origem operacional e seu histórico são protegidos. Esta ficha não vincula posteriormente um contrato nem libera faturamento automático.
+- A origem operacional e seu histórico são protegidos. O cartão **Contrato associado posteriormente** registra um vínculo interno separado, com motivo e permissão própria. A associação não modifica os dados da execução nem libera faturamento automático.
 - Para registrar a entrega, use **Concluir execução**, informe a data real e a comprovação. A ação permite concluir a execução com assinatura pendente, inclusive em serviços do tipo Único, e preserva a cobrança retida quando ainda não há liberação válida.
 - Alterar Status não substitui o registro da conclusão nem o aceite comercial ou a assinatura do contrato.
 
@@ -47,3 +47,5 @@ A mensagem "Alterações salvas." confirma a gravação.
 - [Consultar serviços](/ajuda/contracts/consultar-servicos)
 - [Concluir a execução de um serviço](/ajuda/contracts/concluir-execucao-servico)
 - [Registrar o aceite do contrato e liberar faturamento](/ajuda/contracts/aceitar-contrato)
+
+- [Associar um contrato ao serviço](/ajuda/contracts/associar-contrato-servico)

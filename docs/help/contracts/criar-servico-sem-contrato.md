@@ -8,7 +8,7 @@ route_pattern: /services
 min_permission:
 audience: internal
 sort_order: 85
-version: 1
+version: 2
 is_published: true
 ---
 # Criar e iniciar um serviço sem contrato
@@ -42,7 +42,7 @@ O serviço pode estar preparado, em execução ou concluído sem contrato. A fic
 - Workflows podem continuar emitindo avisos e executando tarefas não financeiras. Quando a origem é esse serviço sem contrato, ações de criação, alteração ou exclusão de obrigações financeiras são bloqueadas e o motivo fica no histórico da execução do Workflow. Registrar valores manualmente no TechFinance continua exigindo suas alçadas próprias.
 - Cliente e prestadora mantêm seus próprios documentos e condições. O vínculo interno com um negócio não compartilha preços ou documentos entre eles.
 - Cargos, aprovadores e permissões existentes permanecem preservados. Uma conta sem autorização não pode contornar a ação alterando Status ou Próxima cobrança.
-- Este fluxo não associa posteriormente um contrato nem concilia lançamentos já existentes. Não crie um contrato fictício para suprir a ausência documental.
+- Para regularizar o vínculo depois, use **Contrato associado posteriormente** na ficha, com sua permissão específica. O financeiro permanece manual. Lançamentos já existentes são associados separadamente no TechFinance; não crie contrato ou título fictício para suprir a ausência de vínculo.
 
 ## Erros comuns
 
@@ -58,3 +58,6 @@ O serviço pode estar preparado, em execução ou concluído sem contrato. A fic
 - [Concluir execução](/ajuda/contracts/concluir-execucao-servico)
 - [Permissões do TechContracts](/ajuda/contracts/permissoes)
 - [Acompanhar a jornada comercial e contratação](/ajuda/crm/acompanhar-jornada-de-contratacao)
+
+- [Associar contrato ao serviço](/ajuda/contracts/associar-contrato-servico)
+- [Associar lançamento existente ao contrato](/ajuda/finance/associar-lancamento-contrato)

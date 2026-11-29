@@ -2,7 +2,7 @@ import { usePermissions } from "@/lib/access-control/use-permissions";
 import { useWorkCapabilities } from "@/lib/access-control/use-work-capabilities";
 import { WorkAction } from "@/components/work-action";
 import { HrScreenAccess as Order3ScreenAccess } from "@/components/hr-access";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -41,7 +41,9 @@ import { readViewAs } from "@/lib/view-as-client";
 import {
   StandaloneServiceHistory,
   StandaloneServiceStartButton,
+  ServiceContractOrigin,
 } from "@/components/services/standalone-service-execution";
+import { ServiceContractAssociationCard } from "@/components/services/service-contract-association-card";
 export const Route = createFileRoute("/_authenticated/services/$id")({
   head: () => ({ meta: [{ title: "Serviço" }] }),
   component: Order3RouteAccess,
@@ -298,13 +300,7 @@ function ServiceDetailContent() {
           <div className="min-w-0">
             <h1 className="text-xl font-semibold truncate">{row.name}</h1>
             <p className="text-xs text-muted-foreground">
-              {contract ? (
-                <Link to="/contracts/$id" params={{ id: contract.id }} className="hover:underline">
-                  Contrato {contract.number ?? contract.title}
-                </Link>
-              ) : (
-                "Sem contrato"
-              )}
+              <ServiceContractOrigin contractId={row.contract_id} contract={contract} />
             </p>
           </div>
           <Badge variant="outline" className={STATUS_TONE[row.status] ?? ""}>
@@ -508,22 +504,25 @@ function ServiceDetailContent() {
 
         <div className="space-y-4">
           {standalone ? (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Execução independente</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2 text-sm">
-                <p>
-                  {row.role === "provider"
-                    ? "WK prestadora ao cliente"
-                    : "WK contratante de prestadora"}
-                </p>
-                <p className="text-muted-foreground">
-                  Quantidade e período são operacionais. Preços, cobranças e pagamentos não são
-                  definidos por esta execução.
-                </p>
-              </CardContent>
-            </Card>
+            <>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Execução independente</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2 text-sm">
+                  <p>
+                    {row.role === "provider"
+                      ? "WK prestadora ao cliente"
+                      : "WK contratante de prestadora"}
+                  </p>
+                  <p className="text-muted-foreground">
+                    Quantidade e período são operacionais. Preços, cobranças e pagamentos não são
+                    definidos por esta execução.
+                  </p>
+                </CardContent>
+              </Card>
+              <ServiceContractAssociationCard serviceId={id} role={row.role} />
+            </>
           ) : (
             <>
               <Card>

@@ -4,6 +4,8 @@
 // Sem React, sem Supabase — testável isoladamente.
 import { STANDALONE_ENTRY_PERMISSIONS } from "@/lib/sales/standalone-entry";
 import { STANDALONE_SERVICE_PERMISSIONS } from "@/lib/services/standalone-execution";
+import { SERVICE_CONTRACT_ASSOCIATION_PERMISSION } from "@/lib/services/contract-association";
+import { FINANCIAL_CONTRACT_RECONCILIATION_PERMISSION } from "@/lib/finance/contract-reconciliation";
 
 export type PermissionCatalogRow = {
   key: string;
@@ -22,6 +24,8 @@ const STANDALONE_MATRIX_ACTIONS: Record<string, string> = {
   [STANDALONE_ENTRY_PERMISSIONS.contract]: "create_without_origin",
   [STANDALONE_SERVICE_PERMISSIONS.create]: "create_without_contract",
   [STANDALONE_SERVICE_PERMISSIONS.start]: "start_without_contract",
+  [SERVICE_CONTRACT_ASSOCIATION_PERMISSION]: "associate_contract",
+  [FINANCIAL_CONTRACT_RECONCILIATION_PERMISSION]: "reconcile_contract",
 };
 
 /** The database's action enum stays compatible; exact exception keys get separate matrix rows. */
@@ -38,6 +42,8 @@ export const ACTION_LABELS_PT: Record<string, string> = {
   create_without_origin: "Criar contrato sem etapas anteriores",
   create_without_contract: "Criar serviço sem contrato",
   start_without_contract: "Iniciar execução sem contrato",
+  associate_contract: "Associar contrato posteriormente",
+  reconcile_contract: "Conciliar lançamento com contrato",
   update: "Editar",
   delete: "Excluir",
   merge: "Mesclar",
@@ -57,6 +63,8 @@ export const ACTION_ORDER = [
   "create_without_contract",
   "update",
   "start_without_contract",
+  "associate_contract",
+  "reconcile_contract",
   "delete",
   "merge",
   "approve",

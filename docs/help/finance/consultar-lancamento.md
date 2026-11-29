@@ -8,7 +8,7 @@ route_pattern: /finance/entries/$id
 min_permission: techfinance.entries.view.own
 audience: internal
 sort_order: 80
-version: 3
+version: 4
 is_published: true
 ---
 # Consultar lançamento e suas parcelas
@@ -57,3 +57,17 @@ Os avisos **Conta a pagar/receber do dia** e **Conta a pagar/receber vencida** a
 Aguarde a leitura fresca. Durante revalidação, a ficha e uma baixa em edição ficam ocultas e bloqueadas, preservando os campos apenas na mesma identidade. Se saldo, situação ou capacidade mudar, feche a baixa e confira o lançamento atualizado antes de abrir outra. Erro, revogação ou troca de usuário/workspace retira o conteúdo antigo. O link não abre a baixa automaticamente e nunca movimenta dinheiro, registra recebimento ou envia cobrança.
 
 Vencimento, competência e data de baixa são datas civis; não há hora implícita nesses campos. Avisos e seus históricos usam texto neutro, sem transportar valores, saldo, notas privadas ou dados bancários.
+
+## Associar um título independente ao contrato
+
+Quando o título é manual e ainda não tem vínculo canônico com contrato, o cartão **Associar lançamento existente** permite registrar a associação posterior, conforme capacidade do registro, permissão `techfinance.entries.reconcile_contract.workspace` e leitura do contrato. Um serviço é opcional quando o título não tem esse vínculo. Se já houver serviço no lançamento, ele precisa ser associado àquele contrato primeiro e confirmado explicitamente; não é substituído.
+
+A confirmação preserva valores, vencimentos, saldo, situação e baixas. Ela não cria outro título e não movimenta dinheiro. Novas gerações automáticas desse contrato ficam bloqueadas para evitar duplicidade, mantendo a conferência financeira manual. A associação aparece no histórico do cartão e em **Vínculos posteriores** na ficha do contrato.
+
+- [Associar lançamento existente ao contrato](/ajuda/finance/associar-lancamento-contrato)
+
+Para associar um título, identifique primeiro a empresa cliente ou fornecedora em sua contraparte. Contratos de pessoa física identificada somente por contato não são compatíveis com esta associação financeira; não há correspondência por nome ou valor.
+
+Se a contraparte empresa estiver ausente, use **Identificar empresa do lançamento** no cartão, selecione um cadastro existente e confirme **Salvar empresa do lançamento**. Esse ajuste é explícito, exige atualização do título e leitura de empresas e altera somente a referência de empresa. Aguarde a releitura antes de associar o contrato. A seleção não salva nem gera obrigação ou baixa.
+
+**Contrato / serviço de origem** identifica os vínculos do registro original. **Sem vínculo de origem** é diferente de **Vínculo de origem indisponível**, que não confirma ausência do cadastro. Associações internas posteriores são consultadas no cartão próprio e não reescrevem a origem do título.

@@ -35,13 +35,19 @@ function client(
     contract?: string | null;
     row?: Record<string, unknown> | null;
     error?: { message: string };
+    reconciled?: boolean;
+    reconciliationFailure?: boolean;
   } = {},
 ) {
   const effects: unknown[] = [];
   const order: string[] = [];
   const rpc = vi.fn(async (name: string, args: Record<string, unknown>) => {
     order.push(name);
-    if (name === "sales_workflow_record") {
+    if (name === "finance_source_automation_blocked")
+      return options.reconciliationFailure
+        ? { data: null, error: { message: "private database diagnostic" } }
+        : { data: options.reconciled ?? false, error: null };
+    if (name === "sales_workflow_record" || name === "sales_workflow_record_reconciled") {
       effects.push(args.p_payload);
       return { data: { id: "created-entry" }, error: null };
     }
@@ -138,7 +144,12 @@ it("preserves an authorized contracted service's financial step despite a stale 
   const result = await runActions(c.db, [create], source({ contract_id: null }));
   expect(result.hadError).toBe(false);
   expect(c.effects).toEqual([create.values]);
-  expect(c.order).toEqual(["sales_worker_authorize", "source-read", "sales_workflow_record"]);
+  expect(c.order).toEqual([
+    "sales_worker_authorize",
+    "source-read",
+    "finance_source_automation_blocked",
+    "sales_workflow_record_reconciled",
+  ]);
 });
 
 it.each([
@@ -232,10 +243,86 @@ it("checks a nested financial step after preserving an earlier notification", as
   expect(c.effects).toEqual([]);
 });
 
-it("leaves separately authorized workflows from financial entries outside this service-only boundary", async () => {
+it("preserves independently authorized financial workflows when no later reconciliation exists", async () => {
   const c = client();
   const result = await runActions(c.db, [create], { ...source(), entity: "financial_entries" });
   expect(result.hadError).toBe(false);
   expect(c.effects).toEqual([create.values]);
   expect(c.from).not.toHaveBeenCalled();
+  expect(c.rpc).toHaveBeenCalledWith("finance_source_automation_blocked", {
+    p_table: "financial_entries",
+    p_source: SOURCE,
+    p_workspace: WORKSPACE,
+  });
+});
+
+it.each([
+  "contracts",
+  "financial_entries",
+  "projects",
+  "project_tasks",
+  "project_milestones",
+] as const)(
+  "blocks reconciled %s financial steps even when their payload omits every relationship",
+  async (entity) => {
+    const c = client({ reconciled: true });
+    const result = await runActions(c.db, [create], { ...source(), entity });
+    expect(result.hadError).toBe(true);
+    expect(result.log[0].error).toContain("Contrato conciliado usa financeiro manual");
+    expect(c.order).toEqual(["sales_worker_authorize", "finance_source_automation_blocked"]);
+    expect(c.effects).toEqual([]);
+    expect(c.rpc.mock.calls[1]).toEqual([
+      "finance_source_automation_blocked",
+      {
+        p_table: entity,
+        p_source: SOURCE,
+        p_workspace: WORKSPACE,
+      },
+    ]);
+  },
+);
+
+it("blocks reconciled contracted service finance without confusing it with original standalone provenance", async () => {
+  const c = client({ contract: CONTRACT, reconciled: true });
+  await expect(authorizeWorkflowStep(c.db, source(), create)).rejects.toThrow(
+    "Contrato conciliado",
+  );
+  expect(c.order).toEqual([
+    "sales_worker_authorize",
+    "source-read",
+    "finance_source_automation_blocked",
+  ]);
+  expect(c.effects).toEqual([]);
+});
+
+it.each([
+  { type: "increment_field", field: "amount", amount: 10 },
+  { type: "set_field", field: "description", value: "alterado" },
+  { type: "clear_field", field: "notes" },
+] satisfies WorkflowAction[])(
+  "blocks direct $type writes on a reconciled financial source",
+  async (action) => {
+    const c = client({ reconciled: true });
+    await expect(
+      authorizeWorkflowStep(c.db, { ...source(), entity: "financial_entries" }, action),
+    ).rejects.toThrow("Contrato conciliado");
+    expect(c.effects).toEqual([]);
+  },
+);
+
+it("fails closed without disclosing private diagnostics when reconciliation cannot be confirmed", async () => {
+  const c = client({ reconciliationFailure: true });
+  await expect(
+    authorizeWorkflowStep(c.db, { ...source(), entity: "contracts" }, create),
+  ).rejects.toThrow("Não foi possível conferir a conciliação atual");
+  expect(c.effects).toEqual([]);
+});
+
+it("never uses a later-reconciliation predicate as a replacement for current canonical worker authority", async () => {
+  const c = client({ allowed: false, reconciled: false });
+  await expect(
+    authorizeWorkflowStep(c.db, { ...source(), entity: "contracts" }, create),
+  ).rejects.toThrow("Execução suspensa");
+  expect(c.order).toEqual(["sales_worker_authorize"]);
+  expect(c.effects).toEqual([]);
 });

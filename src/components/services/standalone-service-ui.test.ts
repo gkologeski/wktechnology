@@ -82,6 +82,7 @@ import {
   StandaloneDealServices,
   StandaloneServiceStartButton,
   StandaloneServiceHistory,
+  ServiceContractOrigin,
 } from "./standalone-service-execution";
 const ID = "10000000-0000-4000-8000-000000000001";
 const REASON = "O atendimento foi autorizado antes da formalização do contrato.";
@@ -420,4 +421,55 @@ it("service history shows the actual actors and distinguishes entry from the rea
   expect(host.textContent).toContain("Início registrado por Responsável pelo início");
   expect(host.textContent).toContain("Execução iniciada em");
   expect(host.textContent).not.toContain("actor-one");
+});
+it("service origin with a hidden contract never claims there is no contract or adds manual Finance", async () => {
+  await act(async () =>
+    root.render(
+      createElement(ServiceContractOrigin, {
+        contractId: ID,
+        contract: null,
+        showManualBadge: true,
+      }),
+    ),
+  );
+  expect(host.textContent).toBe("Contrato de origem indisponível");
+  expect(host.textContent).not.toContain("Financeiro manual");
+  expect(host.querySelector("a")).toBeNull();
+});
+it("service origin shows manual Finance only when the actual foreign key is null", async () => {
+  await act(async () =>
+    root.render(
+      createElement(ServiceContractOrigin, {
+        contractId: null,
+        contract: null,
+        showManualBadge: true,
+      }),
+    ),
+  );
+  expect(host.textContent).toContain("Origem sem contrato");
+  expect(host.textContent).toContain("Financeiro manual");
+  await act(async () =>
+    root.render(
+      createElement(ServiceContractOrigin, {
+        contractId: undefined,
+        contract: null,
+        showManualBadge: true,
+      }),
+    ),
+  );
+  expect(host.textContent).toBe("Contrato de origem indisponível");
+});
+it("service origin links only its readable native contract without rewriting later links", async () => {
+  await act(async () =>
+    root.render(
+      createElement(ServiceContractOrigin, {
+        contractId: ID,
+        contract: { id: ID, number: "C-123", title: "Contrato de origem" },
+        showManualBadge: true,
+      }),
+    ),
+  );
+  expect(host.textContent).toBe("Contrato de origem C-123");
+  expect(host.querySelector("a")).toBeTruthy();
+  expect(host.textContent).not.toContain("Financeiro manual");
 });

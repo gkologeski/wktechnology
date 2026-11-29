@@ -64,6 +64,44 @@ describe("resolveResources", () => {
 });
 
 describe("buildActionMatrix", () => {
+  it("mantém a associação e a conciliação posteriores separadas da edição comum", () => {
+    for (const [module, resource, action, label] of [
+      ["techservice", "services", "associate_contract", "Associar contrato posteriormente"],
+      ["techfinance", "entries", "reconcile_contract", "Conciliar lançamento com contrato"],
+    ]) {
+      const ordinary = `${module}.${resource}.update.workspace`;
+      const exceptional = `${module}.${resource}.${action}.workspace`;
+      const rows = buildActionMatrix(
+        [`${module}.${resource}`],
+        [
+          {
+            key: ordinary,
+            module,
+            resource,
+            action: "update",
+            scope: "workspace",
+            label_pt: "Editar",
+          },
+          {
+            key: exceptional,
+            module,
+            resource,
+            action: "update",
+            scope: "workspace",
+            label_pt: label,
+          },
+        ],
+        new Set([ordinary]),
+      );
+      expect(rows).toHaveLength(2);
+      expect(rows.find((row) => row.action === action)).toMatchObject({
+        label,
+        effectiveScope: null,
+        grantedKey: null,
+      });
+      expect(rows.find((row) => row.action === "update")?.grantedKey).toBe(ordinary);
+    }
+  });
   it("separa as autorizações de entradas avulsas da criação comum sem concedê-las", () => {
     const specials = [
       ["techsales", "proposals", "create_without_quote", "Criar proposta sem cotação"],

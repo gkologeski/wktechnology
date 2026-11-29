@@ -3515,6 +3515,20 @@
       "when": 1795979211504,
       "tag": "0501_standalone_service_execution",
       "breakpoints": true
+    },
+    {
+      "idx": 502,
+      "version": "7",
+      "when": 1795979211505,
+      "tag": "0502_service_contract_association",
+      "breakpoints": true
+    },
+    {
+      "idx": 503,
+      "version": "7",
+      "when": 1795979211506,
+      "tag": "0503_financial_contract_reconciliation",
+      "breakpoints": true
     }
   ]
 }
