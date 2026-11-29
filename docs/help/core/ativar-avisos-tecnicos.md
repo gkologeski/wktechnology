@@ -40,6 +40,10 @@ is_published: true
 - **Escopo pronto:** avisa o Comercial para revisar e continuar a proposta da origem correta.
 - **Prazo alterado ou pedido cancelado:** considera a situação atual para evitar avisos antigos sobre um prazo substituído ou um pedido encerrado.
 
+## Resultado esperado
+
+As oito regras ficam disponíveis no workspace, com tarefas e indicadores ligados às solicitações. O Comercial acompanha a conclusão pela origem correta; o Técnico e o substituto autorizado recebem apenas os avisos que continuam válidos. Canais externos desligados ou sem consentimento continuam bloqueados.
+
 ## Regras e limites
 
 - O prazo vem da solicitação. Não existe um SLA fixo que substitua a data informada.
