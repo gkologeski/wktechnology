@@ -13,6 +13,7 @@ export const SEGMENT_LABELS: Record<string, string> = {
   companies: "Empresas",
   "contracting-presets": "Presets e cargos",
   deals: "Negócios",
+  "technical-scope": "Solicitações técnicas",
   tasks: "Tarefas",
   tickets: "Tickets",
   proposals: "Propostas",
@@ -142,4 +143,26 @@ export function prettifySegment(seg: string): string {
     .split("-")
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
     .join(" ");
+}
+
+/** Technical-only callers return to their safe queue, not the full sales record. */
+export function routeBreadcrumbs(
+  pathname: string,
+): Array<{ label: string; href: string; isLast: boolean }> {
+  const path = pathname.replace(/\/$/, "");
+  if (
+    /^\/deals\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/technical-scope$/i.test(
+      path,
+    )
+  )
+    return [
+      { label: "Solicitações técnicas", href: "/technical-scope", isLast: false },
+      { label: "Escopo do negócio", href: path, isLast: true },
+    ];
+  const segments = pathname.split("/").filter(Boolean);
+  return segments.map((segment, index) => ({
+    label: prettifySegment(segment),
+    href: "/" + segments.slice(0, index + 1).join("/"),
+    isLast: index === segments.length - 1,
+  }));
 }

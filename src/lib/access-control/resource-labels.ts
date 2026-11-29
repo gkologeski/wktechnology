@@ -51,6 +51,8 @@ export const RESOURCE_LABELS_PT: Record<string, string> = {
   dashboard: "Dashboard",
   deal_delivery: "Entrega dos negócios",
   deals: "Negócios",
+  technical_scope: "Solicitações de escopo técnico",
+  technical_scope_reply: "Respostas de escopo técnico",
   dei_analytics: "Analytics de diversidade",
   documents: "Documentos",
   dunning: "Cobrança (dunning)",

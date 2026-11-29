@@ -8,6 +8,7 @@ import { createBlankVisualDesign } from "@/lib/proposals/visual-design";
 
 const m = vi.hoisted(() => ({
   draft: null as ProposalDraft | null,
+  reusedId: null as string | null,
   templatesLoading: false,
   templates: [] as Array<{
     id: string;
@@ -30,9 +31,16 @@ const m = vi.hoisted(() => ({
   success: vi.fn(),
 }));
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: ({ queryKey }: { queryKey: string[] }) =>
+  useQuery: ({ queryKey }: { queryKey: unknown[] }) =>
     queryKey[0] === "proposal-draft"
-      ? { data: { reused: false, draft: m.draft }, isLoading: false, isError: false }
+      ? {
+          data:
+            m.reusedId && !(queryKey[1] as { proposalId?: string } | null)?.proposalId
+              ? { reused: true, existingId: m.reusedId }
+              : { reused: false, draft: m.draft },
+          isLoading: false,
+          isError: false,
+        }
       : { data: m.templates, isLoading: m.templatesLoading, isError: false },
   useQueryClient: () => ({ invalidateQueries: m.invalidate }),
 }));
@@ -46,6 +54,9 @@ vi.mock("@/lib/proposals/proposal-draft-save.functions", () => ({ saveProposalDr
 vi.mock("@/lib/proposals/proposal-scope-ai.functions", () => ({ generateProposalScope: vi.fn() }));
 vi.mock("@/lib/access-control/use-permissions", () => ({ usePermissions: () => ({ can: m.can }) }));
 vi.mock("@/lib/view-as-client", () => ({ readViewAs: () => ({ readOnly: m.readOnly }) }));
+vi.mock("@/components/deals/technical-scope-proposal-support", () => ({
+  TechnicalScopeProposalSupport: () => null,
+}));
 vi.mock("@/hooks/use-workspace-members", () => {
   const members = { options: [], members: [], nameFor: () => "Pessoa" };
   return { useWorkspaceMembers: () => members };
@@ -126,6 +137,7 @@ const source: ProposalSource = { proposalId: ID };
 beforeEach(() => {
   vi.clearAllMocks();
   m.draft = fixture();
+  m.reusedId = null;
   m.templates = [];
   m.templatesLoading = false;
   m.readOnly = false;
@@ -140,10 +152,15 @@ afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
 });
-async function render(from: ProposalSource = source) {
+async function render(from: ProposalSource = source, technicalScopeRequestId?: string) {
   await act(async () =>
     root.render(
-      createElement(ProposalWizard, { source: from, onOpenChange: m.close, onDone: m.done }),
+      createElement(ProposalWizard, {
+        source: from,
+        onOpenChange: m.close,
+        onDone: m.done,
+        technicalScopeRequestId,
+      }),
     ),
   );
 }
@@ -459,4 +476,25 @@ it("não troca automaticamente o modelo histórico indisponível quando seu corp
   expect(host.textContent).not.toContain("NOVO_CONTEUDO");
   expect(button("Salvar rascunho").disabled).toBe(true);
   expect(host.textContent).toContain("O modelo vinculado não está disponível");
+});
+
+it("technical scope continuation edits the existing proposal without creating a duplicate quotation proposal", async () => {
+  m.reusedId = ID;
+  await render(
+    { quoteId: "40000000-0000-4000-8000-000000000001" },
+    "50000000-0000-4000-8000-000000000001",
+  );
+  expect(m.navigate).not.toHaveBeenCalled();
+  expect(m.close).not.toHaveBeenCalled();
+  await click("Salvar rascunho");
+  expect(m.save).toHaveBeenCalledWith({
+    data: expect.objectContaining({ source: { proposalId: ID }, expectedVersion: 3 }),
+  });
+});
+it("ordinary quotation reuse keeps the existing navigation behavior", async () => {
+  m.reusedId = ID;
+  await render({ quoteId: "40000000-0000-4000-8000-000000000001" });
+  expect(m.navigate).toHaveBeenCalledWith({ to: "/proposals/$id", params: { id: ID } });
+  expect(m.close).toHaveBeenCalledWith(false);
+  expect(m.save).not.toHaveBeenCalled();
 });

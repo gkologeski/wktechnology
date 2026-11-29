@@ -2803,6 +2803,20 @@
     "techsales.tasks.view.own",
     "techsales.tasks.view.team",
     "techsales.tasks.view.workspace",
+    "techsales.technical_scope.assign.workspace",
+    "techsales.technical_scope.create.own",
+    "techsales.technical_scope.update.own",
+    "techsales.technical_scope.update.team",
+    "techsales.technical_scope.update.workspace",
+    "techsales.technical_scope.view.own",
+    "techsales.technical_scope.view.team",
+    "techsales.technical_scope.view.workspace",
+    "techsales.technical_scope_reply.update.own",
+    "techsales.technical_scope_reply.update.team",
+    "techsales.technical_scope_reply.update.workspace",
+    "techsales.technical_scope_reply.view.own",
+    "techsales.technical_scope_reply.view.team",
+    "techsales.technical_scope_reply.view.workspace",
     "techsales.tickets.assign.own",
     "techsales.tickets.assign.team",
     "techsales.tickets.assign.workspace",
@@ -3274,6 +3288,48 @@
     },
     "techcontracts.purchase_proposal_templates.manage.workspace": {
       "migration": "drizzle/migrations/0487_purchase_technical_proposals.sql"
+    },
+    "techsales.technical_scope.assign.workspace": {
+      "migration": "drizzle/migrations/0493_deal_technical_scope_requests.sql"
+    },
+    "techsales.technical_scope.create.own": {
+      "migration": "drizzle/migrations/0493_deal_technical_scope_requests.sql"
+    },
+    "techsales.technical_scope.update.own": {
+      "migration": "drizzle/migrations/0493_deal_technical_scope_requests.sql"
+    },
+    "techsales.technical_scope.update.team": {
+      "migration": "drizzle/migrations/0493_deal_technical_scope_requests.sql"
+    },
+    "techsales.technical_scope.update.workspace": {
+      "migration": "drizzle/migrations/0493_deal_technical_scope_requests.sql"
+    },
+    "techsales.technical_scope.view.own": {
+      "migration": "drizzle/migrations/0493_deal_technical_scope_requests.sql"
+    },
+    "techsales.technical_scope.view.team": {
+      "migration": "drizzle/migrations/0493_deal_technical_scope_requests.sql"
+    },
+    "techsales.technical_scope.view.workspace": {
+      "migration": "drizzle/migrations/0493_deal_technical_scope_requests.sql"
+    },
+    "techsales.technical_scope_reply.update.own": {
+      "migration": "drizzle/migrations/0493_deal_technical_scope_requests.sql"
+    },
+    "techsales.technical_scope_reply.update.team": {
+      "migration": "drizzle/migrations/0493_deal_technical_scope_requests.sql"
+    },
+    "techsales.technical_scope_reply.update.workspace": {
+      "migration": "drizzle/migrations/0493_deal_technical_scope_requests.sql"
+    },
+    "techsales.technical_scope_reply.view.own": {
+      "migration": "drizzle/migrations/0493_deal_technical_scope_requests.sql"
+    },
+    "techsales.technical_scope_reply.view.team": {
+      "migration": "drizzle/migrations/0493_deal_technical_scope_requests.sql"
+    },
+    "techsales.technical_scope_reply.view.workspace": {
+      "migration": "drizzle/migrations/0493_deal_technical_scope_requests.sql"
     }
   }
 }
