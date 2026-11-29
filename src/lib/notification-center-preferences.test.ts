@@ -33,7 +33,7 @@ describe("workspace notification preference overlays", () => {
     expect(effectiveChannels(base(), loaded, "mention")).toEqual(base().mention);
     expect(diffCenterSettings(loaded, structuredClone(loaded))).toEqual({});
   });
-  it("preserves the legacy aliases and existing operational order while adding thirteen explicit Inbox choices", () => {
+  it("preserves legacy aliases and operational order while adding thirteen Inbox and eight technical choices", () => {
     const legacyKeys = [
       "legacy.mention",
       "legacy.assignment",
@@ -99,10 +99,32 @@ describe("workspace notification preference overlays", () => {
       "shared.linkedin.conversation_status_changed",
       "shared.linkedin.first_response",
     ];
+    const technicalKeys = [
+      "crm.technical_scope.requested",
+      "crm.technical_scope.clarification_requested",
+      "crm.technical_scope.complemented",
+      "crm.technical_scope.ready",
+      "crm.technical_scope.deadline_changed",
+      "crm.technical_scope.cancelled",
+      "crm.technical_scope.first_response_overdue",
+      "crm.technical_scope.delivery_overdue",
+    ];
     expect(LEGACY_NOTIFICATION_EVENTS.map((event) => event.eventKey)).toEqual(legacyKeys);
     const availableKeys = AVAILABLE_NOTIFICATION_EVENTS.map((event) => event.eventKey);
-    expect(availableKeys).toEqual([...legacyKeys, ...operationalKeys, ...inboxKeys]);
-    expect(availableKeys).toHaveLength(59);
+    expect(availableKeys).toEqual([
+      ...legacyKeys,
+      ...operationalKeys,
+      ...inboxKeys,
+      ...technicalKeys,
+    ]);
+    expect(availableKeys).toHaveLength(67);
+    expect(new Set(availableKeys).size).toBe(availableKeys.length);
+    for (const key of technicalKeys)
+      expect(AVAILABLE_NOTIFICATION_EVENTS.find((event) => event.eventKey === key)).toMatchObject({
+        availability: "active",
+        category: key.endsWith("_overdue") ? "sla" : "task",
+        moduleKey: "crm",
+      });
     expect(
       AVAILABLE_NOTIFICATION_EVENTS.find((event) => event.eventKey === "shared.message.received"),
     ).toMatchObject({
