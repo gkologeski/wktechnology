@@ -39786,6 +39786,10 @@ export type Database = {
         }
         Returns: Json
       }
+      contract_financial_reconciliations: {
+        Args: { p_contract: string }
+        Returns: Json
+      }
       contract_handoff_block: {
         Args: { p_id: string; p_reason: string }
         Returns: undefined
@@ -39825,6 +39829,10 @@ export type Database = {
       contract_is_signed_for_billing: {
         Args: { c: Database["public"]["Tables"]["contracts"]["Row"] }
         Returns: boolean
+      }
+      contract_later_service_associations: {
+        Args: { p_contract: string }
+        Returns: Json
       }
       contract_legacy_actor: {
         Args: {
@@ -40022,9 +40030,35 @@ export type Database = {
         Args: { p_contract: string; p_patch: Json }
         Returns: Json
       }
+      contract_purchase_allocation_context: {
+        Args: { p_purchase: string }
+        Returns: Json
+      }
+      contract_purchase_allocation_deals: {
+        Args: { p_project: string; p_purchase: string; p_query?: string }
+        Returns: Json
+      }
+      contract_purchase_allocation_projects: {
+        Args: { p_purchase: string; p_query?: string }
+        Returns: Json
+      }
+      contract_purchase_allocation_save: {
+        Args: {
+          p_expected_revision: number
+          p_items: Json
+          p_purchase: string
+          p_reason: string
+          p_request: string
+        }
+        Returns: Json
+      }
       contract_purchase_payables_generate: {
         Args: { p_contract: string; p_installments: Json }
         Returns: Json
+      }
+      contract_purchase_sale_link_visible: {
+        Args: { p_purchase: string; p_sale: string; p_workspace: string }
+        Returns: boolean
       }
       contract_purchase_sale_set: {
         Args: { p_link: boolean; p_purchase: string; p_sale: string }
@@ -40515,6 +40549,28 @@ export type Database = {
         }
         Returns: boolean
       }
+      finance_contract_candidates: {
+        Args: { p_entry: string; p_query?: string }
+        Returns: Json
+      }
+      finance_contract_reconcile: {
+        Args: {
+          p_contract: string
+          p_entry: string
+          p_reason: string
+          p_request: string
+          p_service: string
+        }
+        Returns: Json
+      }
+      finance_contract_reconciliation_context: {
+        Args: { p_entry: string }
+        Returns: Json
+      }
+      finance_contract_service_candidates: {
+        Args: { p_contract: string; p_entry: string }
+        Returns: Json
+      }
       finance_create_installments: { Args: { _rows: Json }; Returns: Json }
       finance_delete_installments: {
         Args: { _only_open?: boolean; _parent: string }
@@ -40645,6 +40701,10 @@ export type Database = {
       finance_set_group_members: {
         Args: { _id: string; _members: string[] }
         Returns: undefined
+      }
+      finance_source_automation_blocked: {
+        Args: { p_source: string; p_table: string; p_workspace: string }
+        Returns: boolean
       }
       finance_upsert_dunning: { Args: { _data: Json }; Returns: Json }
       finance_verify_cron_token: {
@@ -43681,6 +43741,10 @@ export type Database = {
         }
         Returns: Json
       }
+      project_purchase_allocations: {
+        Args: { p_project: string }
+        Returns: Json
+      }
       project_rate_assert_free: {
         Args: {
           p_currency: string
@@ -44587,6 +44651,10 @@ export type Database = {
         Args: { p_data: Json; p_total: number }
         Returns: undefined
       }
+      purchase_sale_link_candidates: {
+        Args: { p_purchase: string; p_query?: string; p_selected?: string }
+        Returns: Json
+      }
       purge_workspace: {
         Args: { _actor: string; _confirm_name: string; _workspace: string }
         Returns: undefined
@@ -44974,6 +45042,19 @@ export type Database = {
         }
         Returns: Json
       }
+      sales_workflow_record_reconciled: {
+        Args: {
+          p_action: string
+          p_id: string
+          p_payload: Json
+          p_source_id: string
+          p_source_table: string
+          p_table: string
+          p_version: number
+          p_workflow: string
+        }
+        Returns: Json
+      }
       save_notification_delivery_consent: {
         Args: {
           p_granted: boolean
@@ -45248,6 +45329,23 @@ export type Database = {
           p_name: string
         }
         Returns: undefined
+      }
+      service_contract_associate: {
+        Args: {
+          p_contract: string
+          p_reason: string
+          p_request: string
+          p_service: string
+        }
+        Returns: Json
+      }
+      service_contract_association_context: {
+        Args: { p_service: string }
+        Returns: Json
+      }
+      service_contract_candidates: {
+        Args: { p_query: string; p_service: string }
+        Returns: Json
       }
       service_execution_complete: {
         Args: { p_completed_on: string; p_reason: string; p_service: string }
