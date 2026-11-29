@@ -286,7 +286,7 @@ it("technical followups SQL supports late backup activation without alerting pri
     await placeDeadlines(tx, r.id);
     expect((await worker(tx)).enqueued).toBe(2);
     await f.claims(tx, f.ids.O);
-    let [context] =
+    const [context] =
       await tx`select deal_technical_scope_context(${f.ids.D}::uuid,${f.ids.Q}::uuid,null,${r.id}::uuid,0) result`;
     expect(context.result.requests[0].substitution.state).toBe("unavailable");
     await tx.unsafe("RESET ROLE");
