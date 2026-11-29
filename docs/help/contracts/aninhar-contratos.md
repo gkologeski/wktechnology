@@ -8,7 +8,7 @@ route_pattern: /contracts/$id
 min_permission:
 audience: internal
 sort_order: 40
-version: 9
+version: 10
 is_published: true
 ---
 # Aninhar contratos de compra sob uma prestação
@@ -22,7 +22,7 @@ is_published: true
 ### Contratar fornecedor a partir da venda
 1. Na venda, abra a aba "Aditivos e vínculos" e clique em "Contratar fornecedor".
 2. Escolha "Empresa (PJ)" e selecione a empresa fornecedora (e, se quiser, o contato que assina) ou escolha "Pessoa física" e selecione o profissional.
-3. Clique em "Criar contrato de compra". O sistema abre o novo contrato de compra em rascunho, já aninhado à venda e com a proposta comercial aceita da venda como anexo técnico.
+3. Clique em "Criar contrato de compra". O sistema abre o novo contrato de compra em rascunho, já aninhado à venda. Prepare o escopo e o documento próprios da compra; a proposta comercial e as condições do cliente permanecem na venda.
 4. No contrato de compra, abra a aba "Documento", escolha o "Modelo de compra" e clique em "Preencher com dados do fornecedor". O texto recebe a WK como contratante e a empresa ou o profissional como contratada; a data de início fica como hoje se ainda estiver vazia.
 5. Se aparecer o aviso "Complete manualmente", ajuste no texto os dados indicados e salve. Depois envie para assinatura como em qualquer contrato.
 
@@ -70,6 +70,16 @@ Contrato de compra associado à prestação e apresentado sob ela na listagem.
 1. Abra o contrato de compra e vá em **Aditivos e vínculos**.
 2. No quadro **Vendas atendidas**, a venda de criação aparece como **Principal**.
 3. Em **Adicionar venda**, busque pelo título ou número do outro contrato (ou aditivo) de venda e clique em **Incluir**.
-4. Cada venda mostra o negócio ligado. O quadro também sugere a vigência que cobre todas as vendas; ajuste as datas da compra se necessário.
+4. Cada venda disponível mostra o negócio visível ligado e suas próprias datas. A lista não confirma cobertura de relações ocultas nem altera a vigência da compra. Confira a vigência no fluxo próprio do contrato.
 
 Ao criar pelo botão **Contratar fornecedor**, você já pode informar uma **Outra venda atendida**. Na ficha de cada venda, a compra aparece em **Contratos de compra que também atendem esta venda**. Para remover um vínculo adicional, use o ícone de desligar e confirme. Só quem pode alterar o contrato de compra inclui ou remove vendas.
+
+## Projetos atendidos e rateio interno
+
+Na compra, abra **Aditivos e vínculos > Projetos atendidos e rateio**. O quadro relaciona os projetos e negócios autorizados sem trocar as origens do contrato ou copiar documentos e preços entre cliente e prestadora. Na ficha do projeto, **Compras associadas ao projeto** oferece o retorno ao contrato, conforme acesso.
+
+Percentuais, saldo e histórico só aparecem com acesso específico ao rateio interno. A distribuição é explícita: campo vazio significa não distribuído, e o saldo permanece **A distribuir**. Um rateio parcial não equivale a custo realizado, pagamento ou cobrança. A operação não recalcula a rentabilidade existente.
+
+Se algum destino deixar de estar disponível, a edição do plano completo fica bloqueada. Falha de consulta é exibida com nova tentativa, não como ausência de vínculos. Mudança de origem ou de vínculos pede revisão; nenhuma distribuição é completada pelas horas vendidas.
+
+[Veja o passo a passo de projetos e rateio](/ajuda/contracts/definir-projetos-rateio).

@@ -1,5 +1,5 @@
 // "Contratar fornecedor": cria o contrato de compra (PJ ou PF) aninhado à venda,
-// com a proposta aceita da venda como anexo técnico.
+// com escopo, documento e condições próprios da compra.
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -161,8 +161,8 @@ export function PurchaseDialog({
           </DialogTitle>
           <DialogDescription>
             Cria um contrato de compra em rascunho, ligado{" "}
-            {fixedSale ? "a esta venda" : "à venda escolhida"}. A proposta comercial aceita segue
-            como anexo técnico.
+            {fixedSale ? "a esta venda" : "à venda escolhida"}. Prepare o escopo e o documento
+            próprios da compra; as condições comerciais do cliente permanecem na venda.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-1">

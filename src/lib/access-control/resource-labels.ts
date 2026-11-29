@@ -44,6 +44,7 @@ export const RESOURCE_LABELS_PT: Record<string, string> = {
   contacts: "Contatos",
   contaazul_people: "Clientes e fornecedores (Conta Azul)",
   contracts: "Contratos",
+  purchase_allocations: "Projetos e rateio de compras",
   copilot: "Copilot",
   cost_centers: "Centros de custo",
   custom_objects: "Objetos custom",

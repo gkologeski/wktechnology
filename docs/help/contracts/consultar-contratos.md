@@ -8,7 +8,7 @@ route_pattern: /contracts
 min_permission:
 audience: internal
 sort_order: 20
-version: 5
+version: 6
 is_published: true
 ---
 # Consultar, filtrar e agrupar contratos
@@ -57,3 +57,13 @@ Quando há títulos associados por esse fluxo, novas gerações automáticas de 
 
 - [Associar contrato ao serviço](/ajuda/contracts/associar-contrato-servico)
 - [Associar lançamento existente ao contrato](/ajuda/finance/associar-lancamento-contrato)
+
+## Projetos atendidos e rateio interno
+
+Na compra, abra **Aditivos e vínculos > Projetos atendidos e rateio**. O quadro relaciona os projetos e negócios autorizados sem trocar as origens do contrato ou copiar documentos e preços entre cliente e prestadora. Na ficha do projeto, **Compras associadas ao projeto** oferece o retorno ao contrato, conforme acesso.
+
+Percentuais, saldo e histórico só aparecem com acesso específico ao rateio interno. A distribuição é explícita: campo vazio significa não distribuído, e o saldo permanece **A distribuir**. Um rateio parcial não equivale a custo realizado, pagamento ou cobrança. A operação não recalcula a rentabilidade existente.
+
+Se algum destino deixar de estar disponível, a edição do plano completo fica bloqueada. Falha de consulta é exibida com nova tentativa, não como ausência de vínculos. Mudança de origem ou de vínculos pede revisão; nenhuma distribuição é completada pelas horas vendidas.
+
+[Veja o passo a passo de projetos e rateio](/ajuda/contracts/definir-projetos-rateio).

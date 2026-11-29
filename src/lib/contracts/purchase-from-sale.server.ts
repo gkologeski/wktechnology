@@ -287,8 +287,6 @@ export type PurchaseSaleRow = {
   number: string | null;
   title: string | null;
   status: string;
-  total_value: number;
-  currency: string;
   starts_at: string | null;
   ends_at: string | null;
   deal_id: string | null;
@@ -297,7 +295,7 @@ export type PurchaseSaleRow = {
 };
 
 const COLS =
-  "id,number,title,status,total_value,currency,starts_at,ends_at,deal_id,role,parent_contract_id";
+  "id,workspace_id,number,title,status,starts_at,ends_at,deal_id,role,parent_contract_id";
 
 export async function listPurchaseSalesFor(supabase: SupabaseClient, contractId: string) {
   const sb = supabase as any;
@@ -314,6 +312,7 @@ export async function listPurchaseSalesFor(supabase: SupabaseClient, contractId:
     const { data: links, error: e } = await sb
       .from("contract_purchase_sales")
       .select("sale_contract_id")
+      .eq("workspace_id", c.workspace_id)
       .eq("purchase_contract_id", contractId);
     if (e) throw new Error(e.message);
     primaryId = c.parent_contract_id;
@@ -322,21 +321,39 @@ export async function listPurchaseSalesFor(supabase: SupabaseClient, contractId:
     const { data: links, error: e } = await sb
       .from("contract_purchase_sales")
       .select("purchase_contract_id")
+      .eq("workspace_id", c.workspace_id)
       .eq("sale_contract_id", contractId);
     if (e) throw new Error(e.message);
     ids = (links ?? []).map((l: any) => l.purchase_contract_id);
   }
-  if (!ids.length) return { role: c.role as string, rows: [] as PurchaseSaleRow[] };
-  const { data: rows, error: re } = await sb.from("contracts").select(COLS).in("id", ids);
+  ids = [...new Set(ids)];
+  if (!ids.length)
+    return { role: c.role as string, rows: [] as PurchaseSaleRow[], redacted: false };
+  if (ids.length > 200)
+    throw new Error("Há mais de 200 vínculos. Consulte os contratos antes de editar esta relação.");
+  const { data: rows, error: re } = await sb
+    .from("contracts")
+    .select(COLS)
+    .eq("workspace_id", c.workspace_id)
+    .in("id", [...new Set(ids)]);
   if (re) throw new Error(re.message);
   const dealIds = [...new Set((rows ?? []).map((r: any) => r.deal_id).filter(Boolean))];
   const deals = new Map<string, string>();
   if (dealIds.length) {
-    const { data: d } = await sb.from("deals").select("id,name").in("id", dealIds);
+    const { data: d, error: de } = await sb
+      .from("deals")
+      .select("id,name")
+      .eq("workspace_id", c.workspace_id)
+      .is("deleted_at", null)
+      .in("id", dealIds);
+    if (de) throw new Error("Não foi possível conferir os negócios vinculados.");
     for (const x of d ?? []) deals.set(x.id, x.name);
   }
   return {
     role: c.role as string,
+    redacted:
+      (rows ?? []).length !== ids.length ||
+      (rows ?? []).some((r: any) => r.deal_id && !deals.has(r.deal_id)),
     rows: (rows ?? [])
       .map(
         (r: any): PurchaseSaleRow => ({
@@ -344,11 +361,9 @@ export async function listPurchaseSalesFor(supabase: SupabaseClient, contractId:
           number: r.number,
           title: r.title,
           status: r.status,
-          total_value: Number(r.total_value ?? 0),
-          currency: r.currency ?? "BRL",
           starts_at: r.starts_at,
           ends_at: r.ends_at,
-          deal_id: r.deal_id,
+          deal_id: deals.has(r.deal_id) ? r.deal_id : null,
           deal_title: r.deal_id ? (deals.get(r.deal_id) ?? null) : null,
           primary: r.id === primaryId,
         }),

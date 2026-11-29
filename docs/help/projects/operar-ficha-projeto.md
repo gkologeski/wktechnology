@@ -8,7 +8,7 @@ route_pattern: /projects/$id
 min_permission: techprojects.projects.view.own
 audience: internal
 sort_order: 10
-version: 4
+version: 5
 is_published: true
 ---
 
@@ -65,3 +65,13 @@ Em Central de notificações > Regras > TechProjects, **Projeto iniciado** consi
 O custo planejado continua nas telas financeiras autorizadas; os avisos do projeto e seus históricos não carregam esse campo.
 
 Início e prazo do projeto, prazo da tarefa e prazo do marco são datas de calendário. A ficha preserva esses dias sem convertê-los em horários. No celular, as abas se acomodam à largura disponível.
+
+## Projetos atendidos e rateio interno
+
+A ficha possui **Compras associadas ao projeto**, uma consulta interna separada de **Origem e cliente**. Acesso ao projeto não concede leitura de contratos, preços ou rateios. Compras e vendas conservam documentos, quantidades e prazos próprios.
+
+Percentuais, saldo e histórico só aparecem com acesso específico ao rateio interno. A distribuição é explícita: campo vazio significa não distribuído, e o saldo permanece **A distribuir**. Um rateio parcial não equivale a custo realizado, pagamento ou cobrança. A operação não recalcula a rentabilidade existente.
+
+Se algum destino deixar de estar disponível, a edição do plano completo fica bloqueada. Falha de consulta é exibida com nova tentativa, não como ausência de vínculos. Mudança de origem ou de vínculos pede revisão; nenhuma distribuição é completada pelas horas vendidas.
+
+[Veja o passo a passo de projetos e rateio](/ajuda/contracts/definir-projetos-rateio).

@@ -68,6 +68,7 @@ import { formatMoney } from "@/lib/projects/billing.shared";
 import { useWorkspaceMembers } from "@/hooks/use-workspace-members";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { ProjectOriginCard } from "@/components/projects/project-origin-card";
+import { ProjectPurchaseAllocationsCard } from "@/components/projects/project-purchase-allocations-card";
 
 import { IsoDatePicker } from "@/components/iso-date-picker";
 import { formatIsoDate } from "@/lib/iso-date";
@@ -285,6 +286,7 @@ function ProjectDetailPage({ userId, workspaceId }: { userId: string; workspaceI
         </div>
 
         <ProjectOriginCard projectId={id} />
+        <ProjectPurchaseAllocationsCard projectId={id} />
 
         <Tabs
           className="min-w-0 w-full"

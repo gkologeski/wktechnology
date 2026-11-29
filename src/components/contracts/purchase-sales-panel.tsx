@@ -1,66 +1,158 @@
-// Vendas atendidas por um contrato de compra (várias vendas/negócios por compra)
-// e, na venda, as compras que a atendem como venda adicional.
-import { useState } from "react";
+// Internal operational links; commercial values stay in each authorized contract.
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, Plus, Unlink } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/lib/auth";
+import { usePermissions } from "@/lib/access-control/use-permissions";
+import { getWorkCapabilities } from "@/lib/access-control/work-core.functions";
+import { readViewAs } from "@/lib/view-as-client";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Label } from "@/components/ui/label";
+import { SearchCreateField } from "@/components/ui/search-create-field";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
-import { CounterpartyField } from "@/components/contracts/purchase-from-sale-dialog";
-import { listPurchaseSales, setPurchaseSale } from "@/lib/contracts/purchase-from-sale.functions";
-import { suggestPurchaseTerm } from "@/lib/contracts/purchase-term";
-import { formatCurrency } from "@/lib/crm";
+import {
+  listPurchaseSales,
+  setPurchaseSale,
+  searchAdditionalPurchaseSales,
+} from "@/lib/contracts/purchase-from-sale.functions";
+import { PURCHASE_ALLOCATION_LIMITS } from "@/lib/contracts/purchase-project-allocations";
 import type { PurchaseSaleRow } from "@/lib/contracts/purchase-from-sale.server";
-import { usePermissions } from "@/lib/access-control/use-permissions";
 
-const fmt = (v: string | null) =>
-  v ? new Date(`${v.slice(0, 10)}T00:00:00`).toLocaleDateString("pt-BR") : "—";
+const fmt = (value: string | null) =>
+  value ? new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString("pt-BR") : "—";
 
-export function PurchaseSalesPanel({
-  contractId,
-  role,
-  canEdit,
-}: {
+export function PurchaseSalesPanel(props: {
   contractId: string;
   role: "provider" | "client";
   canEdit: boolean;
 }) {
-  const perms = usePermissions();
+  const { user } = useAuth();
+  const p = usePermissions();
+  const viewAs = readViewAs();
+  const identity = `${user?.id}:${p.workspaceId}:${Array.from(p.permissions ?? [])
+    .sort()
+    .join(
+      "|",
+    )}:${viewAs?.viewId}:${viewAs?.readOnly}:${viewAs?.mode}:${props.contractId}:${props.role}`;
+  return <PurchaseSalesBody key={identity} {...props} contextKey={identity} />;
+}
+
+function PurchaseSalesBody({
+  contractId,
+  role,
+  canEdit,
+  contextKey,
+}: {
+  contractId: string;
+  role: "provider" | "client";
+  canEdit: boolean;
+  contextKey: string;
+}) {
+  const { user } = useAuth();
+  const p = usePermissions();
+  const viewAs = readViewAs();
+  const ready =
+    !!user?.id &&
+    !!p.workspaceId &&
+    !p.isLoading &&
+    !p.isError &&
+    p.canAny(["own", "team", "workspace"].map((scope) => `techcontracts.contracts.view.${scope}`));
   const canUpdate =
+    ready &&
     canEdit &&
-    perms.canAny(["own", "team", "workspace"].map((s) => `techcontracts.contracts.update.${s}`));
+    !viewAs?.readOnly &&
+    viewAs?.mode !== "role" &&
+    p.canAny(
+      ["own", "team", "workspace"].map((scope) => `techcontracts.contracts.update.${scope}`),
+    );
   const qc = useQueryClient();
   const list = useServerFn(listPurchaseSales);
   const setLink = useServerFn(setPurchaseSale);
-  const [adding, setAdding] = useState<string | null>(null);
+  const search = useServerFn(searchAdditionalPurchaseSales);
+  const capabilities = useServerFn(getWorkCapabilities);
+  const [text, setText] = useState("");
+  const [selected, setSelected] = useState<{ id: string; label: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const key = ["purchase-sales", contractId];
-  const q = useQuery({ queryKey: key, queryFn: () => list({ data: { contractId } }) });
+  const term = useDebouncedValue(text, 300).trim();
+  const mounted = useRef(false);
+  const current = useRef(contextKey);
+  current.current = contextKey;
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const q = useQuery({
+    queryKey: ["purchase-sales", contextKey],
+    queryFn: () => list({ data: { contractId } }),
+    enabled: ready,
+    retry: false,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
+  });
   const rows: PurchaseSaleRow[] = q.data?.rows ?? [];
+  const redacted = !!q.data?.redacted || (!!q.data && q.data.role !== role);
+  const editable = canUpdate && !q.isError && !q.isFetching && !!q.data && !redacted;
   const isPurchase = role === "client";
-  if (!isPurchase && !q.isLoading && !q.isError && rows.length === 0) return null;
-
+  const targets = useQuery({
+    queryKey: ["purchase-sale-target-capabilities", contextKey, rows.map((row) => row.id).sort()],
+    queryFn: () =>
+      capabilities({
+        data: { resource: "techcontracts.contracts", ids: rows.map((row) => row.id) },
+      }),
+    enabled: editable && !isPurchase && rows.length > 0,
+    retry: false,
+    staleTime: 0,
+  });
+  const optionsQuery = useQuery({
+    queryKey: ["additional-purchase-sales-picker", contextKey, term],
+    queryFn: () => search({ data: { purchaseId: contractId, search: term } }),
+    enabled: editable && isPurchase && !selected && term.length >= 2,
+    retry: false,
+    staleTime: 0,
+  });
+  const debouncing = term !== text.trim();
+  const options =
+    editable && !debouncing && !optionsQuery.isFetching && !optionsQuery.isError
+      ? (optionsQuery.data ?? [])
+      : [];
   async function change(saleId: string, link: boolean, purchaseId = contractId) {
+    const targetAllowed =
+      isPurchase ||
+      (!targets.isFetching &&
+        !targets.isError &&
+        targets.data?.some((row) => row.id === purchaseId && row.can_update));
+    if (!editable || busy || !targetAllowed) return;
+    const expected = contextKey;
     setBusy(true);
     try {
       await setLink({ data: { purchaseId, saleId, link } });
+      if (!mounted.current || current.current !== expected) return;
       toast.success(link ? "Venda incluída." : "Vínculo removido.");
-      setAdding(null);
-      await qc.invalidateQueries({ queryKey: key });
-    } catch (e) {
-      toast.error((e as Error).message);
+      setSelected(null);
+      setText("");
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["purchase-sales"] }),
+        qc.invalidateQueries({ queryKey: ["purchase-project-allocations"] }),
+        qc.invalidateQueries({ queryKey: ["project-purchase-allocations"] }),
+      ]);
+    } catch (error) {
+      if (mounted.current && current.current === expected)
+        toast.error(error instanceof Error ? error.message : "Não foi possível alterar o vínculo.");
     } finally {
-      setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   }
-
-  const term = rows.length > 1 ? suggestPurchaseTerm(rows, new Date().toISOString()) : null;
-
+  if (!ready) return null;
+  if (!isPurchase && !q.isLoading && !q.isError && !redacted && rows.length === 0) return null;
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -69,104 +161,130 @@ export function PurchaseSalesPanel({
         </CardTitle>
         <p className="text-xs text-muted-foreground">
           {isPurchase
-            ? "Uma compra pode atender várias vendas, cada uma com seu negócio. A venda principal é a de criação; inclua aqui as demais (contratos ou aditivos)."
-            : "Compras ligadas a esta venda como venda adicional."}
+            ? "Uma compra pode atender várias vendas, cada uma com seu negócio e suas condições próprias. A lista mostra apenas contratos e negócios disponíveis neste acesso. A venda principal é preservada."
+            : "Compras disponíveis neste acesso, ligadas internamente a esta venda como venda adicional."}
         </p>
       </CardHeader>
       <CardContent className="space-y-3">
         {q.isLoading ? (
           <Skeleton className="h-16 w-full" />
         ) : q.isError ? (
-          <div className="flex items-center justify-between rounded-lg border border-dashed p-3 text-sm">
-            <span className="text-muted-foreground">Não foi possível carregar as vendas.</span>
-            <Button size="sm" variant="outline" onClick={() => void q.refetch()}>
+          <div role="alert" className="space-y-2 text-sm">
+            <p>Não foi possível carregar as vendas.</p>
+            <Button type="button" size="sm" variant="outline" onClick={() => void q.refetch()}>
               Tentar novamente
             </Button>
           </div>
-        ) : rows.length === 0 ? (
-          <p className="rounded-lg border border-dashed py-4 text-center text-sm text-muted-foreground">
-            Nenhuma venda ligada ainda.
+        ) : redacted ? (
+          <p className="text-sm text-muted-foreground">
+            Há vínculos indisponíveis para este acesso. A lista parcial não será usada para editar
+            relações ou sugerir vigência.
           </p>
+        ) : rows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nenhuma venda visível neste acesso.</p>
         ) : (
-          <ul className="divide-y rounded-lg border">
-            {rows.map((r) => (
-              <li key={r.id} className="flex items-center gap-3 px-3 py-2.5">
-                <div className="min-w-0 flex-1">
-                  <Link
-                    to="/contracts/$id"
-                    params={{ id: r.id }}
-                    className="block truncate text-sm font-medium hover:underline"
-                  >
-                    {r.title ?? r.number ?? "Contrato"}
-                  </Link>
-                  <div className="truncate text-xs text-muted-foreground">
-                    {r.number ?? "Sem número"} · {fmt(r.starts_at)} → {fmt(r.ends_at)}
-                    {r.deal_id ? (
-                      <>
-                        {" · Negócio: "}
-                        <Link
-                          to="/deals/$id"
-                          params={{ id: r.deal_id }}
-                          className="hover:underline"
-                        >
-                          {r.deal_title ?? "abrir"}
-                        </Link>
-                      </>
-                    ) : null}
+          <ul className="space-y-3">
+            {rows.map((row) => {
+              const canRemove =
+                editable &&
+                !row.primary &&
+                (isPurchase ||
+                  (!targets.isFetching &&
+                    !targets.isError &&
+                    targets.data?.some((target) => target.id === row.id && target.can_update)));
+              return (
+                <li key={row.id} className="flex flex-wrap items-center gap-3 text-sm">
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      to="/contracts/$id"
+                      params={{ id: row.id }}
+                      className="block truncate font-medium text-primary hover:underline"
+                    >
+                      {row.title ?? row.number ?? "Contrato"}
+                    </Link>
+                    <p className="text-xs text-muted-foreground">
+                      {row.number ?? "Sem número"} · {fmt(row.starts_at)} → {fmt(row.ends_at)}
+                      {row.deal_id && (
+                        <>
+                          {" "}
+                          · Negócio:{" "}
+                          <Link
+                            to="/deals/$id"
+                            params={{ id: row.deal_id }}
+                            className="hover:underline"
+                          >
+                            {row.deal_title ?? "abrir"}
+                          </Link>
+                        </>
+                      )}
+                    </p>
                   </div>
-                </div>
-                {r.primary ? <Badge variant="secondary">Principal</Badge> : null}
-                <span className="whitespace-nowrap text-sm tabular-nums">
-                  {formatCurrency(r.total_value, r.currency)}
-                </span>
-                {!r.primary ? (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    disabled={!canUpdate || busy}
-                    aria-label="Remover vínculo"
-                    title={canUpdate ? "Remover vínculo" : "Sem permissão para alterar"}
-                    onClick={async () => {
-                      if (!(await confirmDialog("Remover o vínculo entre a compra e esta venda?")))
-                        return;
-                      if (isPurchase) void change(r.id, false);
-                      else void change(contractId, false, r.id);
-                    }}
-                  >
-                    <Unlink className="h-4 w-4" />
-                  </Button>
-                ) : null}
-              </li>
-            ))}
+                  {row.primary && <Badge variant="secondary">Principal</Badge>}
+                  {canRemove && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={async () => {
+                        if (await confirmDialog("Remover o vínculo entre a compra e esta venda?")) {
+                          if (isPurchase) void change(row.id, false);
+                          else void change(contractId, false, row.id);
+                        }
+                      }}
+                    >
+                      Remover vínculo
+                    </Button>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
-        {term ? (
-          <p className="text-xs text-muted-foreground">
-            Vigência que cobre todas as vendas: {fmt(term.starts_at)} → {fmt(term.ends_at)}. Ajuste
-            as datas da compra se necessário.
-          </p>
-        ) : null}
-        {isPurchase && canUpdate ? (
-          <div className="flex items-end gap-2">
-            <div className="flex-1">
-              <CounterpartyField
-                id={`purchase-add-sale-${contractId}`}
-                label="Adicionar venda"
-                entity="sale_any"
-                value={adding}
-                onChange={setAdding}
-              />
-            </div>
-            <Button disabled={!adding || busy} onClick={() => adding && void change(adding, true)}>
-              {busy ? (
-                <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
-              )}
+        {editable && isPurchase && (
+          <div className="space-y-2">
+            <Label htmlFor={`purchase-add-sale-${contractId}`}>Adicionar venda</Label>
+            <SearchCreateField
+              id={`purchase-add-sale-${contractId}`}
+              label="Contrato de venda"
+              text={selected?.label ?? text}
+              selectedId={selected?.id ?? null}
+              options={options}
+              disabled={busy}
+              loading={optionsQuery.isFetching || debouncing}
+              searched={!debouncing && term.length >= 2 && optionsQuery.isSuccess}
+              error={optionsQuery.isError ? "Não foi possível buscar as vendas disponíveis." : null}
+              onTextChange={(value) => {
+                setText(value.slice(0, PURCHASE_ALLOCATION_LIMITS.search));
+                setSelected(null);
+              }}
+              onPick={(option) => {
+                const row = options.find((candidate) => candidate.id === option.id);
+                if (row) {
+                  setSelected(row);
+                  setText(row.label);
+                }
+              }}
+              onClear={() => {
+                setSelected(null);
+                setText("");
+              }}
+              onRetry={() => void optionsQuery.refetch()}
+            />
+            <p className="text-xs text-muted-foreground">
+              Selecionar não salva nem cria contrato. Prepare uma nova venda no cadastro oficial em
+              outra aba, se necessário.
+            </p>
+            <Button
+              type="button"
+              size="sm"
+              disabled={!selected || busy}
+              onClick={() => selected && void change(selected.id, true)}
+            >
               Incluir
             </Button>
           </div>
-        ) : null}
+        )}
       </CardContent>
     </Card>
   );

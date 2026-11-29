@@ -8,7 +8,7 @@ route_pattern:
 min_permission: 
 audience: internal
 sort_order: 320
-version: 2
+version: 3
 is_published: true
 ---
 
@@ -57,3 +57,13 @@ Solicite ao administrador revisão do recurso, ação e escopo; informe apenas a
 ## Leitura da Ajuda
 
 Artigos são internos e filtrados no servidor por módulo e min_permission. Uma única chave de referência não representa toda a lista permissionAny; a compatibilidade dos leitores com escopos alternativos precisa ser tratada antes de publicar.
+
+## Projetos atendidos e rateio interno
+
+A ficha possui **Compras associadas ao projeto**, uma consulta interna separada de **Origem e cliente**. Acesso ao projeto não concede leitura de contratos, preços ou rateios. Compras e vendas conservam documentos, quantidades e prazos próprios.
+
+A leitura da distribuição econômica e de seu histórico exige `techcontracts.purchase_allocations.view.workspace`. Alterar exige também `techcontracts.purchase_allocations.manage.workspace`, leitura e edição da compra no escopo do registro e acesso aos projetos e negócios escolhidos. Nenhuma chave é concedida automaticamente aos cargos. Membro ativo, workspace ativo, negação e modo somente leitura continuam obrigatórios. A consulta operacional não retorna percentuais, saldo a distribuir, motivo ou histórico financeiro quando falta a chave de leitura do rateio.
+
+Se algum destino deixar de estar disponível, a edição do plano completo fica bloqueada. Falha de consulta é exibida com nova tentativa, não como ausência de vínculos. Mudança de origem ou de vínculos pede revisão; nenhuma distribuição é completada pelas horas vendidas.
+
+[Veja o passo a passo de projetos e rateio](/ajuda/contracts/definir-projetos-rateio).

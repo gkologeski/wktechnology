@@ -144,6 +144,30 @@ export const listPurchaseSales = createServerFn({ method: "POST" })
     return listPurchaseSalesFor(context.supabase, data.contractId);
   });
 
+/** Editing an existing purchase link uses its update authority, not contract creation. */
+export const searchAdditionalPurchaseSales = createServerFn({ method: "POST" })
+  .middleware([requireWorkPermission("techcontracts.contracts", "update")])
+  .inputValidator((d) =>
+    z
+      .object({
+        purchaseId: z.string().uuid(),
+        search: z.string().trim().max(120),
+        selected: z.string().uuid().nullable().optional(),
+      })
+      .strict()
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await assertWorkRecord(context.supabase, "techcontracts.contracts", data.purchaseId, "view");
+    await assertWorkRecord(context.supabase, "techcontracts.contracts", data.purchaseId, "update");
+    const { workRpc } = await import("@/lib/access-control/work-core.server");
+    return workRpc<{ id: string; label: string; hint?: string }[]>(
+      context.supabase,
+      "purchase_sale_link_candidates",
+      { p_purchase: data.purchaseId, p_query: data.search, p_selected: data.selected ?? null },
+    );
+  });
+
 // Liga ou desliga uma venda adicional do contrato de compra (RPC valida update/workspace).
 export const setPurchaseSale = createServerFn({ method: "POST" })
   .middleware([requireWorkPermission("techcontracts.contracts", "update")])
@@ -157,6 +181,7 @@ export const setPurchaseSale = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
+    await assertWorkRecord(context.supabase, "techcontracts.contracts", data.purchaseId, "view");
     await assertWorkRecord(context.supabase, "techcontracts.contracts", data.purchaseId, "update");
     const { workRpc } = await import("@/lib/access-control/work-core.server");
     return workRpc<{ linked: boolean; primary?: boolean }>(
