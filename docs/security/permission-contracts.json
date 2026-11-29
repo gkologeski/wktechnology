@@ -30937,6 +30937,131 @@
         "drizzle/migrations/0497_contacts_advanced_search_unlimited.sql": "e9223cf426648e3cfa28adebdb6906ccfa8a44c06a1d02b26261db4b82b84091",
         "drizzle/migrations/0498_contacts_advanced_search_shared_fields.sql": "8afd17a6b571e81af4d8ddad9664adddd18b08bb2900d82a3158b1e39fca76ff"
       }
+    },
+    {
+      "id": "enrichment-job-items-rls-and-batch-resilience",
+      "kind": "business",
+      "resources": [
+        "techsales.prospecting_enrichment",
+        "system.hubspot_sync",
+        "techsales.contacts",
+        "techsales.leads"
+      ],
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "manage"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techsales.prospecting_enrichment.view.own",
+        "techsales.prospecting_enrichment.view.team",
+        "techsales.prospecting_enrichment.view.workspace",
+        "techsales.prospecting_enrichment.create.own",
+        "techsales.prospecting_enrichment.create.team",
+        "techsales.prospecting_enrichment.create.workspace",
+        "techsales.prospecting_enrichment.update.own",
+        "techsales.prospecting_enrichment.update.team",
+        "techsales.prospecting_enrichment.update.workspace",
+        "techsales.prospecting_enrichment.manage.own",
+        "techsales.prospecting_enrichment.manage.team",
+        "techsales.prospecting_enrichment.manage.workspace",
+        "system.hubspot_sync.view.own",
+        "system.hubspot_sync.view.team",
+        "system.hubspot_sync.view.workspace",
+        "system.hubspot_sync.create.own",
+        "system.hubspot_sync.create.team",
+        "system.hubspot_sync.create.workspace",
+        "system.hubspot_sync.update.own",
+        "system.hubspot_sync.update.team",
+        "system.hubspot_sync.update.workspace",
+        "techsales.contacts.view.own",
+        "techsales.contacts.view.team",
+        "techsales.contacts.view.workspace",
+        "techsales.contacts.update.own",
+        "techsales.contacts.update.team",
+        "techsales.contacts.update.workspace",
+        "techsales.leads.view.own",
+        "techsales.leads.view.team",
+        "techsales.leads.view.workspace",
+        "techsales.leads.update.own",
+        "techsales.leads.update.team",
+        "techsales.leads.update.workspace"
+      ],
+      "rationale": "Restores authenticated INSERT and UPDATE RLS policies (sales_create, sales_update) plus restrictive read-only impersonation policies (view_as_ro_ins, view_as_ro_upd) on public.enrichment_job_items, inheriting workspace isolation, active membership, explicit deny precedence, provider resource mapping (system.hubspot_sync vs techsales.prospecting_enrichment) and own/team/workspace scope from the parent enrichment_jobs row while keeping DELETE disallowed for authenticated users. Enrichment server writers (enrichment-engine.server.ts, apollo.functions.ts, lusha.functions.ts) preserve requireSalesPermission/assertSalesArea/assertSalesRecord gates and handle per-item logging or row-update errors cleanly without aborting remaining contacts or leaving parent enrichment_jobs stuck in running.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/sales-permission.middleware.ts",
+          "symbol": "requireSalesPermission"
+        },
+        {
+          "file": "src/lib/access-control/sales-core.server.ts",
+          "symbol": "assertSalesArea"
+        },
+        {
+          "file": "src/lib/access-control/sales-core.server.ts",
+          "symbol": "assertSalesRecord"
+        },
+        {
+          "file": "src/lib/integrations/enrichment-engine.server.ts",
+          "symbol": "recordEnrichmentJobItem"
+        },
+        {
+          "file": "src/lib/integrations/enrichment-engine.server.ts",
+          "symbol": "runEnrichmentBatch"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0499_enrichment_job_items_rls_write_policies.sql",
+          "symbol": "sales_create"
+        },
+        {
+          "file": "drizzle/migrations/0499_enrichment_job_items_rls_write_policies.sql",
+          "symbol": "sales_update"
+        },
+        {
+          "file": "drizzle/migrations/0499_enrichment_job_items_rls_write_policies.sql",
+          "symbol": "view_as_ro_ins"
+        },
+        {
+          "file": "drizzle/migrations/0499_enrichment_job_items_rls_write_policies.sql",
+          "symbol": "view_as_ro_upd"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/integrations/enrichment-job-items.test.ts",
+          "name": "permite gravar itens de enriquecimento e concluir o lote para membro ativo autorizado no workspace"
+        },
+        "missing_permission": {
+          "file": "src/lib/integrations/enrichment-job-items.test.ts",
+          "name": "bloqueia enriquecimento e gravação de itens quando falta a chave de permissão"
+        },
+        "explicit_deny": {
+          "file": "src/lib/integrations/enrichment-job-items.test.ts",
+          "name": "bloqueia enriquecimento e gravação de itens quando há deny explícito na permissão"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/integrations/enrichment-job-items.test.ts",
+          "name": "impede criar lote ou gravar itens em outro workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/integrations/enrichment-job-items.test.ts",
+          "name": "impede membro inativo de iniciar lote ou gravar itens de enriquecimento"
+        }
+      },
+      "files": {
+        "drizzle/migrations/0499_enrichment_job_items_rls_write_policies.sql": "e1e4b3f92546bd8b5ae790adc28eaad6681d01237f54aac7847e05ca4576cd02",
+        "src/lib/integrations/enrichment-engine.server.ts": "d528457ce947ed8f668333223ff7d52c959471ba3b6297daf8de6d0bb6e77894",
+        "src/lib/integrations/apollo.functions.ts": "44483bcd13cc5356fd16156994b63de907123764108045a888ffe167c42656fa",
+        "src/lib/integrations/lusha.functions.ts": "d03485244015d522631cfc44be23bd14d02cdc21db95218a02bd5acea5ee6ad9"
+      }
     }
   ],
   "retired": {

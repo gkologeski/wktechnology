@@ -3494,6 +3494,13 @@
       "when": 1795978800002,
       "tag": "0498_contacts_advanced_search_shared_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 499,
+      "version": "7",
+      "when": 1795978800003,
+      "tag": "0499_enrichment_job_items_rls_write_policies",
+      "breakpoints": true
     }
   ]
 }

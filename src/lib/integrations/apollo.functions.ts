@@ -63,6 +63,7 @@ export const enrichWithApollo = createServerFn({ method: "POST" })
   .middleware([requireSalesPermission("techsales.prospecting_enrichment", "manage")])
   .inputValidator((input: unknown) => TargetSchema.parse(input))
   .handler(async ({ context, data }) => {
+    const { recordEnrichmentJobItem } = await import("./enrichment-engine.server");
     const { supabase, userId } = context;
     const workspaceId = await resolveActiveWorkspace(userId);
     const table = data.entity === "lead" ? "leads" : "contacts";
@@ -80,7 +81,7 @@ export const enrichWithApollo = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     const rowList = (rows ?? []) as Array<Record<string, unknown> & { id: string }>;
 
-    const { data: job } = await supabase
+    const { data: job, error: jobErr } = await supabase
       .from("enrichment_jobs")
       .insert({
         owner_id: userId,
@@ -95,58 +96,90 @@ export const enrichWithApollo = createServerFn({ method: "POST" })
       })
       .select("id")
       .single();
+    if (jobErr || !job) {
+      throw new Error(jobErr?.message ?? "Falha ao iniciar o lote de enriquecimento.");
+    }
 
     let succeeded = 0,
       failed = 0,
       credits = 0;
-    for (const row of rowList) {
-      try {
-        const r = row;
-        const params: Record<string, unknown> = {};
-        if (r.email) params.email = r.email;
-        else if (r.first_name && r.company_name) {
-          params.first_name = r.first_name;
-          if (r.last_name) params.last_name = r.last_name;
-          params.organization_name = r.company_name;
-        } else {
+    try {
+      for (const row of rowList) {
+        try {
+          const r = row;
+          const params: Record<string, unknown> = {};
+          if (r.email) params.email = r.email;
+          else if (r.first_name && r.company_name) {
+            params.first_name = r.first_name;
+            if (r.last_name) params.last_name = r.last_name;
+            params.organization_name = r.company_name;
+          } else {
+            failed++;
+            continue;
+          }
+          const result = await apolloMatch(params);
+          const person = result.person;
+          if (!person) {
+            failed++;
+            continue;
+          }
+          credits++;
+          const mapped = mapApolloToLead(person);
+          const update: Record<string, unknown> = {};
+          if (!r.email && mapped.email) update.email = mapped.email;
+          if (!r.phone && mapped.phone) update.phone = mapped.phone;
+          if (!r.job_title && mapped.job_title) update.job_title = mapped.job_title;
+          if (data.entity === "lead" && !r.company_name && mapped.company_name)
+            update.company_name = mapped.company_name;
+          if (Object.keys(update).length > 0) {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const { error: upErr } = await (supabase as any)
+              .from(table)
+              .update(update)
+              .eq("id", row.id);
+            if (upErr) throw new Error(upErr.message);
+          }
+          const itemRes = await recordEnrichmentJobItem(supabase, {
+            job_id: job.id,
+            entity_id: row.id,
+            status: "ok",
+            before: r,
+            after: { ...r, ...update },
+          });
+          if (!itemRes.ok) {
+            failed++;
+          } else {
+            succeeded++;
+          }
+        } catch (e) {
           failed++;
-          continue;
+          await recordEnrichmentJobItem(supabase, {
+            job_id: job.id,
+            entity_id: row.id,
+            status: "error",
+            error: e instanceof Error ? e.message : String(e),
+          });
         }
-        const result = await apolloMatch(params);
-        const person = result.person;
-        if (!person) {
-          failed++;
-          continue;
-        }
-        credits++;
-        const mapped = mapApolloToLead(person);
-        const update: Record<string, unknown> = {};
-        if (!r.email && mapped.email) update.email = mapped.email;
-        if (!r.phone && mapped.phone) update.phone = mapped.phone;
-        if (!r.job_title && mapped.job_title) update.job_title = mapped.job_title;
-        if (data.entity === "lead" && !r.company_name && mapped.company_name)
-          update.company_name = mapped.company_name;
-        if (Object.keys(update).length > 0) {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          await (supabase as any).from(table).update(update).eq("id", row.id);
-        }
-        await supabase.from("enrichment_job_items").insert({
-          job_id: job!.id,
-          entity_id: row.id,
-          status: "ok",
-          before: r as never,
-          after: { ...r, ...update } as never,
-        });
-        succeeded++;
-      } catch (e) {
-        failed++;
-        await supabase.from("enrichment_job_items").insert({
-          job_id: job!.id,
-          entity_id: row.id,
-          status: "error",
-          error: e instanceof Error ? e.message : String(e),
-        });
       }
+    } catch (fatalErr) {
+      const msg = fatalErr instanceof Error ? fatalErr.message : String(fatalErr);
+      try {
+        await supabase
+          .from("enrichment_jobs")
+          .update({
+            status: "failed",
+            processed: succeeded + failed,
+            succeeded,
+            failed,
+            credits_used: credits,
+            error: msg.slice(0, 500),
+            finished_at: new Date().toISOString(),
+          })
+          .eq("id", job.id);
+      } catch {
+        // Preserva o erro original ao finalizar o lote interrompido.
+      }
+      throw fatalErr;
     }
 
     await supabase
@@ -159,14 +192,14 @@ export const enrichWithApollo = createServerFn({ method: "POST" })
         credits_used: credits,
         finished_at: new Date().toISOString(),
       })
-      .eq("id", job!.id);
+      .eq("id", job.id);
 
     if (credits > 0) {
       await supabase.from("credit_ledger").insert({
         owner_id: userId,
         workspace_id: workspaceId,
         provider: "apollo",
-        job_id: job!.id,
+        job_id: job.id,
         delta: credits,
         reason: `Enriquecimento Apollo (${succeeded} sucessos)`,
       });

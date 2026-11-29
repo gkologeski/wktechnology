@@ -211,6 +211,39 @@ export interface RunBatchResult {
   }>;
 }
 
+export type EnrichmentJobItemPayload = {
+  job_id: string;
+  entity_id: string;
+  status: "ok" | "error";
+  before?: unknown;
+  after?: unknown;
+  error?: string | null;
+};
+
+/**
+ * Grava um item de histórico de enriquecimento verificando tanto retorno `{ error }`
+ * quanto exceções lançadas pelo cliente autenticado com mutações verificadas.
+ * Nunca lança erro não tratado para não interromper o restante do lote.
+ */
+export async function recordEnrichmentJobItem(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: SupabaseClient<any, any, any>,
+  payload: EnrichmentJobItemPayload,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    const { error } = await supabase.from("enrichment_job_items").insert(payload as never);
+    if (error) {
+      return { ok: false, error: error.message || "Falha ao registrar item do enriquecimento." };
+    }
+    return { ok: true };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : String(e),
+    };
+  }
+}
+
 export async function runEnrichmentBatch(opts: RunBatchOpts): Promise<RunBatchResult> {
   const { supabase, ownerId, workspaceId, providers, entity, ids, mode, dryRun } = opts;
   if (!workspaceId) throw new Error("Enriquecimento sem empresa de origem.");
@@ -234,7 +267,7 @@ export async function runEnrichmentBatch(opts: RunBatchOpts): Promise<RunBatchRe
   const jobByProvider: Record<string, string> = {};
   if (!dryRun) {
     for (const p of providers) {
-      const { data: job } = await supabase
+      const { data: job, error: jobErr } = await supabase
         .from("enrichment_jobs")
         .insert({
           owner_id: ownerId,
@@ -249,6 +282,9 @@ export async function runEnrichmentBatch(opts: RunBatchOpts): Promise<RunBatchRe
         })
         .select("id")
         .single();
+      if (jobErr || !job) {
+        throw new Error(jobErr?.message ?? "Falha ao iniciar o lote de enriquecimento.");
+      }
       if (job) {
         jobIds.push(job.id);
         jobByProvider[p] = job.id;
@@ -264,125 +300,186 @@ export async function runEnrichmentBatch(opts: RunBatchOpts): Promise<RunBatchRe
   const perJobCounts: Record<string, { ok: number; ko: number; cr: number }> = {};
   const preview: RunBatchResult["preview"] = [];
 
-  for (const row of rowList) {
-    let matchedProvider: EnrichProvider | null = null;
-    let finalUpdate: Record<string, unknown> = {};
-    let lastError: string | null = null;
-    let currentBefore: Record<string, unknown> = { ...row };
-    let remotePhoto: string | null = null;
+  try {
+    for (const row of rowList) {
+      let matchedProvider: EnrichProvider | null = null;
+      let finalUpdate: Record<string, unknown> = {};
+      let lastError: string | null = null;
+      let currentBefore: Record<string, unknown> = { ...row };
+      let remotePhoto: string | null = null;
 
-    for (const provider of providers) {
-      try {
-        await assertSalesArea(supabase, "techsales.prospecting_enrichment", "manage");
-        await assertSalesRecord(supabase, table, row.id, dryRun ? "view" : "update");
-        const fn = PROVIDER_FN[provider];
-        const enriched = await fn({
-          email: currentBefore.email as string | null,
-          first_name: currentBefore.first_name as string | null,
-          last_name: currentBefore.last_name as string | null,
-          company_name: currentBefore.company_name as string | null,
-          linkedin_url: currentBefore.linkedin_url as string | null,
-        });
-        if (!enriched) {
-          perJobCounts[jobByProvider[provider]] ??= { ok: 0, ko: 0, cr: 0 };
-          perJobCounts[jobByProvider[provider]].ko++;
-          continue;
-        }
-        const update = computeUpdate(currentBefore, enriched, entity, mode);
-        if (!remotePhoto && enriched.photo_url) remotePhoto = enriched.photo_url;
-        // Telefone pedido à Apollo chega depois via webhook: registra o destino
-        // para o número ser gravado no contato/lead quando for entregue.
-        if (
-          !dryRun &&
-          provider === "apollo" &&
-          enriched.phone_reveal_requested &&
-          !currentBefore.phone &&
-          !update.phone &&
-          typeof row.workspace_id === "string"
-        ) {
-          const { registerApolloPhoneReveals } = await import("./apollo-phone-reveal.server");
-          phonePending += await registerApolloPhoneReveals(
-            [{ workspaceId: row.workspace_id, entityType: entity, entityId: row.id }],
-            {
-              apolloPersonId: enriched.apollo_person_id,
-              linkedinUrl: enriched.linkedin_url ?? (currentBefore.linkedin_url as string | null),
-              email: enriched.email ?? (currentBefore.email as string | null),
-              signal: "bulk_enrich",
-            },
-          );
-        }
-        const j = jobByProvider[provider];
-        perJobCounts[j] ??= { ok: 0, ko: 0, cr: 0 };
-        if (Object.keys(update).length === 0) {
-          perJobCounts[j].ok++;
+      for (const provider of providers) {
+        try {
+          await assertSalesArea(supabase, "techsales.prospecting_enrichment", "manage");
+          await assertSalesRecord(supabase, table, row.id, dryRun ? "view" : "update");
+          const fn = PROVIDER_FN[provider];
+          const enriched = await fn({
+            email: currentBefore.email as string | null,
+            first_name: currentBefore.first_name as string | null,
+            last_name: currentBefore.last_name as string | null,
+            company_name: currentBefore.company_name as string | null,
+            linkedin_url: currentBefore.linkedin_url as string | null,
+          });
+          if (!enriched) {
+            perJobCounts[jobByProvider[provider]] ??= { ok: 0, ko: 0, cr: 0 };
+            perJobCounts[jobByProvider[provider]].ko++;
+            continue;
+          }
+          const update = computeUpdate(currentBefore, enriched, entity, mode);
+          if (!remotePhoto && enriched.photo_url) remotePhoto = enriched.photo_url;
+          // Telefone pedido à Apollo chega depois via webhook: registra o destino
+          // para o número ser gravado no contato/lead quando for entregue.
+          if (
+            !dryRun &&
+            provider === "apollo" &&
+            enriched.phone_reveal_requested &&
+            !currentBefore.phone &&
+            !update.phone &&
+            typeof row.workspace_id === "string"
+          ) {
+            const { registerApolloPhoneReveals } = await import("./apollo-phone-reveal.server");
+            phonePending += await registerApolloPhoneReveals(
+              [{ workspaceId: row.workspace_id, entityType: entity, entityId: row.id }],
+              {
+                apolloPersonId: enriched.apollo_person_id,
+                linkedinUrl: enriched.linkedin_url ?? (currentBefore.linkedin_url as string | null),
+                email: enriched.email ?? (currentBefore.email as string | null),
+                signal: "bulk_enrich",
+              },
+            );
+          }
+          const j = jobByProvider[provider];
+          perJobCounts[j] ??= { ok: 0, ko: 0, cr: 0 };
+          if (Object.keys(update).length === 0) {
+            matchedProvider ??= provider;
+            perJobCounts[j].ok++;
+            perJobCounts[j].cr++;
+            credits++;
+            continue;
+          }
+          // merge para cascade: campos novos disponíveis para o próximo provider
+          finalUpdate = { ...finalUpdate, ...update };
+          currentBefore = { ...currentBefore, ...update };
+          matchedProvider = provider;
           perJobCounts[j].cr++;
           credits++;
-          continue;
+          if (!dryRun && j) {
+            const itemRes = await recordEnrichmentJobItem(supabase, {
+              job_id: j,
+              entity_id: row.id,
+              status: "ok",
+              before: row,
+              after: { ...row, ...update },
+            });
+            if (!itemRes.ok) {
+              lastError = itemRes.error;
+              perJobCounts[j].ko++;
+            } else {
+              perJobCounts[j].ok++;
+            }
+          } else {
+            perJobCounts[j].ok++;
+          }
+        } catch (e) {
+          lastError = e instanceof Error ? e.message : String(e);
+          const j = jobByProvider[provider];
+          if (j && !dryRun) {
+            await recordEnrichmentJobItem(supabase, {
+              job_id: j,
+              entity_id: row.id,
+              status: "error",
+              error: lastError,
+            });
+          }
+          perJobCounts[j] ??= { ok: 0, ko: 0, cr: 0 };
+          perJobCounts[j].ko++;
         }
-        // merge para cascade: campos novos disponíveis para o próximo provider
-        finalUpdate = { ...finalUpdate, ...update };
-        currentBefore = { ...currentBefore, ...update };
-        matchedProvider = provider;
-        perJobCounts[j].ok++;
-        perJobCounts[j].cr++;
-        credits++;
+      }
+
+      // Foto do LinkedIn: só preenche quando não houver foto manual (nunca a substitui).
+      if (
+        remotePhoto &&
+        canAutoReplacePhoto(row.photo_source as string | null) &&
+        (mode === "overwrite" || !row.photo_url)
+      ) {
+        if (dryRun) {
+          finalUpdate.photo_url = remotePhoto;
+        } else if (typeof row.workspace_id === "string") {
+          const { applyLinkedinPhoto } = await import("@/lib/people/person-photo.server");
+          await applyLinkedinPhoto(supabase, row.workspace_id, entity, row.id, remotePhoto);
+        }
+      }
+
+      if (Object.keys(finalUpdate).length > 0) {
         if (!dryRun) {
-          await supabase.from("enrichment_job_items").insert({
-            job_id: j,
-            entity_id: row.id,
-            status: "ok",
-            before: row as never,
-            after: { ...row, ...update } as never,
-          });
+          let updateError: string | null = null;
+          try {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const { error: rowUpdateErr } = await (supabase as any)
+              .from(table)
+              .update(finalUpdate)
+              .eq("id", row.id);
+            if (rowUpdateErr) updateError = rowUpdateErr.message;
+          } catch (e) {
+            updateError = e instanceof Error ? e.message : String(e);
+          }
+          if (updateError) {
+            failed++;
+            const j = matchedProvider ? jobByProvider[matchedProvider] : jobIds[0];
+            if (j) {
+              perJobCounts[j] ??= { ok: 0, ko: 0, cr: 0 };
+              if (perJobCounts[j].ok > 0) perJobCounts[j].ok--;
+              perJobCounts[j].ko++;
+              await recordEnrichmentJobItem(supabase, {
+                job_id: j,
+                entity_id: row.id,
+                status: "error",
+                error: updateError,
+              });
+            }
+          } else {
+            succeeded++;
+          }
+        } else {
+          succeeded++;
         }
-      } catch (e) {
-        lastError = e instanceof Error ? e.message : String(e);
-        const j = jobByProvider[provider];
-        if (j && !dryRun) {
-          await supabase.from("enrichment_job_items").insert({
-            job_id: j,
-            entity_id: row.id,
-            status: "error",
-            error: lastError,
-          });
+      } else if (matchedProvider) {
+        unchanged++;
+      } else if (lastError) {
+        failed++;
+      } else {
+        failed++;
+      }
+      preview.push({
+        entity_id: row.id,
+        provider: matchedProvider,
+        update: finalUpdate as Record<string, string | number | boolean | null>,
+      });
+    }
+  } catch (fatalErr) {
+    if (!dryRun) {
+      const msg = fatalErr instanceof Error ? fatalErr.message : String(fatalErr);
+      for (const jobId of Object.values(jobByProvider)) {
+        const c = perJobCounts[jobId] ?? { ok: 0, ko: 0, cr: 0 };
+        try {
+          await supabase
+            .from("enrichment_jobs")
+            .update({
+              status: "failed",
+              processed: c.ok + c.ko,
+              succeeded: c.ok,
+              failed: c.ko,
+              credits_used: c.cr,
+              error: msg.slice(0, 500),
+              finished_at: new Date().toISOString(),
+            })
+            .eq("id", jobId);
+        } catch {
+          // Preserva o erro original ao finalizar o lote interrompido.
         }
-        perJobCounts[j] ??= { ok: 0, ko: 0, cr: 0 };
-        perJobCounts[j].ko++;
       }
     }
-
-    // Foto do LinkedIn: só preenche quando não houver foto manual (nunca a substitui).
-    if (
-      remotePhoto &&
-      canAutoReplacePhoto(row.photo_source as string | null) &&
-      (mode === "overwrite" || !row.photo_url)
-    ) {
-      if (dryRun) {
-        finalUpdate.photo_url = remotePhoto;
-      } else if (typeof row.workspace_id === "string") {
-        const { applyLinkedinPhoto } = await import("@/lib/people/person-photo.server");
-        await applyLinkedinPhoto(supabase, row.workspace_id, entity, row.id, remotePhoto);
-      }
-    }
-
-    if (Object.keys(finalUpdate).length > 0) {
-      if (!dryRun) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        await (supabase as any).from(table).update(finalUpdate).eq("id", row.id);
-      }
-      succeeded++;
-    } else if (matchedProvider) {
-      unchanged++;
-    } else if (lastError) {
-      failed++;
-    } else {
-      failed++;
-    }
-    preview.push({
-      entity_id: row.id,
-      provider: matchedProvider,
-      update: finalUpdate as Record<string, string | number | boolean | null>,
-    });
+    throw fatalErr;
   }
 
   if (!dryRun) {
