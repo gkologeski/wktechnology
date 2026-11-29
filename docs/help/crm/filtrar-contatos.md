@@ -8,7 +8,7 @@ route_pattern: /contacts
 min_permission:
 audience: internal
 sort_order: 118
-version: 3
+version: 4
 is_published: true
 ---
 # Filtrar contatos
@@ -35,7 +35,7 @@ Filtros não alteram cadastros nem concedem acesso. Estas telas oferecem abas pr
 - Os critérios avançados somam-se aos filtros laterais, à aba e à busca. A lista, a contagem, a seleção global, a fila e a exportação usam os mesmos critérios.
 - Exportar exige leitura e a permissão de exportação de Contatos no escopo permitido. O botão principal, as ações e a seleção em massa usam a mesma validação no servidor; registros fora do escopo de exportação impedem a operação, sem arquivo parcial. Campos ocultos ou mascarados continuam protegidos. Trocar de conta, workspace ou acesso cancela uma exportação em preparação.
 - O editor é o mesmo usado no público das campanhas de WhatsApp. A listagem não aplica exclusões de campanha (telefone válido, descadastro ou contato recente).
-- Até 10 grupos e 20 filtros por grupo. Se os critérios avançados encontrarem mais de 5.000 contatos, refine-os: nenhum resultado parcial é apresentado.
+- Até 10 grupos e 20 filtros por grupo. Todos os contatos encontrados aparecem paginados no grid com a contagem total real, sem limite de 5.000 resultados; a seleção global mantém o limite de segurança do grid (50.000).
 - Entidades relacionadas e valores protegidos respeitam leitura, workspace ativo, membership ativo e deny. O botão requer leitura de Contatos no escopo próprio, time ou workspace.
 ## Erros comuns
 Se a lista ficar vazia, remova critérios e confira a aba ativa. Erros de consulta retornam a mensagem do serviço, sem mensagem fixa nesta ação.

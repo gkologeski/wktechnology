@@ -11,7 +11,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { deleteRowsGuarded, partialDeleteMessage } from "@/lib/delete-guard";
 import { Can, usePermissions } from "@/lib/access-control/use-permissions";
-import { useServerFn } from "@tanstack/react-start";
 import { ContactAdvancedFiltersButton } from "@/components/contacts/contact-advanced-filters";
 import {
   getContactExportRows,
@@ -21,7 +20,6 @@ import {
   EMPTY_CONTACT_ADVANCED,
   parseContactAdvanced,
   readContactIdBatches,
-  sortContactFilterRows,
   type ContactAdvancedFilters,
 } from "@/lib/contact-advanced-filters";
 import { useAuth } from "@/lib/auth";
@@ -109,9 +107,10 @@ export const Route = createFileRoute("/_authenticated/contacts")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  validateSearch: (search: Record<string, unknown>): { advanced?: string } => ({
-    advanced: typeof search["advanced"] === "string" ? search["advanced"] : "",
-  }),
+  validateSearch: (search: Record<string, unknown>): { advanced?: unknown } =>
+    search["advanced"] === undefined || search["advanced"] === ""
+      ? {}
+      : { advanced: search["advanced"] },
   component: ContactsPage,
 });
 
@@ -226,15 +225,16 @@ function ContactsHubspotView() {
   const resolveAdvanced = useServerFn(resolveContactAdvancedFilterIds);
   const advancedParsed = useMemo(() => {
     try {
-      return { value: parseContactAdvanced(advancedSearch), error: null };
+      return { value: parseContactAdvanced(advancedRaw), error: null };
     } catch (e) {
       return {
         value: EMPTY_CONTACT_ADVANCED,
         error: e instanceof Error ? e.message : "Filtros inválidos.",
       };
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [advancedSearch]);
-  const advancedActive = !!advancedSearch;
+  const advancedActive = advancedParsed.error !== null || advancedParsed.value.groups.length > 0;
   const canFilter =
     !!workspaceId &&
     canAny([
@@ -247,7 +247,7 @@ function ContactsHubspotView() {
     setPage(0);
     void navigate({
       to: "/contacts",
-      search: (prev) => ({ ...prev, advanced: next.groups.length ? JSON.stringify(next) : "" }),
+      search: (prev) => ({ ...prev, advanced: next.groups.length ? next : undefined }),
     });
   };
   const qc = useQueryClient();
@@ -307,7 +307,26 @@ function ContactsHubspotView() {
 
   // One query for list, count, global selection, queue and exports.
   const buildFilteredQuery = (select: string) => {
-    let q = supabase.from("contacts").select(select, { count: "exact" });
+    if (advancedActive) {
+      if (advancedParsed.error) throw new Error(advancedParsed.error);
+      if (!workspaceId || !canFilter)
+        throw new Error("Selecione um workspace com acesso aos contatos.");
+    }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let q: any =
+      advancedActive && workspaceId
+        ? supabase
+            .rpc(
+              "contacts_advanced_search",
+              {
+                p_workspace: workspaceId,
+                p_groups: compileAudienceGroups("contacts", advancedParsed.value.groups),
+                p_groups_logic: advancedParsed.value.groupsLogic,
+              },
+              { count: "exact" },
+            )
+            .select(select)
+        : supabase.from("contacts").select(select, { count: "exact" });
     if (workspaceId) q = q.eq("workspace_id", workspaceId);
     // Contatos só financeiros (Conta Azul) não aparecem no TechSales.
     q = q.eq("audience", "sales");
@@ -364,37 +383,38 @@ function ContactsHubspotView() {
 
     return q;
   };
-  const resolveCurrentAdvanced = async () => {
-    if (advancedParsed.error) throw new Error(advancedParsed.error);
-    if (!workspaceId || !canFilter)
-      throw new Error("Selecione um workspace com acesso aos contatos.");
-    return resolveAdvanced({ data: { workspace: workspaceId, filters: advancedParsed.value } });
-  };
-  const loadMatchingIds = async (): Promise<string[]> => {
-    if (advancedActive) {
-      const ids = await resolveCurrentAdvanced();
-      const matching = await readContactIdBatches(ids, async (batch) => {
-        const { data, error } = await buildFilteredQuery("id").in("id", batch);
-        if (error) throw error;
-        return (data ?? []) as unknown as { id: string }[];
-      });
-      return matching.map((r) => r.id);
-    }
+  const loadMatchingIds = async (max = 50_001): Promise<string[]> => {
     const ids: string[] = [];
-    for (let offset = 0; offset < 50000; offset += 1000) {
-      const { data, error } = await buildFilteredQuery("id")
-        .order("id")
-        .range(offset, offset + 999);
+    for (let offset = 0; offset < max; offset += 1000) {
+      const end = Math.min(offset + 999, max - 1);
+      const { data, error } = await buildFilteredQuery("id").order("id").range(offset, end);
       if (error) throw error;
       const batch = (data ?? []) as unknown as { id: string }[];
       ids.push(...batch.map((r) => r.id));
-      if (batch.length < 1000) break;
+      if (batch.length < end - offset + 1) break;
     }
     return ids;
   };
+  const loadFilteredRows = async (select: string, max = 50_000): Promise<Contact[]> => {
+    const out: Contact[] = [];
+    for (let offset = 0; offset < max; offset += 1000) {
+      const end = Math.min(offset + 999, max - 1);
+      const { data, error } = await buildFilteredQuery(select)
+        .order(sortKey, { ascending: sortDir === "asc" })
+        .order("id", { ascending: true })
+        .range(offset, end);
+      if (error) throw error;
+      const batch = (data ?? []) as unknown as Contact[];
+      out.push(...batch);
+      if (batch.length < end - offset + 1) break;
+    }
+    return out;
+  };
   const loadContactRows = async (ids: string[], select: string): Promise<Contact[]> =>
     readContactIdBatches(ids, async (batch) => {
-      const { data, error } = await buildFilteredQuery(select).in("id", batch);
+      let q = supabase.from("contacts").select(select).eq("audience", "sales").in("id", batch);
+      if (workspaceId) q = q.eq("workspace_id", workspaceId);
+      const { data, error } = await q;
       if (error) throw error;
       return (data ?? []) as unknown as Contact[];
     });
@@ -430,20 +450,8 @@ function ContactsHubspotView() {
     ],
     enabled: !projection.isLoading && !!workspaceId && (!advancedActive || canFilter),
     // Mantém os registros anteriores ao trocar filtro/aba/página.
-    placeholderData: advancedActive ? undefined : keepPreviousData,
+    placeholderData: advancedParsed.error ? undefined : keepPreviousData,
     queryFn: async () => {
-      if (advancedActive) {
-        const ids = await resolveCurrentAdvanced();
-        const matching = sortContactFilterRows(
-          await loadContactRows(ids, listSelect),
-          sortKey,
-          sortDir === "asc",
-        );
-        return {
-          rows: matching.slice(page * pageSize, (page + 1) * pageSize),
-          count: matching.length,
-        };
-      }
       let q = buildFilteredQuery(listSelect);
       q = q.order(sortKey, { ascending: sortDir === "asc" });
       q = q.range(page * pageSize, page * pageSize + pageSize - 1);
@@ -820,7 +828,7 @@ function ContactsHubspotView() {
             size="sm"
             onClick={async () => {
               try {
-                const ids = (await loadMatchingIds()).slice(0, 5000);
+                const ids = await loadMatchingIds(5000);
                 if (!ids.length) return toast.error("Nenhum contato para percorrer.");
                 startFocusQueue(
                   "contacts",

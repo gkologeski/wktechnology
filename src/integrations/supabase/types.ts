@@ -39393,6 +39393,70 @@ export type Database = {
         Args: { _dom: string; _ws: string }
         Returns: string[]
       }
+      contacts_advanced_search: {
+        Args: { p_groups: Json; p_groups_logic?: string; p_workspace: string }
+        Returns: {
+          address: string | null
+          area_atuacao: string | null
+          assigned_to: string | null
+          assigned_user_id: string | null
+          audience: string | null
+          cargo_catalog_version: number | null
+          cargo_resumido: string | null
+          cep: string | null
+          city: string | null
+          company_id: string | null
+          company_name: string | null
+          consent_date: string | null
+          country: string | null
+          created_at: string | null
+          custom_fields: Json | null
+          deleted_at: string | null
+          email: string | null
+          external_ids: Json | null
+          first_name: string | null
+          hs_createdate: string | null
+          hs_lastmodifieddate: string | null
+          hs_lead_status: string | null
+          hs_object_id: string | null
+          hs_raw: Json | null
+          hubspot_owner_id: string | null
+          id: string | null
+          job_title: string | null
+          label: string | null
+          last_name: string | null
+          legal_basis: string | null
+          lifecyclestage: string | null
+          linkedin_url: string | null
+          marketing_status: string | null
+          mobile_phone: string | null
+          mobile_phone_digits: string | null
+          nivel_hierarquico: string | null
+          notes: string | null
+          owner_id: string | null
+          phone: string | null
+          phone_digits: string | null
+          phone_ext: string | null
+          photo_source: string | null
+          photo_updated_at: string | null
+          photo_url: string | null
+          portal_enabled: boolean | null
+          score: number | null
+          state: string | null
+          twitter_handle: string | null
+          updated_at: string | null
+          website: string | null
+          whatsapp_digits: string | null
+          whatsapp_e164: string | null
+          workspace_id: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "shared_fields_contacts"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       contract_approval_assume: {
         Args: {
           p_approval: string
@@ -44713,6 +44777,10 @@ export type Database = {
         }
         Returns: number
       }
+      sales_document_entry_get: {
+        Args: { p_document: string; p_kind: string }
+        Returns: Json
+      }
       sales_event_reference_access: {
         Args: { e: string; i: string }
         Returns: boolean
@@ -44829,6 +44897,20 @@ export type Database = {
           can_share: boolean
           id: string
         }[]
+      }
+      sales_standalone_contract_from_draft: {
+        Args: { p_draft: string; p_fields?: Json; p_reason: string }
+        Returns: Json
+      }
+      sales_standalone_draft_prepare: {
+        Args: {
+          p_body?: string
+          p_deal: string
+          p_legal_entity?: string
+          p_reason: string
+          p_title: string
+        }
+        Returns: Json
       }
       sales_summary_context_access: {
         Args: {

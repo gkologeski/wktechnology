@@ -11,7 +11,6 @@ import {
   type AudienceBase,
 } from "./whatsapp/campaign-audience";
 import {
-  CONTACT_ADVANCED_LIMIT,
   contactAdvancedSchema,
   validContactAdvanced,
   readContactIdBatches,
@@ -102,28 +101,34 @@ export async function contactFilterFields(
   return fields;
 }
 
-export async function resolveContactFilterIds(
+export async function searchContactsAdvancedPage(
   client: SupabaseClient,
   actor: string,
   workspace: string,
   input: ContactAdvancedFilters,
-): Promise<string[]> {
+  options: { select?: string; from?: number; to?: number } = {},
+): Promise<{ rows: Record<string, unknown>[]; count: number }> {
   const parsed = contactAdvancedSchema.parse(input);
   const fields = await contactFilterFields(client, actor, workspace);
   if (!parsed.groups.length || !validContactAdvanced(parsed, fields))
     throw new Error("Complete os filtros ou remova campos indisponíveis para seu acesso.");
-  const ids = await workRpc<string[]>(client, "wa_campaign_audience_ids", {
-    p_workspace: workspace,
-    p_base: "contacts",
-    p_groups: compileAudienceGroups("contacts", parsed.groups),
-    p_groups_logic: parsed.groupsLogic,
-    p_limit: CONTACT_ADVANCED_LIMIT + 1,
-  });
-  if (ids.length > CONTACT_ADVANCED_LIMIT)
-    throw new Error(
-      "Os filtros avançados encontraram mais de 5.000 contatos. Refine os critérios para continuar sem cortar resultados.",
-    );
-  return ids;
+  const from = options.from ?? 0;
+  const to = options.to ?? from + 49;
+  const { data, error, count } = await client
+    .rpc(
+      "contacts_advanced_search",
+      {
+        p_workspace: workspace,
+        p_groups: compileAudienceGroups("contacts", parsed.groups),
+        p_groups_logic: parsed.groupsLogic,
+      },
+      { count: "exact" },
+    )
+    .select(options.select ?? "id")
+    .eq("audience", "sales")
+    .range(from, to);
+  if (error) throw new Error(error.message);
+  return { rows: (data ?? []) as unknown as Record<string, unknown>[], count: count ?? 0 };
 }
 
 export async function contactFilterSuggestions(

@@ -3480,6 +3480,20 @@
       "when": 1795978800000,
       "tag": "0498_standalone_sales_documents",
       "breakpoints": true
+    },
+    {
+      "idx": 497,
+      "version": "7",
+      "when": 1795978800001,
+      "tag": "0497_contacts_advanced_search_unlimited",
+      "breakpoints": true
+    },
+    {
+      "idx": 498,
+      "version": "7",
+      "when": 1795978800002,
+      "tag": "0498_contacts_advanced_search_shared_fields",
+      "breakpoints": true
     }
   ]
 }

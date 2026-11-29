@@ -46,4 +46,4 @@
 
 - Campos de busca e cadastro de Empresa, Contato, Projeto, Contrato e Contrato Comercial usam as skills em `skills/search-create-catalogue.json` e o controle compartilhado `SearchCreateField`; criação chama o formulário/gravador canônico, retorna ID real ao rascunho e preserva permissões e contexto.
 
-- Contact filters reuse campaign groups with caller/RLS gates and reject truncation; why: identical list/count/selection/export criteria.
+- Contact filters paginate in SQL via contacts_advanced_search (RLS/masking, no 5k cap); why: full grid counts.

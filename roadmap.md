@@ -1,3 +1,10 @@
+# FILTROS-CONTATOS-SEM-LIMITE (M, 60–90 min)
+
+- [x] Banco: função `contacts_advanced_search` (SECURITY INVOKER, `SETOF shared_fields_contacts`, GRANT somente `authenticated`) com `work_access_context`, `sales_area_authorize` por entidade, bloqueio de colunas internas/sensíveis, mascaramento via `shared_fields_*` e índices de apoio (migrations 0497/0498 aplicadas).
+- [x] Tela `/contacts` unificada em paginação e contagem no banco via RPC (sem limite de 5.000), URL sem dupla serialização de aspas e compatível com links antigos; seleção global mantém limite de segurança de 50.000 do grid.
+- [x] Testes (52/52), `permissions:check` (0 achados), ESLint (0 erros), Ajuda v4 (`filtrar-contatos`, 258/258), build automático OK e Playwright autenticado validando 12.560 contatos com WhatsApp, página 2, recarga, 36.914 contatos via link antigo com aspas, busca combinada, URL inválida e mobile sem overflow.
+- [ ] Publicação do código e aplicação editorial do artigo da Ajuda v4 aguardam liberação do usuário; `verify` integral e `perf:check` globais não executados neste turno.
+
 # LIMPA-NUMERO-ITENS (P, 20–30 min)
 
 - [x] Confirmar falha e corrigir o rascunho vazio nos controles de quantidade, desconto, imposto e percentual de cobrança; preservar gravações e permissões existentes.

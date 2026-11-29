@@ -5,7 +5,6 @@ import {
   parseContactAdvanced,
   validContactAdvanced,
   readContactIdBatches,
-  sortContactFilterRows,
   type ContactAdvancedFilters,
 } from "./contact-advanced-filters";
 
@@ -29,9 +28,12 @@ describe("contact advanced filters", () => {
   });
   it("preserva grupos e entidades na URL", () => {
     expect(parseContactAdvanced(JSON.stringify(whatsapp))).toEqual(whatsapp);
+    expect(parseContactAdvanced(whatsapp)).toEqual(whatsapp);
+    expect(parseContactAdvanced(JSON.stringify(JSON.stringify(whatsapp)))).toEqual(whatsapp);
   });
   it("recusa URL inválida em vez de remover os filtros", () => {
     expect(() => parseContactAdvanced("{broken")).toThrow("Filtros avançados inválidos");
+    expect(() => parseContactAdvanced({ groups: "bad" })).toThrow("Filtros avançados inválidos");
   });
   it("recusa campo interno", () => {
     const input = structuredClone(whatsapp);
@@ -60,18 +62,5 @@ describe("contact advanced filters", () => {
         throw Error("denied");
       }),
     ).rejects.toThrow("denied");
-  });
-  it("ordena globalmente antes de paginar lotes", () => {
-    expect(
-      sortContactFilterRows(
-        [
-          { id: "a", value: 20 },
-          { id: "b", value: 2 },
-          { id: "c", value: null },
-        ],
-        "value",
-        true,
-      ).map((r) => r.id),
-    ).toEqual(["b", "a", "c"]);
   });
 });

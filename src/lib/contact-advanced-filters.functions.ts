@@ -28,19 +28,6 @@ export const getContactAdvancedFields = createServerFn({ method: "POST" })
     return contactFilterFields(context.supabase, context.userId, data.workspace);
   });
 
-export const resolveContactAdvancedFilterIds = createServerFn({ method: "POST" })
-  .middleware([requireSalesPermission("techsales.contacts", "view")])
-  .inputValidator((input) =>
-    z
-      .object({ workspace: z.string().uuid(), filters: contactAdvancedSchema })
-      .strict()
-      .parse(input),
-  )
-  .handler(async ({ context, data }) => {
-    const { resolveContactFilterIds } = await import("./contact-advanced-filters.server");
-    return resolveContactFilterIds(context.supabase, context.userId, data.workspace, data.filters);
-  });
-
 export const listContactAdvancedValues = createServerFn({ method: "POST" })
   .middleware([requireSalesPermission("techsales.contacts", "view")])
   .inputValidator((input) =>

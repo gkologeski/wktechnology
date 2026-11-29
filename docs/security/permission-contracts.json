@@ -30884,8 +30884,12 @@
       ],
       "database": [
         {
-          "file": "drizzle/migrations/0288_wa_campaign_audience_ids_array.sql",
-          "symbol": "wa_campaign_audience_ids"
+          "file": "drizzle/migrations/0497_contacts_advanced_search_unlimited.sql",
+          "symbol": "contacts_advanced_search"
+        },
+        {
+          "file": "drizzle/migrations/0498_contacts_advanced_search_shared_fields.sql",
+          "symbol": "contacts_advanced_search"
         },
         {
           "file": "drizzle/migrations/0222_order4_sales_prepare.sql",

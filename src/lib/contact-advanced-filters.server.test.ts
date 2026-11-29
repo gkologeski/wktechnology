@@ -10,14 +10,30 @@ import { FILTER_FIELDS } from "./whatsapp/campaign-audience";
 vi.mock("./whatsapp/campaign-audience.server", () => ({
   loadServerFilterFields: async () => structuredClone(FILTER_FIELDS),
 }));
-function client(ctx: Record<string, unknown>, denied = false) {
-  const rpc = vi.fn(async (name: string) => {
+function client(
+  ctx: Record<string, unknown>,
+  options: {
+    denied?: boolean;
+    deniedResources?: string[];
+    rows?: Record<string, unknown>[];
+    count?: number;
+  } = {},
+) {
+  const { denied = false, deniedResources = [], rows = [{ id: "contact-1" }], count = 1 } = options;
+  const range = vi.fn(async () => ({ data: rows, error: null, count }));
+  const eq = vi.fn(() => ({ range }));
+  const select = vi.fn(() => ({ eq }));
+  const rpc = vi.fn((name: string, args?: Record<string, unknown>) => {
     if (name === "work_access_context") return { data: ctx, error: null };
-    if (name === "sales_area_authorize")
-      return { data: true, error: denied ? { message: "denied" } : null };
-    return { data: ["contact-1"], error: null };
+    if (name === "sales_area_authorize") {
+      const resource = String(args?.["r"] ?? "");
+      const blocked = denied || deniedResources.includes(resource);
+      return { data: !blocked, error: blocked ? { message: "denied" } : null };
+    }
+    if (name === "contacts_advanced_search") return { select };
+    return { data: [], error: null };
   });
-  return { db: { rpc } as unknown as SupabaseClient, rpc };
+  return { db: { rpc } as unknown as SupabaseClient, rpc, select, eq, range };
 }
 const input = {
   groupsLogic: "or" as const,
@@ -38,21 +54,28 @@ const input = {
 describe("contact filter authorization", () => {
   it("permite leitura autorizada no workspace ativo", async () => {
     const { db, rpc } = client({ workspace: "wk", actor: "user" });
-    expect(await resolveContactFilterIds(db, "user", "wk", input)).toEqual(["contact-1"]);
+    expect(await searchContactsAdvancedPage(db, "user", "wk", input)).toEqual({
+      rows: [{ id: "contact-1" }],
+      count: 1,
+    });
     expect(rpc).toHaveBeenCalledWith(
-      "wa_campaign_audience_ids",
-      expect.objectContaining({ p_workspace: "wk", p_base: "contacts" }),
+      "contacts_advanced_search",
+      expect.objectContaining({ p_workspace: "wk", p_groups_logic: "or" }),
+      { count: "exact" },
     );
   });
   it("nega sem chave de leitura antes da consulta", async () => {
-    const { db, rpc } = client({ workspace: "wk", actor: "user" }, true);
-    await expect(resolveContactFilterIds(db, "user", "wk", input)).rejects.toThrow("denied");
-    expect(rpc.mock.calls.some(([name]) => name === "wa_campaign_audience_ids")).toBe(false);
+    const { db, rpc } = client({ workspace: "wk", actor: "user" }, { denied: true });
+    await expect(searchContactsAdvancedPage(db, "user", "wk", input)).rejects.toThrow("denied");
+    expect(rpc.mock.calls.some(([name]) => name === "contacts_advanced_search")).toBe(false);
   });
   it("nega deny explícito sem fallback de dados", async () => {
-    const { db, rpc } = client({ workspace: "wk", actor: "user", keys: {}, deny: true }, true);
-    await expect(resolveContactFilterIds(db, "user", "wk", input)).rejects.toThrow("denied");
-    expect(rpc.mock.calls.some(([name]) => name === "wa_campaign_audience_ids")).toBe(false);
+    const { db, rpc } = client(
+      { workspace: "wk", actor: "user", keys: {}, deny: true },
+      { denied: true },
+    );
+    await expect(searchContactsAdvancedPage(db, "user", "wk", input)).rejects.toThrow("denied");
+    expect(rpc.mock.calls.some(([name]) => name === "contacts_advanced_search")).toBe(false);
   });
   it("nega outro workspace", async () => {
     const { db, rpc } = client({ workspace: "other", actor: "user" });
@@ -61,21 +84,42 @@ describe("contact filter authorization", () => {
   });
   it("nega membro inativo", async () => {
     const { db, rpc } = client({});
-    await expect(resolveContactFilterIds(db, "user", "wk", input)).rejects.toThrow("Membro ativo");
+    await expect(searchContactsAdvancedPage(db, "user", "wk", input)).rejects.toThrow(
+      "Membro ativo",
+    );
     expect(rpc).toHaveBeenCalledTimes(1);
   });
-  it("recusa resultados acima do limite sem truncar", async () => {
-    const { db, rpc } = client({ workspace: "wk", actor: "user" });
-    rpc.mockImplementation(async (name) => ({
-      data:
-        name === "work_access_context"
-          ? { workspace: "wk", actor: "user" }
-          : name === "sales_area_authorize"
-            ? true
-            : Array(5001).fill("id"),
-      error: null,
-    }));
-    await expect(resolveContactFilterIds(db, "user", "wk", input)).rejects.toThrow("mais de 5.000");
+  it("retorna total acima de 5.000 paginado no banco sem bloquear", async () => {
+    const pageRows = Array.from({ length: 50 }, (_, i) => ({ id: `c-${i}` }));
+    const { db, range } = client(
+      { workspace: "wk", actor: "user" },
+      { rows: pageRows, count: 12560 },
+    );
+    const res = await searchContactsAdvancedPage(db, "user", "wk", input, { from: 50, to: 99 });
+    expect(res.count).toBe(12560);
+    expect(res.rows).toHaveLength(50);
+    expect(range).toHaveBeenCalledWith(50, 99);
+  });
+  it("nega entidade relacionada sem permissão de leitura", async () => {
+    const { db, rpc } = client(
+      { workspace: "wk", actor: "user" },
+      { deniedResources: ["techsales.companies"] },
+    );
+    const byCompany = {
+      groupsLogic: "or" as const,
+      groups: [
+        {
+          logic: "and" as const,
+          filters: [
+            { entity: "companies" as const, column: "state", op: "eq" as const, value: "SP" },
+          ],
+        },
+      ],
+    };
+    await expect(searchContactsAdvancedPage(db, "user", "wk", byCompany)).rejects.toThrow(
+      "indisponíveis",
+    );
+    expect(rpc.mock.calls.some(([name]) => name === "contacts_advanced_search")).toBe(false);
   });
 });
 

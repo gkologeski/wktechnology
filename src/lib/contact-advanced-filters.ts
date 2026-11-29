@@ -33,13 +33,18 @@ export const contactAdvancedSchema = z
   .strict();
 export type ContactAdvancedFilters = z.infer<typeof contactAdvancedSchema>;
 export const EMPTY_CONTACT_ADVANCED: ContactAdvancedFilters = { groups: [], groupsLogic: "or" };
-export const CONTACT_ADVANCED_LIMIT = 5000;
 
 /** Invalid URL input never silently turns into an unfiltered list. */
-export function parseContactAdvanced(raw: string): ContactAdvancedFilters {
-  if (!raw) return EMPTY_CONTACT_ADVANCED;
+export function parseContactAdvanced(raw: unknown): ContactAdvancedFilters {
+  if (raw === undefined || raw === null || raw === "") return EMPTY_CONTACT_ADVANCED;
   try {
-    return contactAdvancedSchema.parse(JSON.parse(raw));
+    let value: unknown = raw;
+    if (typeof value === "string") {
+      value = JSON.parse(value);
+      // Compatibilidade com links antigos salvos com aspas duplicadas na URL.
+      if (typeof value === "string") value = JSON.parse(value);
+    }
+    return contactAdvancedSchema.parse(value);
   } catch {
     throw new Error("Filtros avançados inválidos. Limpe os filtros e tente novamente.");
   }
@@ -68,24 +73,4 @@ export async function readContactIdBatches<T>(
     results.push(...(await Promise.all(batches.slice(i, i + 6).map(read))));
   }
   return results.flat();
-}
-
-/** Global stable ordering across small batches; nulls last in both directions. */
-export function sortContactFilterRows<T extends { id: string }>(
-  rows: T[],
-  key: string,
-  ascending: boolean,
-): T[] {
-  const collator = new Intl.Collator("pt-BR");
-  return [...rows].sort((a, b) => {
-    const av = (a as Record<string, unknown>)[key];
-    const bv = (b as Record<string, unknown>)[key];
-    if (av == null && bv != null) return 1;
-    if (bv == null && av != null) return -1;
-    const cmp =
-      typeof av === "number" && typeof bv === "number"
-        ? av - bv
-        : collator.compare(String(av ?? ""), String(bv ?? ""));
-    return (ascending ? cmp : -cmp) || a.id.localeCompare(b.id);
-  });
 }
