@@ -34880,47 +34880,47 @@
           "symbol": "hiring_contract_signature_context"
         },
         {
-          "file": "drizzle/migrations/0512_contract_signature_attestation_hardening.sql",
+          "file": "drizzle/migrations/0513_contract_signature_attestation_hardening.sql",
           "symbol": "signature_attestation_private.visible_snapshot"
         },
         {
-          "file": "drizzle/migrations/0512_contract_signature_attestation_hardening.sql",
+          "file": "drizzle/migrations/0513_contract_signature_attestation_hardening.sql",
           "symbol": "signature_attestation_private.contract_visible"
         },
         {
-          "file": "drizzle/migrations/0512_contract_signature_attestation_hardening.sql",
+          "file": "drizzle/migrations/0513_contract_signature_attestation_hardening.sql",
           "symbol": "signature_attestation_private.snapshot"
         },
         {
-          "file": "drizzle/migrations/0512_contract_signature_attestation_hardening.sql",
+          "file": "drizzle/migrations/0513_contract_signature_attestation_hardening.sql",
           "symbol": "signature_attestation_private.latest_decision"
         },
         {
-          "file": "drizzle/migrations/0512_contract_signature_attestation_hardening.sql",
+          "file": "drizzle/migrations/0513_contract_signature_attestation_hardening.sql",
           "symbol": "signature_attestation_private.history_flags"
         },
         {
-          "file": "drizzle/migrations/0512_contract_signature_attestation_hardening.sql",
+          "file": "drizzle/migrations/0513_contract_signature_attestation_hardening.sql",
           "symbol": "contract_historical_attestation_valid"
         },
         {
-          "file": "drizzle/migrations/0512_contract_signature_attestation_hardening.sql",
+          "file": "drizzle/migrations/0513_contract_signature_attestation_hardening.sql",
           "symbol": "contract_historical_attest_access"
         },
         {
-          "file": "drizzle/migrations/0512_contract_signature_attestation_hardening.sql",
+          "file": "drizzle/migrations/0513_contract_signature_attestation_hardening.sql",
           "symbol": "contract_attest_historical_evidence"
         },
         {
-          "file": "drizzle/migrations/0512_contract_signature_attestation_hardening.sql",
+          "file": "drizzle/migrations/0513_contract_signature_attestation_hardening.sql",
           "symbol": "contract_historical_evidence_diagnostic"
         },
         {
-          "file": "drizzle/migrations/0512_contract_signature_attestation_hardening.sql",
+          "file": "drizzle/migrations/0513_contract_signature_attestation_hardening.sql",
           "symbol": "hiring_contract_signature_context"
         },
         {
-          "file": "drizzle/migrations/0512_contract_signature_attestation_hardening.sql",
+          "file": "drizzle/migrations/0513_contract_signature_attestation_hardening.sql",
           "symbol": "contract_sig_attest_read"
         }
       ],
@@ -34951,7 +34951,7 @@
         "src/lib/contracts/signature-attestation.functions.ts": "daa3014a69d27c6eaebf36d47898f8f8b754708b55c3405d78015838bcc8e03a",
         "src/components/contracts/historical-signature-diagnostic-panel.tsx": "2eabd6597f4aff5355a3a8408dc8a4d3e3dda2ea597f3858e2e377940dd53a41",
         "src/components/contracts/historical-signature-validation-dialog.tsx": "7fa46de2bbea928222ef07224f96ca2886fc5599d94b7ecf706b2dda526214a4",
-        "drizzle/migrations/0512_contract_signature_attestation_hardening.sql": "1561d24d64e1bb528a86c21037b15d1ca6d041970ed5f05e46a7194f629e7cfe"
+        "drizzle/migrations/0513_contract_signature_attestation_hardening.sql": "1561d24d64e1bb528a86c21037b15d1ca6d041970ed5f05e46a7194f629e7cfe"
       }
     },
     {

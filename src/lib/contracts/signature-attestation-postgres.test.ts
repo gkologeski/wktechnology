@@ -265,7 +265,7 @@ beforeAll(async () => {
     readFileSync("drizzle/migrations/0511_contract_historical_signature_attestation.sql", "utf8"),
   );
   await db.unsafe(
-    readFileSync("drizzle/migrations/0512_contract_signature_attestation_hardening.sql", "utf8"),
+    readFileSync("drizzle/migrations/0513_contract_signature_attestation_hardening.sql", "utf8"),
   );
 }, 120000);
 
