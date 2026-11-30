@@ -8,7 +8,7 @@ route_pattern: /contracts/$id
 min_permission:
 audience: internal
 sort_order: 37
-version: 8
+version: 9
 is_published: true
 ---
 # Preparar e registrar evidência de assinatura no contrato
@@ -40,6 +40,8 @@ Documento preparado aguardando envio/conclusão, ou evidência externa registrad
 "Selecione um PDF de até 5 MB.": revise formato/tamanho.
 "Sem permissão ou contrato alterado. Recarregue.": recarregue e confira a versão.
 "Não foi possível guardar o PDF assinado.": tente novamente após conferir o arquivo.
+
+Se a leitura das assinaturas apresentar erro, tente recarregar. Uma falha de consulta não significa que o contrato está sem assinatura ou que uma conferência foi perdida. Não registre outra evidência para contornar esse erro; encaminhe a falha ao suporte se persistir.
 
 ## Relacionados
 - [Consultar e revogar evidências](/ajuda/contracts/revogar-evidencia)

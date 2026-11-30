@@ -182,6 +182,28 @@ it("retains the broker's authoritative replacement if local persistence fails", 
   expect(await finishTimeout(adapter.getItem("session"))).toBe("fixture-authoritative-session");
 });
 
+it("persists a trusted broker refresh when the older readable local session has not changed", async () => {
+  const f = fixture();
+  f.values.set("session", "fixture-old-session");
+  f.setGetReply("fixture-refreshed-session");
+  const adapter = f.adapter();
+  expect(await adapter.getItem("session")).toBe("fixture-refreshed-session");
+  expect(f.values.get("session")).toBe("fixture-refreshed-session");
+  f.silence();
+  // A new tab/adapter must restore the refreshed value, not the stale local one.
+  expect(await finishTimeout(f.adapter().getItem("session"))).toBe("fixture-refreshed-session");
+});
+
+it("preserves a new-tab broker seed in memory when empty local storage is at quota", async () => {
+  const f = fixture({ quota: true });
+  const adapter = f.adapter();
+  expect(await adapter.getItem("session")).toBe("fixture-editor-session");
+  expect(f.storage.setItem).toHaveBeenCalledWith("session", "fixture-editor-session");
+  expect(f.values.has("session")).toBe(false);
+  f.silence();
+  expect(await finishTimeout(adapter.getItem("session"))).toBe("fixture-editor-session");
+});
+
 it("keeps a blocked-storage session only inside its adapter and does not read unrelated keys", async () => {
   const f = fixture({ blocked: true });
   const adapter = f.adapter();
