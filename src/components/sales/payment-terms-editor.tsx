@@ -48,6 +48,12 @@ type Props = {
   currency?: string;
   /** Descrição do painel; o padrão vale para cotação, proposta e contrato. */
   description?: string;
+  /** Descrição da tabela de parcelas previstas. */
+  scheduleDescription?: string;
+  /** Nota de rodapé da tabela de parcelas previstas. */
+  scheduleFootnote?: string;
+  /** Desabilita a edição dos controles (modo consulta). */
+  disabled?: boolean;
   /** PRAZO-MENSAL: quando informado, mensalidade × meses atualiza o total. */
   onTotalChange?: (total: number) => void;
 };
@@ -67,6 +73,9 @@ export function PaymentTermsEditor({
   total,
   currency = "BRL",
   description = "Sugeridas pelo tipo dos itens; ajuste à vontade.",
+  scheduleDescription = "Vão para a proposta e o contrato; as contas a receber nascem na ativação do serviço.",
+  scheduleFootnote = "As datas acima são exemplo a partir de hoje; no contrato real contam a partir da ativação.",
+  disabled = false,
   onTotalChange,
 }: Props) {
   const plan = terms.plan;
@@ -141,6 +150,7 @@ export function PaymentTermsEditor({
             className="justify-start flex-wrap"
             value={dp.kind}
             aria-label="Tipo de entrada"
+            disabled={disabled}
             onValueChange={(k) =>
               k &&
               updateDownPayment(
@@ -161,6 +171,7 @@ export function PaymentTermsEditor({
                 aria-label={dp.kind === "percent" ? "Percentual da entrada" : "Valor da entrada"}
                 type="number"
                 className="w-40"
+                disabled={disabled}
                 value={dp.value}
                 onChange={(e) => updateDownPayment({ kind: dp.kind, value: num(e.target.value) })}
               />
@@ -180,6 +191,7 @@ export function PaymentTermsEditor({
                 className="justify-start flex-wrap"
                 value={downPaymentDueOf(terms).kind}
                 aria-label="Vencimento da entrada"
+                disabled={disabled}
                 onValueChange={(k) =>
                   k &&
                   onChange({
@@ -196,6 +208,7 @@ export function PaymentTermsEditor({
                 <IsoDatePicker
                   ariaLabel="Data de vencimento da entrada"
                   className="w-48"
+                  disabled={disabled}
                   value={terms.downPaymentDue.date || null}
                   onChange={(v) =>
                     onChange({ ...terms, downPaymentDue: { kind: "date", date: v ?? "" } })
@@ -214,7 +227,7 @@ export function PaymentTermsEditor({
             className="justify-start flex-wrap"
             value={fullDownPayment || plan.kind === "none" ? "" : plan.kind}
             aria-label="Forma do saldo"
-            disabled={fullDownPayment}
+            disabled={disabled || fullDownPayment}
             onValueChange={(k) => {
               if (!fullDownPayment) setPlanKind(k);
             }}
@@ -236,6 +249,7 @@ export function PaymentTermsEditor({
             <IsoDatePicker
               ariaLabel="Data de vencimento do saldo"
               className="w-48"
+              disabled={disabled}
               value={plan.date || null}
               onChange={(v) => onChange({ ...terms, plan: { kind: "fixed_date", date: v ?? "" } })}
             />
@@ -246,6 +260,7 @@ export function PaymentTermsEditor({
               terms={terms}
               currency={currency}
               canSetTotal={!!onTotalChange}
+              disabled={disabled}
               onChange={(next) => {
                 onChange(next);
                 if (onTotalChange && next.plan.kind === "monthly" && (next.monthlyAmount ?? 0) > 0)
@@ -258,6 +273,7 @@ export function PaymentTermsEditor({
               <Field
                 label="Mensalidades"
                 value={plan.months}
+                disabled={disabled}
                 onChange={(v) => {
                   const next = { ...terms, plan: { ...plan, months: num(v) } };
                   onChange(next);
@@ -268,6 +284,7 @@ export function PaymentTermsEditor({
               <Field
                 label="Dia de vencimento"
                 value={plan.dueDay}
+                disabled={disabled}
                 onChange={(v) => onChange({ ...terms, plan: { ...plan, dueDay: num(v) } })}
               />
             </div>
@@ -277,16 +294,19 @@ export function PaymentTermsEditor({
               <Field
                 label="Parcelas"
                 value={plan.count}
+                disabled={disabled}
                 onChange={(v) => onChange({ ...terms, plan: { ...plan, count: num(v) } })}
               />
               <Field
                 label="A cada (meses)"
                 value={plan.intervalMonths}
+                disabled={disabled}
                 onChange={(v) => onChange({ ...terms, plan: { ...plan, intervalMonths: num(v) } })}
               />
               <Field
                 label="Dia de vencimento"
                 value={plan.dueDay}
+                disabled={disabled}
                 onChange={(v) => onChange({ ...terms, plan: { ...plan, dueDay: num(v) } })}
               />
             </div>
@@ -297,6 +317,7 @@ export function PaymentTermsEditor({
                 <div key={i} className="flex items-center gap-2">
                   <Input
                     aria-label={`Nome do marco ${i + 1}`}
+                    disabled={disabled}
                     value={m.label}
                     onChange={(e) => {
                       const ms = [...plan.milestones];
@@ -308,6 +329,7 @@ export function PaymentTermsEditor({
                     aria-label={`Percentual do marco ${i + 1}`}
                     type="number"
                     className="w-24"
+                    disabled={disabled}
                     value={m.percent}
                     onChange={(e) => {
                       const ms = [...plan.milestones];
@@ -320,6 +342,7 @@ export function PaymentTermsEditor({
                     variant="ghost"
                     size="icon"
                     aria-label={`Remover marco ${i + 1}`}
+                    disabled={disabled}
                     onClick={() =>
                       onChange({
                         ...terms,
@@ -338,6 +361,7 @@ export function PaymentTermsEditor({
                 variant="outline"
                 size="sm"
                 className="self-start"
+                disabled={disabled}
                 onClick={() =>
                   onChange({
                     ...terms,
@@ -356,10 +380,7 @@ export function PaymentTermsEditor({
       </div>
 
       <div className="flex flex-col gap-3">
-        <SectionHeader
-          title="Parcelas previstas"
-          description="Vão para a proposta e o contrato; as contas a receber nascem na ativação do serviço."
-        />
+        <SectionHeader title="Parcelas previstas" description={scheduleDescription} />
         {errors.length > 0 ? (
           <ul
             role="alert"
@@ -393,9 +414,7 @@ export function PaymentTermsEditor({
             </TableBody>
           </Table>
         )}
-        <p className="text-xs text-muted-foreground">
-          As datas acima são exemplo a partir de hoje; no contrato real contam a partir da ativação.
-        </p>
+        <p className="text-xs text-muted-foreground">{scheduleFootnote}</p>
       </div>
     </section>
   );
@@ -405,16 +424,24 @@ function Field({
   label,
   value,
   onChange,
+  disabled = false,
 }: {
   label: string;
   value: number;
   onChange: (v: string) => void;
+  disabled?: boolean;
 }) {
   const id = `ptf-${label.replace(/\W+/g, "-")}`;
   return (
     <div className="flex flex-col gap-1">
       <Label htmlFor={id}>{label}</Label>
-      <Input id={id} type="number" value={value} onChange={(e) => onChange(e.target.value)} />
+      <Input
+        id={id}
+        type="number"
+        disabled={disabled}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
     </div>
   );
 }
@@ -424,11 +451,13 @@ function ContractTermBlock({
   terms,
   currency,
   canSetTotal,
+  disabled = false,
   onChange,
 }: {
   terms: PaymentTerms;
   currency: string;
   canSetTotal: boolean;
+  disabled?: boolean;
   onChange: (t: PaymentTerms) => void;
 }) {
   const term = terms.term ?? DEFAULT_CONTRACT_TERM;
@@ -452,6 +481,7 @@ function ContractTermBlock({
             id="pt-monthly"
             value={terms.monthlyAmount ?? null}
             currency={currency}
+            disabled={disabled}
             onValueChange={(v) => onChange({ ...terms, monthlyAmount: v ?? 0 })}
           />
           <p className="text-xs text-muted-foreground">
@@ -467,6 +497,7 @@ function ContractTermBlock({
             variant="outline"
             className="justify-start flex-wrap"
             aria-label="Atalhos de prazo mínimo"
+            disabled={disabled}
             value={String(term.minimumMonths)}
             onValueChange={(v) => v && setTerm({ minimumMonths: Number(v) }, true)}
           >
@@ -480,6 +511,7 @@ function ContractTermBlock({
             aria-label="Prazo mínimo em meses"
             type="number"
             className="w-24"
+            disabled={disabled}
             value={term.minimumMonths}
             onChange={(e) => setTerm({ minimumMonths: num(e.target.value) }, true)}
           />
@@ -491,6 +523,7 @@ function ContractTermBlock({
           <Input
             id="pt-notice"
             type="number"
+            disabled={disabled}
             value={term.noticeDays}
             onChange={(e) => setTerm({ noticeDays: num(e.target.value) })}
           />
@@ -499,6 +532,7 @@ function ContractTermBlock({
           <Switch
             id="pt-renew"
             checked={term.autoRenew}
+            disabled={disabled}
             onCheckedChange={(v) => setTerm({ autoRenew: v })}
           />
           <Label htmlFor="pt-renew" className="text-sm font-normal">

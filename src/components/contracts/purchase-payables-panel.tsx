@@ -12,7 +12,11 @@ import {
   generatePurchasePayables,
   getPurchasePayables,
 } from "@/lib/contracts/purchase-payables.functions";
-import { payablesProblem, type ProposedPayable } from "@/lib/contracts/purchase-payables";
+import {
+  formatPayableLabel,
+  payablesProblem,
+  type ProposedPayable,
+} from "@/lib/contracts/purchase-payables";
 import { usePermissions } from "@/lib/access-control/use-permissions";
 
 const brl = (v: number, c = "BRL") => v.toLocaleString("pt-BR", { style: "currency", currency: c });
@@ -94,6 +98,15 @@ export function PurchasePayablesPanel({
     const sum = rows.reduce((s, r) => s + Math.round(r.amount * 100), 0) / 100;
     const set = (i: number, patch: Partial<ProposedPayable>) =>
       setRows((r) => r.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+    const renumber = (list: ProposedPayable[]) =>
+      list.map((row, idx) =>
+        /^Parcela \d+\/\d+(?: · |$)/.test(row.label)
+          ? {
+              ...row,
+              label: formatPayableLabel(idx + 1, list.length, d.supplierName, d.contractNumber),
+            }
+          : row,
+      );
     async function run() {
       setBusy(true);
       try {
@@ -113,8 +126,8 @@ export function PurchasePayablesPanel({
     return (
       <div className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          Parcelas propostas a partir das condições do contrato. Revise valores e vencimentos antes
-          de gerar.
+          Parcelas propostas a partir das condições do contrato/proposta. Revise descrição, valores
+          e vencimentos antes de gerar.
         </p>
         {rows.map((r, i) => (
           <div key={i} className="grid gap-2 sm:grid-cols-[1fr_10rem_11rem_auto] sm:items-end">
@@ -151,7 +164,7 @@ export function PurchasePayablesPanel({
               size="icon"
               aria-label={`Remover parcela ${i + 1}`}
               disabled={rows.length <= 1}
-              onClick={() => setRows((x) => x.filter((_, j) => j !== i))}
+              onClick={() => setRows((x) => renumber(x.filter((_, j) => j !== i)))}
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
             </Button>
@@ -163,10 +176,21 @@ export function PurchasePayablesPanel({
             variant="outline"
             size="sm"
             onClick={() =>
-              setRows((x) => [
-                ...x,
-                { label: `Parcela ${x.length + 1}`, amount: 0, due_on: x.at(-1)?.due_on ?? "" },
-              ])
+              setRows((x) =>
+                renumber([
+                  ...x,
+                  {
+                    label: formatPayableLabel(
+                      x.length + 1,
+                      x.length + 1,
+                      d.supplierName,
+                      d.contractNumber,
+                    ),
+                    amount: 0,
+                    due_on: x.at(-1)?.due_on ?? "",
+                  },
+                ]),
+              )
             }
           >
             <Plus className="mr-1 h-4 w-4" aria-hidden="true" /> Adicionar parcela

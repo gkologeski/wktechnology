@@ -1,5 +1,10 @@
 import { z } from "zod";
 import type { VisualDesign } from "../proposals/visual-design";
+import {
+  paymentTermsSchema,
+  validatePaymentTerms,
+  type PaymentTerms,
+} from "../sales/payment-terms";
 import { purchaseProposalAmounts } from "./purchase-proposal-amounts";
 
 export const PURCHASE_PROPOSAL_KEYS = {
@@ -29,6 +34,7 @@ export const purchaseProposalDataSchema = z
     startsOn: day,
     endsOn: day,
     paymentTerms: text(12000).min(1),
+    paymentSchedule: paymentTermsSchema.nullable().optional(),
     responsibilities: text(12000).min(1),
     warrantyDays: z.number().int().min(0).max(3650),
     milestones: z
@@ -49,14 +55,24 @@ export const purchaseProposalDataSchema = z
   })
   .strict()
   .superRefine((data, ctx) => {
+    let ownTotal = 0;
     try {
-      purchaseProposalAmounts(data);
+      ownTotal = purchaseProposalAmounts(data).total;
     } catch {
       ctx.addIssue({
         code: "custom",
         path: ["hourlyRate"],
         message: "O valor da compra excede o limite de precisão monetária.",
       });
+    }
+    if (data.paymentSchedule) {
+      const scheduleErrors = validatePaymentTerms(data.paymentSchedule, ownTotal);
+      if (scheduleErrors.length)
+        ctx.addIssue({
+          code: "custom",
+          path: ["paymentSchedule"],
+          message: scheduleErrors.join(" "),
+        });
     }
     const allocated = data.milestones.reduce((sum, row) => sum + row.hours, 0);
     if (Math.abs(allocated - data.hours) > 0.000001)
@@ -94,6 +110,7 @@ export type PurchaseProposalDocument = {
   data: PurchaseProposalData;
   design: VisualDesign;
   parties: { wk: PurchaseProposalParty; supplier: PurchaseProposalParty };
+  contractHash?: string;
   createdAt: string;
   attachmentId: string | null;
   status: "draft" | "reserved" | "generated";
@@ -114,6 +131,7 @@ export type PurchaseProposalContext = {
     currency: string;
     startsOn: string | null;
     endsOn: string | null;
+    paymentTerms?: PaymentTerms | null;
   };
   parties?: { wk: PurchaseProposalParty; supplier: PurchaseProposalParty } | null;
   templates: PurchaseProposalTemplate[];

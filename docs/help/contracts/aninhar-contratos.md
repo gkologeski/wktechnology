@@ -8,7 +8,7 @@ route_pattern: /contracts/$id
 min_permission:
 audience: internal
 sort_order: 40
-version: 10
+version: 11
 is_published: true
 ---
 # Aninhar contratos de compra sob uma prestação
@@ -41,7 +41,7 @@ Contrato de compra associado à prestação e apresentado sob ela na listagem.
 
 ### Gerar as contas a pagar da compra assinada
 1. Depois que o contrato de compra for assinado, abra a aba "Visão geral" e vá ao quadro "Contas a pagar".
-2. O sistema propõe as parcelas pelas condições de pagamento do contrato (ou uma parcela única, se não houver condições). Revise descrição, valor e vencimento de cada parcela; adicione ou remova parcelas se precisar.
+2. O sistema propõe as parcelas pelas condições estruturadas de pagamento do contrato/proposta de compra (ou uma parcela única, se não houver condições). Cada parcela nasce com a descrição no padrão `Parcela N/T · <fornecedor> · <número do contrato>` (por exemplo, `Parcela 1/2 · Am It · C-202611-1816`). Revise descrição, valor e vencimento de cada parcela; adicione ou remova parcelas se precisar.
 3. Quando a soma fechar o valor total do contrato, clique em "Gerar contas a pagar". As parcelas passam a aparecer no Financeiro como contas a pagar em aberto.
 ## Regras e limites
 

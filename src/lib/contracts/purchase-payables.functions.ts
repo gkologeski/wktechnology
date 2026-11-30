@@ -12,10 +12,29 @@ export const getPurchasePayables = createServerFn({ method: "POST" })
     const { proposePurchasePayables } = await import("./purchase-payables");
     const { data: c, error } = await context.supabase
       .from("contracts")
-      .select("id,role,status,total_value,currency,payment_terms,signed_at,starts_at")
+      .select(
+        "id,number,role,status,total_value,currency,payment_terms,signed_at,starts_at,counterparty_kind,counterparty_company_id,counterparty_contact_id",
+      )
       .eq("id", data.contractId)
       .maybeSingle();
     if (error || !c) throw new Error("Contrato indisponível.");
+    let supplierName: string | null = null;
+    if (c.counterparty_kind === "person" && c.counterparty_contact_id) {
+      const { data: ct } = await context.supabase
+        .from("contacts")
+        .select("first_name,last_name")
+        .eq("id", c.counterparty_contact_id)
+        .maybeSingle();
+      if (ct) supplierName = [ct.first_name, ct.last_name].filter(Boolean).join(" ").trim() || null;
+    } else if (c.counterparty_company_id) {
+      const { data: co } = await context.supabase
+        .from("companies")
+        .select("name")
+        .eq("id", c.counterparty_company_id)
+        .maybeSingle();
+      if (co?.name) supplierName = co.name.trim() || null;
+    }
+    const contractNumber = c.number?.trim() || null;
     const signed =
       !!c.signed_at || ["active", "renewing", "ended"].includes(String(c.status ?? ""));
     const entries = await context.supabase
@@ -33,6 +52,8 @@ export const getPurchasePayables = createServerFn({ method: "POST" })
       signed,
       total: c.total_value === null ? null : Number(c.total_value),
       currency: c.currency ?? "BRL",
+      supplierName,
+      contractNumber,
       financeVisible: !entries.error,
       entries: (entries.data ?? []).map((e) => ({ ...e, amount: Number(e.amount) })),
       proposal: proposePurchasePayables(
@@ -41,6 +62,8 @@ export const getPurchasePayables = createServerFn({ method: "POST" })
           payment_terms: c.payment_terms,
           signed_at: c.signed_at,
           starts_at: c.starts_at,
+          supplier_name: supplierName,
+          contract_number: contractNumber,
         },
         today,
       ),

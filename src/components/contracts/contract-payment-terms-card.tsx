@@ -33,6 +33,7 @@ export function ContractPaymentTermsCard({
   startsAt,
   signedAt,
   publicView = false,
+  isPurchase = false,
 }: {
   raw: unknown;
   total: number;
@@ -40,6 +41,7 @@ export function ContractPaymentTermsCard({
   startsAt?: string | null;
   signedAt?: string | null;
   publicView?: boolean;
+  isPurchase?: boolean;
 }) {
   const terms = parsePaymentTerms(raw);
   if (!terms) return null;
@@ -66,7 +68,9 @@ export function ContractPaymentTermsCard({
           {describePaymentTerms(terms)}.{" "}
           {publicView
             ? "Condições desta versão do contrato. O aceite comercial e a assinatura são registros separados."
-            : "As contas a receber dependem da assinatura ou do aceite do contrato com liberação financeira. A conclusão da execução é independente."}
+            : isPurchase
+              ? "As contas a pagar ficam disponíveis após a assinatura do contrato. A conclusão da execução é independente."
+              : "As contas a receber dependem da assinatura ou do aceite do contrato com liberação financeira. A conclusão da execução é independente."}
         </p>
       </CardHeader>
       <CardContent>

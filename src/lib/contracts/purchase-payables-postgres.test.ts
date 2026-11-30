@@ -116,15 +116,21 @@ beforeAll(async () => {
   ])
     await db.unsafe(sourceFunction(file, name));
   await db.unsafe(readFileSync("tests/fixtures/contract-proposal.sql", "utf8"));
-  await db.unsafe(`ALTER TABLE contracts ADD COLUMN role text,ADD COLUMN title text,ADD COLUMN signed_at timestamptz,ADD COLUMN total_value numeric,ADD COLUMN currency text,ADD COLUMN counterparty_contact_id uuid;
+  await db.unsafe(`ALTER TABLE contracts ADD COLUMN role text,ADD COLUMN title text,ADD COLUMN number text,ADD COLUMN counterparty_kind text,ADD COLUMN signed_at timestamptz,ADD COLUMN total_value numeric,ADD COLUMN currency text,ADD COLUMN counterparty_contact_id uuid;
     ALTER TABLE financial_entries ADD COLUMN workspace_id uuid,ADD COLUMN owner_id uuid,ADD COLUMN direction text,ADD COLUMN origin_type text,ADD COLUMN origin_id uuid,ADD COLUMN contract_id uuid,ADD COLUMN counterparty_company_id uuid,ADD COLUMN description text,ADD COLUMN amount numeric,ADD COLUMN currency text,ADD COLUMN competence_date date,ADD COLUMN due_date date,ADD COLUMN status text,ADD COLUMN external_ref text,ADD COLUMN installment_number int,ADD COLUMN installment_total int,ADD COLUMN metadata jsonb;`);
   await db.unsafe(readFileSync("drizzle/migrations/0463_purchase_contract_payables.sql", "utf8"));
+  await db.unsafe(
+    sourceFunction(
+      "drizzle/migrations/0515_purchase_proposal_payment_schedule_and_payables_label.sql",
+      "contract_purchase_payables_generate",
+    ),
+  );
   await db`insert into workspaces(id) values(${W}),(${B})`;
   await db`insert into profiles(id,active_workspace_id) values(${U},${W})`;
   await db`insert into workspace_members(workspace_id,user_id) values(${W},${U})`;
   await db`insert into job_roles(id,workspace_id) values(${R},${W})`;
   await db`insert into user_job_roles(role_id,user_id,workspace_id,owner_id) values(${R},${U},${W},${U})`;
-  await db`insert into contracts(id,workspace_id,owner_id,status,role,title,signed_at,total_value,currency) values(${C},${W},${U},'active','client','Compra NEXID',now(),1000,'BRL'),(${S},${W},${U},'draft','client','Compra rascunho',null,1000,'BRL'),(${V},${W},${U},'active','provider','Venda',now(),1000,'BRL')`;
+  await db`insert into contracts(id,workspace_id,owner_id,status,role,title,number,signed_at,total_value,currency) values(${C},${W},${U},'active','client','Compra NEXID','C-202611-1816',now(),1000,'BRL'),(${S},${W},${U},'draft','client','Compra rascunho','C-202611-1817',null,1000,'BRL'),(${V},${W},${U},'active','provider','Venda','C-202611-1818',now(),1000,'BRL')`;
 }, 120000);
 afterAll(async () => {
   if (db) await db.end();
@@ -159,8 +165,8 @@ async function subject(
   }
 }
 const two = [
-  { label: "Parcela 1", amount: 400, due_on: "2026-12-10" },
-  { label: "Parcela 2", amount: 600, due_on: "2027-01-10" },
+  { label: "Parcela 1/2 · Am It · C-202611-1816", amount: 400, due_on: "2026-12-10" },
+  { label: "Parcela 2/2 · Am It · C-202611-1816", amount: 600, due_on: "2027-01-10" },
 ];
 async function gen(tx: postgres.TransactionSql, id = C, list = two) {
   const [r] =
@@ -171,6 +177,13 @@ it("purchase payables SQL allows an authorized active member", async () => {
   await subject(async (tx) => {
     expect(await gen(tx)).toEqual({ generated: 2, duplicate: false });
     expect(await gen(tx)).toEqual({ generated: 0, duplicate: true });
+    await tx.unsafe("RESET ROLE");
+    const rows =
+      await tx`select description from financial_entries where contract_id=${C} order by installment_number`;
+    expect(rows.map((r) => r.description)).toEqual([
+      "Parcela 1/2 · Am It · C-202611-1816",
+      "Parcela 2/2 · Am It · C-202611-1816",
+    ]);
   });
 });
 it("purchase payables SQL rejects missing permission", async () => {

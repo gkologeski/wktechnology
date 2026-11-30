@@ -35,6 +35,7 @@ import {
 } from "@/lib/contracts/purchase-proposal.functions";
 import { previewContractSignaturePackage } from "@/lib/contracts/attachments.functions";
 import { purchaseProposalAmounts } from "@/lib/contracts/purchase-proposal-amounts";
+import { parsePaymentTerms } from "@/lib/sales/payment-terms";
 import { PurchaseProposalFields, PurchaseProposalSummary } from "./purchase-proposal-fields";
 
 const steps = ["Modelo", "Escopo e marcos", "Conferência", "Anexo e assinatura"];
@@ -195,9 +196,15 @@ function PurchaseProposalEditor({
   const signaturePreview = useServerFn(previewContractSignaturePackage);
   const qc = useQueryClient();
   const latest = [...context.documents].sort((a, b) => b.version - a.version)[0];
-  const [data, setData] = useState<PurchaseProposalData>(
-    () => latest?.data ?? { ...createEmptyPurchaseProposalData(), ...initialConditions },
-  );
+  const [data, setData] = useState<PurchaseProposalData>(() => {
+    if (latest?.data) return latest.data;
+    const contractSchedule = parsePaymentTerms(context.contract?.paymentTerms);
+    return {
+      ...createEmptyPurchaseProposalData(),
+      ...initialConditions,
+      ...(contractSchedule ? { paymentSchedule: contractSchedule } : {}),
+    };
+  });
   const [templateId, setTemplateId] = useState(
     latest?.templateId ?? context.templates[0]?.id ?? "",
   );
@@ -225,11 +232,13 @@ function PurchaseProposalEditor({
   const remember = (saved: PurchaseProposalDocument) => {
     setDocument(saved);
     setExpectedVersion(saved.version);
+    if (saved.contractHash) setDraftContractHash(saved.contractHash);
     qc.setQueryData<PurchaseProposalContext>(
       queryKey,
       (current) =>
         current && {
           ...current,
+          ...(saved.contractHash ? { contractHash: saved.contractHash } : {}),
           documents: [saved, ...current.documents.filter((row) => row.id !== saved.id)],
         },
     );
@@ -264,6 +273,8 @@ function PurchaseProposalEditor({
           throw new Error(
             "Confira os marcos: preencha entregas, critérios, horas e prazos. A soma das horas deve ser igual ao esforço acordado.",
           );
+        if (issue.path[0] === "paymentSchedule")
+          throw new Error(issue.message || "Confira as condições estruturadas de pagamento.");
         throw new Error(
           "Preencha o título, o escopo, o aceite, as condições, as horas, o valor-hora e o prazo desta compra.",
         );
@@ -289,6 +300,10 @@ function PurchaseProposalEditor({
           },
         });
         remember(saved);
+        await Promise.all([
+          qc.invalidateQueries({ queryKey: ["contract", contractId] }),
+          qc.invalidateQueries({ queryKey: ["purchase-payables", contractId] }),
+        ]);
         setDirty(false);
         setPreviewUrl(null);
         setConfirmed(false);

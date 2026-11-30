@@ -189,7 +189,7 @@ beforeAll(async () => {
     CREATE TABLE workspace_branding(workspace_id uuid PRIMARY KEY,logo_url text);
     CREATE TABLE legal_entities(id uuid PRIMARY KEY,workspace_id uuid,name text,cnpj text);
     CREATE TABLE contracts(id uuid PRIMARY KEY,workspace_id uuid,owner_id uuid,assigned_to uuid,role text,status text,title text,body_html text,
-      hiring_request_origin uuid,counterparty_kind text,counterparty_company_id uuid,counterparty_contact_id uuid,contracting_legal_entity_id uuid,legal_entity_id uuid,total_value numeric,currency text,starts_at date,ends_at date,signed_at timestamptz);
+      hiring_request_origin uuid,counterparty_kind text,counterparty_company_id uuid,counterparty_contact_id uuid,contracting_legal_entity_id uuid,legal_entity_id uuid,total_value numeric,currency text,starts_at date,ends_at date,signed_at timestamptz,payment_terms jsonb,updated_at timestamptz);
     CREATE TABLE contract_legacy_records(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),workspace_id uuid,contract_id uuid);
     CREATE TABLE hiring_contract_evidence(workspace_id uuid,contract_id uuid,document_id uuid,kind text,revoked_at timestamptz);
     CREATE TABLE esign_documents(id uuid PRIMARY KEY,workspace_id uuid,status text);
@@ -237,6 +237,18 @@ beforeAll(async () => {
       sourceFunction("drizzle/migrations/0367_contract_signature_packages.sql", name),
     );
   await db.unsafe(readFileSync(MIGRATION, "utf8"));
+  for (const name of [
+    "purchase_proposal_validate_data",
+    "purchase_proposal_document_json",
+    "purchase_proposal_context",
+    "purchase_proposal_save",
+  ])
+    await db.unsafe(
+      sourceFunction(
+        "drizzle/migrations/0515_purchase_proposal_payment_schedule_and_payables_label.sql",
+        name,
+      ),
+    );
   await db.unsafe(
     sourceFunction(
       "drizzle/migrations/0309_hiring_signature_evidence.sql",
@@ -394,7 +406,12 @@ async function template(tx: postgres.TransactionSql) {
     await tx`select purchase_proposal_template_save(${C}::uuid,null,'Modelo genérico',${tx.json(DESIGN)},0) as r`;
   return row.r;
 }
-async function save(tx: postgres.TransactionSql, id: string, expected = 0, data = DATA) {
+async function save(
+  tx: postgres.TransactionSql,
+  id: string,
+  expected = 0,
+  data: postgres.JSONValue = DATA,
+) {
   const hash = (await context(tx)).contractHash;
   const [row] =
     await tx`select purchase_proposal_save(${C}::uuid,${id}::uuid,${tx.json(data)},${tx.json(DESIGN)},${expected},${hash}) as r`;
@@ -883,4 +900,19 @@ it("direct SQL RPC rejects extreme price outside exact monetary precision", asyn
       },
     },
   );
+});
+it("saving paymentSchedule copies structured conditions to contracts.payment_terms without breaking hash", async () => {
+  await subject(async (tx) => {
+    const t = await template(tx);
+    const schedule = {
+      downPayment: { kind: "percent", value: 50 },
+      downPaymentDue: { kind: "date", date: "2026-12-04" },
+      plan: { kind: "fixed_date", date: "2026-12-21" },
+    };
+    const saved = await save(tx, t.id, 0, { ...DATA, paymentSchedule: schedule });
+    expect(saved.data.paymentSchedule).toEqual(schedule);
+    const after = await context(tx);
+    expect(after.contract?.paymentTerms).toEqual(schedule);
+    expect(saved.contractHash).toBe(after.contractHash);
+  });
 });

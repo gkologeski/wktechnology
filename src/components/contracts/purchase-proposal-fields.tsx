@@ -5,8 +5,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { IsoDatePicker } from "@/components/iso-date-picker";
+import { PaymentTermsEditor } from "@/components/sales/payment-terms-editor";
 import { usePermissions } from "@/lib/access-control/use-permissions";
 import { readViewAs } from "@/lib/view-as-client";
+import type { PaymentTerms } from "@/lib/sales/payment-terms";
 import {
   PURCHASE_PROPOSAL_KEYS,
   type PurchaseProposalData,
@@ -322,6 +324,57 @@ export function PurchaseProposalFields({
           {text("acceptanceCriteria", "Aceite geral da contratação", 3)}
           {text("responsibilities", "Responsabilidades da prestadora e da WK", 4)}
           {text("paymentTerms", "Condições de pagamento", 3)}
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-sm font-medium">Parcelas estruturadas (Contas a pagar)</p>
+                <p className="text-xs text-muted-foreground">
+                  Ao salvar a proposta, essas condições vão para o contrato de compra e sugerem as
+                  parcelas a pagar após a assinatura. O texto acima continua no PDF.
+                </p>
+              </div>
+              {value.paymentSchedule ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={disabled}
+                  onClick={() => update("paymentSchedule", null)}
+                >
+                  Remover cronograma
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={disabled}
+                  onClick={() => {
+                    const initial: PaymentTerms = {
+                      downPayment: { kind: "percent", value: 50 },
+                      downPaymentDue: { kind: "date", date: value.startsOn ?? "" },
+                      plan: { kind: "fixed_date", date: value.endsOn ?? "" },
+                    };
+                    update("paymentSchedule", initial);
+                  }}
+                >
+                  <Plus className="mr-1 h-4 w-4" aria-hidden /> Definir parcelas estruturadas
+                </Button>
+              )}
+            </div>
+            {value.paymentSchedule && (
+              <PaymentTermsEditor
+                terms={value.paymentSchedule}
+                onChange={(next) => update("paymentSchedule", next)}
+                total={calculated?.total ?? 0}
+                currency={currency}
+                disabled={disabled}
+                description="Copiadas para o contrato de compra ao salvar esta revisão."
+                scheduleDescription="Sugeridas em Contas a pagar depois da assinatura do contrato."
+                scheduleFootnote="Datas fixas são mantidas; datas relativas usam a assinatura ou o início do contrato."
+              />
+            )}
+          </div>
           {text("exclusions", "Exclusões e mudanças de escopo", 3)}
           <div className="max-w-xs space-y-2">
             <Label htmlFor="purchase-warrantyDays">Garantia por entrega aceita (dias)</Label>

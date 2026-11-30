@@ -8,7 +8,7 @@ route_pattern: /contracts/$id
 min_permission: techcontracts.purchase_proposals.view.workspace
 audience: internal
 sort_order: 32
-version: 1
+version: 2
 is_published: true
 ---
 
@@ -25,8 +25,8 @@ is_published: true
 2. Em **Modelo**, selecione **Fábrica de Software — por entregas**, ou o modelo de compra disponibilizado pelo seu administrador. Confira as partes: WK como contratante e a empresa prestadora como contratada. Clique em **Usar este modelo**.
 3. Em **Escopo e marcos**, preencha o título para a prestadora, o escopo técnico, o esforço em horas, o valor-hora de referência e a duração em dias úteis. Datas previstas são opcionais.
 4. Em **Marcos de entrega**, clique em **Adicionar marco** para cada entrega. Informe nome, resultado esperado, critérios de aceite, horas e prazo acumulado em dias úteis. A soma das horas dos marcos precisa ser igual ao esforço acordado da compra.
-5. Confira **Aceite, responsabilidades e condições**: aceite expresso da WK, responsabilidades das partes, pagamento, exclusões e garantia. Ajuste somente ao que foi efetivamente acordado.
-6. Clique em **Salvar e conferir**. O sistema salva uma versão própria desta compra, sem criar uma proposta de venda.
+5. Confira **Aceite, responsabilidades e condições**: aceite expresso da WK, responsabilidades das partes, pagamento (texto livre que vai ao PDF), exclusões e garantia. Para que o painel **Contas a pagar** proponha as parcelas automaticamente após a assinatura, clique em **Definir parcelas estruturadas** e configure entrada, parcelas ou datas fixas no mesmo editor usado nas vendas.
+6. Clique em **Salvar e conferir**. O sistema salva uma versão própria desta compra, sem criar uma proposta de venda, e copia as parcelas estruturadas (quando informadas) para as condições de pagamento do contrato de compra em rascunho.
 7. Em **Conferência**, confira o resumo e clique em **Abrir prévia da proposta**. Leia todas as páginas do documento destinado à prestadora.
 8. Depois de abrir e conferir a prévia, marque a confirmação das partes e condições. Clique em **Gerar documento e anexar**.
 9. Em **Anexo e assinatura**, confira a versão gerada em **Conferir anexo gerado**. O documento aparece em **Anexos do contrato**. O **Histórico de versões** permite consultar versões anteriores preservadas.

@@ -65,3 +65,23 @@ it("rejects prices beyond exact monetary precision before compiling any PDF", ()
   data.milestones[0].hours = 1000000;
   expect(purchaseProposalDataSchema.safeParse(data).success).toBe(false);
 });
+it("admits structured paymentSchedule for purchase payables and validates schedule coherence", () => {
+  const ok = {
+    ...valid(),
+    paymentSchedule: {
+      downPayment: { kind: "percent" as const, value: 50 },
+      downPaymentDue: { kind: "date" as const, date: "2026-12-04" },
+      plan: { kind: "fixed_date" as const, date: "2026-12-21" },
+    },
+  };
+  expect(purchaseProposalDataSchema.parse(ok).paymentSchedule).toEqual(ok.paymentSchedule);
+  const invertedDates = {
+    ...valid(),
+    paymentSchedule: {
+      downPayment: { kind: "percent" as const, value: 50 },
+      downPaymentDue: { kind: "date" as const, date: "2026-12-21" },
+      plan: { kind: "fixed_date" as const, date: "2026-12-04" },
+    },
+  };
+  expect(purchaseProposalDataSchema.safeParse(invertedDates).success).toBe(false);
+});

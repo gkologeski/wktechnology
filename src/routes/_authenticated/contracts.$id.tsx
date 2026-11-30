@@ -801,6 +801,7 @@ function ContractDetail() {
             currency={contract.currency ?? "BRL"}
             startsAt={contract.starts_at}
             signedAt={contract.signed_at}
+            isPurchase={contract.role === "client"}
           />
 
           <Card>

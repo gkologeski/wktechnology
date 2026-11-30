@@ -13510,7 +13510,7 @@
         "src/lib/proposals/proposal-terms-check.ts": "0d102ff46a544c4c0082238a7c1812340e56b161b72baadf206f5a18432b86a7",
         "src/lib/contracts/payment-schedule-text.ts": "c5c25669c1678812bee6b8a4194cac1962265f97659eb784f9fa0195795ada59",
         "src/lib/proposals/proposal-legal-entity.ts": "4d093a2c5f4c8a55afe12e994c3ba95f273dad2dc084333272de2d3a3797d45d",
-        "src/lib/contracts/purchase-payables.ts": "c7b456b840d8ab1fb1719e6f07eedf60e7a6c122e093d02bdb757973459643af",
+        "src/lib/contracts/purchase-payables.ts": "13956e30a95351141c1cc39896abb6d85fcbbc3be3986da0d8f69932ce67391b",
         "src/lib/contracts/purchase-term.ts": "f5fa2d4c7b396e8d8c21fae270a911650e5d3e37269a024d24a58054186307ea"
       }
     },
@@ -13867,7 +13867,7 @@
         "src/lib/sales/payment-terms.ts": "d2d8b96b35d64bba7a44952d474a4f9123ff12932c07454617ca20dc87ac72d4",
         "src/lib/sales/quote-payment-terms.write.ts": "53bd243aa624ab155416251f9977ef77dcdc801851d2be2443034f4924cfe836",
         "src/lib/sales/quote-payment-terms.functions.ts": "5d76c67e6afe9903722e51c0948844e8db097c5b5ef3cf5be8bbf2eeddade7b3",
-        "src/components/sales/payment-terms-editor.tsx": "ab07015d236a02bf3e2239146e6b473195cf4c1d1828966aea52f2f7184d1dfa",
+        "src/components/sales/payment-terms-editor.tsx": "f5b0660b4dde24c7db228597593af8f126b78291b7568c433ba5f5d830836315",
         "src/components/deals/quote-wizard.tsx": "da0feb11f841615e5a0b7d3339b5e89bd4245deda9b055417cc0d2b143e8ecfc",
         "drizzle/migrations/0326_grant_payment_terms_columns.sql": "fcc41e114bbb3c0bd713ff8a256e30913f4cf72904a756800aea7e499b1701ec"
       }
@@ -13946,7 +13946,7 @@
         "src/lib/services/activation-terms.ts": "cbcc49d31367a2a3e00306de4d1eb77b4a3f639eebb4864388c6d451490c3068",
         "src/lib/services/activation-terms.write.ts": "9188bd5a91297a19257babf48e4e03d7a1c38d3f3e85a530864c6de872ac9a63",
         "src/lib/services.functions.ts": "49af38bce52fbbab112e2429cce9a279d590906d85a349a8062f95bb15945a2a",
-        "src/components/contracts/contract-payment-terms-card.tsx": "e2b9713ddc7fe49f4e677ff03b7b59ec634ed6e79d68c76bc83e010b5e6000c5",
+        "src/components/contracts/contract-payment-terms-card.tsx": "d771e8c850d95933b00a3d378774bb3b09a45c20563fbed030165788310b37a1",
         "drizzle/migrations/0361_service_billing_awaits_signature.sql": "82a8098a1050b905ba2fe05113f587954177819f2ecdc421eec51f00a3583486",
         "src/routes/_authenticated/services.$id.tsx": "78358027f3d7e9bd31dba3cb0d4508dbcebeda8b0355888e1342e0336391e004"
       },
@@ -28187,7 +28187,7 @@
         "src/components/contracts/legacy/contract-legacy-panel.tsx": "c434e08ea45d5f0f37678bb05e87e9053df7e09f2ea23b9b516b119e1f666b0a",
         "src/lib/contracts/legacy.functions.ts": "29e306393c0daf2590d88a720bfd89bbe5683e9400af3efc0ebd85f04c3736a6",
         "src/lib/contracts/legacy.server.ts": "fdb7b015d3ccd7f3a081bb38900b362ab097d65a118d20420a4ea1a274dc5f47",
-        "src/routes/_authenticated/contracts.$id.tsx": "8f023913f1aa30165d7e826ac3469072b415c90db6f211295349076f1edbc871",
+        "src/routes/_authenticated/contracts.$id.tsx": "0bbb012ff5b36e4327428161f3e90a93b3cf023df809b71379ccdd707b27b3b8",
         "drizzle/migrations/0454_contract_legacy_discard_pending.sql": "7ee86112069b893634b01b4babc64a3339947bf9b02524cbc8152a35ad8fbe72",
         "drizzle/migrations/0455_contract_legacy_discard_list_batch.sql": "255ab07053c066122545fc1c0a1f856a52241d543f95e055b3c90213a17621ab"
       }
@@ -28399,11 +28399,12 @@
     {
       "id": "purchase-contract-payables",
       "kind": "business",
-      "rationale": "23/11/2026 CONTAS-A-PAGAR-COMPRA: signed purchase contracts (role client) get proposed payable installments (pure purchase-payables.ts from contract payment_terms, single installment fallback); Finance confirms. Read uses requireWorkPermission(techcontracts.contracts view)+assertWorkRecord and user RLS on contracts/financial_entries. Generation goes only through SECURITY DEFINER RPC contract_purchase_payables_generate (EXECUTE to authenticated only, revoked from anon/public): contract view via work_context_access, active membership/active workspace/deny/read-only via finance_access_context requiring techfinance.entries.create.own|workspace, purchase role, signature, total_value set, 1-60 installments summing exactly, idempotent per contract (also skips when payment-terms entries already exist). No new permission key, no grants to roles.",
+      "rationale": "23/11/2026 CONTAS-A-PAGAR-COMPRA: signed purchase contracts (role client) get proposed payable installments (pure purchase-payables.ts from contract payment_terms, single installment fallback); Finance confirms. Read uses requireWorkPermission(techcontracts.contracts view)+assertWorkRecord and user RLS on contracts/financial_entries. Generation goes only through SECURITY DEFINER RPC contract_purchase_payables_generate (EXECUTE to authenticated only, revoked from anon/public): contract view via work_context_access, active membership/active workspace/deny/read-only via finance_access_context requiring techfinance.entries.create.own|workspace, purchase role, signature, total_value set, 1-60 installments summing exactly, idempotent per contract (also skips when payment-terms entries already exist). No new permission key, no grants to roles. 30/11/2026 (0515): structured paymentSchedule optional in purchase_proposal_save copies to draft contracts.payment_terms preserving contractHash under existing purchase_proposal_access(manage)+mutation_problem; contract_purchase_payables_generate stores standardized label 'Parcela N/T · <supplier> · <number>' without duplicating title.",
       "files": {
         "drizzle/migrations/0463_purchase_contract_payables.sql": "10112f507440489c9ee84d39235dfe0b29f8f48e6c8c11795eb4839538066754",
-        "src/components/contracts/purchase-payables-panel.tsx": "1155ed8c5aa9c1ca054414cbdb9e7521404f43b835c7f5f602e6d3dd60d0a46b",
-        "src/lib/contracts/purchase-payables.functions.ts": "4b1b1248f24c2fa7c4f47942e410b2d0b9c1680d764477da4cd00b0bd37c2e06"
+        "src/components/contracts/purchase-payables-panel.tsx": "ec8cb76237c174e736fcb854fefc12da54b301cb08254059196eaec5753e06fd",
+        "src/lib/contracts/purchase-payables.functions.ts": "d1aefbaf727a49ed7115e3b6ca5867ecc3a29e26a7c0b0e827eb6d520e11bed6",
+        "drizzle/migrations/0515_purchase_proposal_payment_schedule_and_payables_label.sql": "7ef145fd3eb489cf8a76c4bb849e433ff215a1a59cee6ac0af3f9174973e6298"
       },
       "resources": [
         "techcontracts.contracts",
@@ -28447,6 +28448,14 @@
         {
           "file": "drizzle/migrations/0463_purchase_contract_payables.sql",
           "symbol": "contract_purchase_payables_generate"
+        },
+        {
+          "file": "drizzle/migrations/0515_purchase_proposal_payment_schedule_and_payables_label.sql",
+          "symbol": "contract_purchase_payables_generate"
+        },
+        {
+          "file": "drizzle/migrations/0515_purchase_proposal_payment_schedule_and_payables_label.sql",
+          "symbol": "purchase_proposal_save"
         }
       ],
       "tests": {
@@ -30983,9 +30992,9 @@
         "drizzle/migrations/0488_purchase_document_audience.sql": "37189073ecca8ef45b458f35d40755ff56e161b529244eaa33553f586060b11a",
         "src/lib/contracts/document-audience.server.ts": "6c6c5e0df90f841c59b96a68a705ca4648de2cef0948481c6d7b7e501b140dd6",
         "src/lib/contracts/purchase-proposal.functions.ts": "765d86ea7b077062290c8f5cad16e55fc6a24e729aa9370edcaf0b68c17e706f",
-        "src/lib/contracts/purchase-proposal.server.ts": "d7cc04d3538cda5ffd8d46de808e737fe4d1bfbdba1fb57059bb7985042df762",
-        "src/components/contracts/purchase-proposal-wizard.tsx": "d2118e3bddb02af645e7a3d3f12bb15a7e94ca2026cca571e3073c4e26116258",
-        "src/components/contracts/purchase-proposal-fields.tsx": "2781689a46ac8a8cba5b9158462257e148a86840bbd4d06bec4af2993982602f"
+        "src/lib/contracts/purchase-proposal.server.ts": "6d31572519d07da5c599540dcf1f749ffe2d69801343b477c67aea3c5f45a7a9",
+        "src/components/contracts/purchase-proposal-wizard.tsx": "bad4a2512690d143e7c3256fadb30df6feda3e7b5a8af23a523d538d52f8c1a4",
+        "src/components/contracts/purchase-proposal-fields.tsx": "33fb25fbe3b9fb7d9baeb5d81af159e27e15d79521d5807b309a4167eb2e222b"
       },
       "resources": [
         "techcontracts.purchase_proposals",
@@ -31091,7 +31100,7 @@
       "kind": "presentation",
       "rationale": "Pure finite DTO/schema validation, empty generic model terms, native visual layout, escaping and pagination, controlled form fields. Receives already authorized own purchase data via permission-gated wizard; no database/storage client, no capability creation, no direct server action. Parent/server/SQL own economic read/write authorization.",
       "files": {
-        "src/lib/contracts/purchase-proposal.types.ts": "5670b2d67a41c2c860721b372c66cc5bdf23c22230c85b3a38054c912d450b61",
+        "src/lib/contracts/purchase-proposal.types.ts": "16c7bfab300758ed40bc28d1b649b9938a63d7f4e3c65e7d15d48373738bf95c",
         "src/lib/contracts/purchase-proposal-render.ts": "bf386e9c04b470682844882cba503e69d67a59644a93c6d51b15128a9e43e91e",
         "src/lib/contracts/purchase-proposal-amounts.ts": "91c2a7766a7f11b97ae6b84c2040528873f52b6a6e1920ea8d84220be8e77322"
       }

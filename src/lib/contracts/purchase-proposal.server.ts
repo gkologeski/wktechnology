@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createHash, randomUUID } from "node:crypto";
 import { workRpc } from "@/lib/access-control/work-core.server";
 import { getActiveWorkspaceId } from "@/lib/access-control/enforce.server";
+import { parsePaymentTerms } from "@/lib/sales/payment-terms";
 import {
   compilePurchaseProposalDesign,
   renderPurchaseProposalHtml,
@@ -16,7 +17,16 @@ export async function purchaseProposalContext(
   sb: SupabaseClient,
   contractId: string,
 ): Promise<PurchaseProposalContext> {
-  return workRpc(sb, "purchase_proposal_context", { p_contract: contractId });
+  const ctx = await workRpc<PurchaseProposalContext>(sb, "purchase_proposal_context", {
+    p_contract: contractId,
+  });
+  if (ctx.contract) {
+    ctx.contract = {
+      ...ctx.contract,
+      paymentTerms: parsePaymentTerms(ctx.contract.paymentTerms),
+    };
+  }
+  return ctx;
 }
 
 function requireDocument(context: PurchaseProposalContext, documentId: string) {
