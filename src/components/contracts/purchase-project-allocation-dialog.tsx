@@ -340,7 +340,9 @@ export function PurchaseProjectAllocationDialog({
         )}
         {step >= 1 && !validated.success && (
           <p role="alert" className="text-sm text-destructive">
-            {validated.error.issues[0]?.message}
+            {!validPercentages
+              ? "Informe percentuais entre 0% e 100%, com até duas casas decimais."
+              : validated.error.issues[0]?.message}
           </p>
         )}
         {error && (

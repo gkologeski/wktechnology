@@ -8,7 +8,7 @@ route_pattern: /contracts/$id
 min_permission: techcontracts.purchase_allocations.view.workspace
 audience: internal
 sort_order: 87
-version: 1
+version: 2
 is_published: true
 ---
 # Vincular compras a projetos e definir o rateio interno
@@ -57,7 +57,8 @@ Uma nova revisão registra o plano interno. Origens canônicas, documentos envia
 - **A ação não aparece:** confira as duas permissões específicas, a edição da compra, o acesso aos destinos e o modo de consulta. Ler projetos não concede acesso financeiro.
 - **Projeto ou negócio não aparece:** confira o workspace, o contexto e as relações existentes. Ausência de opção não comprova inexistência do registro.
 - **Falha na busca:** use **Tentar novamente**. A falha não é exibida como lista vazia.
-- **Soma acima de 100% ou parcela inválida:** corrija os percentuais antes de continuar; não há ajuste proporcional automático.
+- **Percentual inválido:** informe um número entre 0% e 100%, com até duas casas decimais (por exemplo, `12,34`). Um valor como `101` ou `12,345` impede continuar. Corrija o campo; nenhum vínculo é salvo enquanto a parcela estiver inválida.
+- **Soma acima de 100%:** reduza os percentuais antes de continuar; não há ajuste proporcional automático.
 - **Revisão alterada por outra pessoa:** confira a mensagem e releia a revisão atual antes de repetir. Não use outra conta para contornar o bloqueio.
 
 ## Relacionados
