@@ -39959,6 +39959,10 @@ export type Database = {
         Args: { p_contract: string; p_ws: string }
         Returns: Json
       }
+      contract_historical_evidence_diagnostic_before_hardening: {
+        Args: { p_contract: string; p_ws: string }
+        Returns: Json
+      }
       contract_is_signed_for_billing: {
         Args: { c: Database["public"]["Tables"]["contracts"]["Row"] }
         Returns: boolean
@@ -41371,6 +41375,10 @@ export type Database = {
         Returns: undefined
       }
       hiring_contract_signature_context: {
+        Args: { p_contract: string; p_ws: string }
+        Returns: Json
+      }
+      hiring_contract_signature_context_before_attestation_hardening: {
         Args: { p_contract: string; p_ws: string }
         Returns: Json
       }
