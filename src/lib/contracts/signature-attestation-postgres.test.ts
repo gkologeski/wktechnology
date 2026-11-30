@@ -173,10 +173,10 @@ beforeAll(async () => {
     ALTER TABLE profiles ADD COLUMN full_name text;
     ALTER TABLE job_roles ADD COLUMN restricted_visibility boolean DEFAULT false;
     ALTER TABLE companies ADD COLUMN name text,ADD COLUMN legal_name text,ADD COLUMN cnpj text,ADD COLUMN deleted_at timestamptz;
-    ALTER TABLE contacts ADD COLUMN email text,ADD COLUMN first_name text,ADD COLUMN last_name text,ADD COLUMN custom_fields jsonb;
+    ALTER TABLE contacts ADD COLUMN email text,ADD COLUMN first_name text,ADD COLUMN last_name text,ADD COLUMN custom_fields jsonb,ADD COLUMN phone text,ADD COLUMN hs_raw jsonb,ADD COLUMN mobile_phone text,ADD COLUMN portal_token text,ADD COLUMN phone_digits text,ADD COLUMN mobile_phone_digits text,ADD COLUMN whatsapp_e164 text,ADD COLUMN whatsapp_digits text;
     ALTER TABLE deals ADD COLUMN company_id uuid,ADD COLUMN deleted_at timestamptz;
-    CREATE TABLE legal_entities(id uuid PRIMARY KEY,workspace_id uuid,name text,cnpj text,active boolean);
-    CREATE TABLE contracts(id uuid PRIMARY KEY,workspace_id uuid,owner_id uuid,assigned_to uuid,number text,title text,role text,document_kind text,parent_contract_id uuid,hiring_request_origin uuid,deal_id uuid,counterparty_company_id uuid,counterparty_contact_id uuid,counterparty_kind text,contracting_legal_entity_id uuid,status text,starts_at date,ends_at date,total_value numeric,payment_terms jsonb,body_html text);
+    CREATE TABLE legal_entities(id uuid PRIMARY KEY,workspace_id uuid,name text,cnpj text,active boolean,nfse_settings jsonb,payments_settings jsonb);
+    CREATE TABLE contracts(id uuid PRIMARY KEY,workspace_id uuid,owner_id uuid,assigned_to uuid,number text,title text,role text,document_kind text,parent_contract_id uuid,hiring_request_origin uuid,deal_id uuid,counterparty_company_id uuid,counterparty_contact_id uuid,counterparty_kind text,contracting_legal_entity_id uuid,status text,starts_at date,ends_at date,total_value numeric,payment_terms jsonb,body_html text,public_token text,hiring_person_id uuid,legal_entity_id uuid);
     CREATE TABLE services(id uuid PRIMARY KEY,workspace_id uuid,contract_id uuid,owner_id uuid,assigned_to uuid,name text,status text,quantity numeric,unit_price numeric,currency text,starts_at date,created_at timestamptz DEFAULT now(),updated_at timestamptz DEFAULT now());
     CREATE TABLE contract_drafts(id uuid PRIMARY KEY,workspace_id uuid,deal_id uuid,title text,status text,revision integer,client_decided_at timestamptz,client_note text,updated_at timestamptz DEFAULT now());
     CREATE TABLE contract_events(id uuid PRIMARY KEY,workspace_id uuid,contract_id uuid,event_type text,created_at timestamptz DEFAULT now());
@@ -231,7 +231,12 @@ beforeAll(async () => {
     tail = sales.slice(sales.lastIndexOf("CREATE OR REPLACE FUNCTION public.sales_record_access("));
   await db.unsafe(tail.slice(0, tail.indexOf("END $$;") + 7));
   await db.unsafe(`
-    GRANT SELECT ON contracts,services,contract_drafts,contract_events,companies,contacts,legal_entities,deals TO authenticated;
+    GRANT SELECT ON services,contract_drafts,contract_events,companies,deals TO authenticated;
+    -- Production 0219/0230/0215 use column grants; private token/integration
+    -- columns must remain unreadable even for the scoped diagnostic's owner.
+    GRANT SELECT(id,workspace_id,owner_id,assigned_to,number,title,role,document_kind,parent_contract_id,deal_id,counterparty_company_id,counterparty_contact_id,counterparty_kind,contracting_legal_entity_id,status,starts_at,ends_at,total_value,payment_terms,body_html) ON contracts TO authenticated;
+    GRANT SELECT(id,workspace_id,owner_id,assigned_to,first_name,last_name,custom_fields) ON contacts TO authenticated;
+    GRANT SELECT(id,workspace_id,name,cnpj,active) ON legal_entities TO authenticated;
     ALTER TABLE contracts ENABLE ROW LEVEL SECURITY;ALTER TABLE services ENABLE ROW LEVEL SECURITY;ALTER TABLE contract_drafts ENABLE ROW LEVEL SECURITY;ALTER TABLE contract_events ENABLE ROW LEVEL SECURITY;ALTER TABLE deals ENABLE ROW LEVEL SECURITY;ALTER TABLE companies ENABLE ROW LEVEL SECURITY;ALTER TABLE contacts ENABLE ROW LEVEL SECURITY;ALTER TABLE legal_entities ENABLE ROW LEVEL SECURITY;
     CREATE POLICY contract_read ON contracts FOR SELECT TO authenticated USING(work_record_access('techcontracts.contracts',id,'view'));
     CREATE POLICY service_read ON services FOR SELECT TO authenticated USING(work_record_access('techservice.services',id,'view'));
@@ -274,6 +279,9 @@ beforeAll(async () => {
   );
   await db.unsafe(
     readFileSync("drizzle/migrations/0513_contract_signature_attestation_hardening.sql", "utf8"),
+  );
+  await db.unsafe(
+    readFileSync("drizzle/migrations/0514_signature_snapshot_column_read.sql", "utf8"),
   );
 }, 120000);
 
@@ -1181,4 +1189,83 @@ it("guarded public entry ACLs preserve the service transport while old formatter
       return tx`select contract_historical_evidence_diagnostic(${W},${K})`;
     }),
   ).rejects.toMatchObject({ code: "42501" });
+});
+
+it.each([
+  ["contracts", "public_token", "id"],
+  ["contacts", "email", "first_name"],
+  ["legal_entities", "nfse_settings", "cnpj"],
+])(
+  "scoped diagnostic works with production column ACLs while %s.%s stays private",
+  async (table, privateColumn, visibleColumn) => {
+    const privilege =
+      await db`SELECT has_table_privilege('techerp_api_subject',${table},'SELECT') all_columns,
+    has_column_privilege('techerp_api_subject',${table},${privateColumn},'SELECT') private_column,
+    has_column_privilege('techerp_api_subject',${table},${visibleColumn},'SELECT') visible_column`;
+    expect(privilege[0]).toMatchObject({
+      all_columns: false,
+      private_column: false,
+      visible_column: true,
+    });
+    await expect(
+      asUser(U_REVIEWER, (tx) => tx.unsafe("SELECT * FROM public." + table)),
+    ).rejects.toMatchObject({ code: "42501" });
+    const d = await diagnostic();
+    expect(d.comparison.available).toBe(true);
+    expect(d.contract_summary.total_value).toBe(18870);
+  },
+);
+
+it("forward projection fixes the real SELECT-star failure without changing ACLs, source or a completed human joint decision", async () => {
+  const fp = (await diagnostic()).current_fingerprint;
+  const first = await asUser(
+    U_SIGNER,
+    (tx) =>
+      tx`select contract_attest_historical_evidence(${W},${K},${E},${fp},'attested',${tx.json(FULL_CHECKLIST)},${JUSTIFICATION},true) id`,
+  );
+  await asUser(
+    U_SIGNER_2,
+    (tx) =>
+      tx`select contract_attest_historical_evidence(${W},${K},${E},${fp},'attested',${tx.json(FULL_CHECKLIST)},${JUSTIFICATION},true)`,
+  );
+  const beforeRows =
+    await db`select to_jsonb(a) row from contract_signature_attestations a where id=${first[0].id}`;
+  const beforeSources = await db`select to_jsonb(c) row from contracts c where id=${K}`;
+  const aclImage = async () =>
+    (
+      await db`select jsonb_build_object(
+    'function',(select to_jsonb(p)-'prosrc' from pg_proc p where p.oid='signature_attestation_private.visible_snapshot(uuid,uuid,timestamptz)'::regprocedure),
+    'tables',(select jsonb_agg(jsonb_build_object('name',c.relname,'acl',c.relacl,'owner',c.relowner,'rls',c.relrowsecurity,
+      'columns',(select jsonb_agg(jsonb_build_array(a.attnum,a.attacl)order by a.attnum)from pg_attribute a where a.attrelid=c.oid and a.attnum>0))order by c.relname)
+      from pg_class c where c.oid in('contracts'::regclass,'contacts'::regclass,'legal_entities'::regclass)),
+    'subject',(select to_jsonb(r)from pg_roles r where r.rolname='techerp_api_subject'),
+    'rolePermissions',(select jsonb_agg(to_jsonb(o)order by o.role_id,o.permission_key)from job_role_permission_overrides o)
+  ) image`
+    )[0].image;
+  const beforeAcl = await aclImage();
+  try {
+    await db.unsafe(
+      sourceFunction(
+        "drizzle/migrations/0513_contract_signature_attestation_hardening.sql",
+        "signature_attestation_private.visible_snapshot",
+      ).replace("CREATE FUNCTION", "CREATE OR REPLACE FUNCTION"),
+    );
+    await expect(diagnostic()).rejects.toThrow("permission denied for table contracts");
+  } finally {
+    await db.unsafe(
+      readFileSync("drizzle/migrations/0514_signature_snapshot_column_read.sql", "utf8"),
+    );
+  }
+  const after = await diagnostic();
+  expect(after.comparison.available).toBe(true);
+  expect(after.journey_reason).toBeNull();
+  expect(after.current_fingerprint).toBe(fp);
+  expect(after.candidates[0].attestations.find((a) => a.id === first[0].id)).toMatchObject({
+    effective: true,
+  });
+  expect(
+    await db`select to_jsonb(a) row from contract_signature_attestations a where id=${first[0].id}`,
+  ).toEqual(beforeRows);
+  expect(await db`select to_jsonb(c) row from contracts c where id=${K}`).toEqual(beforeSources);
+  expect(await aclImage()).toEqual(beforeAcl);
 });

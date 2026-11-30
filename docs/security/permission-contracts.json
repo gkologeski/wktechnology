@@ -34827,7 +34827,7 @@
         "techcontracts.signature_evidence.view.workspace",
         "techcontracts.signature_evidence.attest.workspace"
       ],
-      "rationale": "Assisted human verification of historical external signature evidence whose hash diverged from current contract fingerprint. Enforces active workspace/membership, dedicated permission techcontracts.signature_evidence.attest.workspace (deny prevails, no automatic grants), independent-review or two-distinct-person joint-review segregation of duties, double confirmation, and exact current-fingerprint binding. Advances only commercial deal journey while leaving TechHire hiring_contract_signature_reason, billing, and financial tasks untouched. Forward hardening preserves actual source SELECT policies and field masks, isolates purchase diagnostics from sales drafts, marks incomplete comparisons explicitly, and treats the latest human decision for the same evidence/fingerprint as authoritative while retaining prior decisions. No real attestation or human permission grant is part of this release. Joint approval retains the first human review as pending until a second distinct authorized human confirms, and a later divergent decision supersedes completed as well as pending reviews.",
+      "rationale": "Assisted human verification of historical external signature evidence whose hash diverged from current contract fingerprint. Enforces active workspace/membership, dedicated permission techcontracts.signature_evidence.attest.workspace (deny prevails, no automatic grants), independent-review or two-distinct-person joint-review segregation of duties, double confirmation, and exact current-fingerprint binding. Advances only commercial deal journey while leaving TechHire hiring_contract_signature_reason, billing, and financial tasks untouched. Forward hardening preserves actual source SELECT policies and field masks, isolates purchase diagnostics from sales drafts, marks incomplete comparisons explicitly, and treats the latest human decision for the same evidence/fingerprint as authoritative while retaining prior decisions. No real attestation or human permission grant is part of this release. Joint approval retains the first human review as pending until a second distinct authorized human confirms, and a later divergent decision supersedes completed as well as pending reviews. Forward0514 projects only the 16 required contract columns already readable by the non-login RLS subject; it fixes the production column-ACL failure without any table, column, role or human grant, and retains the exact completed joint-review record.",
       "controls": [
         {
           "file": "src/lib/access-control/enforce.server.ts",
@@ -34938,6 +34938,10 @@
         {
           "file": "drizzle/migrations/0512_contract_joint_signer_attestation.sql",
           "symbol": "hiring_contract_signature_context"
+        },
+        {
+          "file": "drizzle/migrations/0514_signature_snapshot_column_read.sql",
+          "symbol": "signature_attestation_private.visible_snapshot"
         }
       ],
       "tests": {
@@ -34968,7 +34972,8 @@
         "src/components/contracts/historical-signature-diagnostic-panel.tsx": "9f26011cd88872e3da416679fc7aff1969442cc7d6a570ed48adcfd158fe9238",
         "src/components/contracts/historical-signature-validation-dialog.tsx": "8d060b690b21cf9a768bc0e231f3c285b697310d0a87d2801a5e937005dcbb5e",
         "drizzle/migrations/0513_contract_signature_attestation_hardening.sql": "67dec8456bf4e20ae07f63034232ea221a3d3f33d7cf9ddd01cca93efcae3415",
-        "drizzle/migrations/0512_contract_joint_signer_attestation.sql": "0dd7b342cae1642d9d90dd8ccdf21f80043ad711e14de5ddbdd80c2608212340"
+        "drizzle/migrations/0512_contract_joint_signer_attestation.sql": "0dd7b342cae1642d9d90dd8ccdf21f80043ad711e14de5ddbdd80c2608212340",
+        "drizzle/migrations/0514_signature_snapshot_column_read.sql": "63bcb6477a0a9b78acccb2e2541c371aafdc848ec023b2acfabbe44b15db684b"
       }
     },
     {

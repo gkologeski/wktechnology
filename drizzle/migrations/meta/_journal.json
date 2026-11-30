@@ -3599,6 +3599,13 @@
       "when": 1796036485602,
       "tag": "0513_contract_signature_attestation_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 514,
+      "version": "7",
+      "when": 1796044696563,
+      "tag": "0514_signature_snapshot_column_read",
+      "breakpoints": true
     }
   ]
 }
