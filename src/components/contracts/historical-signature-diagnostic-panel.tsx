@@ -148,26 +148,60 @@ export function HistoricalSignatureDiagnosticPanel({
           {candidate.attestations.map((a) => (
             <div
               key={a.id}
-              className="space-y-0.5 border-t border-border pt-1.5 first:border-0 first:pt-0"
+              className="space-y-1 border-t border-border pt-1.5 first:border-0 first:pt-0"
             >
               <div className="flex flex-wrap items-center gap-1.5">
                 <Badge
                   variant={
-                    a.effective
-                      ? "default"
-                      : a.decision === "divergent"
-                        ? "destructive"
-                        : "secondary"
+                    a.decision === "divergent"
+                      ? "destructive"
+                      : a.revoked_at
+                        ? "outline"
+                        : a.effective && a.approval_status !== "pending_second_approval"
+                          ? "default"
+                          : "secondary"
                   }
                 >
-                  {a.decision === "attested" ? "Atestada" : "Divergência material"}
+                  {a.decision === "divergent"
+                    ? "Divergência material"
+                    : a.revoked_at
+                      ? "Pedido encerrado"
+                      : a.approval_status === "pending_second_approval"
+                        ? a.matches_current && !a.superseded
+                          ? "Aguardando 2ª aprovação"
+                          : "1ª aprovação superada"
+                        : "Atestada"}
                 </Badge>
+                {a.attestation_mode === "joint_signers" && a.decision === "attested" && (
+                  <Badge variant="outline">
+                    {a.second_actor_is_signer === false
+                      ? "Aprovação em 2 etapas"
+                      : "Aprovação conjunta (signatários)"}
+                  </Badge>
+                )}
                 <span className="text-muted-foreground">
+                  {a.attestation_mode === "joint_signers" && a.decision === "attested"
+                    ? "1ª aprovação: "
+                    : ""}
                   {a.attested_by_name ?? "Revisor"} · {formatDatePt(a.attested_at)}
                   {` · ${historicalAttestationStatus(a)}`}
                 </span>
               </div>
               <p className="text-muted-foreground">{a.justification}</p>
+              {a.second_attested_by && (
+                <div className="space-y-0.5 border-l-2 border-border pl-2">
+                  <p className="text-muted-foreground">
+                    2ª aprovação: {a.second_attested_by_name ?? "Revisor"} ·{" "}
+                    {formatDatePt(a.second_attested_at)}
+                  </p>
+                  {a.second_justification && (
+                    <p className="text-muted-foreground">{a.second_justification}</p>
+                  )}
+                </div>
+              )}
+              {a.revocation_reason && (
+                <p className="text-muted-foreground">Motivo: {a.revocation_reason}</p>
+              )}
             </div>
           ))}
         </div>

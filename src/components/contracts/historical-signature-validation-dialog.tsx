@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ShieldAlert, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ShieldAlert, ShieldCheck } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -22,7 +22,8 @@ import {
   EMPTY_HISTORICAL_CHECKLIST,
   HISTORICAL_ATTEST_PERMISSION,
   HISTORICAL_CHECKLIST_ITEMS,
-  historicalDecisionBlockReason,
+  historicalApprovalCopy,
+  resolveHistoricalApprovalFlow,
   type HistoricalChecklist,
   type HistoricalEvidenceCandidate,
 } from "@/lib/contracts/signature-attestation";
@@ -108,6 +109,16 @@ function HistoricalValidationBody({
     diagnostic?.comparison?.available === true &&
     Boolean(diagnostic.can_attest) &&
     can(HISTORICAL_ATTEST_PERMISSION);
+  const flow =
+    diagnostic && candidate
+      ? resolveHistoricalApprovalFlow({
+          canAttest,
+          hiringOrigin: diagnostic.hiring_origin,
+          candidate,
+          readOnlyView,
+          callerUserId: diagnostic.caller_user_id ?? null,
+        })
+      : null;
   const blockReason =
     diagnostic && candidate
       ? sourceChanged
@@ -116,16 +127,15 @@ function HistoricalValidationBody({
           ? diagnostic.contract_summary.counterparty_document_kind === "CPF"
             ? "A validação histórica de contratos com pessoa física ainda não está disponível. Preserve o PDF original e encaminhe a regularização ao responsável."
             : "A comparação integral não está disponível neste acesso. Solicite a conferência a um revisor autorizado."
-          : historicalDecisionBlockReason({
-              canAttest,
-              hiringOrigin: diagnostic.hiring_origin,
-              candidate,
-              readOnlyView,
-            })
+          : (flow?.blockReason ?? null)
       : null;
+  const attestBlockedForCaller = Boolean(flow?.attestBlockReason);
+  const effectiveDecision: "attested" | "divergent" =
+    attestBlockedForCaller && decision === "attested" ? "divergent" : decision;
+  const copy = historicalApprovalCopy(flow?.step ?? "independent_single", effectiveDecision);
 
   const checklistReady =
-    decision === "attested"
+    effectiveDecision === "attested"
       ? checklist.pdf_reviewed &&
         checklist.parties_match &&
         checklist.values_and_payment_match &&
@@ -138,6 +148,7 @@ function HistoricalValidationBody({
     !busy &&
     !blockReason &&
     Boolean(diagnostic && candidate && reviewedFingerprint === diagnostic.current_fingerprint) &&
+    !(effectiveDecision === "attested" && attestBlockedForCaller) &&
     checklistReady &&
     confirmed &&
     trimmedJustification.length >= 20 &&
@@ -162,12 +173,12 @@ function HistoricalValidationBody({
     if (!diagnostic || !candidate || !canSubmit || reviewedFingerprint === null) return;
     setBusy(true);
     try {
-      await submitAttest({
+      const result = await submitAttest({
         data: {
           contractId,
           evidenceId: candidate.evidence_id,
           expectedCurrentFingerprint: reviewedFingerprint,
-          decision,
+          decision: effectiveDecision,
           checklist,
           justification: trimmedJustification,
           confirmed: true,
@@ -181,9 +192,13 @@ function HistoricalValidationBody({
         qc.invalidateQueries({ queryKey: ["historical-evidence-diagnostic", contractId] }),
       ]);
       toast.success(
-        decision === "attested"
-          ? "Atestação histórica registrada para a versão atual."
-          : "Divergência material registrada; etapa mantida para nova assinatura.",
+        result.decision === "divergent"
+          ? "Divergência material registrada; etapa mantida para nova assinatura."
+          : result.approvalStatus === "pending_second_approval"
+            ? "1ª aprovação registrada. Aguardando 2ª aprovação de outro signatário ou revisor autorizado."
+            : result.approvalStatus === "completed"
+              ? "Atestação histórica concluída para a versão atual."
+              : "Conferência registrada. Recarregue o histórico para confirmar seu estado atual.",
       );
       resetForm();
       onOpenChange(false);
@@ -255,6 +270,43 @@ function HistoricalValidationBody({
               </div>
             ) : (
               <div className="space-y-3 rounded-md border border-border p-3">
+                {flow?.reducedSegregationNotice && (
+                  <div
+                    role="status"
+                    className="flex items-start gap-2 rounded-md border border-warning/50 bg-warning/10 p-3 text-xs text-foreground"
+                  >
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+                    <p>{flow.reducedSegregationNotice}</p>
+                  </div>
+                )}
+
+                {flow?.pendingAttestation && (
+                  <div className="space-y-1 rounded-md border border-border bg-muted/40 p-3 text-xs">
+                    <p className="font-medium text-foreground">
+                      1ª aprovação registrada — aguardando 2ª aprovação
+                    </p>
+                    <p className="text-muted-foreground">
+                      1º aprovador: {flow.pendingAttestation.attested_by_name ?? "Signatário"}
+                    </p>
+                    <p className="text-muted-foreground">
+                      Justificativa: {flow.pendingAttestation.justification}
+                    </p>
+                  </div>
+                )}
+
+                {flow?.attestBlockReason && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-xs text-foreground"
+                  >
+                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+                    <p>
+                      {flow.attestBlockReason} Caso tenha identificado divergência material, você
+                      ainda pode encerrar o pedido registrando divergência abaixo.
+                    </p>
+                  </div>
+                )}
+
                 <div className="space-y-1">
                   <p className="text-sm font-medium text-foreground">
                     Decisão da conferência humana
@@ -267,20 +319,20 @@ function HistoricalValidationBody({
                     <Button
                       type="button"
                       size="sm"
-                      variant={decision === "attested" ? "default" : "outline"}
-                      disabled={busy}
+                      variant={effectiveDecision === "attested" ? "default" : "outline"}
+                      disabled={busy || attestBlockedForCaller}
                       onClick={() => {
                         setDecision("attested");
                         setConfirmed(false);
                       }}
                     >
                       <ShieldCheck className="mr-1.5 h-3.5 w-3.5" />
-                      Atestar equivalência com a versão atual
+                      {copy.decisionButton}
                     </Button>
                     <Button
                       type="button"
                       size="sm"
-                      variant={decision === "divergent" ? "destructive" : "outline"}
+                      variant={effectiveDecision === "divergent" ? "destructive" : "outline"}
                       disabled={busy}
                       onClick={() => {
                         setDecision("divergent");
@@ -296,7 +348,7 @@ function HistoricalValidationBody({
                 <div className="space-y-2">
                   <p className="text-xs font-medium text-foreground">Checklist obrigatório</p>
                   {HISTORICAL_CHECKLIST_ITEMS.filter(
-                    (item) => decision === "attested" || item.requiredForDivergent,
+                    (item) => effectiveDecision === "attested" || item.requiredForDivergent,
                   ).map((item) => (
                     <label
                       key={item.key}
@@ -340,11 +392,7 @@ function HistoricalValidationBody({
                     disabled={busy}
                     onCheckedChange={(v) => setConfirmed(v === true)}
                   />
-                  <span>
-                    {decision === "attested"
-                      ? "Confirmação final: assumo a responsabilidade pela conferência do PDF assinado e sei que qualquer alteração futura no contrato invalidará esta atestação."
-                      : "Confirmação final: confirmo que há divergência material entre o PDF assinado e o contrato atual, mantendo a etapa comercial bloqueada até nova assinatura."}
-                  </span>
+                  <span>{copy.confirmationText}</span>
                 </label>
 
                 <div className="flex justify-end gap-2">
@@ -361,13 +409,11 @@ function HistoricalValidationBody({
                   </Button>
                   <Button
                     type="button"
-                    variant={decision === "divergent" ? "destructive" : "default"}
+                    variant={effectiveDecision === "divergent" ? "destructive" : "default"}
                     disabled={!canSubmit}
                     onClick={() => void handleSubmit()}
                   >
-                    {decision === "attested"
-                      ? "Confirmar atestação histórica"
-                      : "Registrar divergência material"}
+                    {copy.submitButton}
                   </Button>
                 </div>
               </div>

@@ -394,6 +394,7 @@ function SignatureForm({
                 <p key={a.id} className="mt-2 text-xs text-muted-foreground">
                   {historicalAttestationStatus(a)}
                   {a.attested_by_name ? ` · ${a.attested_by_name}` : ""}
+                  {a.second_attested_by_name ? ` + ${a.second_attested_by_name}` : ""}
                 </p>
               ))}
             {e.document_id && (

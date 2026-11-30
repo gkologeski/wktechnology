@@ -3,9 +3,12 @@ import {
   attestHistoricalEvidenceSchema,
   EMPTY_HISTORICAL_CHECKLIST,
   explainHistoricalDivergence,
+  findActivePendingAttestation,
   historicalDecisionBlockReason,
   historicalAttestationStatus,
+  resolveHistoricalApprovalFlow,
   shortFingerprint,
+  type HistoricalAttestationSummary,
 } from "./signature-attestation";
 
 const VALID_ID = "11111111-1111-4111-8111-111111111111";
@@ -40,6 +43,20 @@ describe("signature-attestation rules", () => {
     expect(historicalAttestationStatus({ ...current, decision: "divergent" })).toContain(
       "Divergência material",
     );
+    expect(
+      historicalAttestationStatus({
+        ...current,
+        approval_status: "pending_second_approval",
+        attestation_mode: "joint_signers",
+      }),
+    ).toContain("Aguardando 2ª aprovação");
+    expect(
+      historicalAttestationStatus({
+        ...current,
+        approval_status: "completed",
+        attestation_mode: "joint_signers",
+      }),
+    ).toContain("válida para a versão atual (aprovação conjunta)");
   });
 
   it("does not interpret an unavailable history as proof of no subsequent changes", () => {
@@ -155,20 +172,63 @@ describe("signature-attestation rules", () => {
     expect(causes.some((c) => c.includes("minuta"))).toBe(true);
   });
 
-  it("blocks signer self-attestation, missing permission, read-only mode, unverified PDF and TechHire origin", () => {
+  it("blocks missing permission, read-only mode, unverified PDF, TechHire origin and duplicate 1st approver", () => {
+    const pendingByU1: Omit<HistoricalAttestationSummary, "evidence_id"> = {
+      id: VALID_ID,
+      signed_fingerprint: VALID_HASH,
+      current_fingerprint: VALID_HASH,
+      matches_current: true,
+      effective: false,
+      superseded: false,
+      decision: "attested",
+      attestation_mode: "joint_signers",
+      approval_status: "pending_second_approval",
+      first_actor_is_signer: true,
+      justification: "1ª conferência realizada no PDF assinado.",
+      attested_by: "user-1",
+      attested_by_name: "Guilherme",
+      attested_at: "2026-11-30T10:00:00Z",
+      second_attested_by: null,
+      second_attested_by_name: null,
+      second_attested_at: null,
+      second_justification: null,
+      second_actor_is_signer: null,
+      revoked_at: null,
+      revocation_reason: null,
+    };
+
     const base = {
       canAttest: true,
       hiringOrigin: false,
       readOnlyView: false,
-      candidate: { storage_verified: true, caller_is_signer: false },
+      candidate: { storage_verified: true, caller_is_signer: false, attestations: [] },
     };
     expect(historicalDecisionBlockReason(base)).toBeNull();
+    // Signer is no longer hard-blocked; enters 2-step joint approval flow instead
     expect(
       historicalDecisionBlockReason({
         ...base,
-        candidate: { storage_verified: true, caller_is_signer: true },
+        candidate: { storage_verified: true, caller_is_signer: true, attestations: [] },
       }),
-    ).toContain("Segregação de funções");
+    ).toBeNull();
+    // Same signer cannot approve a second time
+    expect(
+      historicalDecisionBlockReason({
+        ...base,
+        callerUserId: "user-1",
+        decision: "attested",
+        candidate: { storage_verified: true, caller_is_signer: true, attestations: [pendingByU1] },
+      }),
+    ).toContain("já registrou a 1ª aprovação");
+    // Same signer may still record divergence
+    expect(
+      historicalDecisionBlockReason({
+        ...base,
+        callerUserId: "user-1",
+        decision: "divergent",
+        candidate: { storage_verified: true, caller_is_signer: true, attestations: [pendingByU1] },
+      }),
+    ).toBeNull();
     expect(historicalDecisionBlockReason({ ...base, canAttest: false })).toContain("permissão");
     expect(historicalDecisionBlockReason({ ...base, readOnlyView: true })).toContain(
       "somente leitura",
@@ -177,9 +237,78 @@ describe("signature-attestation rules", () => {
     expect(
       historicalDecisionBlockReason({
         ...base,
-        candidate: { storage_verified: false, caller_is_signer: false },
+        candidate: { storage_verified: false, caller_is_signer: false, attestations: [] },
       }),
     ).toContain("armazenamento privado");
     expect(shortFingerprint(VALID_HASH)).toBe("aaaaaaaa…aaaaaa");
+  });
+
+  it("resolves independent single-step, joint first-step, joint second-step and ignores superseded/revoked pending rows", () => {
+    const activePending: Omit<HistoricalAttestationSummary, "evidence_id"> = {
+      id: VALID_ID,
+      signed_fingerprint: VALID_HASH,
+      current_fingerprint: VALID_HASH,
+      matches_current: true,
+      effective: false,
+      superseded: false,
+      decision: "attested",
+      attestation_mode: "joint_signers",
+      approval_status: "pending_second_approval",
+      first_actor_is_signer: true,
+      justification: "Conferi todas as cláusulas do PDF assinado.",
+      attested_by: "user-signer-1",
+      attested_by_name: "Guilherme",
+      attested_at: "2026-11-30T10:00:00Z",
+      revoked_at: null,
+    };
+
+    const independent = resolveHistoricalApprovalFlow({
+      canAttest: true,
+      hiringOrigin: false,
+      readOnlyView: false,
+      callerUserId: "user-reviewer",
+      candidate: { storage_verified: true, caller_is_signer: false, attestations: [] },
+    });
+    expect(independent.step).toBe("independent_single");
+    expect(independent.reducedSegregationNotice).toBeNull();
+    expect(independent.attestBlockReason).toBeNull();
+
+    const signerFirst = resolveHistoricalApprovalFlow({
+      canAttest: true,
+      hiringOrigin: false,
+      readOnlyView: false,
+      callerUserId: "user-signer-1",
+      candidate: { storage_verified: true, caller_is_signer: true, attestations: [] },
+    });
+    expect(signerFirst.step).toBe("joint_first");
+    expect(signerFirst.reducedSegregationNotice).toContain("segregação reduzida");
+    expect(signerFirst.attestBlockReason).toBeNull();
+
+    const sameSignerBlocked = resolveHistoricalApprovalFlow({
+      canAttest: true,
+      hiringOrigin: false,
+      readOnlyView: false,
+      callerUserId: "user-signer-1",
+      candidate: { storage_verified: true, caller_is_signer: true, attestations: [activePending] },
+    });
+    expect(sameSignerBlocked.step).toBe("joint_second");
+    expect(sameSignerBlocked.attestBlockReason).toContain("1ª aprovação");
+
+    const secondSigner = resolveHistoricalApprovalFlow({
+      canAttest: true,
+      hiringOrigin: false,
+      readOnlyView: false,
+      callerUserId: "user-signer-2",
+      candidate: { storage_verified: true, caller_is_signer: true, attestations: [activePending] },
+    });
+    expect(secondSigner.step).toBe("joint_second");
+    expect(secondSigner.attestBlockReason).toBeNull();
+    expect(secondSigner.reducedSegregationNotice).toContain("segregação reduzida");
+    expect(secondSigner.reducedSegregationNotice).toContain("Guilherme");
+
+    const superseded = { ...activePending, matches_current: false };
+    const revoked = { ...activePending, revoked_at: "2026-11-30T11:00:00Z" };
+    const laterDecision = { ...activePending, superseded: true };
+    expect(findActivePendingAttestation([superseded, revoked, laterDecision])).toBeNull();
   });
 });

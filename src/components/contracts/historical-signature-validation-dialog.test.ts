@@ -12,6 +12,7 @@ const m = vi.hoisted(() => ({
   get: vi.fn(),
   attest: vi.fn(),
   pdf: vi.fn(),
+  success: vi.fn(),
   close: vi.fn(),
   user: "owner",
   workspace: "wk",
@@ -43,7 +44,7 @@ vi.mock("@/lib/contracts/signature-attestation.functions", () => ({
 vi.mock("@/lib/hiring/signature.functions", () => ({
   getSignedContractEvidenceUrl: m.pdf,
 }));
-vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: m.success } }));
 vi.mock("@/components/techhire/ui", () => ({
   CardSkeleton: () => createElement("div", { role: "status" }, "Carregando diagnóstico"),
 }));
@@ -85,6 +86,7 @@ let host: HTMLDivElement, root: Root, qc: QueryClient;
 function fixture(): HistoricalEvidenceDiagnostic {
   return {
     contract_id: contractId,
+    caller_user_id: m.user,
     current_fingerprint: originalFingerprint,
     journey_reason: "historical_evidence_requires_review",
     can_attest: true,
@@ -150,7 +152,11 @@ beforeEach(() => {
   });
   m.keys = new Set([viewKey, HISTORICAL_ATTEST_PERMISSION]);
   m.get.mockResolvedValue(fixture());
-  m.attest.mockResolvedValue({});
+  m.attest.mockResolvedValue({
+    decision: "attested",
+    approvalStatus: "completed",
+    attestationMode: "independent",
+  });
   m.pdf.mockResolvedValue("https://example.invalid/qa-signed.pdf");
   host = document.createElement("div");
   document.body.append(host);
@@ -419,4 +425,105 @@ it("labels a purchase counterparty as Prestadora and never presents a superseded
   expect(host.textContent).toContain("Divergência material registrada");
   expect(host.textContent).not.toContain("Atestação histórica válida para a versão atual");
   expect(m.attest).not.toHaveBeenCalled();
+});
+
+function pendingJointDiagnostic(firstActor = "first-reviewer-qa"): HistoricalEvidenceDiagnostic {
+  const diagnostic = fixture();
+  diagnostic.candidates[0].caller_is_signer = true;
+  diagnostic.candidates[0].attestations = [
+    {
+      id: "pending-qa",
+      signed_fingerprint: "c".repeat(64),
+      current_fingerprint: originalFingerprint,
+      matches_current: true,
+      effective: false,
+      superseded: false,
+      decision: "attested",
+      attestation_mode: "joint_signers",
+      approval_status: "pending_second_approval",
+      first_actor_is_signer: true,
+      attested_by: firstActor,
+      attested_by_name: "Primeiro revisor QA",
+      attested_at: "2026-11-18T12:00:00Z",
+      justification: "Primeira conferência independente dos termos do PDF",
+      revoked_at: null,
+    },
+  ];
+  return diagnostic;
+}
+
+it("lets an authorized signer explicitly submit only the first joint approval and reports the pending second step", async () => {
+  const diagnostic = fixture();
+  diagnostic.candidates[0].caller_is_signer = true;
+  m.get.mockResolvedValue(diagnostic);
+  m.attest.mockResolvedValue({
+    decision: "attested",
+    approvalStatus: "pending_second_approval",
+    attestationMode: "joint_signers",
+  });
+  await render();
+  expect(host.textContent).toContain("segregação reduzida");
+  expect(button("Confirmar 1ª aprovação").disabled).toBe(true);
+  expect(m.attest).not.toHaveBeenCalled();
+  await completeReview();
+  await click(button("Confirmar 1ª aprovação"));
+  expect(m.attest.mock.calls[0][0].data).toMatchObject({
+    decision: "attested",
+    expectedCurrentFingerprint: originalFingerprint,
+    confirmed: true,
+  });
+  expect(m.success).toHaveBeenCalledWith(
+    "1ª aprovação registrada. Aguardando 2ª aprovação de outro signatário ou revisor autorizado.",
+  );
+});
+
+it("allows a different authorized actor to review and complete the second approval without calling the first step complete", async () => {
+  m.get.mockResolvedValue(pendingJointDiagnostic());
+  m.attest.mockResolvedValue({
+    decision: "attested",
+    approvalStatus: "completed",
+    attestationMode: "joint_signers",
+  });
+  await render();
+  expect(host.textContent).toContain("1º aprovador: Primeiro revisor QA");
+  expect(host.textContent).toContain("Aguardando 2ª aprovação");
+  expect(host.textContent).not.toContain("Atestação histórica válida para a versão atual");
+  expect(button("Confirmar 2ª aprovação").disabled).toBe(true);
+  await completeReview();
+  await click(button("Confirmar 2ª aprovação"));
+  expect(m.attest).toHaveBeenCalledTimes(1);
+  expect(m.attest.mock.calls[0][0].data).toMatchObject({
+    decision: "attested",
+    expectedCurrentFingerprint: originalFingerprint,
+  });
+  expect(m.success).toHaveBeenCalledWith("Atestação histórica concluída para a versão atual.");
+});
+
+it("blocks the first actor from approving twice but preserves their explicit material-divergence decision", async () => {
+  m.get.mockResolvedValue(pendingJointDiagnostic(m.user));
+  m.attest.mockResolvedValue({
+    decision: "divergent",
+    approvalStatus: "completed",
+    attestationMode: "independent",
+  });
+  await render();
+  expect(host.textContent).toContain("Você já registrou a 1ª aprovação");
+  expect(button("Concluir 2ª aprovação da equivalência").disabled).toBe(true);
+  expect(m.attest).not.toHaveBeenCalled();
+  await click(button("Registrar divergência (exigir nova assinatura)"));
+  await completeReview();
+  await click(button("Registrar divergência material"));
+  expect(m.attest).toHaveBeenCalledTimes(1);
+  expect(m.attest.mock.calls[0][0].data).toMatchObject({ decision: "divergent", confirmed: true });
+});
+
+it("does not claim completed approval when the post-save status is unavailable", async () => {
+  m.attest.mockResolvedValue({ decision: "attested", approvalStatus: null, attestationMode: null });
+  await render();
+  await completeReview();
+  await click(button("Confirmar atestação histórica"));
+  expect(m.success).toHaveBeenCalledWith(
+    "Conferência registrada. Recarregue o histórico para confirmar seu estado atual.",
+  );
+  expect(m.success).not.toHaveBeenCalledWith("Atestação histórica concluída para a versão atual.");
 });

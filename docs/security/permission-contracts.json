@@ -10330,7 +10330,7 @@
         "src/routes/_authenticated/settings.esign.tsx": "7a285fee5c59ada113d69aeaa9c174c56c40ccf97009d3e32815ef46868d5c5f",
         "drizzle/migrations/0309_hiring_signature_evidence.sql": "c6b987b07b48893eb357f691847550659eb9c3bbc50268084713719e31c1f852",
         "drizzle/migrations/0310_hiring_recruitment_authorization.sql": "ebe0575b8b21f78d49302a69ecce109ca49f43d106d678411b2aec89d8cc4fac",
-        "src/components/hiring/contract-signature-card.tsx": "f56f660303b7f4f9b2c7e4ad5f64fbad73c3091a95738c7563fd629b4f402720",
+        "src/components/hiring/contract-signature-card.tsx": "bebaca513a5aac6201f8f6d5a00859a05c27e502c92581967406ed2b7825c7fb",
         "src/components/hiring/recruitment-authorization-panel.tsx": "63999fab8527aaba7d5bce74450e4c9730b86a54a45104f9952d28de00ad4f8d",
         "src/lib/hiring/recruitment.functions.ts": "0d4a95d986c293d338ae804a8a4cf344a9d0611cc1185fa1741208a513702199",
         "src/lib/hiring/recruitment.server.ts": "da927ffd9dc2d635d25ec9d7989ac562032d24ec48eba1d2fafc775fb4bb5f24",
@@ -12617,7 +12617,7 @@
       "kind": "presentation",
       "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access.",
       "files": {
-        "src/integrations/supabase/types.ts": "91272284f574e14dfaa93f68817a1698ad8d38ad100cff6c255f3245d5b39f48"
+        "src/integrations/supabase/types.ts": "7f01a77fb9ff7be519326cb620c78cc8ef0521268a2fadc514719c51e49c67b8"
       }
     },
     {
@@ -34807,7 +34807,7 @@
       "database": [],
       "tests": {},
       "files": {
-        "src/lib/contracts/signature-attestation.ts": "bc0fa4ffc06dccf333962f8f72f329214147e89d2a5e5bad32a3ef20832c0cec"
+        "src/lib/contracts/signature-attestation.ts": "f638e29977226644903236280eb9cc923e9ec3ebf8b9f358954732258d8f572f"
       }
     },
     {
@@ -34827,7 +34827,7 @@
         "techcontracts.signature_evidence.view.workspace",
         "techcontracts.signature_evidence.attest.workspace"
       ],
-      "rationale": "Assisted human verification of historical external signature evidence whose hash diverged from current contract fingerprint. Enforces active workspace/membership, dedicated permission techcontracts.signature_evidence.attest.workspace (deny prevails, no automatic grants), non-signer segregation of duties, double confirmation, and exact current-fingerprint binding. Advances only commercial deal journey while leaving TechHire hiring_contract_signature_reason, billing, and financial tasks untouched. Forward hardening preserves actual source SELECT policies and field masks, isolates purchase diagnostics from sales drafts, marks incomplete comparisons explicitly, and treats the latest human decision for the same evidence/fingerprint as authoritative while retaining prior decisions. No real attestation or human permission grant is part of this release.",
+      "rationale": "Assisted human verification of historical external signature evidence whose hash diverged from current contract fingerprint. Enforces active workspace/membership, dedicated permission techcontracts.signature_evidence.attest.workspace (deny prevails, no automatic grants), independent-review or two-distinct-person joint-review segregation of duties, double confirmation, and exact current-fingerprint binding. Advances only commercial deal journey while leaving TechHire hiring_contract_signature_reason, billing, and financial tasks untouched. Forward hardening preserves actual source SELECT policies and field masks, isolates purchase diagnostics from sales drafts, marks incomplete comparisons explicitly, and treats the latest human decision for the same evidence/fingerprint as authoritative while retaining prior decisions. No real attestation or human permission grant is part of this release. Joint approval retains the first human review as pending until a second distinct authorized human confirms, and a later divergent decision supersedes completed as well as pending reviews.",
       "controls": [
         {
           "file": "src/lib/access-control/enforce.server.ts",
@@ -34922,6 +34922,22 @@
         {
           "file": "drizzle/migrations/0513_contract_signature_attestation_hardening.sql",
           "symbol": "contract_sig_attest_read"
+        },
+        {
+          "file": "drizzle/migrations/0512_contract_joint_signer_attestation.sql",
+          "symbol": "contract_historical_attestation_valid"
+        },
+        {
+          "file": "drizzle/migrations/0512_contract_joint_signer_attestation.sql",
+          "symbol": "contract_attest_historical_evidence"
+        },
+        {
+          "file": "drizzle/migrations/0512_contract_joint_signer_attestation.sql",
+          "symbol": "contract_historical_evidence_diagnostic"
+        },
+        {
+          "file": "drizzle/migrations/0512_contract_joint_signer_attestation.sql",
+          "symbol": "hiring_contract_signature_context"
         }
       ],
       "tests": {
@@ -34948,10 +34964,11 @@
       },
       "files": {
         "drizzle/migrations/0511_contract_historical_signature_attestation.sql": "260bf86e9d60c9af63e2426a2a9b3dfaaadd7871545947adda622e1f5c792955",
-        "src/lib/contracts/signature-attestation.functions.ts": "daa3014a69d27c6eaebf36d47898f8f8b754708b55c3405d78015838bcc8e03a",
-        "src/components/contracts/historical-signature-diagnostic-panel.tsx": "2eabd6597f4aff5355a3a8408dc8a4d3e3dda2ea597f3858e2e377940dd53a41",
-        "src/components/contracts/historical-signature-validation-dialog.tsx": "7fa46de2bbea928222ef07224f96ca2886fc5599d94b7ecf706b2dda526214a4",
-        "drizzle/migrations/0513_contract_signature_attestation_hardening.sql": "1561d24d64e1bb528a86c21037b15d1ca6d041970ed5f05e46a7194f629e7cfe"
+        "src/lib/contracts/signature-attestation.functions.ts": "bfd2efbb23b76f454531601d3f3afe6152bae8fff1a875007e57216833878e52",
+        "src/components/contracts/historical-signature-diagnostic-panel.tsx": "9f26011cd88872e3da416679fc7aff1969442cc7d6a570ed48adcfd158fe9238",
+        "src/components/contracts/historical-signature-validation-dialog.tsx": "8d060b690b21cf9a768bc0e231f3c285b697310d0a87d2801a5e937005dcbb5e",
+        "drizzle/migrations/0513_contract_signature_attestation_hardening.sql": "67dec8456bf4e20ae07f63034232ea221a3d3f33d7cf9ddd01cca93efcae3415",
+        "drizzle/migrations/0512_contract_joint_signer_attestation.sql": "0dd7b342cae1642d9d90dd8ccdf21f80043ad711e14de5ddbdd80c2608212340"
       }
     },
     {

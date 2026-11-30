@@ -8,7 +8,7 @@ route_pattern:
 min_permission:
 audience: internal
 sort_order: 3
-version: 8
+version: 9
 is_published: true
 ---
 # Permissões do TechContracts
@@ -37,7 +37,7 @@ Artigos internos usam o acesso ao módulo e às permissões efetivas do workspac
 | Liberar faturamento por aceite | Aceite vigente de contrato de prestação + techcontracts.contract_acceptance_billing.manage.workspace, cobrança e criação/leitura financeira verificadas no servidor |
 | Associação ao catálogo | Caminho da ficha exige techservice.services.create.own |
 | Evidência de assinatura | techcontracts.signature_evidence.view.workspace; gerenciar exige manage.workspace e capacidade do servidor |
-| Atestar evidência histórica | techcontracts.signature_evidence.attest.workspace + leitura da evidência e do contrato; bloqueado para signatários do próprio documento e modo somente leitura; libera apenas avanço comercial da versão conferida (não libera TechHire nem faturamento) |
+| Atestar evidência histórica | techcontracts.signature_evidence.attest.workspace + leitura da evidência e do contrato; revisor independente atesta em 1 etapa; signatários exigem aprovação conjunta por 2 pessoas distintas (com registro de segregação reduzida); bloqueado em modo somente leitura; libera apenas avanço comercial da versão conferida (não libera TechHire nem faturamento) |
 | Preparação de assinatura | Também criação em techcontracts.esign no escopo aceito |
 | Medições | Leitura do contrato + techprojects.billing_config / measurements / profitability, conforme seção |
 | Provisões | techfinance.provisions e acesso a tarifas de TechProjects, conforme ação |

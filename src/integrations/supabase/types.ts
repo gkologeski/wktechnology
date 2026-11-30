@@ -8361,6 +8361,8 @@ export type Database = {
       }
       contract_signature_attestations: {
         Row: {
+          approval_status: string
+          attestation_mode: string
           attested_at: string
           attested_by: string
           checklist: Json
@@ -8368,15 +8370,23 @@ export type Database = {
           current_fingerprint: string
           decision: string
           evidence_id: string
+          first_actor_is_signer: boolean
           id: string
           justification: string
           revocation_reason: string | null
           revoked_at: string | null
           revoked_by: string | null
+          second_actor_is_signer: boolean | null
+          second_attested_at: string | null
+          second_attested_by: string | null
+          second_checklist: Json | null
+          second_justification: string | null
           signed_fingerprint: string
           workspace_id: string
         }
         Insert: {
+          approval_status?: string
+          attestation_mode?: string
           attested_at?: string
           attested_by: string
           checklist?: Json
@@ -8384,15 +8394,23 @@ export type Database = {
           current_fingerprint: string
           decision: string
           evidence_id: string
+          first_actor_is_signer?: boolean
           id?: string
           justification: string
           revocation_reason?: string | null
           revoked_at?: string | null
           revoked_by?: string | null
+          second_actor_is_signer?: boolean | null
+          second_attested_at?: string | null
+          second_attested_by?: string | null
+          second_checklist?: Json | null
+          second_justification?: string | null
           signed_fingerprint: string
           workspace_id: string
         }
         Update: {
+          approval_status?: string
+          attestation_mode?: string
           attested_at?: string
           attested_by?: string
           checklist?: Json
@@ -8400,11 +8418,17 @@ export type Database = {
           current_fingerprint?: string
           decision?: string
           evidence_id?: string
+          first_actor_is_signer?: boolean
           id?: string
           justification?: string
           revocation_reason?: string | null
           revoked_at?: string | null
           revoked_by?: string | null
+          second_actor_is_signer?: boolean | null
+          second_attested_at?: string | null
+          second_attested_by?: string | null
+          second_checklist?: Json | null
+          second_justification?: string | null
           signed_fingerprint?: string
           workspace_id?: string
         }

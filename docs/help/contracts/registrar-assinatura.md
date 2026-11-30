@@ -8,7 +8,7 @@ route_pattern: /contracts/$id
 min_permission:
 audience: internal
 sort_order: 37
-version: 7
+version: 8
 is_published: true
 ---
 # Preparar e registrar evidência de assinatura no contrato
@@ -60,9 +60,11 @@ Quando uma evidência externa já concluída (por exemplo, PDF final do ForSign)
 
 Regras e limites:
 - Exige a permissão dedicada `techcontracts.signature_evidence.attest.workspace` (sem concessão automática a cargos) além da leitura de evidências e do contrato.
-- **Segregação de funções:** quem figurou como signatário do próprio documento não pode atestar a própria evidência histórica; outro revisor autorizado deve conduzir a conferência.
+- **Revisor independente (preferido):** quando a pessoa autorizada não figurou como signatária do documento, a atestação é concluída em 1 etapa.
+- **Aprovação conjunta entre signatários (segregação reduzida):** quando quem revisa também é signatário do documento, a primeira conferência grava o pedido como **Aguardando 2ª aprovação** (com aviso explícito de segregação reduzida na tela e na trilha). A etapa só é liberada depois que uma segunda pessoa distinta autorizada (outro signatário ou revisor independente) conferir o PDF, preencher o checklist e registrar justificativa própria. A mesma pessoa nunca pode aprovar duas vezes.
+- Divergência material registrada por qualquer pessoa autorizada encerra imediatamente eventual pedido pendente de 2ª aprovação e mantém a etapa bloqueada para nova assinatura.
 - A atestação nunca altera hashes históricos, não marca o contrato como assinado, não libera recrutamento TechHire, não cria lançamentos financeiros e não encerra tarefas financeiras automaticamente.
-- Qualquer alteração posterior no contrato altera seu hash atual e invalida automaticamente a atestação histórica anterior.
+- Qualquer alteração posterior no contrato altera seu hash atual e invalida automaticamente tanto pedidos pendentes de 2ª aprovação quanto atestações históricas anteriores.
 
 ## Conferência histórica e privacidade
 

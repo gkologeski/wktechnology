@@ -18,9 +18,11 @@ const container = "techerp-hist-attest-" + randomUUID();
 const W = "aaaaaaaa-0000-4000-8000-000000000001",
   B = "aaaaaaaa-0000-4000-8000-000000000002";
 const U_REVIEWER = "bbbbbbbb-0000-4000-8000-000000000001",
-  U_SIGNER = "bbbbbbbb-0000-4000-8000-000000000002";
+  U_SIGNER = "bbbbbbbb-0000-4000-8000-000000000002",
+  U_SIGNER_2 = "bbbbbbbb-0000-4000-8000-000000000003";
 const R_REVIEWER = "30000000-0000-4000-8000-000000000001",
-  R_SIGNER = "30000000-0000-4000-8000-000000000002";
+  R_SIGNER = "30000000-0000-4000-8000-000000000002",
+  R_SIGNER_2 = "30000000-0000-4000-8000-000000000003";
 const C = "cccccccc-0000-4000-8000-000000000001",
   L = "dddddddd-0000-4000-8000-000000000001";
 const D = "eeeeeeee-0000-4000-8000-000000000001",
@@ -262,7 +264,13 @@ beforeAll(async () => {
       ('techcontracts.contract_drafts','contract_drafts','client_note',true,ARRAY['client_note']);
   `);
   await db.unsafe(
+    "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO authenticated,service_role",
+  );
+  await db.unsafe(
     readFileSync("drizzle/migrations/0511_contract_historical_signature_attestation.sql", "utf8"),
+  );
+  await db.unsafe(
+    readFileSync("drizzle/migrations/0512_contract_joint_signer_attestation.sql", "utf8"),
   );
   await db.unsafe(
     readFileSync("drizzle/migrations/0513_contract_signature_attestation_hardening.sql", "utf8"),
@@ -319,6 +327,13 @@ beforeEach(async () => {
       "techsales.contacts.view.workspace",
     ])
       await db`INSERT INTO job_role_permission_overrides(workspace_id,role_id,permission_key,effect)values(${W},${role},${key},'grant')`;
+  await db`INSERT INTO auth.users(id,email)VALUES(${U_SIGNER_2},'second-signer@example.test')`;
+  await db`INSERT INTO profiles(id,full_name,active_workspace_id)VALUES(${U_SIGNER_2},'Second signer',${W})`;
+  await db`INSERT INTO workspace_members(workspace_id,user_id,status)VALUES(${W},${U_SIGNER_2},'active')`;
+  await db`INSERT INTO job_roles(id,workspace_id)VALUES(${R_SIGNER_2},${W})`;
+  await db`INSERT INTO user_job_roles(role_id,user_id,workspace_id)VALUES(${R_SIGNER_2},${U_SIGNER_2},${W})`;
+  await db`INSERT INTO job_role_permission_overrides(workspace_id,role_id,permission_key,effect)
+    SELECT workspace_id,${R_SIGNER_2},permission_key,effect FROM job_role_permission_overrides WHERE role_id=${R_SIGNER}`;
   await db`INSERT INTO public.companies(id, workspace_id, name, cnpj) VALUES (${C}, ${W}, 'NEXID LTDA', '12.345.678/0001-99')`;
   await db`INSERT INTO public.legal_entities(id, workspace_id, active, cnpj, name) VALUES (${L}, ${W}, true, '11.222.333/0001-81', 'GM Kologeski & Cia Ltda ME')`;
   await db`INSERT INTO public.deals(id, workspace_id, company_id) VALUES (${D}, ${W}, ${C})`;
@@ -334,6 +349,7 @@ beforeEach(async () => {
   await db`INSERT INTO storage.objects(bucket_id, name, user_metadata) VALUES ('contract-signature-evidence', ${filePath}, ${db.json({ sha256: fileHash })})`;
   await db`INSERT INTO public.contract_forsign_operations(workspace_id, contract_id, evidence_id, contract_hash, operation_id, members, completed_at)
     VALUES (${W}, ${K}, ${E}, ${signedHash}, 803, ${db.json([{ name: "Guilherme", email: "guilherme@wktechnology.com.br", role: "CONTRATADO" }])}, now() - interval '10 days')`;
+  await db`UPDATE contract_forsign_operations SET members=members||'[{"name":"Second signer","email":"second-signer@example.test","role":"CONTRATANTE"}]'::jsonb WHERE contract_id=${K}`;
   await db`INSERT INTO public.services(id, workspace_id, contract_id, owner_id, name, status, quantity, unit_price, currency, updated_at)
     VALUES (${randomUUID()}, ${W}, ${K}, ${U_REVIEWER}, 'Consultoria Técnica', 'active', 111, 170, 'BRL', now() - interval '9 days')`;
 });
@@ -460,7 +476,7 @@ it("historical attestation rejects inactive member", async () => {
   ).rejects.toThrow("Sem permissão para atestar evidência histórica");
 });
 
-it("enforces segregation of duties (signer cannot attest), divergent decision, read-only block and direct write denial", async () => {
+it("keeps signer first approval pending, divergent decision blocked, read-only block and direct write denial", async () => {
   const diagSigner = await asUser(
     U_SIGNER,
     (tx) => tx`SELECT public.contract_historical_evidence_diagnostic(${W}, ${K}) AS d`,
@@ -471,13 +487,20 @@ it("enforces segregation of duties (signer cannot attest), divergent decision, r
   };
   expect(dSigner.candidates[0]!.caller_is_signer).toBe(true);
 
-  await expect(
-    asUser(
-      U_SIGNER,
-      (tx) =>
-        tx`SELECT public.contract_attest_historical_evidence(${W}, ${K}, ${E}, ${dSigner.current_fingerprint}, 'attested', ${tx.json(FULL_CHECKLIST)}, ${JUSTIFICATION}, true)`,
-    ),
-  ).rejects.toThrow("Signatário do documento não pode atestar");
+  await asUser(
+    U_SIGNER,
+    (tx) =>
+      tx`SELECT public.contract_attest_historical_evidence(${W},${K},${E},${dSigner.current_fingerprint},'attested',${tx.json(FULL_CHECKLIST)},${JUSTIFICATION},true)`,
+  );
+  const pending = await asUser(
+    U_SIGNER,
+    (tx) => tx`SELECT hiring_contract_signature_context(${W},${K}) c`,
+  );
+  expect(pending[0].c.journey_reason).toContain("Assinatura verificável");
+  expect(pending[0].c.attestations[0]).toMatchObject({
+    approval_status: "pending_second_approval",
+    effective: false,
+  });
 
   // Read-only view ("Ver como") blocked
   await expect(
@@ -754,20 +777,30 @@ async function selectPf() {
   return contact;
 }
 it("PF identity is readable but historical attestation remains unavailable because the fingerprint does not bind CPF", async () => {
-  const contact=await selectPf();
-  const d=await diagnostic();
-  expect(d.comparison).toMatchObject({available:false,parties_available:false,drafts_available:false});
+  const contact = await selectPf();
+  const d = await diagnostic();
+  expect(d.comparison).toMatchObject({
+    available: false,
+    parties_available: false,
+    drafts_available: false,
+  });
   expect(JSON.stringify(d)).toContain("Prestador Pessoa física");
   expect(JSON.stringify(d)).toContain("123.456.789-00");
   expect(JSON.stringify(d)).not.toContain("NEXID LTDA");
   expect(d.can_attest).toBe(false);
-  await expect(decide("attested",d.current_fingerprint)).rejects.toMatchObject({code:"42501"});
+  await expect(decide("attested", d.current_fingerprint)).rejects.toMatchObject({ code: "42501" });
   await db`update contacts set custom_fields='{"cpf":"999.888.777-66"}' where id=${contact}`;
-  const changed=await diagnostic();
+  const changed = await diagnostic();
   expect(changed.current_fingerprint).toBe(d.current_fingerprint);
   expect(changed.can_attest).toBe(false);
-  await expect(decide("attested",changed.current_fingerprint)).rejects.toMatchObject({code:"42501"});
-  expect((await db`select count(*)::integer n from contract_signature_attestations where contract_id=${K}`)[0].n).toBe(0);
+  await expect(decide("attested", changed.current_fingerprint)).rejects.toMatchObject({
+    code: "42501",
+  });
+  expect(
+    (
+      await db`select count(*)::integer n from contract_signature_attestations where contract_id=${K}`
+    )[0].n,
+  ).toBe(0);
 });
 it("PF identity hidden by actual contact RLS or missing CPF is explicitly unavailable", async () => {
   const contact = await selectPf();
@@ -794,3 +827,358 @@ it.each(["hidden", "masked"])(
     });
   },
 );
+
+it("enforces joint two-signer approval, blocks same signer twice, records reduced segregation and invalidates on edit", async () => {
+  const diagSigner = await asUser(
+    U_SIGNER,
+    (tx) => tx`SELECT public.contract_historical_evidence_diagnostic(${W}, ${K}) AS d`,
+  );
+  const dSigner = diagSigner[0]!.d as {
+    caller_user_id: string;
+    current_fingerprint: string;
+    candidates: { caller_is_signer: boolean }[];
+  };
+  expect(dSigner.caller_user_id).toBe(U_SIGNER);
+  expect(dSigner.candidates[0]!.caller_is_signer).toBe(true);
+
+  // Step 1: First signer submits attestation -> pending_second_approval (journey STILL blocked)
+  const firstId = await asUser(
+    U_SIGNER,
+    (tx) =>
+      tx`SELECT public.contract_attest_historical_evidence(${W}, ${K}, ${E}, ${dSigner.current_fingerprint}, 'attested', ${tx.json(FULL_CHECKLIST)}, ${JUSTIFICATION}, true) AS id`,
+  );
+  expect(firstId[0]!.id).toBeTruthy();
+
+  const ctxAfterFirst = await asUser(
+    U_SIGNER,
+    (tx) => tx`SELECT public.hiring_contract_signature_context(${W}, ${K}) AS c`,
+  );
+  const cFirst = ctxAfterFirst[0]!.c as {
+    reason: string | null;
+    journey_reason: string | null;
+    attestations: {
+      attestation_mode: string;
+      approval_status: string;
+      attested_by: string;
+      second_attested_by: string | null;
+    }[];
+  };
+  expect(cFirst.journey_reason).toContain("Assinatura verificável da versão atual ausente");
+  expect(cFirst.reason).not.toBeNull();
+  expect(cFirst.attestations[0]!.attestation_mode).toBe("joint_signers");
+  expect(cFirst.attestations[0]!.approval_status).toBe("pending_second_approval");
+  expect(cFirst.attestations[0]!.second_attested_by).toBeNull();
+
+  // Same signer cannot perform 2nd approval
+  await expect(
+    asUser(
+      U_SIGNER,
+      (tx) =>
+        tx`SELECT public.contract_attest_historical_evidence(${W}, ${K}, ${E}, ${dSigner.current_fingerprint}, 'attested', ${tx.json(FULL_CHECKLIST)}, ${JUSTIFICATION}, true)`,
+    ),
+  ).rejects.toThrow("A mesma pessoa não pode registrar a 1ª e a 2ª aprovação");
+
+  // Step 2: Second distinct signer completes attestation -> completed (journey unblocked, TechHire still blocked)
+  const secondJust =
+    "Segunda conferência independente do PDF ForSign 803; partes, valor de R$ 18.870 e 111h conferem integralmente.";
+  const secondId = await asUser(
+    U_SIGNER_2,
+    (tx) =>
+      tx`SELECT public.contract_attest_historical_evidence(${W}, ${K}, ${E}, ${dSigner.current_fingerprint}, 'attested', ${tx.json(FULL_CHECKLIST)}, ${secondJust}, true) AS id`,
+  );
+  expect(secondId[0]!.id).toBe(firstId[0]!.id);
+
+  const ctxAfterSecond = await asUser(
+    U_SIGNER_2,
+    (tx) => tx`SELECT public.hiring_contract_signature_context(${W}, ${K}) AS c`,
+  );
+  const cSecond = ctxAfterSecond[0]!.c as {
+    reason: string | null;
+    journey_reason: string | null;
+    attestations: {
+      attestation_mode: string;
+      approval_status: string;
+      attested_by: string;
+      second_attested_by: string | null;
+      second_justification: string | null;
+      second_actor_is_signer: boolean | null;
+    }[];
+  };
+  expect(cSecond.journey_reason).toBeNull();
+  expect(cSecond.reason).not.toBeNull();
+  expect(cSecond.attestations[0]!.attestation_mode).toBe("joint_signers");
+  expect(cSecond.attestations[0]!.approval_status).toBe("completed");
+  expect(cSecond.attestations[0]!.attested_by).toBe(U_SIGNER);
+  expect(cSecond.attestations[0]!.second_attested_by).toBe(U_SIGNER_2);
+  expect(cSecond.attestations[0]!.second_justification).toBe(secondJust);
+  expect(cSecond.attestations[0]!.second_actor_is_signer).toBe(true);
+
+  const events =
+    await db`SELECT kind, details FROM public.hiring_signature_events WHERE contract_id = ${K} ORDER BY created_at`;
+  expect(events.map((e) => e.kind)).toEqual([
+    "historical_attestation_first_approved",
+    "external_attested",
+  ]);
+  expect((events[1]!.details as { reduced_segregation?: boolean }).reduced_segregation).toBe(true);
+
+  // Contract edit after completion invalidates the joint attestation automatically
+  await db`UPDATE public.contracts SET body_html = '<p>Edição após aprovação conjunta</p>' WHERE id = ${K}`;
+  const ctxAfterEdit = await asUser(
+    U_SIGNER_2,
+    (tx) => tx`SELECT public.hiring_contract_signature_context(${W}, ${K}) AS c`,
+  );
+  expect((ctxAfterEdit[0]!.c as { journey_reason: string | null }).journey_reason).toContain(
+    "Assinatura verificável da versão atual ausente",
+  );
+});
+
+it("invalidates pending 1st approval if contract changes before 2nd approval", async () => {
+  const diagBefore = await asUser(
+    U_SIGNER,
+    (tx) => tx`SELECT public.contract_historical_evidence_diagnostic(${W}, ${K}) AS d`,
+  );
+  const fp1 = (diagBefore[0]!.d as { current_fingerprint: string }).current_fingerprint;
+
+  await asUser(
+    U_SIGNER,
+    (tx) =>
+      tx`SELECT public.contract_attest_historical_evidence(${W}, ${K}, ${E}, ${fp1}, 'attested', ${tx.json(FULL_CHECKLIST)}, ${JUSTIFICATION}, true)`,
+  );
+
+  // Contract edited before 2nd approval
+  await db`UPDATE public.contracts SET body_html = '<p>Alteração entre a 1ª e 2ª aprovação</p>' WHERE id = ${K}`;
+
+  // Stale fingerprint rejected
+  await expect(
+    asUser(
+      U_SIGNER_2,
+      (tx) =>
+        tx`SELECT public.contract_attest_historical_evidence(${W}, ${K}, ${E}, ${fp1}, 'attested', ${tx.json(FULL_CHECKLIST)}, ${JUSTIFICATION}, true)`,
+    ),
+  ).rejects.toThrow("O contrato foi alterado durante a conferência");
+
+  // Reloading with new fingerprint starts a fresh 1st approval, does NOT complete old pending row
+  const diagAfter = await asUser(
+    U_SIGNER_2,
+    (tx) => tx`SELECT public.contract_historical_evidence_diagnostic(${W}, ${K}) AS d`,
+  );
+  const fp2 = (diagAfter[0]!.d as { current_fingerprint: string }).current_fingerprint;
+  expect(fp2).not.toBe(fp1);
+
+  await asUser(
+    U_SIGNER_2,
+    (tx) =>
+      tx`SELECT public.contract_attest_historical_evidence(${W}, ${K}, ${E}, ${fp2}, 'attested', ${tx.json(FULL_CHECKLIST)}, ${JUSTIFICATION}, true)`,
+  );
+  const ctx = await asUser(
+    U_SIGNER_2,
+    (tx) => tx`SELECT public.hiring_contract_signature_context(${W}, ${K}) AS c`,
+  );
+  expect((ctx[0]!.c as { journey_reason: string | null }).journey_reason).toContain(
+    "Assinatura verificável da versão atual ausente",
+  );
+});
+
+it("closes pending joint approval on divergence, allows independent reviewer as 2nd approver, blocks read-only and direct writes", async () => {
+  const diagSigner = await asUser(
+    U_SIGNER,
+    (tx) => tx`SELECT public.contract_historical_evidence_diagnostic(${W}, ${K}) AS d`,
+  );
+  const fp = (diagSigner[0]!.d as { current_fingerprint: string }).current_fingerprint;
+
+  // Signer 1 starts joint approval
+  const pendingId = await asUser(
+    U_SIGNER,
+    (tx) =>
+      tx`SELECT public.contract_attest_historical_evidence(${W}, ${K}, ${E}, ${fp}, 'attested', ${tx.json(FULL_CHECKLIST)}, ${JUSTIFICATION}, true) AS id`,
+  );
+
+  // Read-only view ("Ver como") blocked
+  await expect(
+    asUser(
+      U_SIGNER_2,
+      (tx) =>
+        tx`SELECT public.contract_attest_historical_evidence(${W}, ${K}, ${E}, ${fp}, 'attested', ${tx.json(FULL_CHECKLIST)}, ${JUSTIFICATION}, true)`,
+      true,
+    ),
+  ).rejects.toThrow("Sem permissão para atestar evidência histórica");
+
+  // Divergent decision by Signer 2 closes the pending request and keeps journey blocked
+  await asUser(
+    U_SIGNER_2,
+    (tx) =>
+      tx`SELECT public.contract_attest_historical_evidence(${W}, ${K}, ${E}, ${fp}, 'divergent', ${tx.json({ pdf_reviewed: true })}, ${JUSTIFICATION}, true)`,
+  );
+  const ctxAfterDiv = await asUser(
+    U_REVIEWER,
+    (tx) => tx`SELECT public.hiring_contract_signature_context(${W}, ${K}) AS c`,
+  );
+  expect((ctxAfterDiv[0]!.c as { journey_reason: string | null }).journey_reason).toContain(
+    "Assinatura verificável da versão atual ausente",
+  );
+  const closedPending =
+    await db`SELECT revoked_at, revocation_reason FROM public.contract_signature_attestations WHERE id = ${pendingId[0]!.id}`;
+  expect(closedPending[0]!.revoked_at).not.toBeNull();
+  expect(closedPending[0]!.revocation_reason).toContain("divergência material");
+
+  // Signer 1 starts a new joint approval and independent reviewer completes it as 2nd approver
+  const pendingId2 = await asUser(
+    U_SIGNER,
+    (tx) =>
+      tx`SELECT public.contract_attest_historical_evidence(${W}, ${K}, ${E}, ${fp}, 'attested', ${tx.json(FULL_CHECKLIST)}, ${JUSTIFICATION}, true) AS id`,
+  );
+  await asUser(
+    U_REVIEWER,
+    (tx) =>
+      tx`SELECT public.contract_attest_historical_evidence(${W}, ${K}, ${E}, ${fp}, 'attested', ${tx.json(FULL_CHECKLIST)}, ${JUSTIFICATION}, true)`,
+  );
+  const completedRow =
+    await db`SELECT approval_status, second_attested_by, second_actor_is_signer FROM public.contract_signature_attestations WHERE id = ${pendingId2[0]!.id}`;
+  expect(completedRow[0]!.approval_status).toBe("completed");
+  expect(completedRow[0]!.second_attested_by).toBe(U_REVIEWER);
+  expect(completedRow[0]!.second_actor_is_signer).toBe(false);
+
+  // Direct INSERT and UPDATE on contract_signature_attestations are blocked for authenticated
+  await expect(
+    asUser(
+      U_REVIEWER,
+      (tx) =>
+        tx`INSERT INTO public.contract_signature_attestations(workspace_id, contract_id, evidence_id, signed_fingerprint, current_fingerprint, decision, justification, attested_by)
+         VALUES (${W}, ${K}, ${E}, ${"a".repeat(64)}, ${fp}, 'attested', ${JUSTIFICATION}, ${U_REVIEWER})`,
+    ),
+  ).rejects.toThrow("permission denied");
+  await expect(
+    asUser(
+      U_SIGNER,
+      (tx) =>
+        tx`UPDATE public.contract_signature_attestations SET approval_status = 'completed' WHERE id = ${pendingId2[0]!.id}`,
+    ),
+  ).rejects.toThrow("permission denied");
+});
+
+it("a completed joint decision is superseded by divergence and can only restart through a new explicit two-actor cycle", async () => {
+  const fp = (await diagnostic()).current_fingerprint;
+  const call = (actor: string, decision = "attested") =>
+    asUser(
+      actor,
+      (tx) =>
+        tx`select contract_attest_historical_evidence(${W},${K},${E},${fp},${decision},${tx.json(decision === "attested" ? FULL_CHECKLIST : { pdf_reviewed: true })},${JUSTIFICATION},true) id`,
+    );
+  const first = (await call(U_SIGNER))[0].id as string;
+  expect((await diagnostic()).candidates[0].attestations.find((a) => a.id === first)).toMatchObject(
+    { effective: false },
+  );
+  await call(U_SIGNER_2);
+  expect((await diagnostic()).candidates[0].attestations.find((a) => a.id === first)).toMatchObject(
+    { effective: true },
+  );
+  await call(U_SIGNER_2, "divergent");
+  let d = await diagnostic();
+  expect(d.journey_reason).toContain("Assinatura verificável");
+  expect(d.candidates[0].attestations.find((a) => a.id === first)).toMatchObject({
+    effective: false,
+    superseded: true,
+  });
+  const next = (await call(U_SIGNER))[0].id as string;
+  expect(next).not.toBe(first);
+  d = await diagnostic();
+  expect(d.journey_reason).toContain("Assinatura verificável");
+  expect(d.candidates[0].attestations.find((a) => a.id === next)).toMatchObject({
+    effective: false,
+  });
+  await call(U_REVIEWER);
+  expect((await diagnostic()).journey_reason).toBeNull();
+});
+it.each(["missing", "deny", "inactive", "foreign", "readonly", "hidden-source"])(
+  "second approval rejects %s authority and leaves the first decision pending",
+  async (scenario) => {
+    const fp = (await diagnostic()).current_fingerprint;
+    const first = await asUser(
+      U_SIGNER,
+      (tx) =>
+        tx`select contract_attest_historical_evidence(${W},${K},${E},${fp},'attested',${tx.json(FULL_CHECKLIST)},${JUSTIFICATION},true) id`,
+    );
+    if (scenario === "missing")
+      await db`delete from job_role_permission_overrides where role_id=${R_SIGNER_2} and permission_key='techcontracts.signature_evidence.attest.workspace'`;
+    if (scenario === "deny")
+      await db`update job_role_permission_overrides set effect='deny' where role_id=${R_SIGNER_2} and permission_key='techcontracts.signature_evidence.attest.workspace'`;
+    if (scenario === "inactive")
+      await db`update workspace_members set status='inactive' where workspace_id=${W} and user_id=${U_SIGNER_2}`;
+    if (scenario === "foreign") {
+      await db`insert into workspace_members(workspace_id,user_id,status)values(${B},${U_SIGNER_2},'active')`;
+      await db`update profiles set active_workspace_id=${B} where id=${U_SIGNER_2}`;
+    }
+    if (scenario === "hidden-source")
+      await db`insert into attestation_fixture_hidden values('contract',${K})`;
+    await expect(
+      asUser(
+        U_SIGNER_2,
+        (tx) =>
+          tx`select contract_attest_historical_evidence(${W},${K},${E},${fp},'attested',${tx.json(FULL_CHECKLIST)},${JUSTIFICATION},true)`,
+        scenario === "readonly",
+      ),
+    ).rejects.toMatchObject({ code: "42501" });
+    expect(
+      (
+        await db`select approval_status,second_attested_by from contract_signature_attestations where id=${first[0].id}`
+      )[0],
+    ).toMatchObject({ approval_status: "pending_second_approval", second_attested_by: null });
+  },
+);
+it("second approval cannot complete after the original PDF disappears or comparison fields become restricted", async () => {
+  const fp = (await diagnostic()).current_fingerprint;
+  const first = await asUser(
+    U_SIGNER,
+    (tx) =>
+      tx`select contract_attest_historical_evidence(${W},${K},${E},${fp},'attested',${tx.json(FULL_CHECKLIST)},${JUSTIFICATION},true) id`,
+  );
+  await db`update storage.objects set user_metadata='{}'`;
+  await expect(
+    asUser(
+      U_SIGNER_2,
+      (tx) =>
+        tx`select contract_attest_historical_evidence(${W},${K},${E},${fp},'attested',${tx.json(FULL_CHECKLIST)},${JUSTIFICATION},true)`,
+    ),
+  ).rejects.toThrow("PDF assinado original não verificado");
+  await db`update storage.objects set user_metadata='{"sha256":"f999920a6944a3de7ab854ab91f9d3fa64683608c8d52e73c37b40d8093ca146"}'`;
+  await db`insert into field_permission_rules(resource,field,mode,workspace_id,role_id)values('techcontracts.contracts','total_value','hidden',${W},${R_SIGNER_2})`;
+  await expect(
+    asUser(
+      U_SIGNER_2,
+      (tx) =>
+        tx`select contract_attest_historical_evidence(${W},${K},${E},${fp},'attested',${tx.json(FULL_CHECKLIST)},${JUSTIFICATION},true)`,
+    ),
+  ).rejects.toMatchObject({ code: "42501" });
+  expect(
+    (
+      await db`select approval_status,second_attested_by from contract_signature_attestations where id=${first[0].id}`
+    )[0],
+  ).toMatchObject({ approval_status: "pending_second_approval", second_attested_by: null });
+});
+it("guarded public entry ACLs preserve the service transport while old formatters and private helpers remain unavailable", async () => {
+  for (const name of [
+    "contract_historical_evidence_diagnostic(uuid,uuid)",
+    "hiring_contract_signature_context(uuid,uuid)",
+  ]) {
+    expect(
+      (await db`select has_function_privilege('service_role',${name},'EXECUTE') allowed`)[0]
+        .allowed,
+    ).toBe(true);
+  }
+  for (const name of [
+    "contract_historical_evidence_diagnostic_before_hardening(uuid,uuid)",
+    "hiring_contract_signature_context_before_attestation_hardening(uuid,uuid)",
+    "signature_attestation_private.snapshot(uuid,uuid,timestamptz)",
+  ]) {
+    expect(
+      (await db`select has_function_privilege('service_role',${name},'EXECUTE') allowed`)[0]
+        .allowed,
+    ).toBe(false);
+  }
+  await expect(
+    db.begin(async (tx) => {
+      await tx.unsafe("SET LOCAL ROLE service_role");
+      return tx`select contract_historical_evidence_diagnostic(${W},${K})`;
+    }),
+  ).rejects.toMatchObject({ code: "42501" });
+});
