@@ -345,12 +345,21 @@ function SignatureForm({ contractId, value: c }: { contractId: string; value: Si
               .filter((a) => a.evidence_id === e.id)
               .map((a) => (
                 <p key={a.id} className="mt-2 text-xs text-muted-foreground">
-                  {a.decision === "attested"
-                    ? a.matches_current
-                      ? "Atestação histórica válida para a versão atual"
-                      : "Atestação histórica anterior (superada por alteração posterior)"
-                    : "Divergência material registrada"}
+                  {a.decision === "divergent"
+                    ? "Divergência material registrada"
+                    : a.revoked_at
+                      ? "Pedido de atestação encerrado"
+                      : a.approval_status === "pending_second_approval"
+                        ? a.matches_current
+                          ? "Aguardando 2ª aprovação (aprovação conjunta entre signatários)"
+                          : "1ª aprovação anterior (superada por alteração posterior)"
+                        : a.matches_current
+                          ? a.attestation_mode === "joint_signers"
+                            ? "Atestação histórica válida para a versão atual (aprovação conjunta)"
+                            : "Atestação histórica válida para a versão atual"
+                          : "Atestação histórica anterior (superada por alteração posterior)"}
                   {a.attested_by_name ? ` · ${a.attested_by_name}` : ""}
+                  {a.second_attested_by_name ? ` + ${a.second_attested_by_name}` : ""}
                 </p>
               ))}
             {e.document_id && (

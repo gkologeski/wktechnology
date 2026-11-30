@@ -53,5 +53,19 @@ export const attestHistoricalEvidence = createServerFn({ method: "POST" })
         p_confirmed: data.confirmed,
       },
     );
-    return { attestationId };
+    const { data: row } = await context.supabase
+      .from("contract_signature_attestations")
+      .select("decision, approval_status, attestation_mode")
+      .eq("id", attestationId)
+      .eq("workspace_id", ws)
+      .maybeSingle();
+    return {
+      attestationId,
+      decision: (row?.decision as "attested" | "divergent" | undefined) ?? data.decision,
+      approvalStatus:
+        (row?.approval_status as "pending_second_approval" | "completed" | undefined) ??
+        "completed",
+      attestationMode:
+        (row?.attestation_mode as "independent" | "joint_signers" | undefined) ?? "independent",
+    };
   });
