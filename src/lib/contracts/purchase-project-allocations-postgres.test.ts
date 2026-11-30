@@ -77,7 +77,7 @@ beforeAll(async () => {
         "-l",
         join(temporary, "postgres.log"),
         "-o",
-        "-k " + temporary + " -h '' -F -c jit=off",
+        "-k " + temporary + " -h '' -F -c jit=on",
         "-w",
         "start",
       ],
@@ -205,6 +205,11 @@ beforeAll(async () => {
     sales.lastIndexOf("CREATE OR REPLACE FUNCTION public.sales_record_access("),
   );
   await db.unsafe(tail.slice(0, tail.indexOf("END $$;") + 7));
+  // Load the existing canonical context-bearing resolver used in production;
+  // its authenticated caller still cannot access the allocation-private schema.
+  await db.unsafe(
+    readFileSync("drizzle/migrations/0328_sales_capabilities_single_context.sql", "utf8"),
+  );
   await db.unsafe(`GRANT SELECT,UPDATE ON contracts TO authenticated;GRANT SELECT ON projects,deals,project_deal_links TO authenticated;
     ALTER TABLE contracts ENABLE ROW LEVEL SECURITY;ALTER TABLE projects ENABLE ROW LEVEL SECURITY;ALTER TABLE deals ENABLE ROW LEVEL SECURITY;ALTER TABLE project_deal_links ENABLE ROW LEVEL SECURITY;
     CREATE POLICY contracts_read ON contracts FOR SELECT TO authenticated USING(work_record_access('techcontracts.contracts',id,'view'));
@@ -229,6 +234,20 @@ beforeAll(async () => {
   const [pre] =
     await db`select oid,proowner,proacl,proconfig from pg_proc where oid='contract_purchase_sale_set(uuid,uuid,boolean)'::regprocedure`;
   await db.unsafe(readFileSync("drizzle/migrations/0504_purchase_project_allocations.sql", "utf8"));
+  const optimizedFunctions = [
+    "purchase_allocations_private.visible_targets(uuid,jsonb)",
+    "purchase_allocations_private.graph_valid(contracts,jsonb)",
+  ];
+  const beforeOptimization =
+    await db`select oid,proowner,proacl,proconfig,prosecdef,provolatile,proparallel,procost,prorows
+    from pg_proc where oid=any(${optimizedFunctions}::regprocedure[]) order by oid`;
+  await db.unsafe(
+    readFileSync("drizzle/migrations/0505_purchase_allocation_context_reuse.sql", "utf8"),
+  );
+  expect(
+    await db`select oid,proowner,proacl,proconfig,prosecdef,provolatile,proparallel,procost,prorows
+      from pg_proc where oid=any(${optimizedFunctions}::regprocedure[]) order by oid`,
+  ).toEqual(beforeOptimization);
   const [post] =
     await db`select oid,proowner,proacl,proconfig from pg_proc where oid='contract_purchase_sale_set(uuid,uuid,boolean)'::regprocedure`;
   expect(post).toEqual(pre);
@@ -344,6 +363,34 @@ async function rejected(tx: postgres.TransactionSql, fn: () => Promise<unknown>,
   await expect(tx.savepoint(async () => fn())).rejects.toMatchObject({ code });
 }
 
+it.each([
+  ["allowed", {}, true],
+  ["missing key", { missing: "techsales.deals.view.workspace" }, false],
+  ["explicit deny", { deny: "techsales.deals.view.workspace" }, false],
+  ["foreign workspace", { foreign: true }, false],
+  ["inactive member", { inactive: true }, false],
+] as const)(
+  "matches the canonical deal resolver with reused context for %s",
+  async (_, options, allowed) => {
+    await subject(async (tx) => {
+      const [row] = await tx`with caller as materialized(select public.sales_access_context() ctx)
+      select public.sales_record_access('deals',${D},'view') fresh,
+        sales_private.record_access_ctx(caller.ctx,'deals',${D},'view') reused from caller`;
+      expect(row).toEqual({ fresh: allowed, reused: allowed });
+    }, options);
+  },
+);
+it("keeps restrictive deal RLS in the canonical context-bearing invoker", async () => {
+  await subject(async (tx) => {
+    await tx.unsafe("RESET ROLE");
+    await tx`insert into allocation_fixture_visibility values('deal',${D})`;
+    await tx.unsafe("SET LOCAL ROLE authenticated");
+    const [row] = await tx`with caller as materialized(select public.sales_access_context() ctx)
+      select public.sales_record_access('deals',${D},'view') fresh,
+        sales_private.record_access_ctx(caller.ctx,'deals',${D},'view') reused from caller`;
+    expect(row).toEqual({ fresh: false, reused: false });
+  });
+});
 it("Purchase project allocations allows authorized member", async () => {
   await subject(async (tx) => {
     const result = await save(tx);
@@ -575,6 +622,27 @@ it("redacts the entire current plan and refuses partial replacement for hidden t
       await rejected(tx, () => save(tx, [], 1), "42501");
       await rejected(tx, () => tx`select contract_purchase_allocation_projects(${C},'')`, "42501");
     });
+});
+it("rebuilds canonical access for each request after scope and deny changes", async () => {
+  await subject(async (tx) => {
+    const items = [{ projectId: J, basisPoints: 7000, deals: [{ dealId: D, basisPoints: 5000 }] }];
+    expect(await save(tx, items)).toMatchObject({ revision: 1, redacted: false });
+    await tx.unsafe("RESET ROLE");
+    await tx`delete from job_role_permission_overrides where workspace_id=${W} and role_id=${R} and permission_key='techsales.deals.view.workspace'`;
+    await tx`insert into job_role_permission_overrides(workspace_id,role_id,permission_key,effect) values(${W},${R},'techsales.deals.view.own','grant')`;
+    await tx`update deals set owner_id=${O},assigned_to=null where id=${D}`;
+    await tx.unsafe("SET LOCAL ROLE authenticated");
+    expect(await context(tx)).toMatchObject({ redacted: true, items: [] });
+    await tx.unsafe("RESET ROLE");
+    await tx`insert into job_role_permission_overrides(workspace_id,role_id,permission_key,effect) values(${W},${R},'techsales.deals.view.workspace','grant')`;
+    await tx.unsafe("SET LOCAL ROLE authenticated");
+    expect(await context(tx)).toMatchObject({ redacted: false, revision: 1 });
+    await tx.unsafe("RESET ROLE");
+    await tx`update job_role_permission_overrides set effect='deny' where workspace_id=${W} and role_id=${R} and permission_key='techsales.deals.view.workspace'`;
+    await tx.unsafe("SET LOCAL ROLE authenticated");
+    expect(await context(tx)).toMatchObject({ redacted: true, items: [] });
+    await expect(save(tx, items, 1)).rejects.toThrow(/indisponíveis|sem acesso|permissão/i);
+  });
 });
 it("never revives source visibility or bypasses actual restrictive UPDATE policy", async () => {
   for (const kind of ["contract", "contract_update"])
