@@ -315,6 +315,19 @@ it("keeps partial or missing signature at the contract stage", async () => {
   expect(host.textContent).toContain("Assinatura incompleta");
   expect(host.textContent).not.toContain("Organizar início e entrega");
 });
+it("signed amendment reaches service using its commercial evidence", async () => {
+  const d = fixture();
+  d.contracts = [{ ...contract, document_kind: "amendment" }];
+  state.get.mockResolvedValue(d);
+  state.signature.mockResolvedValue({
+    reason: "Use o contrato principal de prestação ao cliente.",
+    journey_reason: null,
+  });
+  await render();
+  await flush();
+  expect(host.textContent).toContain("Organizar início e entrega");
+  expect(host.textContent).not.toContain("Use o contrato principal de prestação ao cliente.");
+});
 it("does not release service from cached evidence after read permission is removed", async () => {
   state.signatureView = false;
   const d = fixture();

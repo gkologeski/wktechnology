@@ -4,6 +4,8 @@ export type SignatureContext = {
   hash: string;
   witnesses_detected?: boolean;
   reason: string | null;
+  /** Commercial journey only; execution/recruitment must still use reason. */
+  journey_reason?: string | null;
   deal_id: string | null;
   entity_id: string | null;
   can_manage: boolean;

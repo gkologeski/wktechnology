@@ -570,3 +570,9 @@ Pendências preservadas: C1 (68 sugestões, divergência Clockify 12 pessoas, 40
 - [x] Lista/contagem, fila, seleção e exportação usam critérios únicos, leituras RLS em lotes e recusa explícita acima de 5.000 resultados.
 - [x] 52 testes aprovados; Ajuda v3/catálogo preparados (258/258); lint 0 erros/4 avisos herdados; compilação automática OK. Playwright autenticado: WhatsApp+nome retornou 148 contatos, recarga/limpeza e mobile sem overflow; nenhuma alteração de dados. Contrato de permissões específico sem findings.
 - [ ] Gate global bloqueado por contrato preexistente desatualizado de types.ts (não alterado); performance bloqueada por artefatos globais incompletos/desatualizados. CI integral e aplicação editorial da Ajuda/publicação não executadas. Sem migration.
+
+# JORNADA-ADITIVO-ASSINADO (M, 30–45 min)
+- [x] Validação comercial separada do TechHire; migration 0506 aplicada e indicação da jornada atualizada.
+- [x] 72 testes aprovados; permissões sem findings; Ajuda v12 preparada; NEXID conferida via Playwright sem mutações.
+- [ ] NEXID: regularização documental depende de decisão humana, pois o conteúdo atual difere do PDF assinado.
+- [ ] Ajuda v12: aplicação editorial autorizada não executada; publicação não solicitada nesta entrega.

@@ -8,7 +8,7 @@ route_pattern: /deals/$id
 min_permission:
 audience: internal
 sort_order: 1
-version: 11
+version: 12
 is_published: true
 ---
 # Acompanhar a jornada comercial e contratação
@@ -46,6 +46,7 @@ Cotação → proposta aceita → minuta aprovada pelo cliente → contrato e ac
 - O resumo carrega até 100 documentos por categoria e avisa quando há mais. Use as listagens completas nesse caso.
 - O status **Ativo** não comprova assinatura. A liberação usa a evidência válida da versão atual e as regras do contrato.
 - Quando uma proposta aceita já está vinculada a um aditivo (sem contrato principal próprio), a jornada reconhece esse aditivo no passo **Contrato e assinaturas** sem duplicar o documento. Novos aditivos, renovações e contratações de fornecedor continuam partindo do contrato principal existente; contratos avulsos ficam no TechContracts.
+- Aditivos com evidência própria válida da versão atual avançam para **Serviço**. Se houver contrato principal vinculado, ele precisa estar ativo e pertencer ao mesmo workspace, cliente e entidade WK. Documentos históricos sem esse vínculo não recebem vínculo inventado: a assinatura é verificada no próprio aditivo. Evidência ausente, revogada, alterada ou parcial continua bloqueando o visto. Essa indicação não libera recrutamento, faturamento nem encerra tarefas financeiras automaticamente.
 - Em painéis estreitos, abas e etapas se organizam em mais de uma linha; o histórico usa rótulos de status em português.
 - O papel Financeiro identifica o responsável operacional; não concede privilégios nem fixa uma pessoa.
 

@@ -3543,6 +3543,13 @@
       "when": 1795979211508,
       "tag": "0505_purchase_allocation_context_reuse",
       "breakpoints": true
+    },
+    {
+      "idx": 506,
+      "version": "7",
+      "when": 1796005763563,
+      "tag": "0506_deal_amendment_signature_journey",
+      "breakpoints": true
     }
   ]
 }

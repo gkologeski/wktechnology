@@ -3,6 +3,7 @@ import { ContractAcceptanceCard } from "@/components/contracts/contract-acceptan
 import { getContractAcceptance } from "@/lib/contracts/acceptance.functions";
 import { listServices } from "@/lib/services.functions";
 import { journeyExecutionState } from "@/lib/deals/contracting-execution";
+import { journeySignatureReason } from "@/lib/deals/journey-signature";
 import { PurchaseFromSaleButton } from "@/components/contracts/purchase-from-sale-dialog";
 import { lazy, Suspense, useState } from "react";
 import { useAuth } from "@/lib/auth";
@@ -145,7 +146,11 @@ function useJourney(dealId: string, origin: string | null) {
       "journey",
       j?.contract?.updated_at,
     ],
-    queryFn: () => signatureFn({ data: { contractId: j!.contract!.id } }),
+    queryFn: () => {
+      const contractId = j?.contract?.id;
+      if (!contractId) throw new Error("Selecione o contrato da jornada.");
+      return signatureFn({ data: { contractId } });
+    },
     enabled:
       !!j?.contract &&
       !j.ambiguous &&
@@ -369,7 +374,7 @@ function DealContractingJourneyContent({ dealId, companyId, origin, onOriginChan
     !j.ambiguous &&
     p.can("techcontracts.signature_evidence.view.workspace") &&
     signature.isSuccess &&
-    signature.data.reason === null;
+    journeySignatureReason(signature.data) === null;
   const stage = j ? (ready ? 4 : j.stage) : 0;
   const viewedStage = viewed ?? stage;
   if (p.isError || q.isError)
@@ -894,8 +899,11 @@ function DealContractingJourneyContent({ dealId, companyId, origin, onOriginChan
                   </p>
                 )}
                 {p.can("techcontracts.signature_evidence.view.workspace") &&
-                  signature.data?.reason && (
-                    <p className="rounded-md border p-3 text-sm">{signature.data.reason}</p>
+                  signature.data &&
+                  journeySignatureReason(signature.data) && (
+                    <p className="rounded-md border p-3 text-sm">
+                      {journeySignatureReason(signature.data)}
+                    </p>
                   )}
                 {currentAction()}
                 <p className="text-xs text-muted-foreground">
@@ -1476,7 +1484,7 @@ export function DealJourneySummary({
     !j.ambiguous &&
     permissions.can("techcontracts.signature_evidence.view.workspace") &&
     signature.isSuccess &&
-    signature.data.reason === null;
+    journeySignatureReason(signature.data) === null;
   const progress =
     ready || !canReadSignature || !forsign.isSuccess
       ? null

@@ -40152,6 +40152,10 @@ export type Database = {
         Args: { p_proposal: string }
         Returns: Json
       }
+      deal_contract_signature_reason: {
+        Args: { p_contract: string; p_deal?: string; p_ws: string }
+        Returns: string
+      }
       deal_delivery_assert_user: {
         Args: { p_write: boolean; p_ws: string }
         Returns: undefined

@@ -10345,7 +10345,7 @@
       "kind": "presentation",
       "rationale": "Type-only DTO declarations; no IO, actions or values.",
       "files": {
-        "src/lib/hiring/signature.types.ts": "bf2e1ffa6315e42c1307e521b66f7d63f489c4d2dd69ce99ad14f383828be5bb"
+        "src/lib/hiring/signature.types.ts": "fbc542fd071614ea4f36cd231eab20697425f59d7a559f2b3fd20f91de6fd258"
       }
     },
     {
@@ -12617,7 +12617,7 @@
       "kind": "presentation",
       "rationale": "Generated database type declarations (regenerated after schema migrations, incl. contract drafts). Types only; no runtime I/O, routes or actions. Generated types regenerated after additive proposal columns; previewAuthStorage is generated client storage, no authorization logic. | 14/11/2026: regenerated types reviewed for migration 0356 (draft revisions, prepared terms and four authorized RPC signatures); types only, no runtime grants. | ETAPA-ASSINA 14/11/2026: etapa selecionada com círculo vazado (apresentação); documento de assinatura guarda o HTML do contrato (0358 recria hiring_contract_native_prepare com os mesmos gates; helper hiring_contract_esign_body só service_role/definer) e telas renderizam via sanitizeTemplateHtml. Sem nova ação, chave ou grant. VOZ-AUDIO-FILA 16/11/2026: presentation-only update (recent calls exclude queue; recording plays through the RLS-checked signed-link function); no access change. INBOX-SO-WHATSAPP 16/11/2026: 0370 adds last_wa_message_at/preview (trigger definer, revoked from PUBLIC/anon/authenticated) and the WhatsApp tab list/history exclude call rows; same RLS (RPC stays invoker), no new key or grant. | PACOTE-4 audit 19/11/2026: reviewed 588 generated declaration lines for applied 0375–0380 (six hiring tables, contract/draft origins, restricted RPC signatures). Types only, no runtime or grants. | PACOTE-4 release 19/11/2026: native generation for applied 0381–0384 independently reviewed: 17 additive tables, 60 additive functions, no removed tables/views/functions; hiring_engagements adds request origin and nullable ATS job/model columns as reviewed. Typecheck passed; declarations only, no runtime or grants. | LEGADO/PACOTE-5 19/11/2026: native types from applied 0385–0387 reviewed: four additive legacy tables and fourteen additive function declarations, no removed declarations; private helpers appearing in types do not grant EXECUTE. No runtime behavior or grants. | 21/11/2026: reviewed Lovable-generated NOTIFICA-CENTRAL tables/RPC declarations after 0391–0401 and the exact Json-returning 0402 sender RPC signature. Compile-time schema compatibility only; no runtime I/O, permission grant, private table access or channel activation. Revisão 21/11/2026: central Meta de modelos no workspace; navegação e ações exigem as novas permissões específicas, preservando gates anteriores e consumidores de envio aprovados. Credenciais privadas e perfis restritos permanecem protegidos. Inbox package2 generated schema reviewed through0444: new private occurrence/receipt/queue fields and RPC signatures are type declarations only, not grants or public serializer fields. Current main PostgREST14.5 metadata is preserved across the isolated generator version; trailing blank line normalized. No credential values, user records or hand-edited business permissions. Native451 adds only service recovery RPC type declarations; existing PostgREST14.5 metadata is preserved. | Model-only supplier factory configuration reviewed22Nov: explicit proposal-to-contract model reference, selected WK entity name/CNPJ variables; no business records or finance activation. Linked models require explicit selection, never service-only automatic suggestion. | 23/11/2026 CONTAS-A-PAGAR-COMPRA: generated types add only the contract_purchase_payables_generate RPC signature; no table/grant change. 23/11/2026: regenerated for contract_purchase_sales table and contract_purchase_sale_set RPC (no new grants). | 24/11/2026 EMPRESA-PRESTADORA: contract_draft_merge_source returns legal_entity_id/legal_entity with draft->supplier->proposal->quote->workspace-default fallback; contract_draft_open inherits proposal/quote legal_entity_id; editable drafts/contracts/quotes allow changing active workspace legal entity via authorized RPCs (contract_draft_set_legal_entity requires listed active approver; contract_set_legal_entity requires work_area_authorize update + unsigned + no accepted_contract_draft) with audit events; accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts remain immutable; UI uses LegalEntityField backed by finance_reference_list (no direct legal_entities RLS bypass). | 26/11/2026: reviewed the additive generated declarations already present on main c031bf155 after imports 0479–0482. Compile-time types only; no runtime permission or grant change. | 27/11/2026: regenerated after additive project_updates.progress_value column (0483_project_updates_decimal_progress); compile-time types only, no runtime permission or grant change. | 27/11/2026: regenerated after private helper hiring_contract_esign_body_without_attachments_purchase_v2 (0484_purchase_contract_esign_header); compile-time declaration only, EXECUTE revoked from PUBLIC/anon/authenticated/service_role/techerp_request_writer. | 29/11/2026: reviewed concurrent Lovable regeneration: 1302 additive declaration lines for already-applied 0487–0496, 15 tables,70RPCs and four0488attachment fields; no removed declaration and the sole runtime Constants object is byte-identical. Type declarations do not grant access; existing RPC ACLs, RLS and private-helper revocations remain unchanged. | 29/11/2026: regenerated after additive contacts_advanced_search RPC returning SETOF shared_fields_contacts (0497/0498); compile-time declaration only, runtime access enforced in contacts-advanced-filters. | P12 adds new operational-only services through the independently declared standalone-service-execution-runtime contract: new service NULL origins require private provenance; no existing contracted service is converted, no automatic Finance or fabricated document state, and all prior gates remain. New create/start keys are exact independent actions, never grants. | P14 release 30/11/2026: independently reviewed98 additive generated declaration lines for the already-applied0502–0504 RPC signatures; no removed declaration, runtime Constants change, I/O, private schema exposure or grant. Compile-time compatibility only; executable wrappers and SQL permissions remain in their original reviewed contracts.",
       "files": {
-        "src/integrations/supabase/types.ts": "7978ff846ed69ba05c388a72ff04bc9d9f156ef84804373b3e4f077cd7c31079",
+        "src/integrations/supabase/types.ts": "256b09346e2a9e964e5f010e210f68f15910971988fb34144a0794bf2d0bb05e",
         "src/integrations/supabase/previewAuthStorage.ts": "03dd0ffe0501fa1f0b055d8644e079c573e7197a36e2e08fd494e70831484d18"
       }
     },
@@ -15663,7 +15663,7 @@
         "techservice.services.create_without_contract.workspace",
         "techservice.services.start_without_contract.workspace"
       ],
-      "rationale": "Ficha aprovada: resumo somente de negócio autorizado, consultas opcionais precedidas por gate de cada área e filtradas por workspace/negócio sob RLS. Não retorna corpos, tokens ou arquivos. Uma origem explícita por jornada. Abertura de minuta manual exige create próprio, membro ativo e proposta/negócio visíveis e aceitos; advisory row lock e workflow interno idempotente. Nenhuma concessão automática. Novos contratos principais de proposta exigem minuta juridicamente aprovada e aceita; gatilho preserva corpo e proveniência e proíbe alterações posteriores. Contratos históricos preservados. Assinatura real via hiring_contract_signature_context; status ativo não basta. Ações existentes mantêm seus gates (sales/work capabilities, send/share/approve/esign/serviços); readonly nega novas ações. Textos anteriores capturados por trigger e SELECT RLS do pai, sem reconstruir histórico; carregamento de um corpo por vez. Revisão jurídica continua exigindo aprovador listado, CAS e nova aprovação do cliente; chamadas diretas sujeitas às mesmas invariantes. | ETAPA-ASSINA 14/11/2026: etapa selecionada com círculo vazado (apresentação); documento de assinatura guarda o HTML do contrato (0358 recria hiring_contract_native_prepare com os mesmos gates; helper hiring_contract_esign_body só service_role/definer) e telas renderizam via sanitizeTemplateHtml. Sem nova ação, chave ou grant. | JORNADA-ASSINA 15/11/2026: resumo da contratação marca cláusulas pela aprovação jurídica vigente do contrato quando não há minuta (leitura de contract_approvals pelo usuário/RLS no mesmo workspace) e mostra o progresso ForSign já lido por getContractOps; sem nova ação, chave ou grant. | 24/11/2026 EMPRESA-PRESTADORA: contract_draft_merge_source returns legal_entity_id/legal_entity with draft->supplier->proposal->quote->workspace-default fallback; contract_draft_open inherits proposal/quote legal_entity_id; editable drafts/contracts/quotes allow changing active workspace legal entity via authorized RPCs (contract_draft_set_legal_entity requires listed active approver; contract_set_legal_entity requires work_area_authorize update + unsigned + no accepted_contract_draft) with audit events; accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts remain immutable; UI uses LegalEntityField backed by finance_reference_list (no direct legal_entities RLS bypass). | 26/11/2026: approval panel only adds PT-BR labels for commercial acceptance and execution audit events. Existing approval/audit reads, manage/approve and parent capabilities are unchanged; no new action or recipient. New execution/acceptance summaries hide cached results immediately when the current read gate is denied; permission scope is part of the query key and cached-data regressions cover allowed-to-restricted transitions. | Explicit approval substitution in this panel is separately governed by contract-approval-supervised-substitution; it does not decide for the previous reviewer. | 27/11/2026: loadDealContractingJourney includes provider amendments of the same workspace/deal under the same techcontracts.contracts view gate and RLS so proposals already formalized as an amendment open in the contract panel instead of a blank sheet; fallback UI shows link/retry without bypassing contract view RLS and hides main-only supplier purchase on amendments. P11 standalone entry preserves this existing boundary; new exception operations and negative SQL cases are declared in standalone-sales-documents-runtime. | P12 adds new operational-only services through the independently declared standalone-service-execution-runtime contract: new service NULL origins require private provenance; no existing contracted service is converted, no automatic Finance or fabricated document state, and all prior gates remain. New create/start keys are exact independent actions, never grants.",
+      "rationale": "Ficha aprovada: resumo somente de negócio autorizado, consultas opcionais precedidas por gate de cada área e filtradas por workspace/negócio sob RLS. Não retorna corpos, tokens ou arquivos. Uma origem explícita por jornada. Abertura de minuta manual exige create próprio, membro ativo e proposta/negócio visíveis e aceitos; advisory row lock e workflow interno idempotente. Nenhuma concessão automática. Novos contratos principais de proposta exigem minuta juridicamente aprovada e aceita; gatilho preserva corpo e proveniência e proíbe alterações posteriores. Contratos históricos preservados. Assinatura real via hiring_contract_signature_context; status ativo não basta. Ações existentes mantêm seus gates (sales/work capabilities, send/share/approve/esign/serviços); readonly nega novas ações. Textos anteriores capturados por trigger e SELECT RLS do pai, sem reconstruir histórico; carregamento de um corpo por vez. Revisão jurídica continua exigindo aprovador listado, CAS e nova aprovação do cliente; chamadas diretas sujeitas às mesmas invariantes. | ETAPA-ASSINA 14/11/2026: etapa selecionada com círculo vazado (apresentação); documento de assinatura guarda o HTML do contrato (0358 recria hiring_contract_native_prepare com os mesmos gates; helper hiring_contract_esign_body só service_role/definer) e telas renderizam via sanitizeTemplateHtml. Sem nova ação, chave ou grant. | JORNADA-ASSINA 15/11/2026: resumo da contratação marca cláusulas pela aprovação jurídica vigente do contrato quando não há minuta (leitura de contract_approvals pelo usuário/RLS no mesmo workspace) e mostra o progresso ForSign já lido por getContractOps; sem nova ação, chave ou grant. | 24/11/2026 EMPRESA-PRESTADORA: contract_draft_merge_source returns legal_entity_id/legal_entity with draft->supplier->proposal->quote->workspace-default fallback; contract_draft_open inherits proposal/quote legal_entity_id; editable drafts/contracts/quotes allow changing active workspace legal entity via authorized RPCs (contract_draft_set_legal_entity requires listed active approver; contract_set_legal_entity requires work_area_authorize update + unsigned + no accepted_contract_draft) with audit events; accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts remain immutable; UI uses LegalEntityField backed by finance_reference_list (no direct legal_entities RLS bypass). | 26/11/2026: approval panel only adds PT-BR labels for commercial acceptance and execution audit events. Existing approval/audit reads, manage/approve and parent capabilities are unchanged; no new action or recipient. New execution/acceptance summaries hide cached results immediately when the current read gate is denied; permission scope is part of the query key and cached-data regressions cover allowed-to-restricted transitions. | Explicit approval substitution in this panel is separately governed by contract-approval-supervised-substitution; it does not decide for the previous reviewer. | 27/11/2026: loadDealContractingJourney includes provider amendments of the same workspace/deal under the same techcontracts.contracts view gate and RLS so proposals already formalized as an amendment open in the contract panel instead of a blank sheet; fallback UI shows link/retry without bypassing contract view RLS and hides main-only supplier purchase on amendments. P11 standalone entry preserves this existing boundary; new exception operations and negative SQL cases are declared in standalone-sales-documents-runtime. | P12 adds new operational-only services through the independently declared standalone-service-execution-runtime contract: new service NULL origins require private provenance; no existing contracted service is converted, no automatic Finance or fabricated document state, and all prior gates remain. New create/start keys are exact independent actions, never grants. | 30/11/2026: commercial display uses authorized journey_reason for independently signed amendments; original reason and hiring execution gates unchanged.",
       "controls": [
         {
           "file": "src/lib/deals/contracting-journey.server.ts",
@@ -15820,7 +15820,7 @@
       },
       "files": {
         "drizzle/migrations/0356_deal_contracting_journey.sql": "8fc0fa2805b2c5ae3f9508242532cb01fe3bf62cb0411d3f78eded6ac6bd5f6f",
-        "src/components/deals/deal-contracting-journey.tsx": "4fe8a85e3bf8d48176e36c4978c41d4c7d54dc92e826d2849ec8dbefa1871a7b",
+        "src/components/deals/deal-contracting-journey.tsx": "58d520eb362a6e03d440a33416b8031881a2c95d43e6c4ae7bb4c495bb1e4788",
         "src/lib/deals/contracting-journey.functions.ts": "20e51a0e73599b7462b188572d108e1a28cf23256a11e7dd78a68b9584a7897d",
         "src/lib/deals/contracting-journey.server.ts": "31fc7c62036590142028e029e0cc682fb68bb3d68171eb95d08888417ef238b5",
         "src/routes/_authenticated/deals.$id.tsx": "cff38517e99886a4cd832a33b8d9884a6b934af536fcaed4fb163711bd838678",
@@ -34108,6 +34108,74 @@
       "rationale": "Pure client array chunking and result aggregation only; changes the default chunk size to 20. No I/O, UI events, route, server function or authorization decision. The unchanged BulkEnrichDialog calls the existing authenticated enrichment function sequentially; its server gates, RLS, cancellation and completed-batch preservation remain authoritative. No retries or additional access are introduced.",
       "files": {
         "src/lib/integrations/enrichment-batching.ts": "04221bf8515e57597e2e0ecae091ec8053153d753b4f8a7835595ee33379ae99"
+      }
+    },
+    {
+      "id": "commercial-amendment-signature-display",
+      "kind": "presentation",
+      "rationale": "Pure commercial signature reason selector; respects server-validated null versus pending, preserves original hiring reason, does not authorize actions or perform I/O.",
+      "files": {
+        "src/lib/deals/journey-signature.ts": "2b16e656c89814e65ef68d684df5081fa938a92ee5a92637756a7e80076e312e"
+      }
+    },
+    {
+      "id": "commercial-amendment-signature-verification",
+      "kind": "business",
+      "resources": [
+        "techcontracts.signature_evidence",
+        "techcontracts.contracts"
+      ],
+      "actions": [
+        "view"
+      ],
+      "scopes": [
+        "workspace"
+      ],
+      "permission_keys": [
+        "techcontracts.signature_evidence.view.workspace",
+        "techcontracts.contracts.view.workspace"
+      ],
+      "rationale": "Read-only signature verification for commercial journey. Both SQL functions call hiring_signature_access (active membership, active workspace, deny-first evidence permission, contract view). New helper is private and cannot be called by API roles; existing signature context adds journey_reason, preserving reason for recruitment/execution. Own version-matching evidence and signed PDF/native signers mandatory. Existing parent links must match workspace/client/legal entity and active main contract; missing historical parent is not fabricated. No mutation, financial release or task completion.",
+      "controls": [
+        {
+          "file": "drizzle/migrations/0309_hiring_signature_evidence.sql",
+          "symbol": "hiring_signature_access"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0506_deal_amendment_signature_journey.sql",
+          "symbol": "deal_contract_signature_reason"
+        },
+        {
+          "file": "drizzle/migrations/0506_deal_amendment_signature_journey.sql",
+          "symbol": "hiring_contract_signature_context"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/deals/journey-signature-postgres.test.ts",
+          "name": "amendment signature allows authorized active member"
+        },
+        "missing_permission": {
+          "file": "src/lib/deals/journey-signature-postgres.test.ts",
+          "name": "amendment signature rejects missing permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/deals/journey-signature-postgres.test.ts",
+          "name": "amendment signature rejects explicit deny"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/deals/journey-signature-postgres.test.ts",
+          "name": "amendment signature rejects foreign workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/deals/journey-signature-postgres.test.ts",
+          "name": "amendment signature rejects inactive member"
+        }
+      },
+      "files": {
+        "drizzle/migrations/0506_deal_amendment_signature_journey.sql": "c1be8c652a6da156aa3f6487a1c250afdb73d4b7a1cbb4e5a2dfc6946fdc30b3"
       }
     }
   ],
