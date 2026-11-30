@@ -8,12 +8,12 @@ route_pattern: /contracts/$id
 min_permission: techcontracts.purchase_allocations.view.workspace
 audience: internal
 sort_order: 87
-version: 2
+version: 3
 is_published: true
 ---
 # Vincular compras a projetos e definir o rateio interno
 
-**Para que serve:** Relacionar uma compra a um ou mais projetos e registrar, com revisão e motivo, sua distribuição interna. Não gera custo realizado, conta a pagar, medição ou pagamento e não recalcula automaticamente a rentabilidade existente.
+**Para que serve:** Relacionar uma compra a um ou mais projetos e registrar, com revisão e motivo, sua distribuição interna. Não gera custo realizado, conta a pagar, medição ou pagamento e não recalcula automaticamente a rentabilidade existente. A consulta interna em Compra, títulos e caixa utiliza o rateio explícito vigente, sem transformar a distribuição em lançamento.
 
 **Quem pode fazer:** A consulta operacional exige leitura da compra e dos projetos no escopo dos registros. Para ver percentuais, saldo e histórico, é necessária `techcontracts.purchase_allocations.view.workspace`. Para alterar, também são necessários `techcontracts.purchase_allocations.manage.workspace`, edição da compra e acesso a todos os destinos. Membro e workspace devem estar ativos; negação e modo somente leitura impedem gravações.
 
@@ -68,3 +68,10 @@ Uma nova revisão registra o plano interno. Origens canônicas, documentos envia
 - [Operar a ficha do projeto](/ajuda/projects/operar-ficha-projeto)
 - [Permissões do TechContracts](/ajuda/contracts/permissoes)
 - [Permissões do TechProjects](/ajuda/projects/permissoes)
+
+## Conferir a distribuição na rentabilidade
+
+Na ficha do projeto, abra **Medições e rentabilidade > Compra, títulos e caixa**. Na ficha do negócio, use **Rentabilidade interna > Conferir rentabilidade**. As consultas exigem também o acesso econômico às fontes. Uma parcela sem distribuição não vira custo zero nem é repartida pelas horas vendidas.
+
+- [Conferir compras, títulos e caixa por projeto](/ajuda/projects/rentabilidade-compras)
+- [Rentabilidade interna do negócio](/ajuda/crm/consultar-rentabilidade-negocio)

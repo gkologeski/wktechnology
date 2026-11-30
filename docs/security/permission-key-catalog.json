@@ -675,6 +675,8 @@
     "techcontracts.audit.view.own",
     "techcontracts.audit.view.team",
     "techcontracts.audit.view.workspace",
+    "techcontracts.business_calendars.manage.workspace",
+    "techcontracts.business_calendars.view.workspace",
     "techcontracts.clauses.create.own",
     "techcontracts.clauses.delete.workspace",
     "techcontracts.clauses.update.workspace",
@@ -746,9 +748,16 @@
     "techcontracts.legacy_contracts.view.workspace",
     "techcontracts.links.manage.workspace",
     "techcontracts.links.view.workspace",
+    "techcontracts.operational_execution.manage.workspace",
+    "techcontracts.operational_execution.view.workspace",
+    "techcontracts.operational_schedules.manage.workspace",
+    "techcontracts.purchase_allocations.manage.workspace",
+    "techcontracts.purchase_allocations.view.workspace",
     "techcontracts.purchase_proposal_templates.manage.workspace",
     "techcontracts.purchase_proposals.manage.workspace",
     "techcontracts.purchase_proposals.view.workspace",
+    "techcontracts.purchase_regularization.manage.workspace",
+    "techcontracts.purchase_regularization.view.workspace",
     "techcontracts.signature_evidence.manage.workspace",
     "techcontracts.signature_evidence.view.workspace",
     "techcontracts.supplier_requests.approval.approve.workspace",
@@ -876,6 +885,7 @@
     "techfinance.entries.delete.workspace",
     "techfinance.entries.export.workspace",
     "techfinance.entries.manage.workspace",
+    "techfinance.entries.reconcile_contract.workspace",
     "techfinance.entries.update.own",
     "techfinance.entries.update.team",
     "techfinance.entries.update.workspace",
@@ -2868,13 +2878,16 @@
     "techservice.products.view.workspace",
     "techservice.service_execution.manage.workspace",
     "techservice.services.assign.workspace",
+    "techservice.services.associate_contract.workspace",
     "techservice.services.create.own",
     "techservice.services.create.team",
     "techservice.services.create.workspace",
+    "techservice.services.create_without_contract.workspace",
     "techservice.services.delete.own",
     "techservice.services.delete.team",
     "techservice.services.delete.workspace",
     "techservice.services.export.workspace",
+    "techservice.services.start_without_contract.workspace",
     "techservice.services.update.own",
     "techservice.services.update.team",
     "techservice.services.update.workspace",
@@ -2890,13 +2903,7 @@
     "techservice.tickets.update.own",
     "techservice.tickets.update.workspace",
     "techservice.tickets.view.own",
-    "techservice.tickets.view.workspace",
-    "techservice.services.create_without_contract.workspace",
-    "techservice.services.start_without_contract.workspace",
-    "techservice.services.associate_contract.workspace",
-    "techfinance.entries.reconcile_contract.workspace",
-    "techcontracts.purchase_allocations.view.workspace",
-    "techcontracts.purchase_allocations.manage.workspace"
+    "techservice.tickets.view.workspace"
   ],
   "additions": {
     "system.communication.subscription_types.view.workspace": {
@@ -3366,6 +3373,27 @@
     },
     "techcontracts.purchase_allocations.manage.workspace": {
       "migration": "drizzle/migrations/0504_purchase_project_allocations.sql"
+    },
+    "techcontracts.business_calendars.view.workspace": {
+      "migration": "drizzle/migrations/0508_operational_schedules.sql"
+    },
+    "techcontracts.business_calendars.manage.workspace": {
+      "migration": "drizzle/migrations/0508_operational_schedules.sql"
+    },
+    "techcontracts.operational_schedules.manage.workspace": {
+      "migration": "drizzle/migrations/0508_operational_schedules.sql"
+    },
+    "techcontracts.operational_execution.view.workspace": {
+      "migration": "drizzle/migrations/0509_contract_operational_execution.sql"
+    },
+    "techcontracts.operational_execution.manage.workspace": {
+      "migration": "drizzle/migrations/0509_contract_operational_execution.sql"
+    },
+    "techcontracts.purchase_regularization.view.workspace": {
+      "migration": "drizzle/migrations/0510_purchase_assisted_regularization.sql"
+    },
+    "techcontracts.purchase_regularization.manage.workspace": {
+      "migration": "drizzle/migrations/0510_purchase_assisted_regularization.sql"
     }
   }
 }

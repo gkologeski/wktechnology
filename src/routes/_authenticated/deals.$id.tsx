@@ -29,6 +29,7 @@ import {
   DealLineItemsCount,
 } from "@/components/deals/deal-line-items";
 import { DealTechnicalScopeLink } from "@/components/deals/technical-scope-link";
+import { DealPurchaseProfitability } from "@/components/deals/deal-purchase-profitability";
 import { DealContractingPanel } from "@/components/deals/deal-contracting-journey";
 import { RoleProfilesCard } from "@/components/deals/role-profiles/role-profiles-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -455,6 +456,7 @@ function DealDetail() {
               onOriginChange={setJourneyOrigin}
             />
             <DealTechnicalScopeLink dealId={deal.id} />
+            <DealPurchaseProfitability dealId={deal.id} />
             <AssociationsPanel entity="deal" entityId={deal.id} companyId={deal.company_id} />
             <RoleProfilesCard
               dealId={deal.id}
