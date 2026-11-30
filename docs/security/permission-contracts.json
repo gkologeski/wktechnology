@@ -33902,7 +33902,7 @@
         "techsales.deals.view.team",
         "techsales.deals.view.workspace"
       ],
-      "rationale": "P14 adds private internal purchase-to-project allocation revisions with explicit basis-point shares and optional relative project-deal splits. No hours, prices, margins, public origins, signed bodies, financial entries or payments are copied or changed. Operational references require current scoped source contract/project reads and actual restrictive caller RLS. Economic percentages, remainder and financial history require the dedicated view key; editing additionally requires its manage key, contract update, active selected-workspace membership, deny/read-only checks and visibility of every current/new target. Hidden targets redact the plan and never become a false empty list or partial replacement. Writes serialize per purchase, compare expected revision, retain immutable history and stable request-UUID fingerprint, and recapture the current graph. Changed canonical links mark old plans for review. Partial totals<=10000 preserve an explicit undistributed balance; no automatic100% or hours-based inference. Child percentages are relative to their project and only refer to currently visible canonical project/purchase-sale deals. The private receipt builder may reuse the current operation target/graph decision only when the newly locked head ID and both stored/current graph hashes match its internal proof; no public parameter or API EXECUTE exposes that path. Public reads and idempotent replays revalidate the current graph. Legacy purchase-sale edits retain ordinary contract-update authority but gain actual RLS/CNPJ/currency/role checks, serialization and referenced-child unlink protection, including raw table writes. Minimal link projections omit prices and unreadable deal IDs. No automatic grants, historical regularization, external document sharing or production test records.",
+      "rationale": "P14 adds private internal purchase-to-project allocation revisions with explicit basis-point shares and optional relative project-deal splits. No hours, prices, margins, public origins, signed bodies, financial entries or payments are copied or changed. Operational references require current scoped source contract/project reads and actual restrictive caller RLS. Economic percentages, remainder and financial history require the dedicated view key; editing additionally requires its manage key, contract update, active selected-workspace membership, deny/read-only checks and visibility of every current/new target. Hidden targets redact the plan and never become a false empty list or partial replacement. Writes serialize per purchase, compare expected revision, retain immutable history and stable request-UUID fingerprint, and recapture the current graph. Changed canonical links mark old plans for review. Partial totals<=10000 preserve an explicit undistributed balance; no automatic100% or hours-based inference. Child percentages are relative to their project and only refer to currently visible canonical project/purchase-sale deals. The private receipt builder may reuse the current operation target/graph decision only when the newly locked head ID and both stored/current graph hashes match its internal proof; no public parameter or API EXECUTE exposes that path. Public reads and idempotent replays revalidate the current graph. Legacy purchase-sale edits retain ordinary contract-update authority but gain actual RLS/CNPJ/currency/role checks, serialization and referenced-child unlink protection, including raw table writes. Minimal link projections omit prices and unreadable deal IDs. No automatic grants, historical regularization, external document sharing or production test records. | 0505 performance follow-up: computes canonical caller contexts once per function invocation and feeds the unchanged existing context-bearing resolvers. Actual subject RLS on projects/deals and subject-owned visible_contract/visible_deal checks remain; no caller-supplied context, bypass flag, ACL/owner/policy change, persistent cache, limit reduction or statement-budget/JIT relaxation. Current and prior targets, every project/deal pair, stamps and late validation remain authoritative. Fresh-request scope/deny changes and maximum200 unique targets with20 history revisions are tested under8seconds.",
       "controls": [
         {
           "file": "src/lib/access-control/work-permission.middleware.ts",
@@ -34045,6 +34045,14 @@
         {
           "file": "drizzle/migrations/0504_purchase_project_allocations.sql",
           "symbol": "purchase_allocations_private.heads"
+        },
+        {
+          "file": "drizzle/migrations/0505_purchase_allocation_context_reuse.sql",
+          "symbol": "purchase_allocations_private.visible_targets"
+        },
+        {
+          "file": "drizzle/migrations/0505_purchase_allocation_context_reuse.sql",
+          "symbol": "purchase_allocations_private.graph_valid"
         }
       ],
       "tests": {
@@ -34075,7 +34083,8 @@
         "src/components/contracts/purchase-allocation-fields.tsx": "aeaae29028fd31a2d61a7f86c7ef87a694a19d857e53dcd615021e9db0a52772",
         "src/components/contracts/purchase-project-allocation-dialog.tsx": "22574d93f329e7925b659636d12bf6430c2780b3501f9028f6087e7af591cb38",
         "src/components/contracts/purchase-project-allocations-card.tsx": "73bc0dc8acafa1e385933330b55ae9bdff28a92cc99b1af5217cf96153a1592c",
-        "src/components/projects/project-purchase-allocations-card.tsx": "bec3042778af20ea142924f3bd6cfc04865a6e5f5ddc18517b195c67ece930a4"
+        "src/components/projects/project-purchase-allocations-card.tsx": "bec3042778af20ea142924f3bd6cfc04865a6e5f5ddc18517b195c67ece930a4",
+        "drizzle/migrations/0505_purchase_allocation_context_reuse.sql": "d09ab8dc803ec0fa270ceafca01471cbca3b3a3ef4d3dd13152ba91c5bfc030d"
       }
     },
     {

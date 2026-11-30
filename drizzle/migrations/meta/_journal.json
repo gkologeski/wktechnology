@@ -3536,6 +3536,13 @@
       "when": 1795979211507,
       "tag": "0504_purchase_project_allocations",
       "breakpoints": true
+    },
+    {
+      "idx": 505,
+      "version": "7",
+      "when": 1795979211508,
+      "tag": "0505_purchase_allocation_context_reuse",
+      "breakpoints": true
     }
   ]
 }
