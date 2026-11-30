@@ -3550,6 +3550,34 @@
       "when": 1796005763563,
       "tag": "0506_deal_amendment_signature_journey",
       "breakpoints": true
+    },
+    {
+      "idx": 507,
+      "version": "7",
+      "when": 1796005763564,
+      "tag": "0507_purchase_project_profitability",
+      "breakpoints": true
+    },
+    {
+      "idx": 508,
+      "version": "7",
+      "when": 1796005763565,
+      "tag": "0508_operational_schedules",
+      "breakpoints": true
+    },
+    {
+      "idx": 509,
+      "version": "7",
+      "when": 1796005763566,
+      "tag": "0509_contract_operational_execution",
+      "breakpoints": true
+    },
+    {
+      "idx": 510,
+      "version": "7",
+      "when": 1796005763567,
+      "tag": "0510_purchase_assisted_regularization",
+      "breakpoints": true
     }
   ]
 }

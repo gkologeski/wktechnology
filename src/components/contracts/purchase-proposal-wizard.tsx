@@ -44,11 +44,15 @@ export function PurchaseProposalWizard({
   open,
   onOpenChange,
   onGenerated,
+  initialConditions,
 }: {
   contractId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onGenerated?: () => void | Promise<void>;
+  initialConditions?: Partial<
+    Pick<PurchaseProposalData, "hours" | "businessDays" | "startsOn" | "endsOn" | "paymentTerms">
+  >;
 }) {
   const { user } = useAuth();
   const [busy, setBusy] = useState(false);
@@ -150,6 +154,7 @@ export function PurchaseProposalWizard({
           )}
           onClose={() => onOpenChange(false)}
           onGenerated={onGenerated}
+          initialConditions={initialConditions}
           busy={busy}
           onBusyChange={setBusy}
         />
@@ -168,6 +173,7 @@ function PurchaseProposalEditor({
   onGenerated,
   busy,
   onBusyChange,
+  initialConditions,
 }: {
   context: PurchaseProposalContext;
   contractId: string;
@@ -178,6 +184,9 @@ function PurchaseProposalEditor({
   onGenerated?: () => void | Promise<void>;
   busy: boolean;
   onBusyChange: (busy: boolean) => void;
+  initialConditions?: Partial<
+    Pick<PurchaseProposalData, "hours" | "businessDays" | "startsOn" | "endsOn" | "paymentTerms">
+  >;
 }) {
   const get = useServerFn(getPurchaseProposalContext);
   const save = useServerFn(savePurchaseProposalDraft);
@@ -187,7 +196,7 @@ function PurchaseProposalEditor({
   const qc = useQueryClient();
   const latest = [...context.documents].sort((a, b) => b.version - a.version)[0];
   const [data, setData] = useState<PurchaseProposalData>(
-    () => latest?.data ?? createEmptyPurchaseProposalData(),
+    () => latest?.data ?? { ...createEmptyPurchaseProposalData(), ...initialConditions },
   );
   const [templateId, setTemplateId] = useState(
     latest?.templateId ?? context.templates[0]?.id ?? "",
@@ -452,6 +461,13 @@ function PurchaseProposalEditor({
           )}
           {step === 1 && (
             <>
+              {!latest && initialConditions && (
+                <p role="status" className="text-sm text-muted-foreground">
+                  Condições sugeridas a partir da conferência interna. Revise-as e preencha o
+                  escopo, os marcos e os valores próprios desta compra. Uma versão existente nunca é
+                  substituída por essas sugestões.
+                </p>
+              )}
               <div>
                 <h3 className="text-lg font-semibold">Defina o que será contratado</h3>
                 <p className="text-sm text-muted-foreground">

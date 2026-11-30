@@ -70,6 +70,9 @@ import { ContractApprovalsPanel } from "@/components/contracts/contract-approval
 import { ContractParentLink } from "@/components/contracts/contract-parent-link";
 import { PurchaseSalesPanel } from "@/components/contracts/purchase-sales-panel";
 import { PurchaseProjectAllocationsCard } from "@/components/contracts/purchase-project-allocations-card";
+import { OperationalScheduleCard } from "@/components/contracts/operational-schedule-card";
+import { OperationalExecutionCard } from "@/components/contracts/operational-execution-card";
+import { PurchaseRegularizationCard } from "@/components/contracts/purchase-regularization-card";
 import {
   ContractAmendmentsPanel,
   type AmendmentRow,
@@ -273,7 +276,7 @@ function ContractDetail() {
   const [entityChangedNotice, setEntityChangedNotice] = useState(false);
   const [saving, setSaving] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);
-  const [tab, setTab] = useState<ContractDetailTab>("overview");
+  const [tab, setTab] = useState<ContractDetailTab | "planning">("overview");
 
   useEffect(() => {
     if (!contract) return;
@@ -569,12 +572,13 @@ function ContractDetail() {
       <ContractStageStepper current={nextStep.stageIndex} />
       <ContractNextStepCard step={nextStep} onAction={runNextStep} />
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as ContractDetailTab)}>
+      <Tabs value={tab} onValueChange={(v) => setTab(v as ContractDetailTab | "planning")}>
         <TabsList className="flex-wrap h-auto">
           <TabsTrigger value="overview">Visão geral</TabsTrigger>
           <TabsTrigger value="document">Documento</TabsTrigger>
           <TabsTrigger value="approvals">Aprovações e assinatura</TabsTrigger>
           <TabsTrigger value="amendments">Aditivos e vínculos</TabsTrigger>
+          <TabsTrigger value="planning">Planejamento e execução</TabsTrigger>
           <TabsTrigger value="history">Histórico</TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="space-y-5 pt-3">
@@ -951,6 +955,22 @@ function ContractDetail() {
           />
 
           <LinkedProjectsCard contractId={contract.id} />
+        </TabsContent>
+        <TabsContent value="planning" className="space-y-5 pt-3">
+          <PurchaseRegularizationCard
+            contractId={contract.id}
+            role={role}
+            canEdit={canUpdateContract}
+            onSchedule={() =>
+              document
+                .getElementById("contract-operational-schedule")
+                ?.scrollIntoView({ behavior: "smooth", block: "start" })
+            }
+          />
+          <div id="contract-operational-schedule">
+            <OperationalScheduleCard contractId={contract.id} canEdit={canUpdateContract} />
+          </div>
+          <OperationalExecutionCard contractId={contract.id} canEdit={canUpdateContract} />
         </TabsContent>
         <TabsContent value="history" className="space-y-5 pt-3">
           <StandaloneEntryHistory kind="contract" documentId={id} />

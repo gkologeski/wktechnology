@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type {
   PurchaseProposalContext,
   PurchaseProposalDocument,
+  PurchaseProposalData,
 } from "@/lib/contracts/purchase-proposal.types";
 
 const m = vi.hoisted(() => ({
@@ -174,7 +175,11 @@ async function flush() {
     await new Promise((resolve) => setTimeout(resolve, 20));
   });
 }
-async function render() {
+async function render(
+  initialConditions?: Partial<
+    Pick<PurchaseProposalData, "hours" | "businessDays" | "startsOn" | "endsOn" | "paymentTerms">
+  >,
+) {
   await act(async () =>
     root.render(
       createElement(
@@ -185,6 +190,7 @@ async function render() {
           open: true,
           onOpenChange: m.close,
           onGenerated: m.generated,
+          initialConditions,
         }),
       ),
     ),
@@ -479,6 +485,31 @@ it("does not silently adopt a new contract hash after a background refetch", asy
     "Rascunho anterior ainda não revisado.",
   );
   expect((button("Salvar e conferir") as HTMLButtonElement).disabled).toBe(true);
+  expect(m.save).not.toHaveBeenCalled();
+  expect(m.generate).not.toHaveBeenCalled();
+});
+it("suggests confirmed own-purchase conditions only when preparing its first document", async () => {
+  m.get.mockResolvedValue(fixture({ documents: [] }));
+  await render({
+    hours: 170,
+    businessDays: 20,
+    startsOn: "2026-11-17",
+    endsOn: "2026-12-15",
+    paymentTerms: "Previsões acordadas da compra, sujeitas a aceite e NF.",
+  });
+  await click("Usar este modelo");
+  expect(host.textContent).toContain("Condições sugeridas a partir da conferência interna");
+  expect((document.getElementById("purchase-hours") as HTMLInputElement).value).toBe("170");
+  expect((document.getElementById("purchase-businessDays") as HTMLInputElement).value).toBe("20");
+  expect((document.getElementById("purchase-scope") as HTMLTextAreaElement).value).toBe("");
+  expect(m.save).not.toHaveBeenCalled();
+  expect(m.generate).not.toHaveBeenCalled();
+});
+it("never replaces an existing document with the regularization's suggested conditions", async () => {
+  await render({ hours: 170, businessDays: 20, paymentTerms: "Another preparation." });
+  await click("Usar este modelo");
+  expect((document.getElementById("purchase-hours") as HTMLInputElement).value).toBe("40");
+  expect(host.textContent).not.toContain("Condições sugeridas a partir da conferência interna");
   expect(m.save).not.toHaveBeenCalled();
   expect(m.generate).not.toHaveBeenCalled();
 });

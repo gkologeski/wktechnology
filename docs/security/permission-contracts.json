@@ -5141,9 +5141,9 @@
     {
       "id": "finance-sales-labels",
       "kind": "presentation",
-      "rationale": "PT-BR labels for the new techfinance.sales and contaazul_people resources and a sidebar entry for /finance/sales gated by techfinance.sales.view.workspace; menu visibility is cosmetic, the page and server function enforce the permission (contract finance-sales). | CAMPANHA-LIGACOES 12/11/2026: static PT-BR breadcrumb labels for /campaigns/calls; no access change. | SOLICITA-PREPARA: static preparation menu/breadcrumb, page and RPC enforce new per-module permissions. Legacy supplier-requests entry removed from the menu (route kept for existing links).",
+      "rationale": "PT-BR labels for the new techfinance.sales and contaazul_people resources and a sidebar entry for /finance/sales gated by techfinance.sales.view.workspace; menu visibility is cosmetic, the page and server function enforce the permission (contract finance-sales). | CAMPANHA-LIGACOES 12/11/2026: static PT-BR breadcrumb labels for /campaigns/calls; no access change. | SOLICITA-PREPARA: static preparation menu/breadcrumb, page and RPC enforce new per-module permissions. Legacy supplier-requests entry removed from the menu (route kept for existing links). | P15–18 integration: protected child components are mounted only within existing source-record routes; planning does not bypass scoped reads/edits, and profitability is an internal dialog outside the central timeline. All child RPCs enforce their own dedicated keys and live RLS. No public document or financial mutation added to the route.",
       "files": {
-        "src/lib/access-control/resource-labels.ts": "2950deeefe1dfb0af2df5849276a4543fab7ee67a4004e2e6b7d4e499165caec",
+        "src/lib/access-control/resource-labels.ts": "904d0f4d621a484ad1c0d9421f9d1d6d42430f30fde8921400485ddef18615b6",
         "src/lib/menu-config-finance.ts": "634465260359b9d97cfd6a635ae5bd7ade12cb9ab9a83ec9e96e507d83194e1d",
         "src/lib/breadcrumb-labels.ts": "7305e79ad7c57a1672c33212639ee40ceb16f1da299065cc01e0d80cce06bf9f"
       }
@@ -15663,7 +15663,7 @@
         "techservice.services.create_without_contract.workspace",
         "techservice.services.start_without_contract.workspace"
       ],
-      "rationale": "Ficha aprovada: resumo somente de negócio autorizado, consultas opcionais precedidas por gate de cada área e filtradas por workspace/negócio sob RLS. Não retorna corpos, tokens ou arquivos. Uma origem explícita por jornada. Abertura de minuta manual exige create próprio, membro ativo e proposta/negócio visíveis e aceitos; advisory row lock e workflow interno idempotente. Nenhuma concessão automática. Novos contratos principais de proposta exigem minuta juridicamente aprovada e aceita; gatilho preserva corpo e proveniência e proíbe alterações posteriores. Contratos históricos preservados. Assinatura real via hiring_contract_signature_context; status ativo não basta. Ações existentes mantêm seus gates (sales/work capabilities, send/share/approve/esign/serviços); readonly nega novas ações. Textos anteriores capturados por trigger e SELECT RLS do pai, sem reconstruir histórico; carregamento de um corpo por vez. Revisão jurídica continua exigindo aprovador listado, CAS e nova aprovação do cliente; chamadas diretas sujeitas às mesmas invariantes. | ETAPA-ASSINA 14/11/2026: etapa selecionada com círculo vazado (apresentação); documento de assinatura guarda o HTML do contrato (0358 recria hiring_contract_native_prepare com os mesmos gates; helper hiring_contract_esign_body só service_role/definer) e telas renderizam via sanitizeTemplateHtml. Sem nova ação, chave ou grant. | JORNADA-ASSINA 15/11/2026: resumo da contratação marca cláusulas pela aprovação jurídica vigente do contrato quando não há minuta (leitura de contract_approvals pelo usuário/RLS no mesmo workspace) e mostra o progresso ForSign já lido por getContractOps; sem nova ação, chave ou grant. | 24/11/2026 EMPRESA-PRESTADORA: contract_draft_merge_source returns legal_entity_id/legal_entity with draft->supplier->proposal->quote->workspace-default fallback; contract_draft_open inherits proposal/quote legal_entity_id; editable drafts/contracts/quotes allow changing active workspace legal entity via authorized RPCs (contract_draft_set_legal_entity requires listed active approver; contract_set_legal_entity requires work_area_authorize update + unsigned + no accepted_contract_draft) with audit events; accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts remain immutable; UI uses LegalEntityField backed by finance_reference_list (no direct legal_entities RLS bypass). | 26/11/2026: approval panel only adds PT-BR labels for commercial acceptance and execution audit events. Existing approval/audit reads, manage/approve and parent capabilities are unchanged; no new action or recipient. New execution/acceptance summaries hide cached results immediately when the current read gate is denied; permission scope is part of the query key and cached-data regressions cover allowed-to-restricted transitions. | Explicit approval substitution in this panel is separately governed by contract-approval-supervised-substitution; it does not decide for the previous reviewer. | 27/11/2026: loadDealContractingJourney includes provider amendments of the same workspace/deal under the same techcontracts.contracts view gate and RLS so proposals already formalized as an amendment open in the contract panel instead of a blank sheet; fallback UI shows link/retry without bypassing contract view RLS and hides main-only supplier purchase on amendments. P11 standalone entry preserves this existing boundary; new exception operations and negative SQL cases are declared in standalone-sales-documents-runtime. | P12 adds new operational-only services through the independently declared standalone-service-execution-runtime contract: new service NULL origins require private provenance; no existing contracted service is converted, no automatic Finance or fabricated document state, and all prior gates remain. New create/start keys are exact independent actions, never grants. | 30/11/2026: commercial display uses authorized journey_reason for independently signed amendments; original reason and hiring execution gates unchanged.",
+      "rationale": "Ficha aprovada: resumo somente de negócio autorizado, consultas opcionais precedidas por gate de cada área e filtradas por workspace/negócio sob RLS. Não retorna corpos, tokens ou arquivos. Uma origem explícita por jornada. Abertura de minuta manual exige create próprio, membro ativo e proposta/negócio visíveis e aceitos; advisory row lock e workflow interno idempotente. Nenhuma concessão automática. Novos contratos principais de proposta exigem minuta juridicamente aprovada e aceita; gatilho preserva corpo e proveniência e proíbe alterações posteriores. Contratos históricos preservados. Assinatura real via hiring_contract_signature_context; status ativo não basta. Ações existentes mantêm seus gates (sales/work capabilities, send/share/approve/esign/serviços); readonly nega novas ações. Textos anteriores capturados por trigger e SELECT RLS do pai, sem reconstruir histórico; carregamento de um corpo por vez. Revisão jurídica continua exigindo aprovador listado, CAS e nova aprovação do cliente; chamadas diretas sujeitas às mesmas invariantes. | ETAPA-ASSINA 14/11/2026: etapa selecionada com círculo vazado (apresentação); documento de assinatura guarda o HTML do contrato (0358 recria hiring_contract_native_prepare com os mesmos gates; helper hiring_contract_esign_body só service_role/definer) e telas renderizam via sanitizeTemplateHtml. Sem nova ação, chave ou grant. | JORNADA-ASSINA 15/11/2026: resumo da contratação marca cláusulas pela aprovação jurídica vigente do contrato quando não há minuta (leitura de contract_approvals pelo usuário/RLS no mesmo workspace) e mostra o progresso ForSign já lido por getContractOps; sem nova ação, chave ou grant. | 24/11/2026 EMPRESA-PRESTADORA: contract_draft_merge_source returns legal_entity_id/legal_entity with draft->supplier->proposal->quote->workspace-default fallback; contract_draft_open inherits proposal/quote legal_entity_id; editable drafts/contracts/quotes allow changing active workspace legal entity via authorized RPCs (contract_draft_set_legal_entity requires listed active approver; contract_set_legal_entity requires work_area_authorize update + unsigned + no accepted_contract_draft) with audit events; accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts remain immutable; UI uses LegalEntityField backed by finance_reference_list (no direct legal_entities RLS bypass). | 26/11/2026: approval panel only adds PT-BR labels for commercial acceptance and execution audit events. Existing approval/audit reads, manage/approve and parent capabilities are unchanged; no new action or recipient. New execution/acceptance summaries hide cached results immediately when the current read gate is denied; permission scope is part of the query key and cached-data regressions cover allowed-to-restricted transitions. | Explicit approval substitution in this panel is separately governed by contract-approval-supervised-substitution; it does not decide for the previous reviewer. | 27/11/2026: loadDealContractingJourney includes provider amendments of the same workspace/deal under the same techcontracts.contracts view gate and RLS so proposals already formalized as an amendment open in the contract panel instead of a blank sheet; fallback UI shows link/retry without bypassing contract view RLS and hides main-only supplier purchase on amendments. P11 standalone entry preserves this existing boundary; new exception operations and negative SQL cases are declared in standalone-sales-documents-runtime. | P12 adds new operational-only services through the independently declared standalone-service-execution-runtime contract: new service NULL origins require private provenance; no existing contracted service is converted, no automatic Finance or fabricated document state, and all prior gates remain. New create/start keys are exact independent actions, never grants. | 30/11/2026: commercial display uses authorized journey_reason for independently signed amendments; original reason and hiring execution gates unchanged. | P15–18 integration: protected child components are mounted only within existing source-record routes; planning does not bypass scoped reads/edits, and profitability is an internal dialog outside the central timeline. All child RPCs enforce their own dedicated keys and live RLS. No public document or financial mutation added to the route.",
       "controls": [
         {
           "file": "src/lib/deals/contracting-journey.server.ts",
@@ -15823,7 +15823,7 @@
         "src/components/deals/deal-contracting-journey.tsx": "58d520eb362a6e03d440a33416b8031881a2c95d43e6c4ae7bb4c495bb1e4788",
         "src/lib/deals/contracting-journey.functions.ts": "20e51a0e73599b7462b188572d108e1a28cf23256a11e7dd78a68b9584a7897d",
         "src/lib/deals/contracting-journey.server.ts": "31fc7c62036590142028e029e0cc682fb68bb3d68171eb95d08888417ef238b5",
-        "src/routes/_authenticated/deals.$id.tsx": "cff38517e99886a4cd832a33b8d9884a6b934af536fcaed4fb163711bd838678",
+        "src/routes/_authenticated/deals.$id.tsx": "71dfb64e8040d691e37cbaa34c8229c2d3ac697cdd63481de79a359b0bb5b8d4",
         "src/components/contracts/deal-contracts.tsx": "798d83688f028c055dd9fa1553079663f29b088746855fb5afd3efd75c96b4ac",
         "src/components/services/contract-services.tsx": "2e0fa984c420744b1413d33396c96a56166becd9ed53130437c5c35e1326eb19",
         "src/lib/workflows/engine/accepted-commercial-source.server.ts": "fda10abfddc77a282eaa181dc07f400b8852a393386d4885f9b847ff1b9572ec",
@@ -27820,7 +27820,7 @@
         "techsales.deals.view.team",
         "techsales.deals.view.workspace"
       ],
-      "rationale": "DESCARTA-LEGADO: administrative soft-discard is equivalent to removing a pending contract from use, so canonical contract delete is reused (not a new broader permission), additionally requiring contract view/update and private legacy-view. All previous actions in the touched legacy/contract files retain their user/RLS gates. No role grants, physical deletion, legal status change, billing release or source/evidence deletion. An immutable private receipt binds actor, workspace, confirmed reason, revision, fingerprint and stable operation id. Only pending draft legacies with no governed origin or operational FK are eligible. Current FK child writes serialize on the parent and reject discarded records. Canonical mutations/regularization are blocked afterwards. List returns only authorized discarded ids, never reasons or private paths. Current generated types only describe this additive schema. New dialog requires explicit confirmation and has no side effect on cancel. | 23/11/2026 CONTAS-A-PAGAR-COMPRA: contract detail overview renders PurchasePayablesPanel (purchase contracts only); generation gated by usePermissions techfinance.entries.create and enforced again in the SQL RPC; no change to legacy discard. | 24/11/2026 EMPRESA-PRESTADORA: contract_draft_merge_source returns legal_entity_id/legal_entity with draft->supplier->proposal->quote->workspace-default fallback; contract_draft_open inherits proposal/quote legal_entity_id; editable drafts/contracts/quotes allow changing active workspace legal entity via authorized RPCs (contract_draft_set_legal_entity requires listed active approver; contract_set_legal_entity requires work_area_authorize update + unsigned + no accepted_contract_draft) with audit events; accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts remain immutable; UI uses LegalEntityField backed by finance_reference_list (no direct legal_entities RLS bypass). P11 standalone entry preserves this existing boundary; new exception operations and negative SQL cases are declared in standalone-sales-documents-runtime. | P13 creates append-only INTERNAL later associations without rewriting services, contracts, financial entries or payments. Each current caller must be an active member of the selected workspace, retain scoped source view/update, the exact separate association/reconciliation key and live target-contract RLS visibility; deny and read-only remain authoritative. The service link requires P12 provenance, matching role, WK legal entity and any customer-deal counterparty; it never incorporates the service into a signed document or copies economic terms. Finance independently links an existing manual entry, optionally to a currently visible compatible already-associated service. It preserves amount, due date, payments, status and canonical origin, enforces currency/party/CNPJ and blocks automatic derived duplicates for a reconciled contract. Private RLS ledgers have no browser/service-role table ACL. Checked projections are finite, use current RLS and live party compatibility, and keep Finance outside service-only responses. Reverse lists are separate internal cards, never public document/PDF/signature composition. UI uses stable retry UUIDs, explicit review/reasons and identity/workspace/permission keyed state; failures are not empty results. No automatic grants, forged approvals or production test records. | P14 adds private internal purchase-to-project allocation revisions with explicit basis-point shares and optional relative project-deal splits. No hours, prices, margins, public origins, signed bodies, financial entries or payments are copied or changed. Operational references require current scoped source contract/project reads and actual restrictive caller RLS. Economic percentages, remainder and financial history require the dedicated view key; editing additionally requires its manage key, contract update, active selected-workspace membership, deny/read-only checks and visibility of every current/new target. Hidden targets redact the plan and never become a false empty list or partial replacement. Writes serialize per purchase, compare expected revision, retain immutable history and stable request-UUID fingerprint, and recapture the current graph. Changed canonical links mark old plans for review. Partial totals<=10000 preserve an explicit undistributed balance; no automatic100% or hours-based inference. Child percentages are relative to their project and only refer to currently visible canonical project/purchase-sale deals. The private receipt builder may reuse the current operation target/graph decision only when the newly locked head ID and both stored/current graph hashes match its internal proof; no public parameter or API EXECUTE exposes that path. Public reads and idempotent replays revalidate the current graph. Legacy purchase-sale edits retain ordinary contract-update authority but gain actual RLS/CNPJ/currency/role checks, serialization and referenced-child unlink protection, including raw table writes. Minimal link projections omit prices and unreadable deal IDs. No automatic grants, historical regularization, external document sharing or production test records.",
+      "rationale": "DESCARTA-LEGADO: administrative soft-discard is equivalent to removing a pending contract from use, so canonical contract delete is reused (not a new broader permission), additionally requiring contract view/update and private legacy-view. All previous actions in the touched legacy/contract files retain their user/RLS gates. No role grants, physical deletion, legal status change, billing release or source/evidence deletion. An immutable private receipt binds actor, workspace, confirmed reason, revision, fingerprint and stable operation id. Only pending draft legacies with no governed origin or operational FK are eligible. Current FK child writes serialize on the parent and reject discarded records. Canonical mutations/regularization are blocked afterwards. List returns only authorized discarded ids, never reasons or private paths. Current generated types only describe this additive schema. New dialog requires explicit confirmation and has no side effect on cancel. | 23/11/2026 CONTAS-A-PAGAR-COMPRA: contract detail overview renders PurchasePayablesPanel (purchase contracts only); generation gated by usePermissions techfinance.entries.create and enforced again in the SQL RPC; no change to legacy discard. | 24/11/2026 EMPRESA-PRESTADORA: contract_draft_merge_source returns legal_entity_id/legal_entity with draft->supplier->proposal->quote->workspace-default fallback; contract_draft_open inherits proposal/quote legal_entity_id; editable drafts/contracts/quotes allow changing active workspace legal entity via authorized RPCs (contract_draft_set_legal_entity requires listed active approver; contract_set_legal_entity requires work_area_authorize update + unsigned + no accepted_contract_draft) with audit events; accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts remain immutable; UI uses LegalEntityField backed by finance_reference_list (no direct legal_entities RLS bypass). P11 standalone entry preserves this existing boundary; new exception operations and negative SQL cases are declared in standalone-sales-documents-runtime. | P13 creates append-only INTERNAL later associations without rewriting services, contracts, financial entries or payments. Each current caller must be an active member of the selected workspace, retain scoped source view/update, the exact separate association/reconciliation key and live target-contract RLS visibility; deny and read-only remain authoritative. The service link requires P12 provenance, matching role, WK legal entity and any customer-deal counterparty; it never incorporates the service into a signed document or copies economic terms. Finance independently links an existing manual entry, optionally to a currently visible compatible already-associated service. It preserves amount, due date, payments, status and canonical origin, enforces currency/party/CNPJ and blocks automatic derived duplicates for a reconciled contract. Private RLS ledgers have no browser/service-role table ACL. Checked projections are finite, use current RLS and live party compatibility, and keep Finance outside service-only responses. Reverse lists are separate internal cards, never public document/PDF/signature composition. UI uses stable retry UUIDs, explicit review/reasons and identity/workspace/permission keyed state; failures are not empty results. No automatic grants, forged approvals or production test records. | P14 adds private internal purchase-to-project allocation revisions with explicit basis-point shares and optional relative project-deal splits. No hours, prices, margins, public origins, signed bodies, financial entries or payments are copied or changed. Operational references require current scoped source contract/project reads and actual restrictive caller RLS. Economic percentages, remainder and financial history require the dedicated view key; editing additionally requires its manage key, contract update, active selected-workspace membership, deny/read-only checks and visibility of every current/new target. Hidden targets redact the plan and never become a false empty list or partial replacement. Writes serialize per purchase, compare expected revision, retain immutable history and stable request-UUID fingerprint, and recapture the current graph. Changed canonical links mark old plans for review. Partial totals<=10000 preserve an explicit undistributed balance; no automatic100% or hours-based inference. Child percentages are relative to their project and only refer to currently visible canonical project/purchase-sale deals. The private receipt builder may reuse the current operation target/graph decision only when the newly locked head ID and both stored/current graph hashes match its internal proof; no public parameter or API EXECUTE exposes that path. Public reads and idempotent replays revalidate the current graph. Legacy purchase-sale edits retain ordinary contract-update authority but gain actual RLS/CNPJ/currency/role checks, serialization and referenced-child unlink protection, including raw table writes. Minimal link projections omit prices and unreadable deal IDs. No automatic grants, historical regularization, external document sharing or production test records. | P15–18 integration: protected child components are mounted only within existing source-record routes; planning does not bypass scoped reads/edits, and profitability is an internal dialog outside the central timeline. All child RPCs enforce their own dedicated keys and live RLS. No public document or financial mutation added to the route.",
       "controls": [
         {
           "file": "src/integrations/supabase/auth-middleware.ts",
@@ -28188,7 +28188,7 @@
         "src/components/contracts/legacy/contract-legacy-panel.tsx": "c434e08ea45d5f0f37678bb05e87e9053df7e09f2ea23b9b516b119e1f666b0a",
         "src/lib/contracts/legacy.functions.ts": "29e306393c0daf2590d88a720bfd89bbe5683e9400af3efc0ebd85f04c3736a6",
         "src/lib/contracts/legacy.server.ts": "fdb7b015d3ccd7f3a081bb38900b362ab097d65a118d20420a4ea1a274dc5f47",
-        "src/routes/_authenticated/contracts.$id.tsx": "598c8185778a82956f1df259fcfda018cb15376a06ae1b4761ea46c9a003cd93",
+        "src/routes/_authenticated/contracts.$id.tsx": "8f023913f1aa30165d7e826ac3469072b415c90db6f211295349076f1edbc871",
         "drizzle/migrations/0454_contract_legacy_discard_pending.sql": "7ee86112069b893634b01b4babc64a3339947bf9b02524cbc8152a35ad8fbe72",
         "drizzle/migrations/0455_contract_legacy_discard_list_batch.sql": "255ab07053c066122545fc1c0a1f856a52241d543f95e055b3c90213a17621ab"
       }
@@ -30978,14 +30978,14 @@
     {
       "id": "purchase-technical-proposal-isolation",
       "kind": "business",
-      "rationale": "Packages2–4: purchase-only native visual catalogue, immutable own economic revisions, canonical authenticated RPC and user storage. Current active workspace/record visibility, separate explicit economic view/manage/template keys, deny and readonly enforced in PostgreSQL; no automatic grants. Own WK/supplier snapshot and finite purchase quantities/prices/dates; no sales proposal/deal context is rendered. Attachment audience, explicit sharing review and live economic gates precede privileged cached PDF reuse and public preparation; legacy bytes preserved, opposite audiences never silently exposed. Real PostgreSQL tests exercise production RBAC functions, not UI mocks.",
+      "rationale": "Packages2–4: purchase-only native visual catalogue, immutable own economic revisions, canonical authenticated RPC and user storage. Current active workspace/record visibility, separate explicit economic view/manage/template keys, deny and readonly enforced in PostgreSQL; no automatic grants. Own WK/supplier snapshot and finite purchase quantities/prices/dates; no sales proposal/deal context is rendered. Attachment audience, explicit sharing review and live economic gates precede privileged cached PDF reuse and public preparation; legacy bytes preserved, opposite audiences never silently exposed. Real PostgreSQL tests exercise production RBAC functions, not UI mocks. | P15–18 integration: protected child components are mounted only within existing source-record routes; planning does not bypass scoped reads/edits, and profitability is an internal dialog outside the central timeline. All child RPCs enforce their own dedicated keys and live RLS. No public document or financial mutation added to the route.",
       "files": {
         "drizzle/migrations/0487_purchase_technical_proposals.sql": "a9299dbbf330b1bee6fa5a752b07658337b2dcf3023b7f4d320a9ed6ef3a7f10",
         "drizzle/migrations/0488_purchase_document_audience.sql": "37189073ecca8ef45b458f35d40755ff56e161b529244eaa33553f586060b11a",
         "src/lib/contracts/document-audience.server.ts": "6c6c5e0df90f841c59b96a68a705ca4648de2cef0948481c6d7b7e501b140dd6",
         "src/lib/contracts/purchase-proposal.functions.ts": "765d86ea7b077062290c8f5cad16e55fc6a24e729aa9370edcaf0b68c17e706f",
         "src/lib/contracts/purchase-proposal.server.ts": "b9f4fa156f85c210b0b5685b7846846a8c52f46657382084580daa79801ae0d9",
-        "src/components/contracts/purchase-proposal-wizard.tsx": "0fa351958ead579bfbd637219e342ccd83dd9d50bd97301491ed61a5f2f55c9b",
+        "src/components/contracts/purchase-proposal-wizard.tsx": "d2118e3bddb02af645e7a3d3f12bb15a7e94ca2026cca571e3073c4e26116258",
         "src/components/contracts/purchase-proposal-fields.tsx": "2781689a46ac8a8cba5b9158462257e148a86840bbd4d06bec4af2993982602f"
       },
       "resources": [
@@ -34176,6 +34176,624 @@
       },
       "files": {
         "drizzle/migrations/0506_deal_amendment_signature_journey.sql": "c1be8c652a6da156aa3f6487a1c250afdb73d4b7a1cbb4e5a2dfc6946fdc30b3"
+      }
+    },
+    {
+      "id": "purchase-profitability-completion-runtime",
+      "kind": "business",
+      "resources": [
+        "techprojects.profitability",
+        "techcontracts.purchase_allocations",
+        "techfinance.entries",
+        "techfinance.payments",
+        "techprojects.projects",
+        "techsales.deals"
+      ],
+      "actions": [
+        "view",
+        "update",
+        "manage"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techcontracts.purchase_allocations.manage.workspace",
+        "techcontracts.purchase_allocations.view.workspace",
+        "techfinance.entries.manage.workspace",
+        "techfinance.entries.update.own",
+        "techfinance.entries.update.team",
+        "techfinance.entries.update.workspace",
+        "techfinance.entries.view.own",
+        "techfinance.entries.view.team",
+        "techfinance.entries.view.workspace",
+        "techfinance.payments.update.own",
+        "techfinance.payments.update.team",
+        "techfinance.payments.update.workspace",
+        "techfinance.payments.view.own",
+        "techfinance.payments.view.team",
+        "techfinance.payments.view.workspace",
+        "techprojects.profitability.view.workspace",
+        "techprojects.projects.manage.workspace",
+        "techprojects.projects.update.own",
+        "techprojects.projects.update.team",
+        "techprojects.projects.update.workspace",
+        "techprojects.projects.view.own",
+        "techprojects.projects.view.team",
+        "techprojects.projects.view.workspace",
+        "techsales.deals.manage.own",
+        "techsales.deals.manage.team",
+        "techsales.deals.manage.workspace",
+        "techsales.deals.update.own",
+        "techsales.deals.update.team",
+        "techsales.deals.update.workspace",
+        "techsales.deals.view.own",
+        "techsales.deals.view.team",
+        "techsales.deals.view.workspace"
+      ],
+      "rationale": "Internal package completion on existing source-scoped user/RLS boundaries. Active actor/workspace, effective deny, private-schema ACLs and current actual record visibility are rechecked in SQL. Writes require dedicated authority, source update and non-read-only session; no user grants, external document sharing, automatic signatures, approvals, financial obligations or payments. Canonical customer and supplier origins and issued bytes remain separate. Revisions use explicit reasons, optimistic concurrency and request idempotency. Missing/hidden/incomplete data never becomes an inferred zero or automatic allocation. Each monetary source also requires its current Finance permission, field masks and actual RLS; money, technical hours and independent execution calendars are never inferred from the opposite party. | P15–18 integration: protected child components are mounted only within existing source-record routes; planning does not bypass scoped reads/edits, and profitability is an internal dialog outside the central timeline. All child RPCs enforce their own dedicated keys and live RLS. No public document or financial mutation added to the route.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/work-permission.middleware.ts",
+          "symbol": "requireWorkPermission"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "assertWorkRecord"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "workRpc"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "usePermissions"
+        },
+        {
+          "file": "src/components/work-access.tsx",
+          "symbol": "WorkRecordAccess"
+        },
+        {
+          "file": "src/components/hr-access.tsx",
+          "symbol": "HrScreenAccess"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0507_purchase_project_profitability.sql",
+          "symbol": "purchase_profitability_private.money_share"
+        },
+        {
+          "file": "drizzle/migrations/0507_purchase_project_profitability.sql",
+          "symbol": "purchase_profitability_private.finance_rows"
+        },
+        {
+          "file": "drizzle/migrations/0507_purchase_project_profitability.sql",
+          "symbol": "public.purchase_profitability"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/projects/purchase-profitability-postgres.test.ts",
+          "name": "Purchase profitability allows authorized member"
+        },
+        "missing_permission": {
+          "file": "src/lib/projects/purchase-profitability-postgres.test.ts",
+          "name": "Purchase profitability rejects missing permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/projects/purchase-profitability-postgres.test.ts",
+          "name": "Purchase profitability rejects explicit deny"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/projects/purchase-profitability-postgres.test.ts",
+          "name": "Purchase profitability rejects foreign workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/projects/purchase-profitability-postgres.test.ts",
+          "name": "Purchase profitability rejects inactive member"
+        }
+      },
+      "files": {
+        "drizzle/migrations/0507_purchase_project_profitability.sql": "8c7885051631acbc243175a2fb2c04ab93d7b445ce66bdd09475022075186508",
+        "src/lib/projects/purchase-profitability.functions.ts": "5c2ab9f30a47ea06d831f8fac3a607182f69f56d9b8ad4c65c0f7596f02e0fbe",
+        "src/components/projects/billing/purchase-profitability-panel.tsx": "05bc66e533b204fbc7ad37c1fc398c057221e4408eb38749498e933af6f07a47",
+        "src/components/deals/deal-purchase-profitability.tsx": "c0bbd74b725171e6547b33e33cf965eaced2b5c23f9cf00696c8d18383725053",
+        "src/routes/_authenticated/projects_.$id.financeiro.tsx": "3cab0871cf087ed92ddd04bc22e4bda9dceeb8a876fc3c898518b320ffdf063b"
+      }
+    },
+    {
+      "id": "purchase-profitability-completion-pure",
+      "kind": "presentation",
+      "resources": [],
+      "actions": [],
+      "scopes": [],
+      "permission_keys": [],
+      "rationale": "Strict pure DTO/schema and finite validation only. No loader, persistence, token, RPC, UI event or authorization decision; runtime independently rechecks all live authority.",
+      "controls": [],
+      "database": [],
+      "tests": {},
+      "files": {
+        "src/lib/projects/purchase-profitability.ts": "00b3c51f32ad4e797a0ebedb22a324d0bd2a6f5b36af6da9d84166757ee2216a"
+      }
+    },
+    {
+      "id": "operational-schedules-completion-runtime",
+      "kind": "business",
+      "resources": [
+        "techcontracts.contracts",
+        "techcontracts.business_calendars",
+        "techcontracts.operational_schedules"
+      ],
+      "actions": [
+        "view",
+        "update",
+        "manage"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techcontracts.business_calendars.manage.workspace",
+        "techcontracts.business_calendars.view.workspace",
+        "techcontracts.contracts.update.own",
+        "techcontracts.contracts.update.team",
+        "techcontracts.contracts.update.workspace",
+        "techcontracts.contracts.view.own",
+        "techcontracts.contracts.view.team",
+        "techcontracts.contracts.view.workspace",
+        "techcontracts.operational_schedules.manage.workspace"
+      ],
+      "rationale": "Internal package completion on existing source-scoped user/RLS boundaries. Active actor/workspace, effective deny, private-schema ACLs and current actual record visibility are rechecked in SQL. Writes require dedicated authority, source update and non-read-only session; no user grants, external document sharing, automatic signatures, approvals, financial obligations or payments. Canonical customer and supplier origins and issued bytes remain separate. Revisions use explicit reasons, optimistic concurrency and request idempotency. Missing/hidden/incomplete data never becomes an inferred zero or automatic allocation. Each monetary source also requires its current Finance permission, field masks and actual RLS; money, technical hours and independent execution calendars are never inferred from the opposite party.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/work-permission.middleware.ts",
+          "symbol": "requireWorkPermission"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "assertWorkRecord"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "workRpc"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "usePermissions"
+        },
+        {
+          "file": "src/components/work-access.tsx",
+          "symbol": "WorkRecordAccess"
+        },
+        {
+          "file": "src/components/hr-access.tsx",
+          "symbol": "HrScreenAccess"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0508_operational_schedules.sql",
+          "symbol": "operational_schedule_private.calendar_revisions"
+        },
+        {
+          "file": "drizzle/migrations/0508_operational_schedules.sql",
+          "symbol": "operational_schedule_private.calendar_heads"
+        },
+        {
+          "file": "drizzle/migrations/0508_operational_schedules.sql",
+          "symbol": "operational_schedule_private.schedule_revisions"
+        },
+        {
+          "file": "drizzle/migrations/0508_operational_schedules.sql",
+          "symbol": "operational_schedule_private.schedule_heads"
+        },
+        {
+          "file": "drizzle/migrations/0508_operational_schedules.sql",
+          "symbol": "operational_schedule_private.immutable_revision"
+        },
+        {
+          "file": "drizzle/migrations/0508_operational_schedules.sql",
+          "symbol": "operational_schedule_private.visible_contract"
+        },
+        {
+          "file": "drizzle/migrations/0508_operational_schedules.sql",
+          "symbol": "operational_schedule_private.writable_contract"
+        },
+        {
+          "file": "drizzle/migrations/0508_operational_schedules.sql",
+          "symbol": "operational_schedule_private.actor"
+        },
+        {
+          "file": "drizzle/migrations/0508_operational_schedules.sql",
+          "symbol": "operational_schedule_private.has_key"
+        },
+        {
+          "file": "drizzle/migrations/0508_operational_schedules.sql",
+          "symbol": "operational_schedule_private.contract"
+        },
+        {
+          "file": "drizzle/migrations/0508_operational_schedules.sql",
+          "symbol": "operational_schedule_private.date_value"
+        },
+        {
+          "file": "drizzle/migrations/0508_operational_schedules.sql",
+          "symbol": "operational_schedule_private.calendar_definition"
+        },
+        {
+          "file": "drizzle/migrations/0508_operational_schedules.sql",
+          "symbol": "operational_schedule_private.schedule_plan"
+        },
+        {
+          "file": "drizzle/migrations/0508_operational_schedules.sql",
+          "symbol": "operational_schedule_private.calculate"
+        },
+        {
+          "file": "drizzle/migrations/0508_operational_schedules.sql",
+          "symbol": "operational_schedule_private.source_hash"
+        },
+        {
+          "file": "drizzle/migrations/0508_operational_schedules.sql",
+          "symbol": "operational_schedule_private.calendar_row"
+        },
+        {
+          "file": "drizzle/migrations/0508_operational_schedules.sql",
+          "symbol": "public.business_calendar_list"
+        },
+        {
+          "file": "drizzle/migrations/0508_operational_schedules.sql",
+          "symbol": "public.business_calendar_save"
+        },
+        {
+          "file": "drizzle/migrations/0508_operational_schedules.sql",
+          "symbol": "public.contract_schedule_context"
+        },
+        {
+          "file": "drizzle/migrations/0508_operational_schedules.sql",
+          "symbol": "public.contract_schedule_preview"
+        },
+        {
+          "file": "drizzle/migrations/0508_operational_schedules.sql",
+          "symbol": "public.contract_schedule_save"
+        },
+        {
+          "file": "drizzle/migrations/0508_operational_schedules.sql",
+          "symbol": "operational_schedule_private.schedule_snapshot"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/contracts/operational-schedule-postgres.test.ts",
+          "name": "Operational schedule allows authorized member"
+        },
+        "missing_permission": {
+          "file": "src/lib/contracts/operational-schedule-postgres.test.ts",
+          "name": "Operational schedule rejects missing permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/contracts/operational-schedule-postgres.test.ts",
+          "name": "Operational schedule rejects explicit deny"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/contracts/operational-schedule-postgres.test.ts",
+          "name": "Operational schedule rejects foreign workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/contracts/operational-schedule-postgres.test.ts",
+          "name": "Operational schedule rejects inactive member"
+        }
+      },
+      "files": {
+        "drizzle/migrations/0508_operational_schedules.sql": "441b4dd3419c3cfef46b71765246d146d47a8552a5c936aab6c12fb99ca06b7a",
+        "src/lib/contracts/operational-schedule.functions.ts": "989445ade946d29ca1ce941a9b500f8972eaacc7525948013dc024fd937db2f1",
+        "src/components/contracts/operational-schedule-card.tsx": "d2c20675d031776a276ac308d8d6861e1eca9a0c185a7fe4e3ea5fe8a6b40bf5",
+        "src/components/contracts/operational-schedule-editor.tsx": "32e3448af4acfeb7cddfbaa4e0f89c3ac925a4da15cd2e8a95ed8d9f238339d0",
+        "src/components/contracts/operational-calendar-dialog.tsx": "0a3ece14d46af2a4d6147493332abdd1acab108186eb29ef9ee91edebbd2a9ad"
+      }
+    },
+    {
+      "id": "operational-schedules-completion-pure",
+      "kind": "presentation",
+      "resources": [],
+      "actions": [],
+      "scopes": [],
+      "permission_keys": [],
+      "rationale": "Strict pure DTO/schema and finite validation only. No loader, persistence, token, RPC, UI event or authorization decision; runtime independently rechecks all live authority.",
+      "controls": [],
+      "database": [],
+      "tests": {},
+      "files": {
+        "src/lib/contracts/operational-schedule.ts": "ada057bfa9808b90b99ad681b7e7bd34c13dbd01ac0b62c17d8462227df97faa"
+      }
+    },
+    {
+      "id": "operational-execution-completion-runtime",
+      "kind": "business",
+      "resources": [
+        "techcontracts.contracts",
+        "techcontracts.operational_execution"
+      ],
+      "actions": [
+        "view",
+        "update",
+        "manage"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techcontracts.contracts.update.own",
+        "techcontracts.contracts.update.team",
+        "techcontracts.contracts.update.workspace",
+        "techcontracts.contracts.view.own",
+        "techcontracts.contracts.view.team",
+        "techcontracts.contracts.view.workspace",
+        "techcontracts.operational_execution.manage.workspace",
+        "techcontracts.operational_execution.view.workspace"
+      ],
+      "rationale": "Internal package completion on existing source-scoped user/RLS boundaries. Active actor/workspace, effective deny, private-schema ACLs and current actual record visibility are rechecked in SQL. Writes require dedicated authority, source update and non-read-only session; no user grants, external document sharing, automatic signatures, approvals, financial obligations or payments. Canonical customer and supplier origins and issued bytes remain separate. Revisions use explicit reasons, optimistic concurrency and request idempotency. Missing/hidden/incomplete data never becomes an inferred zero or automatic allocation. Each monetary source also requires its current Finance permission, field masks and actual RLS; money, technical hours and independent execution calendars are never inferred from the opposite party.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/work-permission.middleware.ts",
+          "symbol": "requireWorkPermission"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "assertWorkRecord"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "workRpc"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "usePermissions"
+        },
+        {
+          "file": "src/components/work-access.tsx",
+          "symbol": "WorkRecordAccess"
+        },
+        {
+          "file": "src/components/hr-access.tsx",
+          "symbol": "HrScreenAccess"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0509_contract_operational_execution.sql",
+          "symbol": "operational_execution_private.events"
+        },
+        {
+          "file": "drizzle/migrations/0509_contract_operational_execution.sql",
+          "symbol": "operational_execution_private.heads"
+        },
+        {
+          "file": "drizzle/migrations/0509_contract_operational_execution.sql",
+          "symbol": "operational_execution_private.immutable"
+        },
+        {
+          "file": "drizzle/migrations/0509_contract_operational_execution.sql",
+          "symbol": "operational_execution_private.contract_visible"
+        },
+        {
+          "file": "drizzle/migrations/0509_contract_operational_execution.sql",
+          "symbol": "operational_execution_private.contract_writable"
+        },
+        {
+          "file": "drizzle/migrations/0509_contract_operational_execution.sql",
+          "symbol": "operational_execution_private.has_key"
+        },
+        {
+          "file": "drizzle/migrations/0509_contract_operational_execution.sql",
+          "symbol": "operational_execution_private.subject"
+        },
+        {
+          "file": "drizzle/migrations/0509_contract_operational_execution.sql",
+          "symbol": "operational_execution_private.source_hash"
+        },
+        {
+          "file": "drizzle/migrations/0509_contract_operational_execution.sql",
+          "symbol": "operational_execution_private.blocker"
+        },
+        {
+          "file": "drizzle/migrations/0509_contract_operational_execution.sql",
+          "symbol": "operational_execution_private.schedule_snapshot"
+        },
+        {
+          "file": "drizzle/migrations/0509_contract_operational_execution.sql",
+          "symbol": "public.contract_operational_context"
+        },
+        {
+          "file": "drizzle/migrations/0509_contract_operational_execution.sql",
+          "symbol": "public.contract_operational_responsibles"
+        },
+        {
+          "file": "drizzle/migrations/0509_contract_operational_execution.sql",
+          "symbol": "public.contract_operational_transition"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/contracts/operational-execution-postgres.test.ts",
+          "name": "operational execution permits authorized scoped read and real release/start/suspend/resume"
+        },
+        "missing_permission": {
+          "file": "src/lib/contracts/operational-execution-postgres.test.ts",
+          "name": "requires the independent view key even for historical metadata"
+        },
+        "explicit_deny": {
+          "file": "src/lib/contracts/operational-execution-postgres.test.ts",
+          "name": "rejects operational explicit deny over other grants"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/contracts/operational-execution-postgres.test.ts",
+          "name": "rejects another active workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/contracts/operational-execution-postgres.test.ts",
+          "name": "rejects inactive membership"
+        }
+      },
+      "files": {
+        "drizzle/migrations/0509_contract_operational_execution.sql": "7c2e8e1f93c502603a9954727427334a460cad698ce9b1bf23a14ef9ca2c1d36",
+        "src/lib/contracts/operational-execution.functions.ts": "623cd3601b28e795bc43985c40af71ad20b0db9db70b639dcd27a436c1f9da65",
+        "src/components/contracts/operational-execution-card.tsx": "3967e40d4aeeffaad4c3d7d4be624a4a11c212dddae9bf3b233df4b58617e0cb",
+        "src/components/contracts/operational-execution-dialog.tsx": "60751d5d9596658f1ac40fcc3fe476405cb89144f6fdd80f0460e81691590dcc"
+      }
+    },
+    {
+      "id": "operational-execution-completion-pure",
+      "kind": "presentation",
+      "resources": [],
+      "actions": [],
+      "scopes": [],
+      "permission_keys": [],
+      "rationale": "Strict pure DTO/schema and finite validation only. No loader, persistence, token, RPC, UI event or authorization decision; runtime independently rechecks all live authority.",
+      "controls": [],
+      "database": [],
+      "tests": {},
+      "files": {
+        "src/lib/contracts/operational-execution.ts": "700f5a9fb9c4aebfa4b1a3a46826fd4d0f2d531c53134306c94170e3664a8065"
+      }
+    },
+    {
+      "id": "purchase-regularization-completion-runtime",
+      "kind": "business",
+      "resources": [
+        "techcontracts.contracts",
+        "techcontracts.purchase_proposals",
+        "techcontracts.purchase_regularization"
+      ],
+      "actions": [
+        "view",
+        "update",
+        "manage"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techcontracts.contracts.update.own",
+        "techcontracts.contracts.update.team",
+        "techcontracts.contracts.update.workspace",
+        "techcontracts.contracts.view.own",
+        "techcontracts.contracts.view.team",
+        "techcontracts.contracts.view.workspace",
+        "techcontracts.purchase_proposals.manage.workspace",
+        "techcontracts.purchase_proposals.view.workspace",
+        "techcontracts.purchase_regularization.manage.workspace",
+        "techcontracts.purchase_regularization.view.workspace"
+      ],
+      "rationale": "Internal package completion on existing source-scoped user/RLS boundaries. Active actor/workspace, effective deny, private-schema ACLs and current actual record visibility are rechecked in SQL. Writes require dedicated authority, source update and non-read-only session; no user grants, external document sharing, automatic signatures, approvals, financial obligations or payments. Canonical customer and supplier origins and issued bytes remain separate. Revisions use explicit reasons, optimistic concurrency and request idempotency. Missing/hidden/incomplete data never becomes an inferred zero or automatic allocation. Each monetary source also requires its current Finance permission, field masks and actual RLS; money, technical hours and independent execution calendars are never inferred from the opposite party.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/work-permission.middleware.ts",
+          "symbol": "requireWorkPermission"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "assertWorkRecord"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "workRpc"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "usePermissions"
+        },
+        {
+          "file": "src/components/work-access.tsx",
+          "symbol": "WorkRecordAccess"
+        },
+        {
+          "file": "src/components/hr-access.tsx",
+          "symbol": "HrScreenAccess"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0510_purchase_assisted_regularization.sql",
+          "symbol": "purchase_regularization_private.revisions"
+        },
+        {
+          "file": "drizzle/migrations/0510_purchase_assisted_regularization.sql",
+          "symbol": "purchase_regularization_private.heads"
+        },
+        {
+          "file": "drizzle/migrations/0510_purchase_assisted_regularization.sql",
+          "symbol": "purchase_regularization_private.immutable"
+        },
+        {
+          "file": "drizzle/migrations/0510_purchase_assisted_regularization.sql",
+          "symbol": "purchase_regularization_private.actor"
+        },
+        {
+          "file": "drizzle/migrations/0510_purchase_assisted_regularization.sql",
+          "symbol": "purchase_regularization_private.source_stamp"
+        },
+        {
+          "file": "drizzle/migrations/0510_purchase_assisted_regularization.sql",
+          "symbol": "purchase_regularization_private.validate_data"
+        },
+        {
+          "file": "drizzle/migrations/0510_purchase_assisted_regularization.sql",
+          "symbol": "public.contract_purchase_regularization_context"
+        },
+        {
+          "file": "drizzle/migrations/0510_purchase_assisted_regularization.sql",
+          "symbol": "public.contract_purchase_regularization_save"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/contracts/purchase-regularization-postgres.test.ts",
+          "name": "allows authorized preparation without changing documents, finance, origin or allocation"
+        },
+        "missing_permission": {
+          "file": "src/lib/contracts/purchase-regularization-postgres.test.ts",
+          "name": "denies preparation without the dedicated view key"
+        },
+        "explicit_deny": {
+          "file": "src/lib/contracts/purchase-regularization-postgres.test.ts",
+          "name": "honors explicit deny despite a second grant"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/contracts/purchase-regularization-postgres.test.ts",
+          "name": "denies preparation from another active workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/contracts/purchase-regularization-postgres.test.ts",
+          "name": "denies an inactive member with otherwise valid permissions"
+        }
+      },
+      "files": {
+        "drizzle/migrations/0510_purchase_assisted_regularization.sql": "d18634c969b12f8026359044b1234380ef68b6fe2a99fc79bb233ffa77a0e5d5",
+        "src/lib/contracts/purchase-regularization.functions.ts": "4432da6fe98240f5b2f9264113e6a9b5a9759c250df67022aa4bdae6d8453001",
+        "src/components/contracts/purchase-regularization-card.tsx": "23f58f800bf43cc03dacab938d86211c51b8b4296a6c18cab5f1f61f17928e6c"
+      }
+    },
+    {
+      "id": "purchase-regularization-completion-pure",
+      "kind": "presentation",
+      "resources": [],
+      "actions": [],
+      "scopes": [],
+      "permission_keys": [],
+      "rationale": "Strict pure DTO/schema and finite validation only. No loader, persistence, token, RPC, UI event or authorization decision; runtime independently rechecks all live authority.",
+      "controls": [],
+      "database": [],
+      "tests": {},
+      "files": {
+        "src/lib/contracts/purchase-regularization.ts": "0f2aea72a960ce72e1c9a0d6e8b1ee253c67ae00cd5b470b06901cbc5b4475f8"
       }
     }
   ],

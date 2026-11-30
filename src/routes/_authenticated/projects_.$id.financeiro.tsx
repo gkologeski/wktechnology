@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { MeasurementsPanel } from "@/components/projects/billing/measurements-panel";
 import { ProfitabilityPanel } from "@/components/projects/billing/profitability-panel";
+import { PurchaseProfitabilityPanel } from "@/components/projects/billing/purchase-profitability-panel";
 
 export const Route = createFileRoute("/_authenticated/projects_/$id/financeiro")({
   head: () => ({
@@ -50,6 +51,7 @@ function ProjectFinancePage() {
       />
       <Order3ScreenAccess resources={["techprojects.profitability"]}>
         <ProfitabilityPanel projectId={id} />
+        <PurchaseProfitabilityPanel projectId={id} />
       </Order3ScreenAccess>
       <Order3ScreenAccess resources={["techprojects.measurements"]}>
         <MeasurementsPanel projectId={id} />
