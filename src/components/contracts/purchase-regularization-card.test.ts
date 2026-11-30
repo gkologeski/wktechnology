@@ -113,9 +113,47 @@ it("presents one review journey without changing records when opened or closed",
   await click("Conferir preparação");
   expect(host.textContent).toContain("Diagnóstico");
   expect(host.textContent).toContain("não comprova assinatura");
+  expect(host.textContent).toContain("Documento atual: Aguardando assinatura.");
+  expect(host.textContent).not.toContain("awaiting_signature");
   expect(m.save).not.toHaveBeenCalled();
   await click("Fechar");
   expect(host.querySelector('[role="dialog"]')).toBeNull();
+});
+it("gives all four real date-picker buttons distinct names and matching visible labels", async () => {
+  m.get.mockResolvedValue({
+    ...fixture(),
+    data: {
+      ...emptyRegularizationData(),
+      payments: [
+        { id, basisPoints: 5000, expectedOn: null },
+        { id: "10000000-0000-4000-8000-000000000002", basisPoints: 5000, expectedOn: null },
+      ],
+    },
+  });
+  await render();
+  await click("Conferir preparação");
+  await click("Continuar");
+  const labels = [
+    "Início da compra",
+    "Término da compra",
+    "Data prevista da parcela 1",
+    "Data prevista da parcela 2",
+  ];
+  const buttons = labels.map((label) => {
+    const matches = [...host.querySelectorAll<HTMLButtonElement>("button")].filter(
+      (button) => button.getAttribute("aria-label") === label,
+    );
+    expect(matches).toHaveLength(1);
+    const button = matches[0];
+    expect(button.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(button.textContent).toContain("Selecionar data");
+    expect(button.id).not.toBe("");
+    expect(host.querySelector(`label[for="${button.id}"]`)?.textContent).toBe(label);
+    return button;
+  });
+  expect(new Set(buttons)).toHaveProperty("size", 4);
+  expect(host.querySelector('button[aria-label="Selecionar data"]')).toBeNull();
+  expect(m.save).not.toHaveBeenCalled();
 });
 it("does not load purchase negotiation metadata without its key", async () => {
   m.keys.delete("techcontracts.purchase_proposals.view.workspace");

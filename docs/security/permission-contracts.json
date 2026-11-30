@@ -34778,7 +34778,7 @@
       "files": {
         "drizzle/migrations/0510_purchase_assisted_regularization.sql": "d18634c969b12f8026359044b1234380ef68b6fe2a99fc79bb233ffa77a0e5d5",
         "src/lib/contracts/purchase-regularization.functions.ts": "4432da6fe98240f5b2f9264113e6a9b5a9759c250df67022aa4bdae6d8453001",
-        "src/components/contracts/purchase-regularization-card.tsx": "23f58f800bf43cc03dacab938d86211c51b8b4296a6c18cab5f1f61f17928e6c"
+        "src/components/contracts/purchase-regularization-card.tsx": "54232486988f01bf1faec930e197f6bda6a9a221c1977c8c597459a889d73adc"
       }
     },
     {
