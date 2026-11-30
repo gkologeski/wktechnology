@@ -1150,8 +1150,11 @@ it("bounds the history page before authorizing20 disjoint sets of50 projects and
     await tx.unsafe("SET LOCAL ROLE authenticated");
     await save(tx, revisions[0].items);
     await tx.unsafe("RESET ROLE");
+    // Retained revisions are owner-only snapshots. Keep an opaque historical
+    // stamp for old pages; only the current plan needs a fresh graph stamp.
+    // Rebuilding all historical graphs tests fixture setup, not bounded reads.
     await tx`insert into purchase_allocations_private.revisions(workspace_id,purchase_id,revision,actor_id,request_id,request_fingerprint,reason,items,graph_stamp)
-   select base.workspace_id,base.purchase_id,(x.value->>'revision')::int,base.actor_id,gen_random_uuid(),base.request_fingerprint,'Historical page scope fixture',x.value->'items',purchase_allocations_private.graph_stamp(c,x.value->'items')
+   select base.workspace_id,base.purchase_id,(x.value->>'revision')::int,base.actor_id,gen_random_uuid(),base.request_fingerprint,'Historical page scope fixture',x.value->'items',case when (x.value->>'revision')::int=20 then purchase_allocations_private.graph_stamp(c,x.value->'items') else base.graph_stamp end
    from purchase_allocations_private.revisions base join contracts c on c.id=base.purchase_id cross join jsonb_array_elements(${tx.json(revisions.slice(1))}::jsonb)x where base.purchase_id=${C} and base.revision=1`;
     await tx`update purchase_allocations_private.heads set revision_id=(select id from purchase_allocations_private.revisions where purchase_id=${C} and revision=20) where purchase_id=${C}`;
     // These old targets must not be authorized or exposed when the page budget
