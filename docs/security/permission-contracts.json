@@ -12617,7 +12617,7 @@
       "kind": "presentation",
       "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access.",
       "files": {
-        "src/integrations/supabase/types.ts": "7f01a77fb9ff7be519326cb620c78cc8ef0521268a2fadc514719c51e49c67b8"
+        "src/integrations/supabase/types.ts": "548911321853f07c4c5c12ce47ac5daffca752dee3da4378c8d8a783064d9e32"
       }
     },
     {
