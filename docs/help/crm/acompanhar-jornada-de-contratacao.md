@@ -8,7 +8,7 @@ route_pattern: /deals/$id
 min_permission:
 audience: internal
 sort_order: 1
-version: 13
+version: 14
 is_published: true
 ---
 # Acompanhar a jornada comercial e contratação
@@ -92,3 +92,9 @@ Um documento nativo já integralmente assinado também encerra a tarefa de envio
 Criar o documento não aprova, envia, assina, inicia serviço ou gera cobrança. Cada operação mantém suas permissões, responsáveis e validações. Sem a permissão especial, o caminho normal continua disponível. A venda deste negócio não permite selecionar modelo de compra; a contratação da prestadora usa o fluxo separado de compras.
 
 Permissões específicas, além de criação e leitura do documento: `techsales.proposals.create_without_quote.workspace`, `techcontracts.contract_drafts.create_without_proposal.workspace` e `techcontracts.contracts.create_without_origin.workspace`. O administrador concede apenas a quem precisa; não há concessão automática aos cargos.
+
+## Conferências históricas posteriores
+
+Uma divergência material registrada depois de uma atestação, para a mesma evidência e versão, deixa a assinatura da jornada novamente pendente. A atestação anterior continua no histórico como superada; coincidência de hash, sozinha, não a torna válida. Uma nova decisão exige revisão humana autorizada.
+
+O diagnóstico respeita os campos e registros disponíveis ao revisor. Histórico indisponível não é tratado como inexistente e uma comparação incompleta bloqueia a atestação. Os documentos comerciais do cliente permanecem separados dos documentos da prestadora.

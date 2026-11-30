@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { usePermissions } from "@/lib/access-control/use-permissions";
 import {
   explainHistoricalDivergence,
+  historicalAttestationStatus,
   shortFingerprint,
   type HistoricalEvidenceCandidate,
   type HistoricalEvidenceDiagnostic,
@@ -72,13 +73,25 @@ export function HistoricalSignatureDiagnosticPanel({
           type="button"
           variant="outline"
           size="sm"
-          disabled={busy || !canViewEvidence || !candidate.storage_verified}
+          disabled={
+            busy ||
+            !canViewEvidence ||
+            !candidate.storage_verified ||
+            diagnostic.comparison?.available !== true
+          }
           onClick={() => onOpenPdf(candidate.evidence_id)}
         >
           <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
           Abrir PDF assinado original
         </Button>
       </div>
+
+      {diagnostic.comparison?.available !== true && (
+        <p role="alert" className="text-sm text-muted-foreground">
+          A comparação integral não está disponível neste acesso. Dados restritos não são
+          apresentados; a conferência e a abertura do PDF neste examinador permanecem bloqueadas.
+        </p>
+      )}
 
       <div className="grid gap-3 rounded-md border border-border p-3 text-xs sm:grid-cols-2">
         <div className="space-y-1">
@@ -88,7 +101,12 @@ export function HistoricalSignatureDiagnosticPanel({
             {diagnostic.contract_summary.title}
           </p>
           <p className="text-muted-foreground">
-            Cliente: {diagnostic.contract_summary.counterparty_name ?? "—"}
+            {diagnostic.contract_summary.role === "client"
+              ? "Prestadora"
+              : diagnostic.contract_summary.role === "provider"
+                ? "Cliente"
+                : "Contraparte"}
+            : {diagnostic.contract_summary.counterparty_name ?? "—"}
             {diagnostic.contract_summary.counterparty_cnpj
               ? ` (${diagnostic.contract_summary.counterparty_cnpj})`
               : ""}
@@ -133,16 +151,20 @@ export function HistoricalSignatureDiagnosticPanel({
               className="space-y-0.5 border-t border-border pt-1.5 first:border-0 first:pt-0"
             >
               <div className="flex flex-wrap items-center gap-1.5">
-                <Badge variant={a.decision === "attested" ? "default" : "destructive"}>
+                <Badge
+                  variant={
+                    a.effective
+                      ? "default"
+                      : a.decision === "divergent"
+                        ? "destructive"
+                        : "secondary"
+                  }
+                >
                   {a.decision === "attested" ? "Atestada" : "Divergência material"}
                 </Badge>
                 <span className="text-muted-foreground">
                   {a.attested_by_name ?? "Revisor"} · {formatDatePt(a.attested_at)}
-                  {a.decision === "attested"
-                    ? a.matches_current
-                      ? " · Válida para a versão atual"
-                      : " · Superada por alteração posterior"
-                    : ""}
+                  {` · ${historicalAttestationStatus(a)}`}
                 </span>
               </div>
               <p className="text-muted-foreground">{a.justification}</p>

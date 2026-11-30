@@ -1,14 +1,16 @@
 import { ContractHandoffs } from "@/components/contracts/contract-handoffs";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ContractSignatureDelivery } from "@/components/contracts/contract-signature-delivery";
 import { ContractForsignPanel } from "@/components/contracts/contract-forsign-panel";
 import { SignatureAttachmentsSummary } from "@/components/contracts/signature-attachments-summary";
 import { HistoricalSignatureValidationDialog } from "@/components/contracts/historical-signature-validation-dialog";
+import { historicalAttestationStatus } from "@/lib/contracts/signature-attestation";
 import { readViewAs } from "@/lib/view-as-client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { usePermissions } from "@/lib/access-control/use-permissions";
+import { useAuth } from "@/lib/auth";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,24 +46,45 @@ import {
 import type { SignatureContext } from "@/lib/hiring/signature.types";
 import { legacyNotice, type LegacyGate } from "@/lib/contracts/legacy-view";
 
-export function ContractSignatureCard({
-  contractId,
-  revisionKey,
-  legacy = "none",
-}: {
+type ContractSignatureCardProps = {
   contractId: string;
   revisionKey: string;
   /** LEGADO-REGULARIZA: legado (ou situação ainda desconhecida) nunca abre nova assinatura. */
   legacy?: LegacyGate;
-}) {
+};
+
+export function ContractSignatureCard(props: ContractSignatureCardProps) {
+  const p = usePermissions();
+  const { user } = useAuth();
+  const view = readViewAs();
+  const identity = `${user?.id}:${p.workspaceId}:${p.isLoading}:${p.isError}:${[...(p.permissions ?? [])].sort().join("|")}:${view?.viewId}:${view?.mode}:${view?.readOnly}:${props.contractId}:${props.revisionKey}:${props.legacy}`;
+  const allowed =
+    !!user?.id &&
+    !!p.workspaceId &&
+    !p.isLoading &&
+    !p.isError &&
+    p.can("techcontracts.signature_evidence.view.workspace");
+  return (
+    <ContractSignatureCardBody key={identity} {...props} identity={identity} allowed={allowed} />
+  );
+}
+
+function ContractSignatureCardBody({
+  contractId,
+  revisionKey,
+  legacy = "none",
+  identity,
+  allowed,
+}: ContractSignatureCardProps & { identity: string; allowed: boolean }) {
   const load = useServerFn(getContractSignature);
   const result = useQuery({
-    queryKey: ["contract-signature", contractId, revisionKey],
+    queryKey: ["contract-signature", contractId, revisionKey, identity],
     queryFn: () => load({ data: { contractId } }),
     staleTime: 0,
     retry: false,
-    enabled: legacy === "none",
+    enabled: allowed && legacy === "none",
   });
+  const current = allowed && !result.isFetching && !result.error ? result.data : undefined;
   if (legacy !== "none")
     return (
       <Card>
@@ -81,21 +104,45 @@ export function ContractSignatureCard({
         <CardTitle>Assinaturas do contrato</CardTitle>
       </CardHeader>
       <CardContent>
-        {!result.data?.hiring_origin && <ContractHandoffs contractId={contractId} />}
-        {result.isLoading ? (
+        {current && !current.hiring_origin && <ContractHandoffs contractId={contractId} />}
+        {!allowed ? (
+          <p role="alert" className="text-sm text-muted-foreground">
+            Sem acesso às assinaturas deste contrato no workspace ativo.
+          </p>
+        ) : result.isLoading || result.isFetching ? (
           <p>Carregando evidências…</p>
         ) : result.error ? (
           <p role="alert" className="text-destructive">
             {result.error.message}
           </p>
-        ) : result.data ? (
-          <SignatureForm key={result.data.hash} contractId={contractId} value={result.data} />
+        ) : current ? (
+          <SignatureForm
+            key={`${identity}:${current.hash}`}
+            contractId={contractId}
+            value={current}
+            identity={identity}
+          />
         ) : null}
       </CardContent>
     </Card>
   );
 }
-function SignatureForm({ contractId, value: c }: { contractId: string; value: SignatureContext }) {
+function SignatureForm({
+  contractId,
+  value: c,
+  identity,
+}: {
+  contractId: string;
+  value: SignatureContext;
+  identity: string;
+}) {
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const { can, canAny } = usePermissions();
   const manage =
     !readViewAs()?.readOnly &&
@@ -123,7 +170,7 @@ function SignatureForm({ contractId, value: c }: { contractId: string; value: Si
     useState<{ role: string; contact: SignerContact | null }[]>(initialParticipants);
   const [participantsDirty, setParticipantsDirty] = useState(false);
   const suggestions = useQuery({
-    queryKey: ["contract-signer-suggestions", contractId, c.hash],
+    queryKey: ["contract-signer-suggestions", contractId, c.hash, identity],
     queryFn: () => suggest({ data: { contractId } }),
     enabled: manage,
     staleTime: 30_000,
@@ -309,7 +356,7 @@ function SignatureForm({ contractId, value: c }: { contractId: string; value: Si
                   onClick={() =>
                     act(async () => {
                       const link = await url({ data: { evidenceId: e.id } });
-                      window.open(link, "_blank", "noopener,noreferrer");
+                      if (mounted.current) window.open(link, "_blank", "noopener,noreferrer");
                     })
                   }
                 >
@@ -345,11 +392,7 @@ function SignatureForm({ contractId, value: c }: { contractId: string; value: Si
               .filter((a) => a.evidence_id === e.id)
               .map((a) => (
                 <p key={a.id} className="mt-2 text-xs text-muted-foreground">
-                  {a.decision === "attested"
-                    ? a.matches_current
-                      ? "Atestação histórica válida para a versão atual"
-                      : "Atestação histórica anterior (superada por alteração posterior)"
-                    : "Divergência material registrada"}
+                  {historicalAttestationStatus(a)}
                   {a.attested_by_name ? ` · ${a.attested_by_name}` : ""}
                 </p>
               ))}

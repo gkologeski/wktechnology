@@ -8,7 +8,7 @@ route_pattern: /contracts/$id
 min_permission:
 audience: internal
 sort_order: 37
-version: 6
+version: 7
 is_published: true
 ---
 # Preparar e registrar evidência de assinatura no contrato
@@ -63,3 +63,13 @@ Regras e limites:
 - **Segregação de funções:** quem figurou como signatário do próprio documento não pode atestar a própria evidência histórica; outro revisor autorizado deve conduzir a conferência.
 - A atestação nunca altera hashes históricos, não marca o contrato como assinado, não libera recrutamento TechHire, não cria lançamentos financeiros e não encerra tarefas financeiras automaticamente.
 - Qualquer alteração posterior no contrato altera seu hash atual e invalida automaticamente a atestação histórica anterior.
+
+## Conferência histórica e privacidade
+
+A conferência só pode ser concluída quando os dados necessários estiverem disponíveis no seu acesso. Se campos econômicos ou serviços estiverem restritos, o sistema informa **Comparação indisponível** e bloqueia a decisão e a abertura do PDF por este diálogo. Histórico não exibido não significa ausência de alterações. Procure um revisor com as permissões adequadas; não é necessário conceder administração geral.
+
+Em compras, a contraparte aparece como **Prestadora**. Minutas e observações comerciais do cliente não fazem parte desse diagnóstico.
+
+Uma decisão posterior de **divergência material** para a mesma evidência e versão invalida a atestação anterior e mantém a jornada pendente. O histórico permanece consultável, com a indicação de conferência superada. Uma nova atestação exige outra conferência humana explícita. Se o contrato mudar enquanto o diálogo estiver aberto, feche-o, abra novamente e confira a nova versão antes de decidir.
+
+A atestação histórica desta rotina está disponível para contratos com empresa (PJ). Contratos com pessoa física (PF) permanecem indisponíveis para esta conferência: preserve o PDF assinado e encaminhe a regularização ao responsável. Isso não altera nem revoga a assinatura existente.

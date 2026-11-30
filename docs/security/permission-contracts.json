@@ -10330,7 +10330,7 @@
         "src/routes/_authenticated/settings.esign.tsx": "7a285fee5c59ada113d69aeaa9c174c56c40ccf97009d3e32815ef46868d5c5f",
         "drizzle/migrations/0309_hiring_signature_evidence.sql": "c6b987b07b48893eb357f691847550659eb9c3bbc50268084713719e31c1f852",
         "drizzle/migrations/0310_hiring_recruitment_authorization.sql": "ebe0575b8b21f78d49302a69ecce109ca49f43d106d678411b2aec89d8cc4fac",
-        "src/components/hiring/contract-signature-card.tsx": "3919f9ea19c15addd23d207a91079094ffc00d01ab456aaec92be75a041d21ba",
+        "src/components/hiring/contract-signature-card.tsx": "f56f660303b7f4f9b2c7e4ad5f64fbad73c3091a95738c7563fd629b4f402720",
         "src/components/hiring/recruitment-authorization-panel.tsx": "63999fab8527aaba7d5bce74450e4c9730b86a54a45104f9952d28de00ad4f8d",
         "src/lib/hiring/recruitment.functions.ts": "0d4a95d986c293d338ae804a8a4cf344a9d0611cc1185fa1741208a513702199",
         "src/lib/hiring/recruitment.server.ts": "da927ffd9dc2d635d25ec9d7989ac562032d24ec48eba1d2fafc775fb4bb5f24",
@@ -12615,10 +12615,9 @@
     {
       "id": "whatsapp-cloud-database-types",
       "kind": "presentation",
-      "rationale": "Generated database type declarations (regenerated after schema migrations, incl. contract drafts). Types only; no runtime I/O, routes or actions. Generated types regenerated after additive proposal columns; previewAuthStorage is generated client storage, no authorization logic. | 14/11/2026: regenerated types reviewed for migration 0356 (draft revisions, prepared terms and four authorized RPC signatures); types only, no runtime grants. | ETAPA-ASSINA 14/11/2026: etapa selecionada com círculo vazado (apresentação); documento de assinatura guarda o HTML do contrato (0358 recria hiring_contract_native_prepare com os mesmos gates; helper hiring_contract_esign_body só service_role/definer) e telas renderizam via sanitizeTemplateHtml. Sem nova ação, chave ou grant. VOZ-AUDIO-FILA 16/11/2026: presentation-only update (recent calls exclude queue; recording plays through the RLS-checked signed-link function); no access change. INBOX-SO-WHATSAPP 16/11/2026: 0370 adds last_wa_message_at/preview (trigger definer, revoked from PUBLIC/anon/authenticated) and the WhatsApp tab list/history exclude call rows; same RLS (RPC stays invoker), no new key or grant. | PACOTE-4 audit 19/11/2026: reviewed 588 generated declaration lines for applied 0375–0380 (six hiring tables, contract/draft origins, restricted RPC signatures). Types only, no runtime or grants. | PACOTE-4 release 19/11/2026: native generation for applied 0381–0384 independently reviewed: 17 additive tables, 60 additive functions, no removed tables/views/functions; hiring_engagements adds request origin and nullable ATS job/model columns as reviewed. Typecheck passed; declarations only, no runtime or grants. | LEGADO/PACOTE-5 19/11/2026: native types from applied 0385–0387 reviewed: four additive legacy tables and fourteen additive function declarations, no removed declarations; private helpers appearing in types do not grant EXECUTE. No runtime behavior or grants. | 21/11/2026: reviewed Lovable-generated NOTIFICA-CENTRAL tables/RPC declarations after 0391–0401 and the exact Json-returning 0402 sender RPC signature. Compile-time schema compatibility only; no runtime I/O, permission grant, private table access or channel activation. Revisão 21/11/2026: central Meta de modelos no workspace; navegação e ações exigem as novas permissões específicas, preservando gates anteriores e consumidores de envio aprovados. Credenciais privadas e perfis restritos permanecem protegidos. Inbox package2 generated schema reviewed through0444: new private occurrence/receipt/queue fields and RPC signatures are type declarations only, not grants or public serializer fields. Current main PostgREST14.5 metadata is preserved across the isolated generator version; trailing blank line normalized. No credential values, user records or hand-edited business permissions. Native451 adds only service recovery RPC type declarations; existing PostgREST14.5 metadata is preserved. | Model-only supplier factory configuration reviewed22Nov: explicit proposal-to-contract model reference, selected WK entity name/CNPJ variables; no business records or finance activation. Linked models require explicit selection, never service-only automatic suggestion. | 23/11/2026 CONTAS-A-PAGAR-COMPRA: generated types add only the contract_purchase_payables_generate RPC signature; no table/grant change. 23/11/2026: regenerated for contract_purchase_sales table and contract_purchase_sale_set RPC (no new grants). | 24/11/2026 EMPRESA-PRESTADORA: contract_draft_merge_source returns legal_entity_id/legal_entity with draft->supplier->proposal->quote->workspace-default fallback; contract_draft_open inherits proposal/quote legal_entity_id; editable drafts/contracts/quotes allow changing active workspace legal entity via authorized RPCs (contract_draft_set_legal_entity requires listed active approver; contract_set_legal_entity requires work_area_authorize update + unsigned + no accepted_contract_draft) with audit events; accepted quotes, locked proposals, decided drafts, and signed/accepted-draft contracts remain immutable; UI uses LegalEntityField backed by finance_reference_list (no direct legal_entities RLS bypass). | 26/11/2026: reviewed the additive generated declarations already present on main c031bf155 after imports 0479–0482. Compile-time types only; no runtime permission or grant change. | 27/11/2026: regenerated after additive project_updates.progress_value column (0483_project_updates_decimal_progress); compile-time types only, no runtime permission or grant change. | 27/11/2026: regenerated after private helper hiring_contract_esign_body_without_attachments_purchase_v2 (0484_purchase_contract_esign_header); compile-time declaration only, EXECUTE revoked from PUBLIC/anon/authenticated/service_role/techerp_request_writer. | 29/11/2026: reviewed concurrent Lovable regeneration: 1302 additive declaration lines for already-applied 0487–0496, 15 tables,70RPCs and four0488attachment fields; no removed declaration and the sole runtime Constants object is byte-identical. Type declarations do not grant access; existing RPC ACLs, RLS and private-helper revocations remain unchanged. | 29/11/2026: regenerated after additive contacts_advanced_search RPC returning SETOF shared_fields_contacts (0497/0498); compile-time declaration only, runtime access enforced in contacts-advanced-filters. | P12 adds new operational-only services through the independently declared standalone-service-execution-runtime contract: new service NULL origins require private provenance; no existing contracted service is converted, no automatic Finance or fabricated document state, and all prior gates remain. New create/start keys are exact independent actions, never grants. | P14 release 30/11/2026: independently reviewed98 additive generated declaration lines for the already-applied0502–0504 RPC signatures; no removed declaration, runtime Constants change, I/O, private schema exposure or grant. Compile-time compatibility only; executable wrappers and SQL permissions remain in their original reviewed contracts. | 30/11/2026: regenerated types after additive 0511_contract_historical_signature_attestation (107 additive declaration lines for contract_signature_attestations and RPCs) and audited platform previewAuthStorage.ts (client session broker only, no business authorization).",
+      "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access.",
       "files": {
-        "src/integrations/supabase/types.ts": "91272284f574e14dfaa93f68817a1698ad8d38ad100cff6c255f3245d5b39f48",
-        "src/integrations/supabase/previewAuthStorage.ts": "5e72413d709938a8f846a4def9853462bb8b1ad3613b1e6020c7e7c08c0d6ecf"
+        "src/integrations/supabase/types.ts": "91272284f574e14dfaa93f68817a1698ad8d38ad100cff6c255f3245d5b39f48"
       }
     },
     {
@@ -34808,7 +34807,7 @@
       "database": [],
       "tests": {},
       "files": {
-        "src/lib/contracts/signature-attestation.ts": "11782a1c080c2fbe86ac246918f673cc47907a83627178c2a688faa071614660"
+        "src/lib/contracts/signature-attestation.ts": "bc0fa4ffc06dccf333962f8f72f329214147e89d2a5e5bad32a3ef20832c0cec"
       }
     },
     {
@@ -34828,7 +34827,7 @@
         "techcontracts.signature_evidence.view.workspace",
         "techcontracts.signature_evidence.attest.workspace"
       ],
-      "rationale": "Assisted human verification of historical external signature evidence whose hash diverged from current contract fingerprint. Enforces active workspace/membership, dedicated permission techcontracts.signature_evidence.attest.workspace (deny prevails, no automatic grants), non-signer segregation of duties, double confirmation, and exact current-fingerprint binding. Advances only commercial deal journey while leaving TechHire hiring_contract_signature_reason, billing, and financial tasks untouched.",
+      "rationale": "Assisted human verification of historical external signature evidence whose hash diverged from current contract fingerprint. Enforces active workspace/membership, dedicated permission techcontracts.signature_evidence.attest.workspace (deny prevails, no automatic grants), non-signer segregation of duties, double confirmation, and exact current-fingerprint binding. Advances only commercial deal journey while leaving TechHire hiring_contract_signature_reason, billing, and financial tasks untouched. Forward hardening preserves actual source SELECT policies and field masks, isolates purchase diagnostics from sales drafts, marks incomplete comparisons explicitly, and treats the latest human decision for the same evidence/fingerprint as authoritative while retaining prior decisions. No real attestation or human permission grant is part of this release.",
       "controls": [
         {
           "file": "src/lib/access-control/enforce.server.ts",
@@ -34879,6 +34878,50 @@
         {
           "file": "drizzle/migrations/0511_contract_historical_signature_attestation.sql",
           "symbol": "hiring_contract_signature_context"
+        },
+        {
+          "file": "drizzle/migrations/0512_contract_signature_attestation_hardening.sql",
+          "symbol": "signature_attestation_private.visible_snapshot"
+        },
+        {
+          "file": "drizzle/migrations/0512_contract_signature_attestation_hardening.sql",
+          "symbol": "signature_attestation_private.contract_visible"
+        },
+        {
+          "file": "drizzle/migrations/0512_contract_signature_attestation_hardening.sql",
+          "symbol": "signature_attestation_private.snapshot"
+        },
+        {
+          "file": "drizzle/migrations/0512_contract_signature_attestation_hardening.sql",
+          "symbol": "signature_attestation_private.latest_decision"
+        },
+        {
+          "file": "drizzle/migrations/0512_contract_signature_attestation_hardening.sql",
+          "symbol": "signature_attestation_private.history_flags"
+        },
+        {
+          "file": "drizzle/migrations/0512_contract_signature_attestation_hardening.sql",
+          "symbol": "contract_historical_attestation_valid"
+        },
+        {
+          "file": "drizzle/migrations/0512_contract_signature_attestation_hardening.sql",
+          "symbol": "contract_historical_attest_access"
+        },
+        {
+          "file": "drizzle/migrations/0512_contract_signature_attestation_hardening.sql",
+          "symbol": "contract_attest_historical_evidence"
+        },
+        {
+          "file": "drizzle/migrations/0512_contract_signature_attestation_hardening.sql",
+          "symbol": "contract_historical_evidence_diagnostic"
+        },
+        {
+          "file": "drizzle/migrations/0512_contract_signature_attestation_hardening.sql",
+          "symbol": "hiring_contract_signature_context"
+        },
+        {
+          "file": "drizzle/migrations/0512_contract_signature_attestation_hardening.sql",
+          "symbol": "contract_sig_attest_read"
         }
       ],
       "tests": {
@@ -34906,8 +34949,75 @@
       "files": {
         "drizzle/migrations/0511_contract_historical_signature_attestation.sql": "260bf86e9d60c9af63e2426a2a9b3dfaaadd7871545947adda622e1f5c792955",
         "src/lib/contracts/signature-attestation.functions.ts": "daa3014a69d27c6eaebf36d47898f8f8b754708b55c3405d78015838bcc8e03a",
-        "src/components/contracts/historical-signature-diagnostic-panel.tsx": "d05d0331eebc8d64ae882678d8c950a09f0963aa593ee9a720ae7ce2e1bbb9c3",
-        "src/components/contracts/historical-signature-validation-dialog.tsx": "9797a95157326759014afe6359584da6aae37a5c06893e6ae5b7cf2f26e1989e"
+        "src/components/contracts/historical-signature-diagnostic-panel.tsx": "2eabd6597f4aff5355a3a8408dc8a4d3e3dda2ea597f3858e2e377940dd53a41",
+        "src/components/contracts/historical-signature-validation-dialog.tsx": "7fa46de2bbea928222ef07224f96ca2886fc5599d94b7ecf706b2dda526214a4",
+        "drizzle/migrations/0512_contract_signature_attestation_hardening.sql": "1561d24d64e1bb528a86c21037b15d1ca6d041970ed5f05e46a7194f629e7cfe"
+      }
+    },
+    {
+      "id": "personal-session-storage-broker",
+      "kind": "personal",
+      "resources": [
+        "system.personal_session"
+      ],
+      "actions": [
+        "manage"
+      ],
+      "scopes": [
+        "own"
+      ],
+      "permission_keys": [],
+      "rationale": "Personal Supabase session transport only. Local storage and the project-bound trusted editor broker preserve the existing authentication boundary; per-adapter memory and logout tombstones handle failed persistence and stale replies without manufacturing JWTs, changing claims, business endpoints, grants or workspace access. The five SQL scenarios below verify the inherited server authorization boundary; the dedicated previewAuthStorage unit suite verifies transport origins, project binding, stale responses and logout behavior.",
+      "controls": [
+        {
+          "file": "src/integrations/supabase/previewAuthStorage.ts",
+          "symbol": "readBrokerReply"
+        },
+        {
+          "file": "src/integrations/supabase/previewAuthStorage.ts",
+          "symbol": "safeLocalStorage"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0031_workspace_members_status_inactive.sql",
+          "symbol": "is_workspace_member"
+        },
+        {
+          "file": "drizzle/migrations/0127_rbac_wk_vis_local_per_role.sql",
+          "symbol": "user_effective_permissions"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/access-control/permission-postgres-ci.test.ts",
+          "name": "SQL RLS allows authorized active workspace"
+        },
+        "missing_permission": {
+          "file": "src/lib/access-control/permission-postgres-ci.test.ts",
+          "name": "SQL RLS rejects missing permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/access-control/permission-postgres-ci.test.ts",
+          "name": "SQL RLS preserves explicit deny across macro aliases"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/access-control/permission-postgres-ci.test.ts",
+          "name": "SQL RLS rejects a foreign selected workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/access-control/permission-postgres-ci.test.ts",
+          "name": "SQL RLS rejects inactive membership"
+        }
+      },
+      "exception": {
+        "mechanism": "Authenticated personal session, strict trusted editor origin, validated project host and request id; Supabase JWT validation and actual server RLS remain authoritative. Production uses its existing same-origin storage path.",
+        "boundary": "Browser-local session persistence and preview transport only; no cross-workspace business data or grants. Memory fallback belongs only to this adapter and key, and is not durable across reloads.",
+        "revocation": "Explicit removeItem and broker logout retain a tombstone in the current adapter when storage fails. Server session revocation, inactive membership and deny remain enforced independently.",
+        "review_by": "2027-02-28"
+      },
+      "files": {
+        "src/integrations/supabase/previewAuthStorage.ts": "4d43ae69f3868a4e14f586594386f7bd957cc487c886078acf59a1765cceec8e"
       }
     }
   ],

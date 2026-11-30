@@ -3585,6 +3585,13 @@
       "when": 1796032858606,
       "tag": "0511_contract_historical_signature_attestation",
       "breakpoints": true
+    },
+    {
+      "idx": 512,
+      "version": "7",
+      "when": 1796036485602,
+      "tag": "0512_contract_signature_attestation_hardening",
+      "breakpoints": true
     }
   ]
 }

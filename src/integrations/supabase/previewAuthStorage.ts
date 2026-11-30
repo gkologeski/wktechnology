@@ -112,11 +112,39 @@ export function brokeredPreviewStorage(): PreviewAuthStorage | undefined {
   const RETRY_DELAY = 250;
   // Blocked third-party storage throws here; seeding must not break broker reads.
   const readLocal = (key: string): string | null | undefined => { try { return localStorage.getItem(key); } catch { return undefined; } };
+  // Keep authoritative values (including logout) when storage cannot persist
+  // them. Bind the fallback to the stale local value, so a newer write from
+  // another browser context still wins. State is per adapter and per key.
+  const fallback = new Map<string, { value: string | null; staleLocal: string | null | undefined }>();
+  const revisions = new Map<string, number>();
+  const readCurrent = (key: string): string | null | undefined => {
+    const local = readLocal(key);
+    const remembered = fallback.get(key);
+    if (!remembered) return local;
+    if (remembered.staleLocal !== undefined && local !== undefined && local !== remembered.staleLocal) {
+      fallback.delete(key);
+      return local;
+    }
+    return remembered.value;
+  };
+  const remember = (key: string, value: string | null): number => {
+    const staleLocal = readLocal(key);
+    const revision = (revisions.get(key) ?? 0) + 1;
+    revisions.set(key, revision);
+    try {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    } catch { /* fall back to this adapter's current value or logout tombstone */ }
+    if (readLocal(key) === value) fallback.delete(key);
+    else fallback.set(key, { value, staleLocal });
+    return revision;
+  };
 
   return {
     getItem: async (key) => {
       // Sent with GET and REMOVE so an editor that never cached this session can check or revoke it.
-      const local = readLocal(key);
+      const local = readCurrent(key);
+      const openingRevision = revisions.get(key) ?? 0;
       let res = await request('lovable-preview-auth:get', key, local ?? undefined);
       if (!res && firstGet) {
         await new Promise<void>((resolve) => setTimeout(resolve, RETRY_DELAY));
@@ -126,34 +154,24 @@ export function brokeredPreviewStorage(): PreviewAuthStorage | undefined {
       // '' is the logout tombstone: clear the local copy too so it can't resurrect if
       // the broker later goes silent. A null value means never-synced -> keep local.
       if (res?.ok && res.value !== null) {
-        if (res.value === '') {
-          if (local !== undefined && readLocal(key) === local) {
-            try { localStorage.removeItem(key); } catch { /* blocked storage: the editor already revoked the session */ }
-          }
-          return null;
-        }
-        // Seed this origin so a new tab, whose editor holds no session, stays signed in.
-        if (local === null && readLocal(key) === null) {
-          try { localStorage.setItem(key, res.value); } catch { /* storage full: still return the editor's session */ }
-        }
-        return res.value;
+        // An older reply must not undo a newer set/remove or another context's write.
+        if ((revisions.get(key) ?? 0) !== openingRevision || readCurrent(key) !== local)
+          return readCurrent(key) ?? null;
+        remember(key, res.value === '' ? null : res.value);
+        return readCurrent(key) ?? null;
       }
-      return readLocal(key) ?? null;
+      return readCurrent(key) ?? null;
     },
     setItem: (key, value) => {
-      try { localStorage.setItem(key, value); } catch { /* blocked storage: the editor still gets the session */ }
+      const openingRevision = remember(key, value);
       return request('lovable-preview-auth:set', key, value).then((res) => {
-        if (res?.ok && res.value !== null && readLocal(key) === value) {
-          try {
-            if (res.value === '') localStorage.removeItem(key);
-            else localStorage.setItem(key, res.value);
-          } catch { /* storage full: the editor still holds the session */ }
-        }
+        if (res?.ok && res.value !== null && revisions.get(key) === openingRevision && readCurrent(key) === value)
+          remember(key, res.value === '' ? null : res.value);
       });
     },
     removeItem: (key) => {
-      const local = readLocal(key);
-      try { localStorage.removeItem(key); } catch { /* blocked storage: the editor still revokes the session */ }
+      const local = readCurrent(key);
+      remember(key, null);
       return request('lovable-preview-auth:remove', key, local ?? undefined).then(() => {});
     },
   };
