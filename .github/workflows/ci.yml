@@ -134,7 +134,11 @@ jobs:
     name: Full verification and performance
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    needs: [verification_shards, verification_types]
+    # Prepare this runner while producers execute. The explicit current-attempt
+    # barrier below still requires every producer to finish successfully.
+    permissions:
+      contents: read
+      actions: read
     if: ${{ always() }}
     steps:
       - uses: actions/checkout@v4
@@ -158,14 +162,19 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-${{ runner.arch }}-bun-1.3.14-
       - run: bun install --frozen-lockfile
+      - name: Independently inventory the complete configured test set
+        run: bunx vitest list --filesOnly --json .verification/test-inventory.json
+      - name: Require every current-attempt verification producer
+        id: producers
+        run: node scripts/ci/wait-verification-producers.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - name: Download all current-run shard proofs
         uses: actions/download-artifact@v4
         with:
           pattern: verification-shard-${{ github.run_id }}-${{ github.run_attempt }}-*
           path: .verification-parts
           merge-multiple: false
-      - name: Independently inventory the complete configured test set
-        run: bunx vitest list --filesOnly --json .verification/test-inventory.json
       - name: Download the current-run full type proof
         uses: actions/download-artifact@v4
         with:
@@ -177,8 +186,8 @@ jobs:
         env:
           VERIFY_AGGREGATE: "1"
           VERIFY_PREVIOUS_STEPS_OK: ${{ job.status == 'success' }}
-          SHARD_JOB_RESULT: ${{ needs.verification_shards.result }}
-          TYPES_JOB_RESULT: ${{ needs.verification_types.result }}
+          SHARD_JOB_RESULT: ${{ steps.producers.outputs.shards }}
+          TYPES_JOB_RESULT: ${{ steps.producers.outputs.types }}
       - run: bun run build
       - run: bun run perf:check
       - if: always()

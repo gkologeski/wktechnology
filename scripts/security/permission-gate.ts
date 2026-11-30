@@ -914,6 +914,7 @@ export function assertCiWiring(root: string): Finding[] {
   const { load } = createRequire(import.meta.url)("js-yaml") as { load: (s: string) => unknown };
   const ci = load(readSource(root, ".github/workflows/ci.yml")) as {
     on?: Record<string, unknown>;
+    permissions?: unknown;
     jobs?: Record<
       string,
       Record<string, unknown> & { if?: unknown; steps?: Array<Record<string, unknown>> }
@@ -960,6 +961,38 @@ export function assertCiWiring(root: string): Finding[] {
     const downloadWith = download?.with as Record<string, unknown> | undefined;
     const shardCheckoutWith = shardCheckout?.with as Record<string, unknown> | undefined;
     const checkoutWith = checkout?.with as Record<string, unknown> | undefined;
+    const producerWaitCommand = "node scripts/ci/wait-verification-producers.mjs";
+    const producerWait = steps.findIndex((step) => step.run === producerWaitCommand);
+    const producerWaitStep = steps[producerWait];
+    const producerWaitEnv = producerWaitStep?.env as Record<string, unknown> | undefined;
+    const installation = steps.findIndex((step) => step.run === "bun install --frozen-lockfile");
+    const independentInventory = steps.findIndex(
+      (step) =>
+        step.run === "bunx vitest list --filesOnly --json .verification/test-inventory.json",
+    );
+    const exactPermissions = (value: unknown, expected: Record<string, string>) =>
+      value !== null &&
+      typeof value === "object" &&
+      !Array.isArray(value) &&
+      JSON.stringify(Object.entries(value).sort()) ===
+        JSON.stringify(Object.entries(expected).sort());
+    const waiterFiles = [
+      "scripts/ci/wait-verification-producers.mjs",
+      "scripts/ci/wait-verification-producers.test.mjs",
+      "scripts/testing/verify-shards.test.mjs",
+    ];
+    const waiterFilesPresent = waiterFiles.every(
+      (file) => existsSync(join(root, file)) && readSource(root, file).trim().length > 0,
+    );
+    const producerWaitTestsWired =
+      waiterFilesPresent &&
+      nodes(tree("verify-shards.test.mjs", readSource(root, waiterFiles[2]))).some(
+        (node) =>
+          ts.isImportDeclaration(node) &&
+          node.importClause === undefined &&
+          ts.isStringLiteral(node.moduleSpecifier) &&
+          node.moduleSpecifier.text === "../ci/wait-verification-producers.test.mjs",
+      );
     const producerUnsafe = (producerSteps: Array<Record<string, unknown>>, verify: number) =>
       producerSteps
         .slice(0, verify + 1)
@@ -986,13 +1019,29 @@ export function assertCiWiring(root: string): Finding[] {
       Object.entries(ci.jobs ?? {}).some(
         ([id, job]) => id !== "unit" && job.name === "Full verification and performance",
       ) ||
-      JSON.stringify(unit?.needs) !==
-        JSON.stringify(["verification_shards", "verification_types"]) ||
+      Object.entries(ci.jobs ?? {}).some(
+        ([id, job]) =>
+          (id !== "verification_types" && job.name === "Full native type verification") ||
+          (id !== "verification_shards" &&
+            [
+              "Verification shard ${{ matrix.shard }}/4",
+              ...[1, 2, 3, 4].map((index) => `Verification shard ${index}/4`),
+            ].includes(String(job.name))),
+      ) ||
+      unit?.needs !== undefined ||
       unit.if !== "${{ always() }}" ||
       unit["continue-on-error"] ||
+      !exactPermissions(ci.permissions, { contents: "read" }) ||
+      !exactPermissions(unit.permissions, { contents: "read", actions: "read" }) ||
+      Object.entries(ci.jobs ?? {}).some(
+        ([id, job]) => id !== "unit" && job.permissions !== undefined,
+      ) ||
+      shardJob.name !== "Verification shard ${{ matrix.shard }}/4" ||
       shardJob.if !== undefined ||
       shardJob["continue-on-error"] ||
+      shardJob.needs !== undefined ||
       !typesJob ||
+      typesJob.name !== "Full native type verification" ||
       typesJob.if !== undefined ||
       typesJob["continue-on-error"] ||
       typesJob.strategy !== undefined ||
@@ -1032,6 +1081,30 @@ export function assertCiWiring(root: string): Finding[] {
             step.run === "bunx vitest list --filesOnly --json .verification/test-inventory.json",
         ) ||
       producerUnsafe(shardSteps, shardVerify) ||
+      steps.filter((step) => step.run === "bun install --frozen-lockfile").length !== 1 ||
+      installation < 0 ||
+      steps.findIndex((step) => step.uses === "actions/checkout@v4") >= installation ||
+      steps.findIndex((step) => step.uses === "actions/setup-node@v7") < 0 ||
+      steps.findIndex((step) => step.uses === "actions/setup-node@v7") >= installation ||
+      steps.findIndex((step) => step.uses === "oven-sh/setup-bun@v2") < 0 ||
+      steps.findIndex((step) => step.uses === "oven-sh/setup-bun@v2") >= installation ||
+      installation >= independentInventory ||
+      independentInventory >= producerWait ||
+      steps.filter(
+        (step) =>
+          step.run === "bunx vitest list --filesOnly --json .verification/test-inventory.json",
+      ).length !== 1 ||
+      producerWait < 0 ||
+      steps.filter((step) => step.run === producerWaitCommand).length !== 1 ||
+      producerWaitStep?.id !== "producers" ||
+      steps.filter((step) => step.id === "producers").length !== 1 ||
+      producerWaitStep.if !== undefined ||
+      producerWaitStep["continue-on-error"] !== undefined ||
+      producerWaitStep.uses !== undefined ||
+      !producerWaitEnv ||
+      Object.keys(producerWaitEnv).length !== 1 ||
+      producerWaitEnv.GITHUB_TOKEN !== "${{ github.token }}" ||
+      !producerWaitTestsWired ||
       !nodeVersion ||
       !bunVersion ||
       [shardSteps, typesSteps].some(
@@ -1060,19 +1133,21 @@ export function assertCiWiring(root: string): Finding[] {
         "verification-shard-${{ github.run_id }}-${{ github.run_attempt }}-*" ||
       downloadWith.path !== ".verification-parts" ||
       downloadWith["merge-multiple"] !== false ||
+      steps.indexOf(download!) <= producerWait ||
       steps.indexOf(download!) >= verifyStep ||
       typesDownloadWith?.name !==
         "verification-types-${{ github.run_id }}-${{ github.run_attempt }}" ||
       typesDownloadWith.pattern !== undefined ||
       typesDownloadWith["merge-multiple"] !== undefined ||
+      steps.indexOf(typesDownload!) <= producerWait ||
       steps.indexOf(typesDownload!) >= verifyStep ||
       steps[verifyStep]?.if !== "${{ always() }}" ||
       aggregateEnv?.VERIFY_AGGREGATE !== "1" ||
       aggregateEnv.VERIFY_SHARD !== undefined ||
       aggregateEnv.VERIFY_TYPES !== undefined ||
       aggregateEnv.VERIFY_PREVIOUS_STEPS_OK !== "${{ job.status == 'success' }}" ||
-      aggregateEnv.SHARD_JOB_RESULT !== "${{ needs.verification_shards.result }}" ||
-      aggregateEnv.TYPES_JOB_RESULT !== "${{ needs.verification_types.result }}" ||
+      aggregateEnv.SHARD_JOB_RESULT !== "${{ steps.producers.outputs.shards }}" ||
+      aggregateEnv.TYPES_JOB_RESULT !== "${{ steps.producers.outputs.types }}" ||
       steps.filter((step) => step.run === "bun run verify").length !== 1 ||
       performance <= build ||
       !steps
@@ -1083,7 +1158,7 @@ export function assertCiWiring(root: string): Finding[] {
         )
     )
       add(
-        "Four test shards and isolated full types must preserve all gates, current-run evidence and an unconditional fail-closed aggregate",
+        "Four test shards and isolated full types must preserve all gates, current-run evidence and an unconditional fail-closed aggregate after the read-only producer waiter",
       );
   }
   if (

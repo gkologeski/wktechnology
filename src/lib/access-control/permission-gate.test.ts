@@ -425,6 +425,19 @@ describe("mandatory permission impact gate", () => {
     );
     const changeTypes = (source: string, from: string, to: string) =>
       source.replace(typesBlock, typesBlock.replace(from, to));
+    const unitBlock = sharded.slice(sharded.indexOf("  unit:\n"), sharded.indexOf("  e2e:\n"));
+    const changeUnit = (source: string, from: string, to: string) =>
+      source.replace(unitBlock, unitBlock.replace(from, to));
+    const producerWaitBlock = unitBlock.slice(
+      unitBlock.indexOf("      - name: Require every current-attempt verification producer\n"),
+      unitBlock.indexOf("      - name: Download all current-run shard proofs\n"),
+    );
+    const producerWaitFiles = [
+      "scripts/ci/wait-verification-producers.mjs",
+      "scripts/ci/wait-verification-producers.test.mjs",
+      "scripts/testing/verify-shards.test.mjs",
+    ];
+    for (const file of producerWaitFiles) f.write(file, readFileSync(file, "utf8"));
     f.write(".github/workflows/ci.yml", sharded);
     f.write("scripts/verify.mjs", actualVerify);
     expect(assertCiWiring(f.root)).toEqual([]);
@@ -436,6 +449,13 @@ describe("mandatory permission impact gate", () => {
           "\n  e2e:\n",
           "\n  alternate:\n    name: Full verification and performance\n    runs-on: ubuntu-latest\n    steps: []\n\n  e2e:\n",
         ),
+      ...["Full native type verification", "Verification shard 1/4"].map(
+        (name) => (source: string) =>
+          source.replace(
+            "\n  e2e:\n",
+            `\n  alternate:\n    name: ${name}\n    runs-on: ubuntu-latest\n    steps: []\n\n  e2e:\n`,
+          ),
+      ),
       (source: string) => source.replace("shard: [1, 2, 3, 4]", "shard: [1]"),
       (source: string) => source.replace("fail-fast: false", "fail-fast: true"),
       ...["0", "3", "4", "100%", "${{ matrix.workers }}"].map(
@@ -452,23 +472,84 @@ describe("mandatory permission impact gate", () => {
         ),
       (source: string) =>
         source.replace(
-          "SHARD_JOB_RESULT: ${{ needs.verification_shards.result }}",
+          "SHARD_JOB_RESULT: ${{ steps.producers.outputs.shards }}",
           "SHARD_JOB_RESULT: success",
         ),
       (source: string) => source.replace("verification_types:\n", "removed_types:\n"),
       (source: string) =>
         source.replace(
-          "needs: [verification_shards, verification_types]",
-          "needs: verification_shards",
+          "  unit:\n",
+          "  unit:\n    needs: [verification_shards, verification_types]\n",
         ),
       (source: string) => source.replace('VERIFY_TYPES: "1"', 'VERIFY_TYPES: "0"'),
       (source: string) =>
         source.replace(
-          "TYPES_JOB_RESULT: ${{ needs.verification_types.result }}",
+          "TYPES_JOB_RESULT: ${{ steps.producers.outputs.types }}",
           "TYPES_JOB_RESULT: success",
         ),
       (source: string) =>
-        source.replace("          TYPES_JOB_RESULT: ${{ needs.verification_types.result }}\n", ""),
+        source.replace("          TYPES_JOB_RESULT: ${{ steps.producers.outputs.types }}\n", ""),
+      (source: string) => source.replace(producerWaitBlock, ""),
+      (source: string) =>
+        source.replace("run: node scripts/ci/wait-verification-producers.mjs", "run: echo success"),
+      (source: string) => source.replace("id: producers\n", "id: different_producer\n"),
+      (source: string) => source.replace("id: producers\n", "id: producers\n        if: false\n"),
+      (source: string) =>
+        source.replace("id: producers\n", "id: producers\n        continue-on-error: true\n"),
+      (source: string) =>
+        source.replace("GITHUB_TOKEN: ${{ github.token }}", "GITHUB_TOKEN: untrusted-token"),
+      (source: string) =>
+        source.replace(
+          "GITHUB_TOKEN: ${{ github.token }}",
+          "GITHUB_TOKEN: ${{ github.token }}\n          GITHUB_RUN_ATTEMPT: 1",
+        ),
+      (source: string) => changeUnit(source, "actions: read", "actions: write"),
+      (source: string) =>
+        source.replace(
+          "permissions:\n  contents: read",
+          "permissions:\n  contents: read\n  actions: read",
+        ),
+      (source: string) =>
+        source.replace(
+          "verification_shards:\n",
+          "verification_shards:\n    permissions:\n      contents: read\n      actions: read\n",
+        ),
+      (source: string) =>
+        source.replace("name: Verification shard ${{ matrix.shard }}/4", "name: Optional shard"),
+      (source: string) =>
+        source.replace("name: Full native type verification", "name: Optional native types"),
+      (source: string) =>
+        changeUnit(source, "run: bun install --frozen-lockfile", "run: bun install"),
+      (source: string) =>
+        source.replace(
+          "SHARD_JOB_RESULT: ${{ steps.producers.outputs.shards }}",
+          "SHARD_JOB_RESULT: ${{ steps.producers.outputs.shards || 'success' }}",
+        ),
+      (source: string) =>
+        source.replace(
+          "TYPES_JOB_RESULT: ${{ steps.producers.outputs.types }}",
+          "TYPES_JOB_RESULT: ${{ steps.producers.outputs.types || 'success' }}",
+        ),
+      (source: string) =>
+        source.replace(
+          unitBlock,
+          unitBlock
+            .replace(producerWaitBlock, "")
+            .replace(
+              "      - name: Download the current-run full type proof",
+              producerWaitBlock + "      - name: Download the current-run full type proof",
+            ),
+        ),
+      (source: string) =>
+        source.replace(
+          unitBlock,
+          unitBlock
+            .replace(producerWaitBlock, "")
+            .replace(
+              "      - run: bun install --frozen-lockfile",
+              producerWaitBlock + "      - run: bun install --frozen-lockfile",
+            ),
+        ),
       (source: string) =>
         changeTypes(source, "    steps:\n", "    if: ${{ success() }}\n    steps:\n"),
       (source: string) =>
@@ -535,6 +616,27 @@ describe("mandatory permission impact gate", () => {
       expect(assertCiWiring(f.root).length, `sharded CI mutation ${index}`).toBeGreaterThan(0);
     }
     f.write(".github/workflows/ci.yml", sharded);
+    for (const file of producerWaitFiles) {
+      const content = readFileSync(file, "utf8");
+      unlinkSync(join(f.root, file));
+      expect(assertCiWiring(f.root).length, `missing producer proof file ${file}`).toBeGreaterThan(
+        0,
+      );
+      f.write(file, content);
+    }
+    const orchestrationTests = readFileSync(producerWaitFiles[2], "utf8");
+    f.write(
+      producerWaitFiles[2],
+      orchestrationTests.replace(
+        /^import ["']\.\.\/ci\/wait-verification-producers\.test\.mjs["'];?$/m,
+        "// import '../ci/wait-verification-producers.test.mjs';",
+      ),
+    );
+    expect(
+      assertCiWiring(f.root).length,
+      "comment cannot wire mandatory waiter tests",
+    ).toBeGreaterThan(0);
+    f.write(producerWaitFiles[2], orchestrationTests);
     const fresh = "const results = [await runLogged(STEPS[0])];";
     const guard = "if (aggregateInput && results[0].ok && !interrupted)";
     const aggregateBlock = actualVerify.slice(
