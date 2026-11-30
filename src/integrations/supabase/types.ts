@@ -8359,6 +8359,79 @@ export type Database = {
         }
         Relationships: []
       }
+      contract_signature_attestations: {
+        Row: {
+          attested_at: string
+          attested_by: string
+          checklist: Json
+          contract_id: string
+          current_fingerprint: string
+          decision: string
+          evidence_id: string
+          id: string
+          justification: string
+          revocation_reason: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+          signed_fingerprint: string
+          workspace_id: string
+        }
+        Insert: {
+          attested_at?: string
+          attested_by: string
+          checklist?: Json
+          contract_id: string
+          current_fingerprint: string
+          decision: string
+          evidence_id: string
+          id?: string
+          justification: string
+          revocation_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          signed_fingerprint: string
+          workspace_id: string
+        }
+        Update: {
+          attested_at?: string
+          attested_by?: string
+          checklist?: Json
+          contract_id?: string
+          current_fingerprint?: string
+          decision?: string
+          evidence_id?: string
+          id?: string
+          justification?: string
+          revocation_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          signed_fingerprint?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contract_signature_attestations_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_signature_attestations_evidence_id_fkey"
+            columns: ["evidence_id"]
+            isOneToOne: false
+            referencedRelation: "hiring_contract_evidence"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_signature_attestations_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contract_signature_packages: {
         Row: {
           contract_hash: string
@@ -39550,6 +39623,19 @@ export type Database = {
         Args: { p_path: string; p_write: boolean }
         Returns: boolean
       }
+      contract_attest_historical_evidence: {
+        Args: {
+          p_checklist: Json
+          p_confirmed: boolean
+          p_contract: string
+          p_decision: string
+          p_evidence: string
+          p_expected_current_fingerprint: string
+          p_justification: string
+          p_ws: string
+        }
+        Returns: string
+      }
       contract_audit_annotate: {
         Args: { p_contract: string; p_evidence: Json }
         Returns: undefined
@@ -39836,6 +39922,18 @@ export type Database = {
       contract_handoff_user_ready: {
         Args: { p_step: string; p_user: string; p_ws: string }
         Returns: boolean
+      }
+      contract_historical_attest_access: {
+        Args: { p_contract: string; p_ws: string }
+        Returns: boolean
+      }
+      contract_historical_attestation_valid: {
+        Args: { p_contract: string; p_ws: string }
+        Returns: boolean
+      }
+      contract_historical_evidence_diagnostic: {
+        Args: { p_contract: string; p_ws: string }
+        Returns: Json
       }
       contract_is_signed_for_billing: {
         Args: { c: Database["public"]["Tables"]["contracts"]["Row"] }
@@ -40184,6 +40282,15 @@ export type Database = {
       contract_transition: {
         Args: { p_contract: string; p_status: string }
         Returns: undefined
+      }
+      contract_user_is_evidence_signer: {
+        Args: {
+          p_contract: string
+          p_evidence: string
+          p_user: string
+          p_ws: string
+        }
+        Returns: boolean
       }
       contract_workflow_terminate: {
         Args: {

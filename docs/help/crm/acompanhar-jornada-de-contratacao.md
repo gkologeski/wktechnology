@@ -8,7 +8,7 @@ route_pattern: /deals/$id
 min_permission:
 audience: internal
 sort_order: 1
-version: 12
+version: 13
 is_published: true
 ---
 # Acompanhar a jornada comercial e contratação
@@ -39,6 +39,7 @@ Cotação → proposta aceita → minuta aprovada pelo cliente → contrato e ac
 - Revisões de texto são preservadas a partir desta implantação. O histórico existente não é inventado; consulte cada revisão sob demanda.
 - No quadro lateral "Contratação", "Cláusulas aprovadas" fica marcado quando o cliente aceitou a minuta ou, se o contrato foi gerado sem minuta, quando o Jurídico aprovou o próprio contrato (aparece "Aprovadas pelo Jurídico no contrato").
 - Durante a assinatura pelo ForSign, o item de assinatura mostra um relógio âmbar e "Em assinatura — X de Y assinaram". O visto de assinatura concluída só aparece quando todas as assinaturas da versão atual estiverem concluídas e verificáveis. Aceite comercial e execução concluída não preenchem esse visto.
+- Quando uma evidência externa histórica (como PDF final do ForSign) diverge da versão atual apenas por evento operacional anterior à âncora de serviço, um revisor autorizado com `techcontracts.signature_evidence.attest.workspace` que **não** tenha assinado o documento pode abrir **Validar evidência histórica** no painel de assinaturas, conferir o PDF original e registrar **atestação histórica** (que libera apenas o avanço comercial da jornada para a versão atual, sendo invalidada se o contrato mudar depois) ou **divergência material** (mantendo a etapa bloqueada para nova assinatura).
 - Os serviços e sua execução são apresentados também enquanto a formalização está pendente. Concluir a execução não encerra automaticamente a tarefa de obter a assinatura do cliente.
 - **Serviço sem contrato** registra somente a execução da venda correspondente e suas quantidades/datas. Exige criação, leitura e a permissão específica; não transfere condições da venda à prestadora, cria contrato ou gera financeiro. A entrada da jornada permanece de prestação ao cliente; compras independentes usam o fluxo próprio da lista de serviços.
 - O aceite do contrato não é a proposta aceita nem o aceite da minuta. Ele registra a concordância sobre a versão do contrato apresentada e permite a liberação comercial de contas a receber, quando autorizada.

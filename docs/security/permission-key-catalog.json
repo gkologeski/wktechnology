@@ -758,6 +758,7 @@
     "techcontracts.purchase_proposals.view.workspace",
     "techcontracts.purchase_regularization.manage.workspace",
     "techcontracts.purchase_regularization.view.workspace",
+    "techcontracts.signature_evidence.attest.workspace",
     "techcontracts.signature_evidence.manage.workspace",
     "techcontracts.signature_evidence.view.workspace",
     "techcontracts.supplier_requests.approval.approve.workspace",
@@ -3394,6 +3395,9 @@
     },
     "techcontracts.purchase_regularization.manage.workspace": {
       "migration": "drizzle/migrations/0510_purchase_assisted_regularization.sql"
+    },
+    "techcontracts.signature_evidence.attest.workspace": {
+      "migration": "drizzle/migrations/0511_contract_historical_signature_attestation.sql"
     }
   }
 }

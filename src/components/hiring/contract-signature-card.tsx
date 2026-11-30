@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { ContractSignatureDelivery } from "@/components/contracts/contract-signature-delivery";
 import { ContractForsignPanel } from "@/components/contracts/contract-forsign-panel";
 import { SignatureAttachmentsSummary } from "@/components/contracts/signature-attachments-summary";
+import { HistoricalSignatureValidationDialog } from "@/components/contracts/historical-signature-validation-dialog";
 import { readViewAs } from "@/lib/view-as-client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -110,7 +111,8 @@ function SignatureForm({ contractId, value: c }: { contractId: string; value: Si
     url = useServerFn(getSignedContractEvidenceUrl),
     suggest = useServerFn(getSuggestedContractSigners);
   const [busy, setBusy] = useState(false),
-    [mode, setMode] = useState<"native" | "external" | "revoke" | null>(null);
+    [mode, setMode] = useState<"native" | "external" | "revoke" | null>(null),
+    [historicalEvidenceId, setHistoricalEvidenceId] = useState<string | null>(null);
   const [deal, setDeal] = useState(c.deal_id),
     [entity, setEntity] = useState(c.entity_id ?? "");
   const initialParticipants = (): { role: string; contact: SignerContact | null }[] => [
@@ -180,14 +182,18 @@ function SignatureForm({ contractId, value: c }: { contractId: string; value: Si
               ? "Formalização / assinatura pendente"
               : "Assinado — aguarda autorização de início"
             : c.reason
-              ? "Autorização comercial pendente"
+              ? c.journey_reason === null
+                ? "Assinatura comercial validada por atestação histórica"
+                : "Autorização comercial pendente"
               : "Assinatura válida para a versão atual"}
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
-          {c.reason ??
-            (c.hiring_origin
-              ? "Assinatura comprovada não autoriza início, ativação ou pagamento."
-              : "A demanda ainda depende da aprovação da área e do CEO e das demais regras do recrutamento.")}
+          {!c.hiring_origin && c.reason && c.journey_reason === null
+            ? "A jornada comercial avançou com base em atestação humana da evidência histórica para a versão atual. Recrutamento TechHire e faturamento continuam exigindo validação própria."
+            : (c.reason ??
+              (c.hiring_origin
+                ? "Assinatura comprovada não autoriza início, ativação ou pagamento."
+                : "A demanda ainda depende da aprovação da área e do CEO e das demais regras do recrutamento."))}
         </p>
       </div>
       <p className="text-sm text-muted-foreground">
@@ -310,6 +316,16 @@ function SignatureForm({ contractId, value: c }: { contractId: string; value: Si
                   Ver PDF
                 </Button>
               )}
+              {e.kind === "external" && !e.revoked_at && !e.current_version && !c.hiring_origin && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => setHistoricalEvidenceId(e.id)}
+                >
+                  Validar evidência histórica
+                </Button>
+              )}
               {manage && !e.revoked_at && (
                 <Button
                   variant="ghost"
@@ -325,6 +341,18 @@ function SignatureForm({ contractId, value: c }: { contractId: string; value: Si
                 </Button>
               )}
             </div>
+            {(c.attestations ?? [])
+              .filter((a) => a.evidence_id === e.id)
+              .map((a) => (
+                <p key={a.id} className="mt-2 text-xs text-muted-foreground">
+                  {a.decision === "attested"
+                    ? a.matches_current
+                      ? "Atestação histórica válida para a versão atual"
+                      : "Atestação histórica anterior (superada por alteração posterior)"
+                    : "Divergência material registrada"}
+                  {a.attested_by_name ? ` · ${a.attested_by_name}` : ""}
+                </p>
+              ))}
             {e.document_id && (
               <ContractSignatureDelivery
                 contractId={contractId}
@@ -479,6 +507,14 @@ function SignatureForm({ contractId, value: c }: { contractId: string; value: Si
           )}
         </DialogContent>
       </Dialog>
+      <HistoricalSignatureValidationDialog
+        open={historicalEvidenceId !== null}
+        onOpenChange={(open) => {
+          if (!open) setHistoricalEvidenceId(null);
+        }}
+        contractId={contractId}
+        evidenceId={historicalEvidenceId}
+      />
     </div>
   );
 }
