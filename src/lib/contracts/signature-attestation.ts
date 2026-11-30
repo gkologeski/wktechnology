@@ -33,7 +33,8 @@ export const HISTORICAL_CHECKLIST_ITEMS: ReadonlyArray<{
   },
   {
     key: "parties_match",
-    label: "Partes contratantes (razão social e CNPJ) do PDF conferem com o contrato atual.",
+    label:
+      "Partes contratantes (nome ou razão social e CPF/CNPJ) do PDF conferem com o contrato atual.",
   },
   {
     key: "values_and_payment_match",
@@ -94,6 +95,8 @@ export type HistoricalAttestationSummary = {
   signed_fingerprint: string;
   current_fingerprint: string;
   matches_current: boolean;
+  effective: boolean;
+  superseded: boolean;
   decision: "attested" | "divergent";
   attestation_mode?: AttestationMode;
   approval_status?: AttestationApprovalStatus;
@@ -155,6 +158,14 @@ export type HistoricalEvidenceDiagnostic = {
   can_attest: boolean;
   hiring_origin: boolean;
   has_service_anchor: boolean;
+  comparison: {
+    available: boolean;
+    contract_fields_available: boolean;
+    parties_available: boolean;
+    services_available: boolean;
+    drafts_available: boolean;
+    events_available: boolean;
+  };
   contract_summary: {
     number: string | null;
     title: string;
@@ -167,6 +178,7 @@ export type HistoricalEvidenceDiagnostic = {
     deal_id: string | null;
     counterparty_name: string | null;
     counterparty_cnpj: string | null;
+    counterparty_document_kind?: "CPF" | "CNPJ" | null;
     issuer_name: string | null;
     issuer_cnpj: string | null;
     services: {
@@ -184,13 +196,25 @@ export type HistoricalEvidenceDiagnostic = {
 };
 
 export function explainHistoricalDivergence(
-  diagnostic: Pick<HistoricalEvidenceDiagnostic, "has_service_anchor">,
+  diagnostic: Pick<HistoricalEvidenceDiagnostic, "has_service_anchor"> &
+    Partial<Pick<HistoricalEvidenceDiagnostic, "comparison">>,
   candidate: Pick<
     HistoricalEvidenceCandidate,
     "subsequent_services" | "subsequent_drafts" | "subsequent_events"
   >,
 ): string[] {
   const causes: string[] = [];
+  if (
+    diagnostic.comparison &&
+    (!diagnostic.comparison.parties_available ||
+      !diagnostic.comparison.contract_fields_available ||
+      !diagnostic.comparison.services_available ||
+      !diagnostic.comparison.drafts_available ||
+      !diagnostic.comparison.events_available)
+  )
+    causes.push(
+      "Parte dos dados para a conferência não está disponível neste acesso. A ausência de dados exibidos não comprova ausência de alterações.",
+    );
   if (!diagnostic.has_service_anchor && candidate.subsequent_services.length > 0) {
     causes.push(
       "Serviço vinculado foi alterado ou ativado após a assinatura sem âncora histórica de estado, alterando o hash recalculado do contrato.",
@@ -220,6 +244,29 @@ export function shortFingerprint(hash: string): string {
   return hash.length > 16 ? `${hash.slice(0, 8)}…${hash.slice(-6)}` : hash;
 }
 
+export function historicalAttestationStatus(
+  attestation: Pick<
+    HistoricalAttestationSummary,
+    "decision" | "effective" | "superseded" | "matches_current" | "revoked_at"
+  > &
+    Partial<Pick<HistoricalAttestationSummary, "approval_status" | "attestation_mode">>,
+): string {
+  if (attestation.decision === "divergent") return "Divergência material registrada";
+  if (attestation.superseded) return "Atestação histórica superada por conferência posterior";
+  if (attestation.revoked_at) return "Atestação histórica revogada";
+  if (attestation.approval_status === "pending_second_approval")
+    return attestation.matches_current
+      ? "Aguardando 2ª aprovação (aprovação conjunta entre signatários)"
+      : "1ª aprovação anterior (superada por alteração posterior)";
+  if (attestation.effective === true && attestation.matches_current)
+    return attestation.attestation_mode === "joint_signers"
+      ? "Atestação histórica válida para a versão atual (aprovação conjunta)"
+      : "Atestação histórica válida para a versão atual";
+  if (!attestation.matches_current)
+    return "Atestação histórica anterior (superada por alteração posterior)";
+  return "Atestação histórica sem validade confirmada nesta versão";
+}
+
 export type PendingJointAttestation = Omit<HistoricalAttestationSummary, "evidence_id">;
 
 export function findActivePendingAttestation(
@@ -230,6 +277,7 @@ export function findActivePendingAttestation(
       (a) =>
         a.decision === "attested" &&
         a.approval_status === "pending_second_approval" &&
+        !a.superseded &&
         a.revoked_at === null &&
         a.matches_current,
     ) ?? null

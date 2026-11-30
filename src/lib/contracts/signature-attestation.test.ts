@@ -5,6 +5,7 @@ import {
   explainHistoricalDivergence,
   findActivePendingAttestation,
   historicalDecisionBlockReason,
+  historicalAttestationStatus,
   resolveHistoricalApprovalFlow,
   shortFingerprint,
   type HistoricalAttestationSummary,
@@ -21,6 +22,62 @@ const FULL_CHECKLIST = {
 };
 
 describe("signature-attestation rules", () => {
+  it("does not present an old matching fingerprint as a currently effective attestation", () => {
+    const current = {
+      decision: "attested" as const,
+      effective: true,
+      superseded: false,
+      matches_current: true,
+      revoked_at: null,
+    };
+    expect(historicalAttestationStatus(current)).toContain("válida para a versão atual");
+    expect(historicalAttestationStatus({ ...current, effective: false })).toContain(
+      "sem validade confirmada",
+    );
+    expect(historicalAttestationStatus({ ...current, superseded: true })).toContain(
+      "superada por conferência posterior",
+    );
+    expect(
+      historicalAttestationStatus({ ...current, revoked_at: "2026-11-30T10:00:00Z" }),
+    ).toContain("revogada");
+    expect(historicalAttestationStatus({ ...current, decision: "divergent" })).toContain(
+      "Divergência material",
+    );
+    expect(
+      historicalAttestationStatus({
+        ...current,
+        approval_status: "pending_second_approval",
+        attestation_mode: "joint_signers",
+      }),
+    ).toContain("Aguardando 2ª aprovação");
+    expect(
+      historicalAttestationStatus({
+        ...current,
+        approval_status: "completed",
+        attestation_mode: "joint_signers",
+      }),
+    ).toContain("válida para a versão atual (aprovação conjunta)");
+  });
+
+  it("does not interpret an unavailable history as proof of no subsequent changes", () => {
+    const causes = explainHistoricalDivergence(
+      {
+        has_service_anchor: false,
+        comparison: {
+          available: false,
+          contract_fields_available: true,
+          parties_available: true,
+          services_available: false,
+          drafts_available: false,
+          events_available: false,
+        },
+      },
+      { subsequent_services: [], subsequent_drafts: [], subsequent_events: [] },
+    );
+    expect(causes).toHaveLength(1);
+    expect(causes[0]).toContain("não comprova ausência de alterações");
+  });
+
   it("accepts complete attested payload with 20+ char justification and explicit confirmation", () => {
     const parsed = attestHistoricalEvidenceSchema.safeParse({
       contractId: VALID_ID,
@@ -121,6 +178,8 @@ describe("signature-attestation rules", () => {
       signed_fingerprint: VALID_HASH,
       current_fingerprint: VALID_HASH,
       matches_current: true,
+      effective: false,
+      superseded: false,
       decision: "attested",
       attestation_mode: "joint_signers",
       approval_status: "pending_second_approval",
@@ -190,6 +249,8 @@ describe("signature-attestation rules", () => {
       signed_fingerprint: VALID_HASH,
       current_fingerprint: VALID_HASH,
       matches_current: true,
+      effective: false,
+      superseded: false,
       decision: "attested",
       attestation_mode: "joint_signers",
       approval_status: "pending_second_approval",
@@ -247,6 +308,7 @@ describe("signature-attestation rules", () => {
 
     const superseded = { ...activePending, matches_current: false };
     const revoked = { ...activePending, revoked_at: "2026-11-30T11:00:00Z" };
-    expect(findActivePendingAttestation([superseded, revoked])).toBeNull();
+    const laterDecision = { ...activePending, superseded: true };
+    expect(findActivePendingAttestation([superseded, revoked, laterDecision])).toBeNull();
   });
 });

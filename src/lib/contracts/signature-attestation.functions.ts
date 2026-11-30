@@ -63,9 +63,12 @@ export const attestHistoricalEvidence = createServerFn({ method: "POST" })
       attestationId,
       decision: (row?.decision as "attested" | "divergent" | undefined) ?? data.decision,
       approvalStatus:
-        (row?.approval_status as "pending_second_approval" | "completed" | undefined) ??
-        "completed",
+        row?.approval_status === "pending_second_approval" || row?.approval_status === "completed"
+          ? row.approval_status
+          : null,
       attestationMode:
-        (row?.attestation_mode as "independent" | "joint_signers" | undefined) ?? "independent",
+        row?.attestation_mode === "independent" || row?.attestation_mode === "joint_signers"
+          ? row.attestation_mode
+          : null,
     };
   });

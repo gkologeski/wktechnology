@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { CardSkeleton } from "@/components/techhire/ui";
 import { HistoricalSignatureDiagnosticPanel } from "@/components/contracts/historical-signature-diagnostic-panel";
 import { usePermissions } from "@/lib/access-control/use-permissions";
+import { useAuth } from "@/lib/auth";
 import { readViewAs } from "@/lib/view-as-client";
 import { getSignedContractEvidenceUrl } from "@/lib/hiring/signature.functions";
 import {
@@ -27,17 +28,37 @@ import {
   type HistoricalEvidenceCandidate,
 } from "@/lib/contracts/signature-attestation";
 
-export function HistoricalSignatureValidationDialog({
-  open,
-  onOpenChange,
-  contractId,
-  evidenceId,
-}: {
+type HistoricalValidationProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   contractId: string;
   evidenceId: string | null;
-}) {
+};
+
+export function HistoricalSignatureValidationDialog(props: HistoricalValidationProps) {
+  const p = usePermissions();
+  const { user } = useAuth();
+  const view = readViewAs();
+  const identity = `${user?.id}:${p.workspaceId}:${p.isLoading}:${p.isError}:${[...(p.permissions ?? [])].sort().join("|")}:${view?.viewId}:${view?.mode}:${view?.readOnly}:${props.contractId}:${props.evidenceId}:${props.open}`;
+  const allowed =
+    !!user?.id &&
+    !!p.workspaceId &&
+    !p.isLoading &&
+    !p.isError &&
+    p.can("techcontracts.signature_evidence.view.workspace");
+  return (
+    <HistoricalValidationBody key={identity} {...props} identity={identity} allowed={allowed} />
+  );
+}
+
+function HistoricalValidationBody({
+  open,
+  onOpenChange,
+  contractId,
+  evidenceId,
+  identity,
+  allowed,
+}: HistoricalValidationProps & { identity: string; allowed: boolean }) {
   const { can } = usePermissions();
   const qc = useQueryClient();
   const loadDiagnostic = useServerFn(getHistoricalEvidenceDiagnostic);
@@ -48,12 +69,20 @@ export function HistoricalSignatureValidationDialog({
   const [decision, setDecision] = useState<"attested" | "divergent">("attested");
   const [justification, setJustification] = useState("");
   const [confirmed, setConfirmed] = useState(false);
+  const [reviewedFingerprint, setReviewedFingerprint] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const active = useRef(true);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
 
   const diagnosticQuery = useQuery({
-    queryKey: ["historical-evidence-diagnostic", contractId],
+    queryKey: ["historical-evidence-diagnostic", contractId, identity],
     queryFn: () => loadDiagnostic({ data: { contractId } }),
-    enabled: open && Boolean(contractId),
+    enabled: open && allowed && Boolean(contractId),
     staleTime: 0,
     retry: false,
   });
@@ -63,15 +92,23 @@ export function HistoricalSignatureValidationDialog({
     setDecision("attested");
     setJustification("");
     setConfirmed(false);
+    setReviewedFingerprint(null);
   };
 
-  const diagnostic = diagnosticQuery.data;
+  const diagnostic = allowed && !diagnosticQuery.isFetching ? diagnosticQuery.data : undefined;
   const candidate: HistoricalEvidenceCandidate | undefined =
     diagnostic?.candidates.find((c) => c.evidence_id === evidenceId) ?? diagnostic?.candidates[0];
 
   const viewAs = readViewAs();
   const readOnlyView = Boolean(viewAs?.readOnly) || viewAs?.mode === "role";
-  const canAttest = Boolean(diagnostic?.can_attest) && can(HISTORICAL_ATTEST_PERMISSION);
+  const sourceChanged =
+    reviewedFingerprint !== null &&
+    diagnostic !== undefined &&
+    reviewedFingerprint !== diagnostic.current_fingerprint;
+  const canAttest =
+    diagnostic?.comparison?.available === true &&
+    Boolean(diagnostic.can_attest) &&
+    can(HISTORICAL_ATTEST_PERMISSION);
   const flow =
     diagnostic && candidate
       ? resolveHistoricalApprovalFlow({
@@ -82,7 +119,16 @@ export function HistoricalSignatureValidationDialog({
           callerUserId: diagnostic.caller_user_id ?? null,
         })
       : null;
-  const blockReason = flow?.blockReason ?? null;
+  const blockReason =
+    diagnostic && candidate
+      ? sourceChanged
+        ? "O contrato mudou durante a conferência. Feche e reabra para revisar a versão atual."
+        : diagnostic.comparison?.available !== true
+          ? diagnostic.contract_summary.counterparty_document_kind === "CPF"
+            ? "A validação histórica de contratos com pessoa física ainda não está disponível. Preserve o PDF original e encaminhe a regularização ao responsável."
+            : "A comparação integral não está disponível neste acesso. Solicite a conferência a um revisor autorizado."
+          : (flow?.blockReason ?? null)
+      : null;
   const attestBlockedForCaller = Boolean(flow?.attestBlockReason);
   const effectiveDecision: "attested" | "divergent" =
     attestBlockedForCaller && decision === "attested" ? "divergent" : decision;
@@ -101,7 +147,7 @@ export function HistoricalSignatureValidationDialog({
   const canSubmit =
     !busy &&
     !blockReason &&
-    Boolean(diagnostic && candidate) &&
+    Boolean(diagnostic && candidate && reviewedFingerprint === diagnostic.current_fingerprint) &&
     !(effectiveDecision === "attested" && attestBlockedForCaller) &&
     checklistReady &&
     confirmed &&
@@ -109,32 +155,36 @@ export function HistoricalSignatureValidationDialog({
     trimmedJustification.length <= 2000;
 
   const openSignedPdf = async (targetEvidenceId: string) => {
+    if (!allowed || diagnostic?.comparison?.available !== true) return;
     setBusy(true);
     try {
       const url = await getPdfUrl({ data: { evidenceId: targetEvidenceId } });
+      if (!active.current) return;
       window.open(url, "_blank", "noopener,noreferrer");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Não foi possível abrir o PDF assinado.");
+      if (active.current)
+        toast.error(err instanceof Error ? err.message : "Não foi possível abrir o PDF assinado.");
     } finally {
-      setBusy(false);
+      if (active.current) setBusy(false);
     }
   };
 
   const handleSubmit = async () => {
-    if (!diagnostic || !candidate || !canSubmit) return;
+    if (!diagnostic || !candidate || !canSubmit || reviewedFingerprint === null) return;
     setBusy(true);
     try {
       const result = await submitAttest({
         data: {
           contractId,
           evidenceId: candidate.evidence_id,
-          expectedCurrentFingerprint: diagnostic.current_fingerprint,
+          expectedCurrentFingerprint: reviewedFingerprint,
           decision: effectiveDecision,
           checklist,
           justification: trimmedJustification,
           confirmed: true,
         },
       });
+      if (!active.current) return;
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["contract-signature", contractId] }),
         qc.invalidateQueries({ queryKey: ["contract", contractId] }),
@@ -146,14 +196,19 @@ export function HistoricalSignatureValidationDialog({
           ? "Divergência material registrada; etapa mantida para nova assinatura."
           : result.approvalStatus === "pending_second_approval"
             ? "1ª aprovação registrada. Aguardando 2ª aprovação de outro signatário ou revisor autorizado."
-            : "Atestação histórica concluída para a versão atual.",
+            : result.approvalStatus === "completed"
+              ? "Atestação histórica concluída para a versão atual."
+              : "Conferência registrada. Recarregue o histórico para confirmar seu estado atual.",
       );
       resetForm();
       onOpenChange(false);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Não foi possível registrar a conferência.");
+      if (active.current)
+        toast.error(
+          err instanceof Error ? err.message : "Não foi possível registrar a conferência.",
+        );
     } finally {
-      setBusy(false);
+      if (active.current) setBusy(false);
     }
   };
 
@@ -172,7 +227,11 @@ export function HistoricalSignatureValidationDialog({
           <DialogTitle>Validar evidência histórica de assinatura</DialogTitle>
         </DialogHeader>
 
-        {diagnosticQuery.isLoading ? (
+        {!allowed ? (
+          <p role="alert" className="text-sm text-muted-foreground">
+            Sem acesso à conferência deste contrato no workspace ativo.
+          </p>
+        ) : diagnosticQuery.isLoading || diagnosticQuery.isFetching ? (
           <CardSkeleton />
         ) : diagnosticQuery.error ? (
           <div
@@ -298,9 +357,12 @@ export function HistoricalSignatureValidationDialog({
                       <Checkbox
                         checked={checklist[item.key]}
                         disabled={busy}
-                        onCheckedChange={(checked) =>
-                          setChecklist((prev) => ({ ...prev, [item.key]: checked === true }))
-                        }
+                        onCheckedChange={(checked) => {
+                          setReviewedFingerprint(
+                            (previous) => previous ?? diagnostic.current_fingerprint,
+                          );
+                          setChecklist((prev) => ({ ...prev, [item.key]: checked === true }));
+                        }}
                       />
                       <span>{item.label}</span>
                     </label>

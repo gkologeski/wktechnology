@@ -96,7 +96,7 @@ describe("CI acceleration keeps the release gate", () => {
     });
     expect(steps.indexOf(verify)).toBeLessThan(steps.indexOf(save));
     expect(steps.indexOf(save)).toBeLessThan(steps.indexOf(upload));
-    expect(jobs.unit.needs).toEqual(["verification_shards", "verification_types"]);
+    expect(jobs.unit.needs).toBeUndefined();
     const finalSteps = jobs.unit.steps;
     expect(finalSteps.findIndex((s: { run?: string }) => s.run === "bun run verify")).toBeLessThan(
       finalSteps.findIndex((s: { run?: string }) => s.run === "bun run build"),
@@ -124,8 +124,8 @@ describe("CI acceleration keeps the release gate", () => {
     expect(aggregate.env).toEqual({
       VERIFY_AGGREGATE: "1",
       VERIFY_PREVIOUS_STEPS_OK: "${{ job.status == 'success' }}",
-      SHARD_JOB_RESULT: "${{ needs.verification_shards.result }}",
-      TYPES_JOB_RESULT: "${{ needs.verification_types.result }}",
+      SHARD_JOB_RESULT: "${{ steps.producers.outputs.shards }}",
+      TYPES_JOB_RESULT: "${{ steps.producers.outputs.types }}",
     });
     for (const command of ["bun install --frozen-lockfile", "bun run verify"]) {
       const step = jobs.verification_shards.steps.find((s: { run?: string }) => s.run === command);
@@ -136,6 +136,41 @@ describe("CI acceleration keeps the release gate", () => {
     expect(workflow().permissions).toEqual({ contents: "read" });
     expect(steps[0].with["persist-credentials"]).toBe(false);
     expect(jobs.verification_shards.steps[0].with["persist-credentials"]).toBe(false);
+  });
+  it("prepares aggregation in parallel but requires all current-attempt producers before proofs", () => {
+    const job = workflow().jobs.unit;
+    expect(job.needs).toBeUndefined();
+    expect(job.permissions).toEqual({ contents: "read", actions: "read" });
+    const steps = job.steps;
+    const install = steps.findIndex(
+      (s: { run?: string }) => s.run === "bun install --frozen-lockfile",
+    );
+    const inventory = steps.findIndex(
+      (s: { run?: string }) =>
+        s.run === "bunx vitest list --filesOnly --json .verification/test-inventory.json",
+    );
+    const barrier = steps.findIndex((s: { id?: string }) => s.id === "producers");
+    const aggregate = steps.findIndex((s: { run?: string }) => s.run === "bun run verify");
+    expect(install).toBeGreaterThan(0);
+    expect(inventory).toBeGreaterThan(install);
+    expect(barrier).toBeGreaterThan(inventory);
+    expect(steps[barrier]).toEqual({
+      name: "Require every current-attempt verification producer",
+      id: "producers",
+      run: "node scripts/ci/wait-verification-producers.mjs",
+      env: { GITHUB_TOKEN: "${{ github.token }}" },
+    });
+    for (const [index, step] of steps.entries()) {
+      if (step.uses === "actions/download-artifact@v4") {
+        expect(index).toBeGreaterThan(barrier);
+        expect(index).toBeLessThan(aggregate);
+        expect(step.if).toBeUndefined();
+        expect(step["continue-on-error"]).toBeUndefined();
+      }
+    }
+    expect(readFileSync("scripts/testing/verify-shards.test.mjs", "utf8")).toContain(
+      'import "../ci/wait-verification-producers.test.mjs";',
+    );
   });
   it("requires an independent full native type part from the same checkout and current run", () => {
     const jobs = workflow().jobs;

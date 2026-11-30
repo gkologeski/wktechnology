@@ -8,7 +8,7 @@ route_pattern:
 min_permission:
 audience: internal
 sort_order: 3
-version: 8
+version: 9
 is_published: true
 ---
 # Permissões do TechContracts
@@ -70,3 +70,11 @@ A leitura da distribuição econômica e de seu histórico exige `techcontracts.
 Se algum destino deixar de estar disponível, a edição do plano completo fica bloqueada. Falha de consulta é exibida com nova tentativa, não como ausência de vínculos. Mudança de origem ou de vínculos pede revisão; nenhuma distribuição é completada pelas horas vendidas.
 
 [Veja o passo a passo de projetos e rateio](/ajuda/contracts/definir-projetos-rateio).
+
+## Acesso à comparação de evidências históricas
+
+A chave de atestação não concede leitura de campos econômicos nem de registros relacionados. O diagnóstico preserva as permissões do contrato, dos serviços e dos respectivos campos. Quando a comparação necessária estiver incompleta, a decisão e o PDF neste diálogo ficam bloqueados. O histórico restrito é identificado como indisponível. Em contratos de compra, o diagnóstico não busca minutas nem observações da venda ao cliente.
+
+A conferência mais recente da mesma evidência e versão prevalece: uma divergência material posterior invalida a atestação anterior, mantendo a trilha. Trocar de usuário ou entrar em modo somente leitura reinicia a conferência da interface. Nenhuma dessas operações assina o contrato, libera o TechHire ou cria lançamentos financeiros.
+
+A rotina de atestação histórica não libera contratos com pessoa física (PF), mesmo para quem possui a chave específica. O PDF e o histórico existentes permanecem preservados; a regularização deve ser encaminhada ao responsável.

@@ -1147,13 +1147,13 @@ it("bounds the history page before authorizing20 disjoint sets of50 projects and
     }));
     const projects = revisions.flatMap((r) => r.items.map((i) => ({ id: i.projectId })));
     await tx`insert into projects(id,workspace_id,owner_id,name,status) select (x.value->>'id')::uuid,${W},${U},'Historical scope project','active' from jsonb_array_elements(${tx.json(projects)}::jsonb)x`;
-    await tx.unsafe("SET LOCAL ROLE authenticated");
-    await save(tx, revisions[0].items);
-    await tx.unsafe("RESET ROLE");
+    // Seed the retained owner-only ledger for this read/pagination test. Public
+    // saves, CAS and authorization are exercised independently above, including
+    // maximum-size plans. Only the current plan needs a fresh graph stamp.
     await tx`insert into purchase_allocations_private.revisions(workspace_id,purchase_id,revision,actor_id,request_id,request_fingerprint,reason,items,graph_stamp)
-   select base.workspace_id,base.purchase_id,(x.value->>'revision')::int,base.actor_id,gen_random_uuid(),base.request_fingerprint,'Historical page scope fixture',x.value->'items',purchase_allocations_private.graph_stamp(c,x.value->'items')
-   from purchase_allocations_private.revisions base join contracts c on c.id=base.purchase_id cross join jsonb_array_elements(${tx.json(revisions.slice(1))}::jsonb)x where base.purchase_id=${C} and base.revision=1`;
-    await tx`update purchase_allocations_private.heads set revision_id=(select id from purchase_allocations_private.revisions where purchase_id=${C} and revision=20) where purchase_id=${C}`;
+   select c.workspace_id,c.id,(x.value->>'revision')::int,${U},gen_random_uuid(),repeat('a',64),'Historical page scope fixture',x.value->'items',case when (x.value->>'revision')::int=20 then purchase_allocations_private.graph_stamp(c,x.value->'items') else repeat('a',64) end
+   from contracts c cross join jsonb_array_elements(${tx.json(revisions)}::jsonb)x where c.id=${C}`;
+    await tx`insert into purchase_allocations_private.heads(purchase_id,workspace_id,revision_id)select purchase_id,workspace_id,id from purchase_allocations_private.revisions where purchase_id=${C} and revision=20`;
     // These old targets must not be authorized or exposed when the page budget
     // stops at the current revision. The full private ledger remains untouched.
     const old = revisions.slice(0, 19).flatMap((r) => r.items.map((i) => ({ id: i.projectId })));

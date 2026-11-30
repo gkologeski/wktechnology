@@ -324,7 +324,10 @@ async function act(
     zone?: string;
   } = {},
 ) {
-  const c = await context(tx, options.id ?? C);
+  const c =
+    options.revision !== undefined && options.source !== undefined
+      ? { revision: options.revision, sourceHash: options.source }
+      : await context(tx, options.id ?? C);
   return (
     await tx`select contract_operational_transition(${options.id ?? C},${options.revision ?? c.revision},${options.source ?? c.sourceHash},${options.request ?? randomUUID()},${action},${options.effective ?? date}::date,${options.zone ?? "UTC"},${options.responsible ?? O},${options.reason ?? why}) r`
   )[0].r;
@@ -558,11 +561,20 @@ it("preserves exact idempotency and refuses stale CAS, source and changed reques
 });
 it("bounds history and hides raw private tables and helpers", async () => {
   await subject(async (tx) => {
-    await act(tx);
-    await act(tx, "start");
-    for (let i = 0; i < 20; i++) await act(tx, i % 2 === 0 ? "suspend" : "resume");
-    expect(await context(tx)).toMatchObject({ revision: 22, historyHasMore: true });
-    expect((await context(tx)).history).toHaveLength(20);
+    // Each real RPC returns the CAS for the next decision. Reuse that response
+    // instead of running another full permission/history read before every call.
+    let current = await act(tx);
+    for (const action of [
+      "start",
+      ...Array.from({ length: 20 }, (_, i) => (i % 2 === 0 ? "suspend" : "resume")),
+    ])
+      current = await act(tx, action, {
+        revision: current.revision,
+        source: current.sourceHash,
+      });
+    const saved = await context(tx);
+    expect(saved).toMatchObject({ revision: 22, historyHasMore: true });
+    expect(saved.history).toHaveLength(20);
     await rejected(tx, () => tx`select * from operational_execution_private.events`, "42501");
     await tx.unsafe("RESET ROLE");
     await rejected(
