@@ -8359,6 +8359,79 @@ export type Database = {
         }
         Relationships: []
       }
+      contract_signature_attestations: {
+        Row: {
+          attested_at: string
+          attested_by: string
+          checklist: Json
+          contract_id: string
+          current_fingerprint: string
+          decision: string
+          evidence_id: string
+          id: string
+          justification: string
+          revocation_reason: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+          signed_fingerprint: string
+          workspace_id: string
+        }
+        Insert: {
+          attested_at?: string
+          attested_by: string
+          checklist?: Json
+          contract_id: string
+          current_fingerprint: string
+          decision: string
+          evidence_id: string
+          id?: string
+          justification: string
+          revocation_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          signed_fingerprint: string
+          workspace_id: string
+        }
+        Update: {
+          attested_at?: string
+          attested_by?: string
+          checklist?: Json
+          contract_id?: string
+          current_fingerprint?: string
+          decision?: string
+          evidence_id?: string
+          id?: string
+          justification?: string
+          revocation_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          signed_fingerprint?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contract_signature_attestations_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_signature_attestations_evidence_id_fkey"
+            columns: ["evidence_id"]
+            isOneToOne: false
+            referencedRelation: "hiring_contract_evidence"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_signature_attestations_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contract_signature_packages: {
         Row: {
           contract_hash: string
@@ -39261,6 +39334,17 @@ export type Database = {
         }
         Returns: boolean
       }
+      business_calendar_list: { Args: never; Returns: Json }
+      business_calendar_save: {
+        Args: {
+          p_calendar: string
+          p_definition: Json
+          p_expected_revision: number
+          p_reason: string
+          p_request: string
+        }
+        Returns: Json
+      }
       call_meeting_hosts_with_calendar: {
         Args: { _workspace: string }
         Returns: string[]
@@ -39538,6 +39622,19 @@ export type Database = {
       contract_attachment_storage_allowed: {
         Args: { p_path: string; p_write: boolean }
         Returns: boolean
+      }
+      contract_attest_historical_evidence: {
+        Args: {
+          p_checklist: Json
+          p_confirmed: boolean
+          p_contract: string
+          p_decision: string
+          p_evidence: string
+          p_expected_current_fingerprint: string
+          p_justification: string
+          p_ws: string
+        }
+        Returns: string
       }
       contract_audit_annotate: {
         Args: { p_contract: string; p_evidence: Json }
@@ -39826,6 +39923,18 @@ export type Database = {
         Args: { p_step: string; p_user: string; p_ws: string }
         Returns: boolean
       }
+      contract_historical_attest_access: {
+        Args: { p_contract: string; p_ws: string }
+        Returns: boolean
+      }
+      contract_historical_attestation_valid: {
+        Args: { p_contract: string; p_ws: string }
+        Returns: boolean
+      }
+      contract_historical_evidence_diagnostic: {
+        Args: { p_contract: string; p_ws: string }
+        Returns: Json
+      }
       contract_is_signed_for_billing: {
         Args: { c: Database["public"]["Tables"]["contracts"]["Row"] }
         Returns: boolean
@@ -40030,6 +40139,28 @@ export type Database = {
         Args: { p_contract: string; p_patch: Json }
         Returns: Json
       }
+      contract_operational_context: {
+        Args: { p_contract: string; p_timezone?: string }
+        Returns: Json
+      }
+      contract_operational_responsibles: {
+        Args: { p_contract: string; p_query: string }
+        Returns: Json
+      }
+      contract_operational_transition: {
+        Args: {
+          p_action: string
+          p_contract: string
+          p_effective: string
+          p_expected_revision: number
+          p_expected_source: string
+          p_reason: string
+          p_request: string
+          p_responsible: string
+          p_timezone: string
+        }
+        Returns: Json
+      }
       contract_purchase_allocation_context: {
         Args: { p_purchase: string }
         Returns: Json
@@ -40056,6 +40187,22 @@ export type Database = {
         Args: { p_contract: string; p_installments: Json }
         Returns: Json
       }
+      contract_purchase_regularization_context: {
+        Args: { p_contract: string }
+        Returns: Json
+      }
+      contract_purchase_regularization_save: {
+        Args: {
+          p_confirmed: boolean
+          p_contract: string
+          p_data: Json
+          p_expected_revision: number
+          p_expected_source_stamp: string
+          p_reason: string
+          p_request: string
+        }
+        Returns: Json
+      }
       contract_purchase_sale_link_visible: {
         Args: { p_purchase: string; p_sale: string; p_workspace: string }
         Returns: boolean
@@ -40067,6 +40214,23 @@ export type Database = {
       contract_release_draft_formalization: {
         Args: { p_contract: string }
         Returns: number
+      }
+      contract_schedule_context: { Args: { p_contract: string }; Returns: Json }
+      contract_schedule_preview: {
+        Args: { p_calendar_revision: string; p_contract: string; p_plan: Json }
+        Returns: Json
+      }
+      contract_schedule_save: {
+        Args: {
+          p_calendar_revision: string
+          p_contract: string
+          p_expected_revision: number
+          p_plan: Json
+          p_preview_hash: string
+          p_reason: string
+          p_request: string
+        }
+        Returns: Json
       }
       contract_service_billing_eligible: {
         Args: { c: Database["public"]["Tables"]["contracts"]["Row"] }
@@ -40118,6 +40282,15 @@ export type Database = {
       contract_transition: {
         Args: { p_contract: string; p_status: string }
         Returns: undefined
+      }
+      contract_user_is_evidence_signer: {
+        Args: {
+          p_contract: string
+          p_evidence: string
+          p_user: string
+          p_ws: string
+        }
+        Returns: boolean
       }
       contract_workflow_terminate: {
         Args: {
@@ -44601,6 +44774,16 @@ export type Database = {
       prospecting_sequence_whatsapp_identity: {
         Args: { p_phone_id: string; p_phones: Json; p_run: string }
         Returns: boolean
+      }
+      purchase_profitability: {
+        Args: {
+          p_currency: string
+          p_deal: string
+          p_from: string
+          p_project: string
+          p_to: string
+        }
+        Returns: Json
       }
       purchase_proposal_access: {
         Args: { p_action: string; p_contract: string }

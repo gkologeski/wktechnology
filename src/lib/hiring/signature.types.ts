@@ -1,3 +1,5 @@
+import type { HistoricalAttestationSummary } from "@/lib/contracts/signature-attestation";
+
 export type SignatureContext = {
   hiring_origin?: boolean;
   can_preview?: boolean;
@@ -9,6 +11,7 @@ export type SignatureContext = {
   deal_id: string | null;
   entity_id: string | null;
   can_manage: boolean;
+  can_attest_historical?: boolean;
   commercial_source: boolean;
   is_purchase?: boolean;
   entities: { id: string; name: string; cnpj: string | null }[];
@@ -16,6 +19,7 @@ export type SignatureContext = {
     id: string;
     kind: "native" | "external";
     document_id: string | null;
+    contract_hash?: string;
     current_version: boolean;
     recorded_at: string;
     signed_on: string | null;
@@ -24,6 +28,7 @@ export type SignatureContext = {
     revoked_at: string | null;
     revocation_reason: string | null;
   }[];
+  attestations?: HistoricalAttestationSummary[];
 };
 export type RecruitmentContext = {
   ready: boolean;

@@ -8,7 +8,7 @@ route_pattern: /contracts/$id
 min_permission:
 audience: internal
 sort_order: 37
-version: 5
+version: 6
 is_published: true
 ---
 # Preparar e registrar evidência de assinatura no contrato
@@ -49,3 +49,17 @@ Papéis e contatos são distintos; cada e-mail identifica um participante. O doc
 
 ## Encaminhamento após as aprovações
 Quando Jurídico e Financeiro concluem a cadeia vigente, o responsável configurado recebe tarefa e notificação para conferir as partes e enviar convites. O quadro **Próximas ações** exibe o prazo. A preparação sozinha, uma disponibilização de link ou falha/supressão de e-mail não concluem o encaminhamento: é necessário envio confirmado aos signatários pendentes ou operação ForSign efetivamente enviada da versão atual.
+
+## Validar evidência histórica divergente
+Quando uma evidência externa já concluída (por exemplo, PDF final do ForSign) aparece como **Versão anterior** porque um evento operacional histórico alterou o hash recalculado do contrato (como ativação de serviço antes da âncora histórica), use **Validar evidência histórica** no próprio item de evidência.
+
+1. Consulte o diagnóstico com os hashes (assinado e atual), as causas prováveis identificadas, o resumo do contrato e os signatários registrados.
+2. Clique em **Abrir PDF assinado original** e confronte todas as páginas com os dados atuais do contrato.
+3. Se todos os termos conferirem sem alteração material não assinada, marque os 5 itens do checklist, informe justificativa (20 a 2000 caracteres), marque a confirmação final e clique em **Confirmar atestação histórica**.
+4. Se houver qualquer divergência material entre o PDF e o contrato atual, selecione **Registrar divergência (exigir nova assinatura)**, justifique e confirme; a etapa permanece bloqueada para colher nova assinatura.
+
+Regras e limites:
+- Exige a permissão dedicada `techcontracts.signature_evidence.attest.workspace` (sem concessão automática a cargos) além da leitura de evidências e do contrato.
+- **Segregação de funções:** quem figurou como signatário do próprio documento não pode atestar a própria evidência histórica; outro revisor autorizado deve conduzir a conferência.
+- A atestação nunca altera hashes históricos, não marca o contrato como assinado, não libera recrutamento TechHire, não cria lançamentos financeiros e não encerra tarefas financeiras automaticamente.
+- Qualquer alteração posterior no contrato altera seu hash atual e invalida automaticamente a atestação histórica anterior.
