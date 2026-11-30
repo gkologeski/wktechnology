@@ -39261,6 +39261,17 @@ export type Database = {
         }
         Returns: boolean
       }
+      business_calendar_list: { Args: never; Returns: Json }
+      business_calendar_save: {
+        Args: {
+          p_calendar: string
+          p_definition: Json
+          p_expected_revision: number
+          p_reason: string
+          p_request: string
+        }
+        Returns: Json
+      }
       call_meeting_hosts_with_calendar: {
         Args: { _workspace: string }
         Returns: string[]
@@ -40030,6 +40041,28 @@ export type Database = {
         Args: { p_contract: string; p_patch: Json }
         Returns: Json
       }
+      contract_operational_context: {
+        Args: { p_contract: string; p_timezone?: string }
+        Returns: Json
+      }
+      contract_operational_responsibles: {
+        Args: { p_contract: string; p_query: string }
+        Returns: Json
+      }
+      contract_operational_transition: {
+        Args: {
+          p_action: string
+          p_contract: string
+          p_effective: string
+          p_expected_revision: number
+          p_expected_source: string
+          p_reason: string
+          p_request: string
+          p_responsible: string
+          p_timezone: string
+        }
+        Returns: Json
+      }
       contract_purchase_allocation_context: {
         Args: { p_purchase: string }
         Returns: Json
@@ -40056,6 +40089,22 @@ export type Database = {
         Args: { p_contract: string; p_installments: Json }
         Returns: Json
       }
+      contract_purchase_regularization_context: {
+        Args: { p_contract: string }
+        Returns: Json
+      }
+      contract_purchase_regularization_save: {
+        Args: {
+          p_confirmed: boolean
+          p_contract: string
+          p_data: Json
+          p_expected_revision: number
+          p_expected_source_stamp: string
+          p_reason: string
+          p_request: string
+        }
+        Returns: Json
+      }
       contract_purchase_sale_link_visible: {
         Args: { p_purchase: string; p_sale: string; p_workspace: string }
         Returns: boolean
@@ -40067,6 +40116,23 @@ export type Database = {
       contract_release_draft_formalization: {
         Args: { p_contract: string }
         Returns: number
+      }
+      contract_schedule_context: { Args: { p_contract: string }; Returns: Json }
+      contract_schedule_preview: {
+        Args: { p_calendar_revision: string; p_contract: string; p_plan: Json }
+        Returns: Json
+      }
+      contract_schedule_save: {
+        Args: {
+          p_calendar_revision: string
+          p_contract: string
+          p_expected_revision: number
+          p_plan: Json
+          p_preview_hash: string
+          p_reason: string
+          p_request: string
+        }
+        Returns: Json
       }
       contract_service_billing_eligible: {
         Args: { c: Database["public"]["Tables"]["contracts"]["Row"] }
@@ -44601,6 +44667,16 @@ export type Database = {
       prospecting_sequence_whatsapp_identity: {
         Args: { p_phone_id: string; p_phones: Json; p_run: string }
         Returns: boolean
+      }
+      purchase_profitability: {
+        Args: {
+          p_currency: string
+          p_deal: string
+          p_from: string
+          p_project: string
+          p_to: string
+        }
+        Returns: Json
       }
       purchase_proposal_access: {
         Args: { p_action: string; p_contract: string }
