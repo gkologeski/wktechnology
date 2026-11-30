@@ -348,11 +348,28 @@ it("requires explicit percentages with at most two decimals and rejects excess t
   await click("Continuar");
   await fill("project-percent-1", "50");
   expect(button("Continuar")?.disabled).toBe(true);
+  await fill("project-percent-1", "101");
+  expect(button("Continuar")?.disabled).toBe(true);
+  expect(host.textContent).toContain(
+    "Informe percentuais entre 0% e 100%, com até duas casas decimais.",
+  );
+  expect(host.textContent).not.toContain("Expected number");
+  expect(host.textContent).not.toMatch(/\bnan\b/i);
+  expect(m.save).not.toHaveBeenCalled();
   await fill("project-percent-1", "12,345");
   expect(button("Continuar")?.disabled).toBe(true);
+  expect(host.textContent).toContain(
+    "Informe percentuais entre 0% e 100%, com até duas casas decimais.",
+  );
+  expect(host.textContent).not.toContain("Expected number");
+  expect(host.textContent).not.toMatch(/\bnan\b/i);
+  expect(m.save).not.toHaveBeenCalled();
   await fill("project-percent-1", "12,34");
   expect(button("Continuar")?.disabled).toBe(false);
   await click("Continuar");
+  expect(host.querySelector('[aria-current="step"]')?.textContent).toContain("Conferência");
+  expect(host.textContent).not.toContain("Informe percentuais entre 0% e 100%");
+  expect(host.textContent).toContain("12,34%");
   await fill("purchase-allocation-reason", "Duas casas decimais revisadas.");
   await click("Confirmar vínculos e rateio");
   expect(m.save.mock.calls[0][0].data.items[1].basisPoints).toBe(1234);
