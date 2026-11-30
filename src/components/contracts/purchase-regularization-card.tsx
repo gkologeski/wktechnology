@@ -23,6 +23,7 @@ import { IsoDatePicker } from "@/components/iso-date-picker";
 import { PurchaseProposalWizard } from "./purchase-proposal-wizard";
 import { parseAllocationPercent } from "./purchase-allocation-fields";
 import { createEmptyPurchaseProposalData } from "@/lib/contracts/purchase-proposal.types";
+import { CONTRACT_FIELD_OPTIONS } from "@/lib/contracts/workflow-field-meta";
 import {
   getPurchaseRegularization,
   savePurchaseRegularization,
@@ -308,9 +309,12 @@ function RegularizationDialog({
                 prestadora.
               </p>
               <p className="text-sm">
-                Documento atual: {context.document.status}. A preparação não comprova assinatura nem
-                autoriza substituir um documento enviado ou assinado. Use a revisão ou o aditivo
-                quando o fluxo documental exigir.
+                Documento atual:{" "}
+                {CONTRACT_FIELD_OPTIONS.status.find(
+                  (option) => option.value === context.document.status,
+                )?.label ?? "Situação não identificada"}
+                . A preparação não comprova assinatura nem autoriza substituir um documento enviado
+                ou assinado. Use a revisão ou o aditivo quando o fluxo documental exigir.
               </p>
               <p className="text-sm">
                 Depois da conferência, prepare a proposta técnica, revise os anexos e o cronograma.
@@ -346,17 +350,19 @@ function RegularizationDialog({
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <Label>Início da compra</Label>
+                  <Label htmlFor="regularization-starts-on">Início da compra</Label>
                   <IsoDatePicker
-                    aria-label="Início da compra"
+                    id="regularization-starts-on"
+                    ariaLabel="Início da compra"
                     value={data.startsOn}
                     onChange={(value) => update("startsOn", value)}
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label>Término da compra</Label>
+                  <Label htmlFor="regularization-ends-on">Término da compra</Label>
                   <IsoDatePicker
-                    aria-label="Término da compra"
+                    id="regularization-ends-on"
+                    ariaLabel="Término da compra"
                     value={data.endsOn}
                     onChange={(value) => update("endsOn", value)}
                   />
@@ -407,9 +413,12 @@ function RegularizationDialog({
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label>Data prevista da parcela {index + 1}</Label>
+                      <Label htmlFor={`regularization-payment-date-${payment.id}`}>
+                        Data prevista da parcela {index + 1}
+                      </Label>
                       <IsoDatePicker
-                        aria-label={`Data prevista da parcela ${index + 1}`}
+                        id={`regularization-payment-date-${payment.id}`}
+                        ariaLabel={`Data prevista da parcela ${index + 1}`}
                         value={payment.expectedOn}
                         onChange={(value) =>
                           update(
