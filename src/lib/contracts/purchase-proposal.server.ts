@@ -119,7 +119,9 @@ export async function previewPurchaseProposalDocument(
   const path = `${workspace}/${contractId}/purchase-preview-${randomUUID()}.pdf`;
   // Private ephemeral preview. No durable attachment, invitation, acceptance or financial entry.
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const bucket = supabaseAdmin.storage.from("contract-signature-previews");
+  // Only the private PDF bucket created by migration 0367 exists in storage. The path keeps no
+  // signature-hash segment, so a preview object can never be read as a signature package.
+  const bucket = supabaseAdmin.storage.from("contract-signature-packages");
   const uploaded = await bucket.upload(path, bytes, {
     contentType: "application/pdf",
     upsert: false,

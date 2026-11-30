@@ -11,17 +11,21 @@ const mocks = vi.hoisted(() => ({
   adminUpload: vi.fn(),
   signed: vi.fn(),
   remove: vi.fn(),
+  from: vi.fn(),
 }));
 vi.mock("@/lib/access-control/work-core.server", () => ({ workRpc: mocks.rpc }));
 vi.mock("@/lib/access-control/enforce.server", () => ({ getActiveWorkspaceId: mocks.active }));
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
     storage: {
-      from: () => ({
-        upload: mocks.adminUpload,
-        createSignedUrl: mocks.signed,
-        remove: mocks.remove,
-      }),
+      from: (name: string) => {
+        mocks.from(name);
+        return {
+          upload: mocks.adminUpload,
+          createSignedUrl: mocks.signed,
+          remove: mocks.remove,
+        };
+      },
     },
   },
 }));
@@ -133,6 +137,7 @@ it("denied economic read stops preview before PDF rendering or privileged storag
   );
   expect(fetchMock).not.toHaveBeenCalled();
   expect(mocks.adminUpload).not.toHaveBeenCalled();
+  expect(mocks.from).not.toHaveBeenCalled();
 });
 it("denied generation and stale contract never reserve, render or upload an attachment", async () => {
   mocks.rpc.mockResolvedValue({ ...context(), canGenerate: false });
@@ -194,6 +199,22 @@ it("malformed renderer response cannot become a signed annex", async () => {
   expect(upload).not.toHaveBeenCalled();
   expect(mocks.rpc.mock.calls.some((call) => call[1] === "purchase_proposal_finish")).toBe(false);
 });
+it("preview uploads to the private bucket that really exists and returns a short-lived URL", async () => {
+  const result = await previewPurchaseProposalDocument(sb, "actor", CONTRACT, DOC);
+  expect(mocks.from).toHaveBeenCalledWith("contract-signature-packages");
+  const call = mocks.adminUpload.mock.calls[0];
+  if (!call) throw new Error("a prévia nunca enviou o PDF para o bucket privado");
+  const path = call[0] as string;
+  expect(path.startsWith(`workspace/${CONTRACT}/purchase-preview-`)).toBe(true);
+  expect(path.endsWith(".pdf")).toBe(true);
+  expect(call[2]).toEqual({ contentType: "application/pdf", upsert: false });
+  expect(mocks.signed).toHaveBeenCalledWith(path, 60);
+  expect(result).toEqual({
+    url: "https://private.invalid/preview",
+    name: "Proposta técnica — versão 1.pdf",
+  });
+  expect(mocks.remove).not.toHaveBeenCalled();
+});
 it("revoked permission after preview upload removes the privileged temporary file", async () => {
   let reads = 0;
   mocks.rpc.mockImplementation(async () =>
@@ -203,6 +224,7 @@ it("revoked permission after preview upload removes the privileged temporary fil
     "sem permissão",
   );
   expect(mocks.adminUpload).toHaveBeenCalledTimes(1);
+  expect(mocks.from).toHaveBeenCalledWith("contract-signature-packages");
   expect(mocks.remove).toHaveBeenCalledTimes(1);
   expect(mocks.signed).not.toHaveBeenCalled();
 });

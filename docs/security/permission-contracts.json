@@ -30983,7 +30983,7 @@
         "drizzle/migrations/0488_purchase_document_audience.sql": "37189073ecca8ef45b458f35d40755ff56e161b529244eaa33553f586060b11a",
         "src/lib/contracts/document-audience.server.ts": "6c6c5e0df90f841c59b96a68a705ca4648de2cef0948481c6d7b7e501b140dd6",
         "src/lib/contracts/purchase-proposal.functions.ts": "765d86ea7b077062290c8f5cad16e55fc6a24e729aa9370edcaf0b68c17e706f",
-        "src/lib/contracts/purchase-proposal.server.ts": "b9f4fa156f85c210b0b5685b7846846a8c52f46657382084580daa79801ae0d9",
+        "src/lib/contracts/purchase-proposal.server.ts": "d7cc04d3538cda5ffd8d46de808e737fe4d1bfbdba1fb57059bb7985042df762",
         "src/components/contracts/purchase-proposal-wizard.tsx": "d2118e3bddb02af645e7a3d3f12bb15a7e94ca2026cca571e3073c4e26116258",
         "src/components/contracts/purchase-proposal-fields.tsx": "2781689a46ac8a8cba5b9158462257e148a86840bbd4d06bec4af2993982602f"
       },
