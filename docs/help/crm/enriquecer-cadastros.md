@@ -8,7 +8,7 @@ route_pattern: /settings/enrichment
 min_permission: techsales.prospecting_enrichment.view.own
 audience: internal
 sort_order: 161
-version: 12
+version: 13
 is_published: true
 ---
 
@@ -36,7 +36,7 @@ Os campos são preenchidos conforme o modo escolhido e os contatos localizados r
 
 ## Regras e limites
 
-- Até 500 registros por chamada; seleções maiores são divididas em lotes de 500.
+- As seleções são divididas em lotes sequenciais de até 20 registros por chamada; 100 contatos geram 5 lotes. O progresso avança a cada lote concluído. Se uma chamada falhar, os resultados dos lotes anteriores permanecem salvos; confira o histórico antes de repetir para evitar consultas e créditos duplicados. Lotes menores reduzem o risco de interrupção, mas não garantem um prazo fixo nem eliminam falhas de rede.
 - Campos de Lead: e-mail, telefone, nome, sobrenome, empresa, cargo e LinkedIn. Contato: os mesmos, sem empresa.
 - Os provedores rodam em cascata, na ordem escolhida.
 - Quando o contato não tem empresa textual preenchida, o enriquecimento usa a **Razão social** (ou o **Nome**) da empresa vinculada no CRM. O Apollo também recebe seu domínio, quando disponível. A empresa precisa estar visível para o usuário e pertencer ao mesmo workspace; os dados do cadastro não são substituídos por essa consulta.

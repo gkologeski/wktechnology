@@ -34092,6 +34092,14 @@
       "files": {
         "src/lib/contracts/purchase-project-allocations.ts": "8621222bb927a5ddc72ba3225375b605fc1843b9dff9c3928d3b7a2131d7fef6"
       }
+    },
+    {
+      "id": "enrichment-client-small-chunks",
+      "kind": "presentation",
+      "rationale": "Pure client array chunking and result aggregation only; changes the default chunk size to 20. No I/O, UI events, route, server function or authorization decision. The unchanged BulkEnrichDialog calls the existing authenticated enrichment function sequentially; its server gates, RLS, cancellation and completed-batch preservation remain authoritative. No retries or additional access are introduced.",
+      "files": {
+        "src/lib/integrations/enrichment-batching.ts": "04221bf8515e57597e2e0ecae091ec8053153d753b4f8a7835595ee33379ae99"
+      }
     }
   ],
   "retired": {

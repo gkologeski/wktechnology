@@ -1,5 +1,6 @@
 // Divisão em lotes e soma de resultados do enriquecimento em massa (cliente).
-export const ENRICH_BATCH_SIZE = 500;
+// Requisições menores reduzem a exposição a quedas de conexão durante o lote.
+export const ENRICH_BATCH_SIZE = 20;
 
 export function chunkIds<T>(ids: T[], size = ENRICH_BATCH_SIZE): T[][] {
   if (size <= 0) throw new Error("size must be positive");
