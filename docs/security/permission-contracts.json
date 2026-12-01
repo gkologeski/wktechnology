@@ -35477,6 +35477,74 @@
         "src/components/teams/member-person-compatibility.tsx": "e7a3a673773d830bbae2088c2cebf11e3b4b37587148e94179d4d07b3a909426",
         "src/components/people/use-person-create-intent.ts": "f57e0498d04367247ddc1813c9b0bed26ace0a9164e941e460e7f67522d10772"
       }
+    },
+{
+      "id": "member-person-picker-visible-people-cap",
+      "kind": "business",
+      "resources": [
+        "techpeople.member_links",
+        "techpeople.people"
+      ],
+      "actions": [
+        "view",
+        "update",
+        "manage"
+      ],
+      "scopes": [
+        "workspace"
+      ],
+      "permission_keys": [
+        "techpeople.member_links.view.workspace",
+        "techpeople.member_links.manage.workspace",
+        "techpeople.people.view.workspace",
+        "techpeople.people.update.workspace"
+      ],
+      "rationale": "01/12/2026 PICKER-CAP-200: member_person_private.visible_people (SECURITY DEFINER, owned by techerp_api_subject) keeps its owner/SECURITY DEFINER precondition, the canonical people name-mask hash check and both hr_record_access('people','view'/'update') RLS checks; only the ordered row cap grows from 50 to 200 so the account-to-person picker lists the whole current team (187 people) instead of stopping at the letter C. No new permission key, no GRANT, no table/column, no public token and no write path: the same caller could already read every one of those rows, the cap only changes how many are returned per call. The typed search filter and the mask that hides names from callers without the field right are unchanged.",
+      "files": {
+        "drizzle/migrations/0520_member_person_picker_visible_people_limit.sql": "4bca2130ba21a38de3de885e5672e50223be747d98e015e402ca59fc92db4da9"
+      },
+      "controls": [
+        {
+          "file": "src/lib/people/member-links.functions.ts",
+          "symbol": "getMemberPersonContext"
+        },
+        {
+          "file": "src/components/teams/member-person-link-dialog.tsx",
+          "symbol": "useMemberPersonContext"
+        },
+        {
+          "file": "src/lib/access-control/hr-records.server.ts",
+          "symbol": "assertHrRecordAccess"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0520_member_person_picker_visible_people_limit.sql",
+          "symbol": "member_person_private.visible_people"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/people/member-person-links-postgres.test.ts",
+          "name": "allows an authorized active workspace administrator"
+        },
+        "missing_permission": {
+          "file": "src/lib/people/member-person-links-postgres.test.ts",
+          "name": "rejects a missing member-link permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/people/member-person-links-postgres.test.ts",
+          "name": "rejects an explicit permission deny"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/people/member-person-links-postgres.test.ts",
+          "name": "rejects another workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/people/member-person-links-postgres.test.ts",
+          "name": "rejects an inactive actor"
+        }
+      }
     }
   ],
   "retired": {

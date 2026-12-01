@@ -306,6 +306,9 @@ beforeAll(async () => {
   await db.unsafe(
     readFileSync("drizzle/migrations/0519_member_person_context_read_performance.sql", "utf8"),
   );
+  await db.unsafe(
+    readFileSync("drizzle/migrations/0520_member_person_picker_visible_people_limit.sql", "utf8"),
+  );
   // Keep the prior readers only inside this disposable fixture for equivalence.
   await db.unsafe("GRANT CREATE ON SCHEMA member_person_private TO techerp_api_subject");
   for (const [name, args] of [
@@ -1176,7 +1179,7 @@ it("fails closed on an unreviewed canonical value-transforming mask and restores
         () =>
           tx.unsafe(
             readFileSync(
-              "drizzle/migrations/0519_member_person_context_read_performance.sql",
+              "drizzle/migrations/0520_member_person_picker_visible_people_limit.sql",
               "utf8",
             ),
           ),
@@ -1226,7 +1229,7 @@ it("bounds resolver work for 187 people 250 members and 2905 permission keys", a
     const pickerStart = performance.now();
     const options = await peopleReader(tx);
     const pickerDurationMs = performance.now() - pickerStart;
-    expect(options).toHaveLength(50);
+    expect(options).toHaveLength(187);
     expect((await trackedCalls(tx, "public.shared_field_mask_row(text,jsonb)")) - maskBefore).toBe(
       1,
     );
@@ -1242,7 +1245,7 @@ it("bounds resolver work for 187 people 250 members and 2905 permission keys", a
     const contextDurationMs = performance.now() - contextStart;
     expect(result.links).toHaveLength(250);
     expect(result.links.filter((row: { person: unknown }) => row.person)).toHaveLength(7);
-    expect(result.people).toHaveLength(50);
+    expect(result.people).toHaveLength(187);
     const contextMaskCalls =
       (await trackedCalls(tx, "public.shared_field_mask_row(text,jsonb)")) - contextMaskBefore;
     expect(contextMaskCalls).toBe(8);
@@ -1255,9 +1258,9 @@ it("bounds resolver work for 187 people 250 members and 2905 permission keys", a
     const personContextDurationMs = performance.now() - personContextStart;
     expect(personResult.links).toHaveLength(1);
     expect(personResult.links[0].person.id).toBe(PH);
-    expect(personResult.people).toHaveLength(50);
+    expect(personResult.people).toHaveLength(187);
     const originalSql = sourceFunction(
-      "drizzle/migrations/0519_member_person_context_read_performance.sql",
+      "drizzle/migrations/0520_member_person_picker_visible_people_limit.sql",
       "member_person_private.visible_people",
     );
     const sqlBody = originalSql
@@ -1303,4 +1306,16 @@ it("bounds resolver work for 187 people 250 members and 2905 permission keys", a
         executionMs: plan["Execution Time"],
       }),
     );
+  }));
+
+it("lists every person up to 200 and stops there", async () =>
+  rollback(async (tx) => {
+    const initial = (await tx`select count(*)::int n from people where workspace_id=${W}`)[0].n;
+    await tx`insert into people(id,workspace_id,owner_id,full_name) select ('70000000-3333-4111-8111-'||lpad(n::text,12,'0'))::uuid,${W},${A},'Pessoa limite '||lpad(n::text,4,'0') from generate_series(1,${205 - initial}) n`;
+    await login(tx);
+    expect(await peopleReader(tx)).toHaveLength(200);
+    await login(tx);
+    const found = (await peopleReader(tx, false, "Pessoa limite 0007")) as { label: string }[];
+    expect(found).toHaveLength(1);
+    expect(found[0]?.label).toBe("Pessoa limite 0007");
   }));

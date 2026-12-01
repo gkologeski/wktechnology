@@ -8,7 +8,7 @@ route_pattern: /people/$id
 min_permission: techpeople.member_links.view.workspace
 audience: internal
 sort_order: 12
-version: 3
+version: 4
 is_published: true
 ---
 # Vincular Pessoa e usuário do TechERP
@@ -33,7 +33,7 @@ As imagens mostram os controles das telas publicadas, com dados pessoais ocultad
 ![Membros: coluna Pessoa no TechPeople e ação Configurar vínculo, com dados pessoais ocultados](/help-media/people/vincular-membro-existente-lista.webp)
 
 3. Em **Pessoa e acesso ao TechERP**, confira a **Conta** e escolha **Tipo de usuário: Colaborador**.
-4. Em **Pessoa no TechPeople**, pesquise e selecione explicitamente a Pessoa correta. Nomes e e-mails parecidos não criam uma associação automática.
+4. Em **Pessoa no TechPeople**, pesquise e selecione explicitamente a Pessoa correta. Nomes e e-mails parecidos não criam uma associação automática. A lista inicial traz até **200 pessoas** do workspace, em ordem de nome; se o time for maior, digite parte do nome para filtrar.
 5. Se a Pessoa não existir e seu perfil permitir criá-la, use **Cadastrar pessoa pelo formulário do TechPeople**. Salve o cadastro, retorne aos Membros e selecione a Pessoa criada.
 6. Preencha **Justificativa da alteração**, com 10 a 2.000 caracteres. Exemplo: “Vincular o cadastro profissional à conta de acesso conferida.” Não informe dados médicos, bancários, senhas ou documentos pessoais.
 7. Revise a conta, a Pessoa e o tipo de usuário; clique em **Salvar vínculo**. Se o vínculo tiver sido alterado por outra pessoa, feche, reabra e confira a versão atual antes de salvar.
@@ -102,6 +102,11 @@ Para um membro já existente, use **Membros > Pessoa no TechPeople > Configurar 
 - A mesma conta pode ter cadastros diferentes em workspaces diferentes, sem compartilhamento das informações profissionais.
 - Uma Pessoa pode corresponder a apenas um membro por workspace. Não crie outra Pessoa para contornar um vínculo existente.
 - Vincular uma conta **Inativa** não a reativa. Cadastro, convite e vínculo de identidade também não representam admissão automática.
+
+### Lista de pessoas no vínculo
+
+- O campo **Pessoa no TechPeople** mostra até **200 pessoas** do workspace por vez, em ordem de nome. Acima disso, digite parte do nome: a busca filtra no servidor e encontra qualquer pessoa cadastrada.
+- Uma Pessoa cujo nome seu perfil não pode consultar não aparece na lista. Por isso o mesmo cadastro pode estar visível para um administrador e oculto para outro, sem que isso indique vínculo ausente.
 
 ## Convites, admissão e desligamento
 
