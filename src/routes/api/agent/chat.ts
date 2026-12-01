@@ -96,8 +96,8 @@ export const Route = createFileRoute("/api/agent/chat")({
               session_id: sessionId,
               role: message.role,
               content: extractMessageText(message),
-              parts: message.parts as Json,
-              sources: [] as Json,
+              parts: message.parts as NonNullable<Json>,
+              sources: [] as NonNullable<Json>,
             }));
 
           if (inserts.length) {

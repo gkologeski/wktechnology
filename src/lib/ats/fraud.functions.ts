@@ -9,7 +9,7 @@ type Flag = {
   candidate_id: string;
   kind: string;
   severity: "low" | "medium" | "high";
-  details: Json;
+  details: NonNullable<Json>;
   owner_id: string;
 };
 
@@ -45,7 +45,7 @@ export const scanCandidateFraud = createServerFn({ method: "POST" })
           candidate_id: c.id,
           kind: "ai_generated_cv",
           severity: "medium",
-          details: { clues: aiClues } as Json,
+          details: { clues: aiClues } as NonNullable<Json>,
         });
       }
     }
@@ -58,7 +58,7 @@ export const scanCandidateFraud = createServerFn({ method: "POST" })
             candidate_id: id,
             kind: "duplicate_email",
             severity: "high",
-            details: { email, dup_ids: ids } as Json,
+            details: { email, dup_ids: ids } as NonNullable<Json>,
           });
     for (const [phone, ids] of byPhone)
       if (ids.length > 1)
@@ -68,7 +68,7 @@ export const scanCandidateFraud = createServerFn({ method: "POST" })
             candidate_id: id,
             kind: "duplicate_phone",
             severity: "high",
-            details: { phone, dup_ids: ids } as Json,
+            details: { phone, dup_ids: ids } as NonNullable<Json>,
           });
 
     // Recalcular flags automáticas: limpeza idempotente antes de regravar.

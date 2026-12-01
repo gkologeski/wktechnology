@@ -200,7 +200,7 @@ export const saveQualification = createServerFn({ method: "POST" })
         entity: data.entity,
         entityId: data.entity_id,
         questionnaireId: data.questionnaire_id,
-        questions: (qs ?? []) as Question[],
+        questions: (qs ?? []) as unknown as Question[],
         answers: data.answers,
         score,
         decision: data.decision as "qualified" | "disqualified" | "nurture" | "scheduled",
@@ -302,7 +302,7 @@ export const nurtureLead = createServerFn({ method: "POST" })
         .select(QUESTION_COLUMNS)
         .eq("questionnaire_id", data.questionnaire_id);
       if (qsErr) throw new Error(qsErr.message);
-      const score = computeScore((qs ?? []) as Question[], data.answers);
+      const score = computeScore((qs ?? []) as unknown as Question[], data.answers);
       const patch = {
         owner_id: context.userId,
         questionnaire_id: data.questionnaire_id,

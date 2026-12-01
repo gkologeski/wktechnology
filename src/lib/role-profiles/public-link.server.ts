@@ -100,7 +100,7 @@ export async function publicSubmit(
       workspace_id: link.workspace_id!,
       link_id: link.link_id!,
       base_revision: p.revision,
-      payload: payload as Json,
+      payload: payload as NonNullable<Json>,
       confirmed: !!body.confirm,
     })
     .select("id")
@@ -131,7 +131,7 @@ export async function publicSubmit(
     workspace_id: link.workspace_id!,
     kind: body.confirm ? "client_confirmed" : "client_proposal",
     actor_kind: "client",
-    details: { proposal_id: prop.id, fields: r.changed } as Json,
+    details: { proposal_id: prop.id, fields: r.changed } as NonNullable<Json>,
   });
   if (p.assigned_to)
     await admin.from("notifications").insert({

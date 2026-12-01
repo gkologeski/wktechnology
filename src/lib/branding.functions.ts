@@ -100,6 +100,7 @@ export const saveBranding = createServerFn({ method: "POST" })
         owner_id: userId,
         workspace_id: workspaceId,
         ...brandingData,
+        theme: brandingData.theme as NonNullable<Json>,
       },
       { onConflict: "workspace_id" },
     );

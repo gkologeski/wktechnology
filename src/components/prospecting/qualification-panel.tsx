@@ -177,7 +177,7 @@ export function QualificationPanel({
         ? []
         : ((qData.questions as (ScoreQuestion & { scored?: boolean })[]).filter(
             (q) => q.scored !== false,
-          ) as ScoreQuestion[]),
+          ) as unknown as ScoreQuestion[]),
     [qData, scoringOff],
   );
   const score = useMemo(() => computeQualificationScore(scoreQs, answers), [answers, scoreQs]);

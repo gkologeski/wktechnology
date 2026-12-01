@@ -231,7 +231,7 @@ async function logEvent(
     to_status: string;
     version: number;
     reason: string;
-    details: Json;
+    details: NonNullable<Json>;
   }> = {},
 ) {
   await ctx.supabase.from("deal_role_profile_events").insert({
@@ -505,7 +505,7 @@ export async function createProfile(
       priority: header.priority,
       seniority: header.seniority ?? null,
       assigned_to: header.assigned_to ?? deal.assigned_to ?? ctx.userId,
-      data: data as unknown as Json,
+      data: data as unknown as NonNullable<Json>,
       created_by: ctx.userId,
       source_line_item_id: links.sourceLineItemId,
       job_profile_id: links.jobProfileId,
@@ -648,7 +648,7 @@ export async function saveProfile(
       priority: header.priority,
       seniority: header.seniority ?? null,
       assigned_to: header.assigned_to ?? cur.assigned_to,
-      data: data as unknown as Json,
+      data: data as unknown as NonNullable<Json>,
       status: nextStatus,
       revision: cur.revision + 1,
       ...(titleLinks
@@ -800,7 +800,7 @@ export async function saveTemplate(ctx: Ctx, input: { profileId: string; name: s
       name: input.name.trim().slice(0, 120),
       modality: t.header.modality,
       seniority: t.header.seniority ?? null,
-      payload: t as unknown as Json,
+      payload: t as unknown as NonNullable<Json>,
       created_by: ctx.userId,
     })
     .select("id")

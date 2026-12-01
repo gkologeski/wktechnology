@@ -29,7 +29,7 @@ export const saveQuotePaymentTerms = createServerFn({ method: "POST" })
       writeTerms: async (id, terms) => {
         const { error } = await context.supabase
           .from("quotes")
-          .update({ payment_terms: terms as unknown as Json })
+          .update({ payment_terms: terms as unknown as NonNullable<Json> })
           .eq("id", id);
         if (error) throw error;
       },
