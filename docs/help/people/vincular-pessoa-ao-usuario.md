@@ -8,7 +8,7 @@ route_pattern: /people/$id
 min_permission: techpeople.member_links.view.workspace
 audience: internal
 sort_order: 12
-version: 2
+version: 3
 is_published: true
 ---
 # Vincular Pessoa e usuário do TechERP
@@ -19,21 +19,77 @@ is_published: true
 
 **Onde fica:** Configurações > Pessoas & Acesso > Membros > coluna **Pessoa no TechPeople** > **Configurar vínculo**, ou TechPeople > Pessoas > ficha > **Acesso ao TechERP** > **Gerenciar vínculo da conta**.
 
-**Antes de começar:** Confirme o workspace, o membro e a Pessoa; tenha autorização específica para ambos os registros.
+**Antes de começar:** Confirme o workspace, o membro e a Pessoa; tenha autorização específica para ambos os registros. O cadastro profissional e a conta de acesso são separados: criar uma Pessoa não cria nem ativa uma conta.
+
+As imagens mostram os controles das telas publicadas, com dados pessoais ocultados e e-mail ilustrativo. Os formulários foram conferidos sem salvar vínculos nem enviar convites. Use os dados corretos do seu workspace ao executar o procedimento.
 
 ## Passo a passo
 
-1. Confirme o workspace e a identidade do membro.
-2. Abra o vínculo. Confira o cadastro atual; se estiver indisponível, peça acesso ao responsável antes de alterar.
-3. Escolha **Colaborador** e pesquise a Pessoa pelo campo de seleção. Confira sua identidade; nomes e e-mails parecidos não autorizam uma associação automática.
-4. Se o cadastro não existir e você puder criar Pessoas, abra o cadastro oficial. Após salvar, retorne aos Membros e selecione explicitamente a Pessoa criada.
-5. Informe uma justificativa de 10 a 2.000 caracteres. Não inclua dados médicos, bancários, senhas ou documentos pessoais no motivo.
-6. Confira membro, Pessoa e classificação e salve. Se outra pessoa tiver alterado o vínculo, reabra e revise; não repita a gravação sem conferir.
-7. Consulte o vínculo e o histórico da alteração. Nenhum convite, admissão ou mudança de cargo é executado por essa operação.
+### 1. Vincular um membro existente
+
+1. Abra **Configurações > Pessoas & Acesso > Membros** e localize o usuário correto.
+2. Na coluna **Pessoa no TechPeople**, clique em **Configurar vínculo**. Confira o vínculo atual antes de alterar; **Indisponível** não significa que ele esteja vazio.
+
+![Membros: coluna Pessoa no TechPeople e ação Configurar vínculo, com dados pessoais ocultados](/help-media/people/vincular-membro-existente-lista.webp)
+
+3. Em **Pessoa e acesso ao TechERP**, confira a **Conta** e escolha **Tipo de usuário: Colaborador**.
+4. Em **Pessoa no TechPeople**, pesquise e selecione explicitamente a Pessoa correta. Nomes e e-mails parecidos não criam uma associação automática.
+5. Se a Pessoa não existir e seu perfil permitir criá-la, use **Cadastrar pessoa pelo formulário do TechPeople**. Salve o cadastro, retorne aos Membros e selecione a Pessoa criada.
+6. Preencha **Justificativa da alteração**, com 10 a 2.000 caracteres. Exemplo: “Vincular o cadastro profissional à conta de acesso conferida.” Não informe dados médicos, bancários, senhas ou documentos pessoais.
+7. Revise a conta, a Pessoa e o tipo de usuário; clique em **Salvar vínculo**. Se o vínculo tiver sido alterado por outra pessoa, feche, reabra e confira a versão atual antes de salvar.
+
+![Diálogo Pessoa e acesso ao TechERP para conferir o membro, selecionar Colaborador e Pessoa e preencher a justificativa](/help-media/people/vincular-membro-existente-formulario.webp)
+
+8. Confira a Pessoa na coluna dos Membros. Abra sua ficha em **TechPeople > Pessoas** e localize **Acesso ao TechERP**; o cartão deve mostrar a mesma conta e seu estado de acesso.
+
+![Ficha da Pessoa: cartão Acesso ao TechERP com a conta vinculada, estado de acesso e ações de consulta e gerenciamento](/help-media/people/conferir-pessoa-vinculada.webp)
+
+Também é possível começar pela ficha da Pessoa em **Acesso ao TechERP > Gerenciar vínculo da conta**. Nesse caminho, a Pessoa já está definida; confira e escolha o membro correspondente. Para classificar um membro como usuário externo ou conta técnica, use **Configurar vínculo** na tela **Membros**.
+
+### 2. Convidar um novo colaborador com o vínculo preparado
+
+1. Em **Configurações > Pessoas & Acesso > Membros**, clique em **Convidar usuário**.
+2. Preencha **E-mail** com o endereço do destinatário correto e escolha o **Papel** autorizado para essa pessoa.
+3. Em **Tipo de usuário**, escolha **Colaborador**.
+4. Pesquise e selecione a **Pessoa no TechPeople**. Quando o workspace exige vínculo, esse campo é obrigatório.
+5. Se o cadastro ainda não existir e seu perfil permitir criá-lo, clique em **Cadastrar pessoa no TechPeople em outra aba**. Salve a Pessoa, retorne ao convite e selecione-a explicitamente. Criar o cadastro não envia o convite nem conclui o vínculo.
+6. Escolha o **Conjunto de permissões** adequado às atividades do colaborador. O vínculo com a Pessoa não substitui essa configuração de acesso.
+7. Confira e-mail, Pessoa, papel e conjunto; clique em **Enviar convite**. O sistema envia o e-mail e também apresenta o link do convite, válido por **14 dias**.
+
+![Convite de colaborador: E-mail, Papel, Tipo de usuário, Pessoa no TechPeople, cadastro em outra aba e Conjunto de permissões](/help-media/people/convidar-colaborador-vinculado.webp)
+
+8. O destinatário abre o convite e conclui o aceite autenticado. **O vínculo é concluído nesse aceite**, junto da ativação; preparar ou emitir o convite não comprova que o usuário já entrou no sistema.
+9. Após o aceite, confira o membro e o cartão **Acesso ao TechERP** da Pessoa, como no primeiro procedimento.
+
+Se a conta já existir, o destinatário usa sua senha atual ou **Esqueci minha senha**. O convite não redefine a senha. Para contratações que já seguem a admissão integrada, utilize o fluxo de acesso dessa admissão, evitando um segundo convite independente.
+
+### 3. Registrar exceções para usuários externos e contas técnicas
+
+Use uma exceção somente quando a conta não representar um colaborador que deve ter cadastro profissional. A classificação não concede permissões nem dispensa a revisão do acesso.
+
+| Tipo de usuário | Quando utilizar | Informação necessária |
+| --- | --- | --- |
+| **Usuário externo** | Acesso externo que não corresponde a um colaborador | Finalidade e justificativa da exceção |
+| **Conta técnica** | Conta destinada a uma integração ou outra finalidade técnica | Finalidade técnica e justificativa da exceção |
+
+Para um novo convite:
+
+1. Abra **Membros > Convidar usuário** e preencha **E-mail** e **Papel**.
+2. Em **Tipo de usuário**, escolha **Usuário externo** ou **Conta técnica**. O campo da Pessoa é substituído por **Justificativa da exceção**.
+3. Informe a finalidade da conta, com **10 a 1.000 caracteres**. Não inclua credenciais, tokens ou dados pessoais sensíveis.
+4. Escolha o **Conjunto de permissões**, revise o destinatário e clique em **Enviar convite**. O destinatário ainda precisa aceitar o convite para concluir seu acesso.
+
+![Convite de Usuário externo: classificação explícita e campo Justificativa da exceção, sem seleção de Pessoa](/help-media/people/convidar-usuario-externo.webp)
+
+![Convite de Conta técnica: finalidade técnica documentada em Justificativa da exceção e Conjunto de permissões separado](/help-media/people/convidar-conta-tecnica.webp)
+
+Para um membro já existente, use **Membros > Pessoa no TechPeople > Configurar vínculo**, escolha o tipo excepcional e preencha **Justificativa da alteração**, com **10 a 2.000 caracteres**. Antes de clicar em **Salvar vínculo**, confira o efeito: **se houver uma Pessoa vinculada, salvar a exceção remove essa associação, preservando o cadastro da Pessoa e o histórico**. O estado de acesso e os cargos da conta permanecem separados dessa alteração.
 
 ## Resultado esperado
 
-O vínculo e a revisão atualizada aparecem na ficha e nos Membros. A conta mantém seu estado de acesso e seus cargos; nenhuma mensagem é enviada.
+- **Vínculo manual:** a Pessoa aparece nos Membros e a conta aparece na ficha da Pessoa. A ação não envia convite, não ativa a conta e não altera cargos ou permissões.
+- **Novo colaborador:** o convite é emitido com a Pessoa escolhida; o vínculo é concluído no aceite autenticado do destinatário correto.
+- **Exceção:** a conta fica classificada como usuário externo ou conta técnica, com justificativa e histórico, sem exigir uma Pessoa. O papel e o conjunto de permissões continuam definindo seu acesso.
 
 ## Regras e limites
 
@@ -44,6 +100,8 @@ O vínculo e a revisão atualizada aparecem na ficha e nos Membros. A conta mant
 - Com a regra ativa, novos colaboradores e reativações exigem uma Pessoa disponível ou uma exceção justificada. Contas já ativas permanecem em funcionamento enquanto são regularizadas.
 - Não remova o vínculo de um colaborador ativo sem substituí-lo, inativar a conta ou registrar a classificação excepcional apropriada. Contratações governadas devem seguir o fluxo de admissão/desligamento.
 - A mesma conta pode ter cadastros diferentes em workspaces diferentes, sem compartilhamento das informações profissionais.
+- Uma Pessoa pode corresponder a apenas um membro por workspace. Não crie outra Pessoa para contornar um vínculo existente.
+- Vincular uma conta **Inativa** não a reativa. Cadastro, convite e vínculo de identidade também não representam admissão automática.
 
 ## Convites, admissão e desligamento
 
