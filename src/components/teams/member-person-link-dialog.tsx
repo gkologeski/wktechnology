@@ -192,6 +192,24 @@ function MemberPersonLinkForm({
   const live = details.current;
   const link = live?.links.find((row) => row.memberId === memberId);
   const unavailable = link?.linkStatus === "unavailable" || link?.linkStatus === "ambiguous";
+  const currentMember = details.identity === identity && !unavailable ? link : undefined;
+  const memberOptions =
+    details.identity === identity && live
+      ? live.members.filter((row) => row.id !== memberId || !!currentMember)
+      : [];
+  // The authorized current association may be outside the first picker page.
+  // Project it from the fresh identity-bound read, never from an old draft/cache.
+  const accountOptions =
+    currentMember && !memberOptions.some((row) => row.id === currentMember.memberId)
+      ? [
+          {
+            id: currentMember.memberId,
+            label: currentMember.memberName,
+            status: currentMember.memberStatus,
+          },
+          ...memberOptions,
+        ]
+      : memberOptions;
   const canManage =
     !readOnly && !!live?.canManage && !!link && !unavailable && details.identity === identity;
   const candidates = useMemberPersonContext(
@@ -285,12 +303,16 @@ function MemberPersonLinkForm({
       ) : (
         <div className="space-y-1.5">
           <Label htmlFor="member-person-account">Membro do workspace</Label>
-          <Select value={memberId} onValueChange={changeMember} disabled={busy || readOnly}>
+          <Select
+            value={currentMember ? memberId : ""}
+            onValueChange={changeMember}
+            disabled={busy || readOnly || !live || details.identity !== identity}
+          >
             <SelectTrigger id="member-person-account">
               <SelectValue placeholder="Selecione a conta existente" />
             </SelectTrigger>
             <SelectContent>
-              {context.members.map((row) => (
+              {accountOptions.map((row) => (
                 <SelectItem key={row.id} value={row.id}>
                   {row.label}
                   {row.status === "inactive" ? " · Inativo" : ""}
