@@ -163,6 +163,20 @@ async function loadInviteContext(workspaceId: string, inviterId: string) {
 
 const Role = z.enum(["admin", "manager", "member"]);
 
+const MemberIdentityKind = z.enum(["collaborator", "external", "technical"]);
+
+/** Rechecked by the service-only transaction before any activation or grants. */
+async function assertInviteIdentityBeforeAccount(client: SupabaseClient, token: string) {
+  const { data, error } = await client.rpc(
+    "workspace_invite_identity_preflight" as never,
+    { p_token: token } as never,
+  );
+  if (error || data !== true)
+    throw new Error(
+      "Este convite precisa ser revisado pelo administrador: vincule a Pessoa ou justifique a exceção e emita um novo convite.",
+    );
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function resolveActiveWorkspace(supabase: any, userId: string): Promise<string> {
   const ws = await getActiveWorkspaceId(supabase, userId);
@@ -287,6 +301,20 @@ export const createWorkspaceInvite = createServerFn({ method: "POST" })
           .string({ required_error: "Selecione um conjunto de permissões" })
           .uuid("Selecione um conjunto de permissões"),
         redirect_origin: z.string().trim().url().max(255),
+        person_id: z.string().uuid().nullable().optional(),
+        member_identity_kind: MemberIdentityKind.default("collaborator"),
+        member_identity_reason: z.string().trim().max(1000).nullable().optional(),
+      })
+      .superRefine((value, issue) => {
+        if (
+          value.member_identity_kind !== "collaborator" &&
+          (value.member_identity_reason?.length ?? 0) < 10
+        )
+          issue.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["member_identity_reason"],
+            message: "Justifique a exceção com pelo menos 10 caracteres.",
+          });
       })
       .parse(i),
   )
@@ -295,25 +323,40 @@ export const createWorkspaceInvite = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const workspaceId = await resolveActiveWorkspace(supabase, userId);
     await assertWorkspaceAdmin(supabase, workspaceId, userId);
+    const identityKind = data.member_identity_kind ?? "collaborator";
+    const identityReason =
+      data.member_identity_reason?.trim() ||
+      (data.person_id && identityKind === "collaborator"
+        ? "Pessoa selecionada explicitamente pelo administrador no convite."
+        : null);
+    const { data: identityValid, error: identityError } = await supabase.rpc(
+      "member_person_invite_validate" as never,
+      {
+        w: workspaceId,
+        p_person: data.person_id ?? null,
+        p_kind: identityKind,
+        p_reason: identityReason,
+        p_email: data.email,
+      } as never,
+    );
+    if (identityError || identityValid !== true)
+      throw new Error(identityError?.message ?? "Não foi possível validar o vínculo do convite.");
 
     const email = data.email.toLowerCase();
     const token = randomToken();
 
     // Valida que o conjunto de permissões pertence ao workspace (ou é system).
     {
-      const { data: ws } = await supabaseAdmin
-        .from("workspaces")
-        .select("created_by")
-        .eq("id", workspaceId)
-        .maybeSingle();
-      const workspaceOwnerId = (ws as { created_by?: string } | null)?.created_by ?? userId;
       const { data: set } = await supabaseAdmin
         .from("permission_sets")
-        .select("id, is_system, owner_id")
+        .select("id, is_system, workspace_id")
         .eq("id", data.permission_set_id)
         .maybeSingle();
-      const setRow = set as { is_system?: boolean; owner_id?: string | null } | null;
-      const belongs = !!setRow && (setRow.is_system || setRow.owner_id === workspaceOwnerId);
+      const setRow = set as { is_system?: boolean; workspace_id?: string | null } | null;
+      const belongs =
+        !!setRow &&
+        (setRow.workspace_id === workspaceId ||
+          (setRow.is_system === true && setRow.workspace_id === null));
       if (!belongs) throw new Error("Conjunto de permissões inválido para este workspace.");
     }
 
@@ -346,7 +389,8 @@ export const createWorkspaceInvite = createServerFn({ method: "POST" })
       .delete()
       .eq("workspace_id", workspaceId)
       .eq("email", email)
-      .is("accepted_at", null);
+      .is("accepted_at", null)
+      .is("hiring_engagement_id", null);
 
     const { data: inserted, error } = await supabaseAdmin
       .from("workspace_invites")
@@ -357,6 +401,9 @@ export const createWorkspaceInvite = createServerFn({ method: "POST" })
         token,
         invited_by: userId,
         permission_set_id: data.permission_set_id,
+        person_id: data.person_id ?? null,
+        member_identity_kind: identityKind,
+        member_identity_reason: identityReason,
       } as never)
       .select("id, expires_at")
       .single();
@@ -420,6 +467,7 @@ export const resendWorkspaceInvite = createServerFn({ method: "POST" })
       );
     }
 
+    await assertInviteIdentityBeforeAccount(supabaseAdmin, inv.token as string);
     const url = `${safeInviteOrigin(data.redirect_origin)}/accept-invite/${inv.token as string}`;
     const ctx = await loadInviteContext(workspaceId, userId);
     await sendWorkspaceInviteEmail({
@@ -602,6 +650,13 @@ export const lookupInviteByToken = createServerFn({ method: "POST" })
     if (!inv) return { valid: false as const, reason: "not_found" as const };
     if (inv.accepted_at) return { valid: false as const, reason: "accepted" as const };
     if (!isLiveWorkspaceInvite(inv)) return { valid: false as const, reason: "expired" as const };
+    if (!inv.hiring_engagement_id) {
+      try {
+        await assertInviteIdentityBeforeAccount(supabaseAdmin, data.token);
+      } catch {
+        return { valid: false as const, reason: "identity_review" as const };
+      }
+    }
 
     const [{ data: ws }, { data: branding }, { data: settings }] = await Promise.all([
       supabaseAdmin
@@ -693,12 +748,13 @@ export const consumeInvite = createServerFn({ method: "POST" })
     if (!inv) throw new Error("Convite não encontrado.");
     if (inv.accepted_at) throw new Error("Este convite já foi utilizado.");
     if (!isLiveWorkspaceInvite(inv)) throw new Error("Convite expirado.");
+    if (!inv.hiring_engagement_id)
+      await assertInviteIdentityBeforeAccount(supabaseAdmin, data.token);
 
     const email = (inv.email as string).toLowerCase();
 
     // Encontra ou cria o usuário no Auth
     let userId: string | null = null;
-    let existingNeverSignedIn = false;
     let page = 1;
     while (page <= 20) {
       const { data: list, error } = await supabaseAdmin.auth.admin.listUsers({
@@ -709,7 +765,6 @@ export const consumeInvite = createServerFn({ method: "POST" })
       const u = list.users.find((u) => (u.email ?? "").toLowerCase() === email);
       if (u) {
         userId = u.id;
-        existingNeverSignedIn = !u.last_sign_in_at;
         break;
       }
       if (list.users.length < 200) break;
@@ -732,46 +787,23 @@ export const consumeInvite = createServerFn({ method: "POST" })
       userId = created.user.id;
     } else {
       // O token do convite fica com quem convidou, então ele NÃO prova o controle
-      // da conta. Conta já usada: a pessoa precisa provar a senha atual (que nunca
-      // é trocada aqui). Só uma conta-placeholder nunca acessada e sem vínculo com
-      // outro workspace (ex.: responsável importado do HubSpot) recebe a senha nova.
-      if (!existingNeverSignedIn) {
-        const { createClient } = await import("@supabase/supabase-js");
-        const probe = createClient(
-          process.env["SUPABASE_URL"] ?? "",
-          process.env["SUPABASE_PUBLISHABLE_KEY"] ?? "",
-          { auth: { persistSession: false, autoRefreshToken: false } },
-        );
-        const { error: pErr } = await probe.auth.signInWithPassword({
-          email,
-          password: data.password,
-        });
-        if (pErr)
-          throw new Error(
-            "Esta conta já existe. Informe a senha atual da conta (ou use “Esqueci minha senha” no login) para aceitar o convite.",
-          );
-        await probe.auth.signOut().catch(() => undefined);
-      } else {
-        const { data: otherMemberships, error: omErr } = await supabaseAdmin
-          .from("workspace_members")
-          .select("workspace_id")
-          .eq("user_id", userId)
-          .neq("workspace_id", inv.workspace_id as string)
-          .limit(1);
-        if (omErr) throw new Error("Não foi possível conferir a conta convidada.");
-        if ((otherMemberships ?? []).length > 0)
-          throw new Error(
-            "Esta conta já pertence a outro workspace. Use “Esqueci minha senha” no login para definir a senha e depois abra o convite novamente.",
-          );
-      }
-      // Remove bloqueio e atualiza metadata; a senha só é definida no placeholder nunca acessado.
-      const { error: uErr } = await supabaseAdmin.auth.admin.updateUserById(userId, {
-        ...(existingNeverSignedIn ? { password: data.password } : {}),
-        email_confirm: true,
-        ban_duration: "none",
-        user_metadata: { full_name: data.full_name, phone: data.phone },
+      // da conta. Inclusive contas nunca usadas exigem autenticação real; ausência
+      // de last_sign_in_at não autoriza o convidador a definir ou trocar a senha.
+      const { createClient } = await import("@supabase/supabase-js");
+      const probe = createClient(
+        process.env["SUPABASE_URL"] ?? "",
+        process.env["SUPABASE_PUBLISHABLE_KEY"] ?? "",
+        { auth: { persistSession: false, autoRefreshToken: false } },
+      );
+      const { data: authenticated, error: pErr } = await probe.auth.signInWithPassword({
+        email,
+        password: data.password,
       });
-      if (uErr) throw new Error(`Não foi possível liberar o acesso: ${uErr.message}`);
+      await probe.auth.signOut({ scope: "local" }).catch(() => undefined);
+      if (pErr || authenticated?.user?.id !== userId)
+        throw new Error(
+          "Esta conta já existe. Informe a senha atual ou use “Esqueci minha senha” no login antes de aceitar o convite. Contas bloqueadas precisam de regularização pelo administrador.",
+        );
     }
 
     // Garante profile
@@ -787,64 +819,26 @@ export const consumeInvite = createServerFn({ method: "POST" })
 
     // New hiring accounts must authenticate before the transactional recipient-only acceptance.
     if (hiringInvite) return { ok: true, email, hiring: true };
-    // Adiciona como membro
-    const { error: mErr } = await supabaseAdmin.from("workspace_members").insert({
-      workspace_id: inv.workspace_id,
-      user_id: userId,
-      role: inv.role,
-      invited_by: null,
-    } as never);
-    if (mErr && mErr.code !== "23505") throw new Error(mErr.message);
-    if (mErr?.code === "23505") {
-      // Já era membro (ex.: inativo importado do HubSpot): ativa.
-      const { error: sErr } = await supabaseAdmin
-        .from("workspace_members")
-        .update({ status: "active" } as never)
-        .eq("workspace_id", inv.workspace_id as string)
-        .eq("user_id", userId);
-      if (sErr) throw new Error(sErr.message);
-    }
-
-    // Atribui o job_role padrão para que user_has_permission retorne true.
-    // Sem isso, RLS bloqueia inserts em activities/deals/etc. para membros novos.
+    // Resolve the same existing default role; membership, the explicit identity,
+    // its chosen permission set and invite consumption commit atomically below.
     const { resolveDefaultJobRoleId } =
       await import("@/lib/access-control/default-job-role.server");
     const jobRoleId = await resolveDefaultJobRoleId(
       supabaseAdmin as unknown as Parameters<typeof resolveDefaultJobRoleId>[0],
       inv.role,
     );
-
-    // Convenção do RBAC (0128): a atribuição pertence ao workspace, logo
-    // owner_id = workspace_id. Nada de UID de pessoa nesse campo.
-    const workspaceOwnerId = inv.workspace_id as string;
-
-    const { error: jrErr } = await supabaseAdmin.from("user_job_roles").insert({
-      user_id: userId,
-      role_id: jobRoleId,
-      owner_id: workspaceOwnerId,
-      workspace_id: inv.workspace_id as string,
-      is_primary: true,
-    } as never);
-    if (jrErr && jrErr.code !== "23505") throw new Error(jrErr.message);
-
-    // Aplica o conjunto de permissões escolhido no convite (se houver).
-    const chosenSetId = (inv as { permission_set_id?: string | null }).permission_set_id ?? null;
-    if (chosenSetId) {
-      const { error: upsErr } = await supabaseAdmin.from("user_permission_sets").insert({
-        user_id: userId,
-        owner_id: workspaceOwnerId,
-        workspace_id: inv.workspace_id as string,
-        set_id: chosenSetId,
-      } as never);
-
-      if (upsErr && upsErr.code !== "23505") throw new Error(upsErr.message);
-    }
-
-    // Marca convite como aceito
-    await supabaseAdmin
-      .from("workspace_invites")
-      .update({ accepted_at: new Date().toISOString() } as never)
-      .eq("id", inv.id as string);
+    const { error: completionError } = await supabaseAdmin.rpc(
+      "workspace_invite_identity_complete" as never,
+      { p_token: data.token, p_user: userId, p_default_role: jobRoleId } as never,
+    );
+    if (completionError) throw new Error(completionError.message);
+    const { error: releaseError } = await supabaseAdmin.auth.admin.updateUserById(userId, {
+      ban_duration: "none",
+    });
+    if (releaseError)
+      throw new Error(
+        "Convite concluído, mas o acesso ainda está bloqueado. Solicite ao administrador que confira o membro.",
+      );
 
     return { ok: true, email };
   });

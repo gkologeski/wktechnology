@@ -8,6 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
 import { zHumanPhone } from "@/lib/phone/phone-boundary";
+import { assertLegacyInviteAllowed } from "@/lib/people/member-link-policy.server";
 let supabaseAdmin: SupabaseClient<Database>;
 async function getSupabaseAdmin(): Promise<SupabaseClient<Database>> {
   if (!supabaseAdmin) {
@@ -234,6 +235,9 @@ export const inviteUserToWorkspace = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     await assertPlatformAdmin(context.userId);
+    // This legacy platform form has no Person/exception review. Require the
+    // workspace's governed member invitation before sending or creating accounts.
+    await assertLegacyInviteAllowed(data.workspace_id);
 
     const target = data.email.toLowerCase();
     let userIdFound: string | null = null;

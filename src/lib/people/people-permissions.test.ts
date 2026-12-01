@@ -8,6 +8,9 @@ const mocks = vi.hoisted(() => ({
   personRead: vi.fn(),
   candidateRead: vi.fn(),
   single: vi.fn(),
+  workspace: vi.fn(),
+  permission: vi.fn(),
+  filter: vi.fn(),
 }));
 vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => {
@@ -25,7 +28,8 @@ vi.mock("@/lib/access-control/hr-records.server", () => ({
   assertHrRecordAccess: mocks.record,
 }));
 vi.mock("@/lib/access-control/enforce.server", () => ({
-  getActiveWorkspaceId: async () => "active-workspace",
+  getActiveWorkspaceId: mocks.workspace,
+  assertAnyPermission: mocks.permission,
 }));
 vi.mock("@/lib/people/onboarding.functions", () => ({
   runAutoStart: vi.fn().mockResolvedValue({ status: "skipped_no_template" }),
@@ -35,7 +39,12 @@ vi.mock("@/lib/phone/phone-boundary", () => ({
   humanPhoneForRow: async () => null,
   sourcePhone: (s: string) => s,
 }));
-import { archivePerson, promoteCandidateToPerson, upsertPerson } from "./people.functions";
+import {
+  archivePerson,
+  listPeople,
+  promoteCandidateToPerson,
+  upsertPerson,
+} from "./people.functions";
 const client = { from: mocks.from };
 function call(fn: unknown, data: object) {
   return (fn as (args: object) => Promise<unknown>)({
@@ -46,6 +55,8 @@ function call(fn: unknown, data: object) {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.create.mockResolvedValue("active-workspace");
+  mocks.workspace.mockResolvedValue("active-workspace");
+  mocks.permission.mockResolvedValue(undefined);
   mocks.record.mockResolvedValue(undefined);
   mocks.personRead.mockResolvedValue({ data: null, error: null });
   mocks.single.mockResolvedValue({ data: { id: "new-person" }, error: null });
@@ -64,7 +75,15 @@ beforeEach(() => {
   mocks.from.mockImplementation((table: string) => {
     const chain = {
       select: () => chain,
-      eq: () => chain,
+      eq: (key: string, value: unknown) => {
+        mocks.filter(table, key, value);
+        return chain;
+      },
+      order: () => chain,
+      limit: () => chain,
+      or: () => chain,
+      then: (resolve: (value: unknown) => unknown) =>
+        Promise.resolve({ data: [], error: null }).then(resolve),
       insert: (value: unknown) => {
         mocks.insert(table, value);
         return chain;
@@ -78,6 +97,26 @@ beforeEach(() => {
     };
     return chain;
   });
+});
+it("narrows people lookup to the active workspace before the unchanged RLS row filtering", async () => {
+  await expect(call(listPeople, { include_archived: false })).resolves.toEqual([]);
+  expect(mocks.permission).toHaveBeenCalledWith(client, "actor", "active-workspace", [
+    "techpeople.people.view.own",
+    "techpeople.people.view.team",
+    "techpeople.people.view.workspace",
+  ]);
+  expect(mocks.filter).toHaveBeenCalledWith("people", "workspace_id", "active-workspace");
+});
+it.each(["missing", "deny"])("does not query people with %s read permission", async (mode) => {
+  mocks.permission.mockRejectedValue(new Error("Read " + mode));
+  await expect(call(listPeople, { include_archived: false })).rejects.toThrow("Read " + mode);
+  expect(mocks.from).not.toHaveBeenCalled();
+});
+it("does not query a people directory when the active membership is unavailable", async () => {
+  mocks.workspace.mockRejectedValue(new Error("Inactive membership"));
+  await expect(call(listPeople, {})).rejects.toThrow("Inactive membership");
+  expect(mocks.permission).not.toHaveBeenCalled();
+  expect(mocks.from).not.toHaveBeenCalled();
 });
 it("denies create before any person write when creation permission is absent", async () => {
   mocks.create.mockRejectedValue(new Error("Create denied"));
@@ -128,4 +167,47 @@ it("promotion requires candidate read access and does not adopt the candidate au
       assigned_to: "actor",
     }),
   );
+});
+
+it("ordinary person edits preserve omitted user, manager and candidate relationships", async () => {
+  mocks.personRead.mockResolvedValueOnce({ data: { status: "active" }, error: null });
+  mocks.personRead.mockResolvedValueOnce({ data: { id: "person" }, error: null });
+  await call(upsertPerson, { id: "person", full_name: "Updated person", status: "active" });
+  expect(mocks.update).toHaveBeenCalledWith(
+    "people",
+    expect.objectContaining({ full_name: "Updated person" }),
+  );
+  const payload = mocks.update.mock.calls[0][1];
+  expect(payload).not.toHaveProperty("profile_id");
+  expect(payload).not.toHaveProperty("manager_id");
+  expect(payload).not.toHaveProperty("candidate_id");
+});
+
+it.each([null, "another-user"])(
+  "generic person edit refuses explicit identity replacement %s",
+  async (profile_id) => {
+    await expect(
+      call(upsertPerson, { id: "person", full_name: "Person", profile_id }),
+    ).rejects.toThrow("Use o vínculo de acesso ao TechERP");
+    expect(mocks.from).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
+  },
+);
+
+it("explicit manager and candidate changes remain protected by the existing person update boundary", async () => {
+  mocks.personRead.mockResolvedValueOnce({ data: { status: "active" }, error: null });
+  mocks.personRead.mockResolvedValueOnce({ data: { id: "person" }, error: null });
+  await call(upsertPerson, {
+    id: "person",
+    full_name: "Person",
+    status: "active",
+    manager_id: null,
+    candidate_id: null,
+  });
+  expect(mocks.record).toHaveBeenCalledWith(client, "people", "update", "person");
+  expect(mocks.update).toHaveBeenCalledWith(
+    "people",
+    expect.objectContaining({ manager_id: null, candidate_id: null }),
+  );
+  expect(mocks.update.mock.calls[0][1]).not.toHaveProperty("profile_id");
 });

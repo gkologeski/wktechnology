@@ -1,3 +1,4 @@
+import { MemberPersonLinkCard } from "@/components/people/member-person-link-card";
 import { EmploymentPanel } from "@/components/hiring/employment-panel";
 import { usePersonResourceAccess } from "@/lib/access-control/use-person-resource-access";
 import { usePermissions } from "@/lib/access-control/use-permissions";
@@ -229,7 +230,8 @@ function PersonDetailPageContent({ userId, workspaceId }: { userId: string; work
       ) : data ? (
         <>
           {/* Recarga em segundo plano (após salvar) não esconde o formulário nem tira o foco. */}
-          <div>
+          <div className="space-y-4">
+            <MemberPersonLinkCard personId={id} />
             <PersonForm
               key={`${userId}:${workspaceId}:${id}`}
               person={data}

@@ -7,6 +7,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { deleteWhereGuarded } from "@/lib/db/delete-guarded";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { assertWorkspaceAdmin as assertWorkspaceMemberAccess } from "@/lib/teams/unlinked.server";
+import {
+  assertLegacyInviteAllowed,
+  requiresMemberPersonIdentity,
+} from "@/lib/people/member-link-policy.server";
 
 import { zHumanPhone } from "@/lib/phone/phone-boundary";
 const TeamRole = z.enum(["admin", "manager", "member"]);
@@ -95,18 +101,13 @@ async function resolveActiveWorkspace(userId: string): Promise<ActiveWorkspace> 
   throw new Error("Nenhum workspace ativo encontrado.");
 }
 
-async function assertCanManageWorkspace(workspaceId: string, userId: string) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  if (await isPlatformAdmin(userId)) return;
-  const { data, error } = await supabaseAdmin
-    .from("workspace_members")
-    .select("role")
-    .eq("workspace_id", workspaceId)
-    .eq("user_id", userId)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  if (!data || data.role !== "admin")
-    throw new Error("Apenas admins do workspace podem gerenciar usuários.");
+async function assertCanManageWorkspace(
+  workspaceId: string,
+  userId: string,
+  client: SupabaseClient,
+  mode: "read" | "mutate" = "mutate",
+) {
+  await assertWorkspaceMemberAccess(workspaceId, userId, client, mode);
 }
 
 /** Convites só são consumidos para o e-mail da própria conta autenticada. */
@@ -167,7 +168,7 @@ export const listTeamMembers = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { userId } = context;
     const workspace = await resolveActiveWorkspace(userId);
-    await assertCanManageWorkspace(workspace.id, userId);
+    await assertCanManageWorkspace(workspace.id, userId, context.supabase, "read");
 
     const { data: members, error: membersErr } = await supabaseAdmin
       .from("workspace_members")
@@ -272,7 +273,7 @@ export const listPendingTeamInvites = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { userId } = context;
     const workspace = await resolveActiveWorkspace(userId);
-    await assertCanManageWorkspace(workspace.id, userId);
+    await assertCanManageWorkspace(workspace.id, userId, context.supabase, "read");
 
     const { data: invites, error } = await supabaseAdmin
       .from("workspace_invites")
@@ -294,7 +295,8 @@ export const listPendingTeamInvites = createServerFn({ method: "GET" })
       const { data: sets } = await supabaseAdmin
         .from("permission_sets")
         .select("id, name")
-        .in("id", setIds);
+        .in("id", setIds)
+        .or(`workspace_id.eq.${workspace.id},and(is_system.eq.true,workspace_id.is.null)`);
       for (const s of (sets ?? []) as Array<{ id: string; name: string }>) {
         setNameById.set(s.id, s.name);
       }
@@ -323,7 +325,7 @@ export const countAssignedToTeamMember = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { userId } = context;
     const workspace = await resolveActiveWorkspace(userId);
-    await assertCanManageWorkspace(workspace.id, userId);
+    await assertCanManageWorkspace(workspace.id, userId, context.supabase, "read");
     const counts: Record<string, number> = {};
     for (const t of ASSIGNED_TABLES) {
       const { count } = await supabaseAdmin
@@ -355,7 +357,8 @@ export const inviteTeamMember = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { userId } = context;
     const workspace = await resolveActiveWorkspace(userId);
-    await assertCanManageWorkspace(workspace.id, userId);
+    await assertCanManageWorkspace(workspace.id, userId, context.supabase);
+    await assertLegacyInviteAllowed(workspace.id);
     const target = data.email.trim().toLowerCase();
     const redirectTo = `${resolveInviteOrigin(data.redirect_origin)}/accept-invite`;
 
@@ -471,7 +474,8 @@ export const resendTeamInvite = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { userId } = context;
     const workspace = await resolveActiveWorkspace(userId);
-    await assertCanManageWorkspace(workspace.id, userId);
+    await assertCanManageWorkspace(workspace.id, userId, context.supabase);
+    await assertLegacyInviteAllowed(workspace.id);
     // garante que o usuário é membro do workspace
     const { data: tm, error: tmErr } = await supabaseAdmin
       .from("workspace_members")
@@ -531,7 +535,7 @@ export const completeInviteProfile = createServerFn({ method: "POST" })
     if (email) {
       const { data: invites } = await supabaseAdmin
         .from("workspace_invites")
-        .select("id, workspace_id, role, expires_at, accepted_at, email")
+        .select("id, workspace_id, role, expires_at, accepted_at, email, hiring_engagement_id")
         .ilike("email", escapeLikePattern(email))
         .is("accepted_at", null);
       const now = Date.now();
@@ -541,6 +545,13 @@ export const completeInviteProfile = createServerFn({ method: "POST" })
       );
       for (const inv of exact) {
         if (inv.expires_at && new Date(inv.expires_at as string).getTime() < now) continue;
+        // Governed hiring is accepted only by the authenticated recipient RPC,
+        // never by this legacy e-mail-based profile-completion path.
+        if (inv.hiring_engagement_id) continue;
+        if (await requiresMemberPersonIdentity(inv.workspace_id as string))
+          throw new Error(
+            "Para concluir o acesso, abra o link do convite que recebeu. A conclusão do perfil não ativa convites automaticamente neste workspace.",
+          );
         const { error: mErr } = await supabaseAdmin.from("workspace_members").insert({
           workspace_id: inv.workspace_id,
           user_id: userId,
@@ -605,7 +616,7 @@ export const updateTeamMemberRole = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { userId } = context;
     const workspace = await resolveActiveWorkspace(userId);
-    await assertCanManageWorkspace(workspace.id, userId);
+    await assertCanManageWorkspace(workspace.id, userId, context.supabase);
     if (data.member_user_id === userId) throw new Error("Você não pode alterar seu próprio papel.");
     await assertTargetMember(workspace.id, data.member_user_id);
 
@@ -647,7 +658,7 @@ export const updateTeamMember = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { userId } = context;
     const workspace = await resolveActiveWorkspace(userId);
-    await assertCanManageWorkspace(workspace.id, userId);
+    await assertCanManageWorkspace(workspace.id, userId, context.supabase);
     const isOwner = data.member_user_id === userId;
     await assertTargetMember(workspace.id, data.member_user_id);
 
@@ -706,7 +717,7 @@ export const removeTeamMember = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { userId } = context;
     const workspace = await resolveActiveWorkspace(userId);
-    await assertCanManageWorkspace(workspace.id, userId);
+    await assertCanManageWorkspace(workspace.id, userId, context.supabase);
     if (data.member_user_id === userId) throw new Error("Você não pode remover a si mesmo.");
 
     const reassignTo = data.reassign_to ?? null;
@@ -762,12 +773,12 @@ export const listWorkspaceJobRoles = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { userId } = context;
     const workspace = await resolveActiveWorkspace(userId);
-    await assertCanManageWorkspace(workspace.id, userId);
+    await assertCanManageWorkspace(workspace.id, userId, context.supabase, "read");
 
     const { data: roles, error } = await supabaseAdmin
       .from("job_roles")
       .select("id, name, description, color, is_system, data_scope")
-      .or(`is_system.eq.true,and(is_system.eq.false,owner_id.eq.${workspace.created_by ?? userId})`)
+      .or(`workspace_id.eq.${workspace.id},and(is_system.eq.true,workspace_id.is.null)`)
       .order("is_system", { ascending: false })
       .order("name");
     if (error) throw new Error(error.message);
@@ -789,12 +800,12 @@ export const listWorkspacePermissionSets = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { userId } = context;
     const workspace = await resolveActiveWorkspace(userId);
-    await assertCanManageWorkspace(workspace.id, userId);
+    await assertCanManageWorkspace(workspace.id, userId, context.supabase, "read");
 
     const { data: sets, error: setsErr } = await supabaseAdmin
       .from("permission_sets")
       .select("id, name, module, description, is_system, owner_id")
-      .or(`is_system.eq.true,and(is_system.eq.false,owner_id.eq.${workspace.created_by ?? userId})`)
+      .or(`workspace_id.eq.${workspace.id},and(is_system.eq.true,workspace_id.is.null)`)
       .order("module")
       .order("name");
     if (setsErr) throw new Error(setsErr.message);
@@ -840,7 +851,7 @@ export const setMemberJobRoles = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { userId } = context;
     const workspace = await resolveActiveWorkspace(userId);
-    await assertCanManageWorkspace(workspace.id, userId);
+    await assertCanManageWorkspace(workspace.id, userId, context.supabase);
     await assertTargetMember(workspace.id, data.member_user_id);
 
     const workspaceOwnerId = workspace.created_by ?? userId;
@@ -937,7 +948,7 @@ export const getMemberDeactivationInventory = createServerFn({ method: "POST" })
   .inputValidator((i) => z.object({ member_user_id: z.string().uuid() }).parse(i))
   .handler(async ({ data, context }) => {
     const workspace = await resolveActiveWorkspace(context.userId);
-    await assertCanManageWorkspace(workspace.id, context.userId);
+    await assertCanManageWorkspace(workspace.id, context.userId, context.supabase, "read");
     await assertTargetMember(workspace.id, data.member_user_id);
     const { getDeactivationInventory } = await import("@/lib/teams/deactivation.server");
     return getDeactivationInventory(workspace.id, data.member_user_id);
@@ -961,7 +972,7 @@ export const deactivateMemberWithTransfer = createServerFn({ method: "POST" })
     const { data: ro } = await (context.supabase as any).rpc("is_read_only_view");
     if (ro === true) throw new Error("Ação indisponível no modo Ver como.");
     const workspace = await resolveActiveWorkspace(userId);
-    await assertCanManageWorkspace(workspace.id, userId);
+    await assertCanManageWorkspace(workspace.id, userId, context.supabase);
     await assertTargetMember(workspace.id, data.member_user_id);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 

@@ -1,6 +1,9 @@
 // Helpers server-only para contas órfãs (usuários autenticados sem vínculo
 // com nenhum workspace). Usados por src/lib/teams/unlinked.functions.ts.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { assertLegacyInviteAllowed } from "@/lib/people/member-link-policy.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { assertPermission, getActiveWorkspaceId } from "@/lib/access-control/enforce.server";
 
 export type UnlinkedAccount = {
   user_id: string;
@@ -58,18 +61,38 @@ export async function resolveWorkspaceId(userId: string): Promise<{
   throw new Error("Nenhum workspace ativo encontrado.");
 }
 
-export async function assertWorkspaceAdmin(workspaceId: string, userId: string): Promise<void> {
+export async function assertWorkspaceAdmin(
+  workspaceId: string,
+  userId: string,
+  client: SupabaseClient,
+  mode: "read" | "mutate" = "mutate",
+): Promise<void> {
+  if (mode === "mutate") {
+    const { data: readOnly, error: readError } = await client.rpc("is_read_only_view");
+    if (readError || readOnly)
+      throw new Error("A sessão de visualização não pode alterar acessos.");
+  }
+  // The existing, explicit platform administration path remains separate from
+  // tenant administration; ordinary admins must satisfy active membership/deny.
   if (await isPlatformAdminUser(userId)) return;
+  if ((await getActiveWorkspaceId(client, userId)) !== workspaceId)
+    throw new Error("Workspace ativo incompatível.");
   const { data, error } = await supabaseAdmin
     .from("workspace_members")
-    .select("role")
+    .select("role,status")
     .eq("workspace_id", workspaceId)
     .eq("user_id", userId)
     .maybeSingle();
   if (error) throw new Error(error.message);
-  if (!data || (data as { role: string }).role !== "admin") {
+  if (!data || data.status !== "active" || !["owner", "admin"].includes(data.role)) {
     throw new Error("Apenas admins do workspace podem gerenciar usuários.");
   }
+  await assertPermission(
+    client,
+    userId,
+    workspaceId,
+    mode === "read" ? "system.members.view.workspace" : "system.members.manage.workspace",
+  );
 }
 
 async function listAllAuthUsers(): Promise<
@@ -169,6 +192,9 @@ export async function linkAccountToWorkspace(input: {
   role: "admin" | "manager" | "member";
 }): Promise<void> {
   const { workspaceId, workspaceCreatedBy, userId, role } = input;
+  // A policy requiring identity must use the reviewed, recipient-bound invite.
+  // Fail before membership, legacy grants or profile changes.
+  await assertLegacyInviteAllowed(workspaceId);
 
   const { error: wmErr } = await supabaseAdmin
     .from("workspace_members")

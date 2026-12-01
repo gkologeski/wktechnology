@@ -77,7 +77,9 @@ function AcceptInviteTokenPage() {
               ? "Convite expirado."
               : res.reason === "accepted"
                 ? "Convite já utilizado."
-                : "Convite inválido.",
+                : res.reason === "identity_review"
+                  ? "Este convite precisa ser revisado pelo administrador: vincular uma Pessoa ou justificar a exceção e emitir novo convite."
+                  : "Convite inválido.",
           );
         } else {
           setInfo(res as InviteInfo);

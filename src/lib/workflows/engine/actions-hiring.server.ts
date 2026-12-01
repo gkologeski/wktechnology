@@ -11,6 +11,7 @@ import { type AnyRow, type LogStep, renderTokens } from "../engine-shared.server
 import { createContractShared } from "@/lib/contracts/contract-create.server";
 import { kindToColumns, type ContractKind } from "@/lib/contracts/contract-kinds";
 import type { RunCtx, RunnableAction } from "./run-context";
+import { assertLegacyInviteAllowed } from "@/lib/people/member-link-policy.server";
 
 const HIRING_TYPES = new Set([
   "create_person_from_candidate",
@@ -143,6 +144,8 @@ export async function handleHiringAction(
 ): Promise<LogStep | null> {
   if (!HIRING_TYPES.has(action.type)) return null;
   if (!ctx.workspaceId) throw new Error("Workspace do registro não identificado.");
+  if (action.type === "provision_workspace_user" && ctx.entity !== "ats_applications")
+    await assertLegacyInviteAllowed(ctx.workspaceId);
   if (
     ctx.entity === "ats_applications" &&
     ["create_payable_schedule", "create_receivable_invoice"].includes(action.type)
@@ -213,6 +216,10 @@ export async function handleHiringAction(
       };
     }
   }
+  // Integrated hiring above supplies the explicit person and keeps its canonical
+  // recipient acceptance. Only the identity-less legacy fallback is blocked.
+  if (action.type === "provision_workspace_user" && ctx.entity === "ats_applications")
+    await assertLegacyInviteAllowed(ctx.workspaceId);
 
   switch (action.type) {
     case "create_person_from_candidate": {
@@ -615,7 +622,7 @@ export async function handleHiringAction(
         .eq("user_id", ctx.ownerId)
         .maybeSingle();
       const om = ownerMember as { role?: string; status?: string } | null;
-      if (!om || om.status === "inactive" || !["owner", "admin"].includes(om.role ?? "")) {
+      if (!om || om.status !== "active" || !["owner", "admin"].includes(om.role ?? "")) {
         throw new Error(
           "Somente administradores do workspace podem provisionar usuários por workflow.",
         );
@@ -637,19 +644,19 @@ export async function handleHiringAction(
         };
       }
 
-      const { data: ws } = await supabase
-        .from("workspaces")
-        .select("created_by")
-        .eq("id", ctx.workspaceId)
-        .maybeSingle();
-      const wsOwner = (ws as { created_by?: string } | null)?.created_by ?? null;
       const { data: set } = await supabase
         .from("permission_sets")
-        .select("id, is_system, owner_id")
+        .select("id, is_system, workspace_id")
         .eq("id", action.permission_set_id)
         .maybeSingle();
-      const sr = set as { is_system?: boolean; owner_id?: string | null } | null;
-      if (!sr || !(sr.is_system || (wsOwner && sr.owner_id === wsOwner))) {
+      const sr = set as { is_system?: boolean; workspace_id?: string | null } | null;
+      if (
+        !sr ||
+        !(
+          sr.workspace_id === ctx.workspaceId ||
+          (sr.is_system === true && sr.workspace_id === null)
+        )
+      ) {
         throw new Error("Conjunto de permissões inválido para este workspace.");
       }
 

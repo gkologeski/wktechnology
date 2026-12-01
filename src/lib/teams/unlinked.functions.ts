@@ -16,7 +16,7 @@ export const listUnlinkedAccounts = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<{ accounts: UnlinkedAccount[] }> => {
     const ws = await resolveWorkspaceId(context.userId);
-    await assertWorkspaceAdmin(ws.id, context.userId);
+    await assertWorkspaceAdmin(ws.id, context.userId, context.supabase);
     return { accounts: await findUnlinkedAccounts(ws.id) };
   });
 
@@ -32,7 +32,7 @@ export const linkUnlinkedAccount = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }): Promise<{ ok: true }> => {
     const ws = await resolveWorkspaceId(context.userId);
-    await assertWorkspaceAdmin(ws.id, context.userId);
+    await assertWorkspaceAdmin(ws.id, context.userId, context.supabase);
     await linkAccountToWorkspace({
       workspaceId: ws.id,
       workspaceCreatedBy: ws.created_by,

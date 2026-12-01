@@ -26,22 +26,13 @@ async function assertOwnerAdmin(supabase: SupabaseClient, ctx: RunCtx, what: str
     .eq("user_id", ctx.ownerId)
     .maybeSingle();
   const om = data as { role?: string; status?: string } | null;
-  if (!om || om.status === "inactive" || !["owner", "admin"].includes(om.role ?? ""))
+  if (!om || om.status !== "active" || !["owner", "admin"].includes(om.role ?? ""))
     throw new Error(`Somente administradores do workspace podem ${what} por workflow.`);
 }
 
-async function linkedUserId(
-  supabase: SupabaseClient,
-  ctx: RunCtx,
-  person: { id: string; email: string | null; profile_id: string | null },
-): Promise<string | null> {
-  if (person.profile_id) return person.profile_id;
-  if (!person.email) return null;
-  const { data: found } = await supabase.rpc(
-    "workspace_member_by_email" as never,
-    { _workspace_id: ctx.workspaceId, _email: person.email } as never,
-  );
-  return typeof found === "string" ? found : null;
+/** Desligamento só usa identidade explicitamente vinculada, nunca e-mail inferido. */
+function linkedUserId(person: { profile_id: string | null }): string | null {
+  return person.profile_id;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -162,47 +153,15 @@ export async function handleOffboardingAction(
         .eq("user_id", ctx.ownerId)
         .maybeSingle();
       const om = ownerMember as { role?: string; status?: string } | null;
-      if (!om || om.status === "inactive" || !["owner", "admin"].includes(om.role ?? "")) {
+      if (!om || om.status !== "active" || !["owner", "admin"].includes(om.role ?? "")) {
         throw new Error("Somente administradores do workspace podem revogar acesso por workflow.");
       }
 
-      let userId = person.profile_id;
-      // Ficha sem usuário vinculado: procura o membro do workspace pelo e-mail
-      // da pessoa e grava o vínculo para as próximas execuções.
-      if (!userId && person.email) {
-        const { data: found } = await supabase.rpc(
-          "workspace_member_by_email" as never,
-          {
-            _workspace_id: ctx.workspaceId,
-            _email: person.email,
-          } as never,
+      const userId = linkedUserId(person);
+      if (!userId)
+        throw new Error(
+          "Pessoa sem usuário vinculado; regularize o vínculo em Membros antes de revogar o acesso.",
         );
-        if (typeof found === "string") {
-          userId = found;
-          await supabase
-            .from("people")
-            .update({ profile_id: found } as never)
-            .eq("id", person.id)
-            .eq("workspace_id", ctx.workspaceId);
-        }
-      }
-      // Convites pendentes do mesmo email deixam de valer.
-      if (person.email) {
-        await supabase
-          .from("workspace_invites")
-          .delete()
-          .eq("workspace_id", ctx.workspaceId)
-          .ilike("email", person.email)
-          .is("accepted_at", null);
-      }
-      if (!userId) {
-        return {
-          at,
-          ok: true,
-          action: action.type,
-          detail: { skipped: true, reason: "pessoa sem usuário vinculado na ficha" },
-        };
-      }
       if (userId === ctx.ownerId)
         throw new Error("O dono do workflow não pode revogar o próprio acesso.");
       const { data: member } = await supabase
@@ -222,6 +181,33 @@ export async function handleOffboardingAction(
       }
       if (m.role === "owner")
         throw new Error("O proprietário do workspace não pode ser desativado.");
+      // Explicit person/engagement IDs also cover historical hiring invitations.
+      // An e-mail match is not proof of identity or authority to cut access.
+      const { error: inviteError } = await supabase
+        .from("workspace_invites")
+        .delete()
+        .eq("workspace_id", ctx.workspaceId)
+        .eq("person_id", person.id)
+        .is("accepted_at", null);
+      if (inviteError) throw new Error(inviteError.message);
+      const { data: engagements, error: engagementError } = await supabase
+        .from("hiring_engagements")
+        .select("id")
+        .eq("workspace_id", ctx.workspaceId)
+        .eq("person_id", person.id);
+      if (engagementError) throw new Error(engagementError.message);
+      if (engagements?.length) {
+        const { error: hiringInviteError } = await supabase
+          .from("workspace_invites")
+          .delete()
+          .eq("workspace_id", ctx.workspaceId)
+          .in(
+            "hiring_engagement_id",
+            engagements.map((engagement) => engagement.id),
+          )
+          .is("accepted_at", null);
+        if (hiringInviteError) throw new Error(hiringInviteError.message);
+      }
       if (m.status === "inactive") {
         return {
           at,
@@ -241,14 +227,11 @@ export async function handleOffboardingAction(
 
     case "disconnect_integrations": {
       await assertOwnerAdmin(supabase, ctx, "desligar agendas e e-mails");
-      const userId = await linkedUserId(supabase, ctx, person);
+      const userId = linkedUserId(person);
       if (!userId)
-        return {
-          at,
-          ok: true,
-          action: action.type,
-          detail: { skipped: true, reason: "pessoa sem usuário vinculado — revisar manualmente" },
-        };
+        throw new Error(
+          "Pessoa sem usuário vinculado; regularize o vínculo em Membros antes de desconectar integrações.",
+        );
       const { data: cal, error: e1 } = await supabase
         .from("calendar_accounts")
         .update({ sync_enabled: false, last_status: "disconnected" } as never)
@@ -273,14 +256,11 @@ export async function handleOffboardingAction(
 
     case "transfer_portfolio": {
       await assertOwnerAdmin(supabase, ctx, "transferir carteira");
-      const fromUser = await linkedUserId(supabase, ctx, person);
+      const fromUser = linkedUserId(person);
       if (!fromUser)
-        return {
-          at,
-          ok: true,
-          action: action.type,
-          detail: { skipped: true, reason: "pessoa sem usuário vinculado — revisar manualmente" },
-        };
+        throw new Error(
+          "Pessoa sem usuário vinculado; regularize o vínculo em Membros antes de transferir a carteira.",
+        );
       const explicit = (action as { to_user_id?: string }).to_user_id;
       let toUser = explicit ? String(renderTokens(explicit, ctx.after, ctx.vars) ?? "").trim() : "";
       if (!UUID.test(toUser)) {

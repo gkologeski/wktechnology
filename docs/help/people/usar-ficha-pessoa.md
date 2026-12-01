@@ -8,7 +8,7 @@ route_pattern: /people/$id
 min_permission: techpeople.people.view.own
 audience: internal
 sort_order: 11
-version: 3
+version: 4
 is_published: true
 ---
 # Usar a ficha da pessoa
@@ -40,6 +40,12 @@ is_published: true
 | Documentos | `techpeople.documents` | "Novo documento", "Visualizar", "Baixar" |
 | Histórico | `techpeople.events` | Últimos 50 eventos |
 
+## Usuário do TechERP
+
+Na ficha, **Pessoa e acesso ao TechERP** mostra o usuário vinculado somente a quem possui a permissão específica e pode consultar a Pessoa. **Gerenciar vínculo** também exige administração de membros e edição das Pessoas envolvidas. Alterar o perfil comum preserva o vínculo, o gestor e a origem de candidato.
+
+Uma Pessoa pode corresponder a apenas um membro por workspace. Selecionar, substituir ou classificar uma exceção exige conferência e motivo; a ação não admite o profissional, não ativa a conta e não altera cargos. Contratações governadas continuam pelo fluxo de admissão/desligamento.
+
 ## Regras e limites
 - Horas por lançamento: de 0 a 24.
 - Documento: até 20 MB (PDF, imagem ou Word). Alerta 30 dias antes da validade.
@@ -53,6 +59,7 @@ is_published: true
 - Aba não aparece: falta a permissão daquele recurso.
 
 ## Relacionados
+- [Vincular Pessoa e usuário do TechERP](/ajuda/people/vincular-pessoa-ao-usuario)
 - [Cadastrar e gerenciar pessoas](/ajuda/people/gerenciar-pessoas)
 - [Acompanhar onboarding](/ajuda/people/acompanhar-onboarding)
 

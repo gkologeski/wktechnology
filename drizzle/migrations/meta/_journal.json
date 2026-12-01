@@ -3613,6 +3613,27 @@
       "when": 1796059597252,
       "tag": "0515_purchase_proposal_payment_schedule_and_payables_label",
       "breakpoints": true
+    },
+    {
+      "idx": 516,
+      "version": "7",
+      "when": 1796089923599,
+      "tag": "0516_workspace_member_people_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 517,
+      "version": "7",
+      "when": 1796089923600,
+      "tag": "0517_workspace_invite_person_identity",
+      "breakpoints": true
+    },
+    {
+      "idx": 518,
+      "version": "7",
+      "when": 1796089923601,
+      "tag": "0518_member_person_view_as_test_boundary",
+      "breakpoints": true
     }
   ]
 }
