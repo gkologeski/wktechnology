@@ -33365,6 +33365,71 @@
           "name": "rejects an inactive actor"
         }
       }
+    },
+    {
+      "id": "people-allocations-public-column-select-grants",
+      "kind": "business",
+      "resources": ["techpeople.allocations", "techpeople.people"],
+      "actions": ["view"],
+      "scopes": ["own", "team", "workspace"],
+      "permission_keys": [
+        "techpeople.allocations.view.own",
+        "techpeople.allocations.view.team",
+        "techpeople.allocations.view.workspace",
+        "techpeople.people.view.own",
+        "techpeople.people.view.team",
+        "techpeople.people.view.workspace"
+      ],
+      "rationale": "01/12/2026: people_allocations and people use column-level SELECT grants since 0199_hr_private_fields_activation.sql so private columns remain accessible only through hr_private_fields. Non-private lifecycle/entity columns added in later migrations (0305, 0311, 0316) lacked SELECT grants for authenticated, breaking listAllocationsByPerson and listAllocationsByContract. Migration 0522 restores column-level SELECT only for those public columns to authenticated (never anon/PUBLIC), keeps all private columns (billable_rate, cost_rate, cost_hour, monthly_cost, personal_doc, bank*, pix_key, address) revoked, and preserves existing RLS policies (hr_child_view, hr_view), active workspace checks, explicit deny and hr_private_write_guard triggers.",
+      "files": {
+        "drizzle/migrations/0522_people_allocations_public_column_select_grants.sql": "0fb1e1d9130d6971c3162d1c02b2d79f95fd110933e9f23ab7ff11479e181993"
+      },
+      "controls": [
+        {
+          "file": "src/lib/people/allocations.functions.ts",
+          "symbol": "listAllocationsByPerson"
+        },
+        {
+          "file": "src/lib/access-control/hr-records.server.ts",
+          "symbol": "assertHrRecordAccess"
+        },
+        {
+          "file": "src/lib/access-control/hr-private.server.ts",
+          "symbol": "mergeHrPrivate"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0522_people_allocations_public_column_select_grants.sql",
+          "symbol": "people_allocations"
+        },
+        {
+          "file": "drizzle/migrations/0522_people_allocations_public_column_select_grants.sql",
+          "symbol": "people"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/people/allocations-column-grants.test.ts",
+          "name": "allows an active member with allocations view permission to read public columns and keeps financial rates gated"
+        },
+        "missing_permission": {
+          "file": "src/lib/people/allocations-column-grants.test.ts",
+          "name": "denies a member missing allocations view permission before querying people_allocations"
+        },
+        "explicit_deny": {
+          "file": "src/lib/people/allocations-column-grants.test.ts",
+          "name": "denies an actor with an explicit deny override before querying people_allocations"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/people/allocations-column-grants.test.ts",
+          "name": "denies a person belonging to a foreign workspace before querying people_allocations"
+        },
+        "inactive_member": {
+          "file": "src/lib/people/allocations-column-grants.test.ts",
+          "name": "denies an inactive workspace member before querying people_allocations"
+        }
+      }
     }
   ],
   "retired": {

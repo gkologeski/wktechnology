@@ -1,3 +1,9 @@
+# ALOCACOES-COLUNAS-PUBLICAS (P, 10–15 min)
+
+- [x] Banco: migration 0522 aplicada (`GRANT SELECT` para `authenticated` nas colunas públicas `hiring_engagement_id`, `period_override_reason`, `lifecycle_request_id` e `lifecycle_predecessor_id` de `people_allocations`, e `hiring_legal_entity_id` e `legal_entity_id` de `people`); colunas financeiras/sensíveis (`billable_rate`, `cost_rate`, `cost_hour`, `monthly_cost`, `personal_doc`, dados bancários, PIX e endereço) permanecem sem `SELECT` direto, sem acesso `anon` e com RLS intacta.
+- [x] Contrato de permissões (`people-allocations-public-column-select-grants`) e testes unitários em `src/lib/people/allocations-column-grants.test.ts`; Playwright autenticado validou a aba Alocações em Anderson Ramalho de caldas, Breno Greggi Penha (estado vazio + botão `+ Nova alocação`) e João Francisco Roque Garcia (alocação existente + KPIs), sem erros de página ou HTTP >= 400.
+- [ ] Publicação do repositório e tratamento dos 7 achados legados pré-existentes no gate global de permissões aguardam autorização/turno dedicado.
+
 # ENRIQUECIMENTO-EMPRESA-VINCULADA (P, 15–25 min)
 
 - [x] Usar razão social/nome e domínio da empresa vinculada quando faltar empresa textual, com leitura autenticada/RLS em lote, preservando cadastro e vínculos.
