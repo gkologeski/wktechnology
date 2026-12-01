@@ -10,6 +10,10 @@ const mocks = vi.hoisted(() => ({
   workspace: "workspace-a",
   permissions: new Set<string>(),
   results: {} as Record<string, Record<string, unknown>>,
+  queries: [] as {
+    scope: string;
+    input: { memberId?: string; personId?: string; search?: string };
+  }[],
   save: vi.fn(),
 }));
 vi.mock("@/lib/people/people.functions", () => ({ PEOPLE_STATUS_LABELS: { active: "Ativo" } }));
@@ -26,7 +30,13 @@ vi.mock("@/lib/access-control/use-permissions", () => ({
 }));
 vi.mock("@/lib/view-as-client", () => ({ readViewAs: () => null }));
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: ({ queryKey }: { queryKey: unknown[] }) => mocks.results[String(queryKey[2])],
+  useQuery: ({ queryKey }: { queryKey: unknown[] }) => {
+    mocks.queries.push({
+      scope: String(queryKey[2]),
+      input: queryKey[3] as { memberId?: string; personId?: string; search?: string },
+    });
+    return mocks.results[String(queryKey[2])];
+  },
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
@@ -76,7 +86,7 @@ function context(): MemberPersonContext {
       },
     ],
     people: [],
-    members: Array.from({ length: 50 }, (_, n) => ({
+    members: Array.from({ length: 200 }, (_, n) => ({
       id: `member-first-page-${n}`,
       label: `Conta da primeira página ${n}`,
       status: "active",
@@ -92,13 +102,30 @@ async function render() {
     root.render(createElement(MemberPersonLinkDialog, { open: true, personId, onClose: vi.fn() })),
   );
 }
-function accountTrigger() {
-  return host.querySelector<HTMLButtonElement>("#member-person-account");
+function accountInput() {
+  return host.querySelector<HTMLInputElement>("#member-person-account");
+}
+function accountValue() {
+  return accountInput()?.value;
 }
 function saveButton() {
   return [...host.querySelectorAll("button")].find((button) =>
     button.textContent?.includes("Salvar vínculo"),
   );
+}
+async function typeAccount(value: string) {
+  const input = accountInput();
+  expect(input).not.toBeNull();
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+  await act(async () => {
+    setter?.call(input, value);
+    input!.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+async function click(element: Element) {
+  await act(async () => {
+    element.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  });
 }
 
 beforeEach(() => {
@@ -111,8 +138,9 @@ beforeEach(() => {
     "system.members.manage.workspace",
   ]);
   mocks.save.mockReset();
+  mocks.queries = [];
   mocks.results = Object.fromEntries(
-    ["context", "editor", "person-options"].map((scope) => [
+    ["context", "editor", "person-options", "member-options"].map((scope) => [
       scope,
       {
         data: context(),
@@ -127,21 +155,23 @@ beforeEach(() => {
   document.body.append(host);
   root = createRoot(host);
 });
+
 afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
-it("the real Radix selector shows the authorized linked account outside the first 50 options without saving the draft", async () => {
-  expect(data("context").members).toHaveLength(50);
+it("shows the authorized linked account outside the first 200 options without saving the draft", async () => {
+  expect(data("context").members).toHaveLength(200);
   expect(data("context").members.some((row) => row.id === linkedMember)).toBe(false);
   await render();
-  expect(accountTrigger()?.textContent).toBe(`${accountName} · Inativo`);
+  expect(accountValue()).toBe(`${accountName} · Inativo`);
   expect(saveButton()?.disabled).toBe(true);
   expect(mocks.save).not.toHaveBeenCalled();
-  expect(data("context").members).toHaveLength(50);
-  expect(data("editor").members).toHaveLength(50);
+  expect(data("context").members).toHaveLength(200);
+  expect(data("editor").members).toHaveLength(200);
 });
 
 it.each([{ isFetching: true }, { isError: true }, { isFetchedAfterMount: false }])(
@@ -150,7 +180,7 @@ it.each([{ isFetching: true }, { isError: true }, { isFetchedAfterMount: false }
     Object.assign(mocks.results.editor, state);
     await render();
     expect(host.textContent).not.toContain(accountName);
-    expect(accountTrigger()?.textContent).toBe("Selecione a conta existente");
+    expect(accountValue()).toBe("");
     expect(saveButton()?.disabled).toBe(true);
     expect(mocks.save).not.toHaveBeenCalled();
   },
@@ -162,9 +192,14 @@ it.each(["unavailable", "ambiguous"] as const)(
     data("editor").links[0].linkStatus = linkStatus;
     // Even a previously offered choice cannot label an unavailable association.
     data("editor").members.push({ id: linkedMember, label: accountName, status: "inactive" });
+    data("member-options").members.push({
+      id: linkedMember,
+      label: accountName,
+      status: "inactive",
+    });
     await render();
     expect(host.textContent).not.toContain(accountName);
-    expect(accountTrigger()?.textContent).toBe("Selecione a conta existente");
+    expect(accountValue()).toBe("");
     expect(saveButton()?.disabled).toBe(true);
     expect(mocks.save).not.toHaveBeenCalled();
   },
@@ -172,92 +207,104 @@ it.each(["unavailable", "ambiguous"] as const)(
 
 it("removes the selected label when the current authorized read no longer contains the linked member", async () => {
   await render();
-  expect(accountTrigger()?.textContent).toContain(accountName);
+  expect(accountValue()).toContain(accountName);
   data("editor").links = [];
   await render();
   expect(host.textContent).not.toContain(accountName);
   expect(host.textContent).toContain("Conta indisponível neste workspace");
-  expect(accountTrigger()?.textContent).toBe("Selecione a conta existente");
+  expect(accountValue()).toBe("");
   expect(saveButton()?.disabled).toBe(true);
   expect(mocks.save).not.toHaveBeenCalled();
 });
 
 it("removes account identity immediately after the view permission is revoked", async () => {
   await render();
-  expect(accountTrigger()?.textContent).toContain(accountName);
+  expect(accountValue()).toContain(accountName);
   mocks.permissions.delete("techpeople.member_links.view.workspace");
   await render();
   expect(host.textContent).not.toContain(accountName);
-  expect(accountTrigger()).toBeNull();
+  expect(accountInput()).toBeNull();
   expect(host.textContent).toContain("Vínculo indisponível para seu acesso");
   expect(mocks.save).not.toHaveBeenCalled();
 });
 
 it("does not carry a selected account into an unresolved read for another actor or workspace", async () => {
   await render();
-  expect(accountTrigger()?.textContent).toContain(accountName);
+  expect(accountValue()).toContain(accountName);
   mocks.actor = "actor-b";
   mocks.workspace = "workspace-b";
-  for (const scope of ["context", "editor"]) mocks.results[scope].isFetchedAfterMount = false;
+  for (const scope of ["context", "editor", "member-options"])
+    mocks.results[scope].isFetchedAfterMount = false;
   await render();
   expect(host.textContent).not.toContain(accountName);
-  expect(accountTrigger()).toBeNull();
+  expect(accountInput()).toBeNull();
   expect(mocks.save).not.toHaveBeenCalled();
 });
 
-it("changing the selected Radix account waits for its own fresh link without saving or mutating the picker", async () => {
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe = vi.fn();
-      unobserve = vi.fn();
-      disconnect = vi.fn();
-    },
-  );
-  const scroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollIntoView");
-  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
-    configurable: true,
-    value: vi.fn(),
+it("searches members on the server and waits for the selected account's fresh link", async () => {
+  vi.useFakeTimers();
+  const originalMembers = JSON.stringify(data("context").members);
+  await render();
+
+  await typeAccount("Conta da primeira página 1");
+  expect(accountValue()).toBe("Conta da primeira página 1");
+  expect(saveButton()?.disabled).toBe(true);
+  expect(host.textContent).not.toContain(accountName);
+  expect(host.textContent).toContain("Selecione uma conta da lista");
+
+  await act(async () => {
+    vi.advanceTimersByTime(300);
   });
-  try {
-    const originalMembers = JSON.stringify(data("context").members);
-    await render();
-    await act(async () =>
-      accountTrigger()!.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
-      ),
-    );
-    const option = [...document.querySelectorAll('[role="option"]')].find(
-      (row) => row.textContent === "Conta da primeira página 1",
-    );
-    expect(option).toBeDefined();
-    mocks.results.editor.isFetching = true;
-    await act(async () =>
-      option!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })),
-    );
-    expect(accountTrigger()?.textContent).toBe("Selecione a conta existente");
-    expect(host.textContent).not.toContain(accountName);
-    expect(saveButton()?.disabled).toBe(true);
-    data("editor").links = [
-      {
-        ...data("editor").links[0],
-        memberId: "member-first-page-1",
-        memberName: "Conta da primeira página 1",
-        memberStatus: "active",
-        person: null,
-        revision: 0,
-        linkStatus: "pending",
-      },
-    ];
-    mocks.results.editor.isFetching = false;
-    await render();
-    expect(accountTrigger()?.textContent).toBe("Conta da primeira página 1");
-    expect(host.textContent).not.toContain(accountName);
-    expect(saveButton()?.disabled).toBe(true);
-    expect(mocks.save).not.toHaveBeenCalled();
-    expect(JSON.stringify(data("context").members)).toBe(originalMembers);
-  } finally {
-    if (scroll) Object.defineProperty(HTMLElement.prototype, "scrollIntoView", scroll);
-    else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
-  }
+  const memberQueries = mocks.queries.filter((query) => query.scope === "member-options");
+  expect(memberQueries.at(-1)?.input).toMatchObject({
+    memberId: linkedMember,
+    personId,
+    search: "Conta da primeira página 1",
+  });
+
+  const option = [...host.querySelectorAll('[role="option"]')].find(
+    (row) => row.textContent === "Conta da primeira página 1",
+  );
+  expect(option).toBeDefined();
+  mocks.results.editor.isFetching = true;
+  await click(option!);
+  expect(accountValue()).toBe("");
+  expect(host.textContent).not.toContain(accountName);
+  expect(saveButton()?.disabled).toBe(true);
+
+  data("editor").links = [
+    {
+      ...data("editor").links[0],
+      memberId: "member-first-page-1",
+      memberName: "Conta da primeira página 1",
+      memberStatus: "active",
+      person: null,
+      revision: 0,
+      linkStatus: "pending",
+    },
+  ];
+  mocks.results.editor.isFetching = false;
+  await render();
+  expect(accountValue()).toBe("Conta da primeira página 1");
+  expect(host.textContent).not.toContain(accountName);
+  expect(saveButton()?.disabled).toBe(true);
+  expect(mocks.save).not.toHaveBeenCalled();
+  expect(JSON.stringify(data("context").members)).toBe(originalMembers);
+});
+
+it("clearing the chosen account requires an explicit new selection before saving", async () => {
+  await render();
+  const clear = [...host.querySelectorAll("button")].find(
+    (button) =>
+      button.getAttribute("aria-label")?.toLocaleLowerCase() === "limpar membro do workspace",
+  );
+  expect(clear).toBeDefined();
+  await click(clear!);
+
+  expect(accountValue()).toBe("");
+  expect(accountInput()?.getAttribute("aria-expanded")).toBe("true");
+  expect(host.textContent).toContain("Selecione uma conta da lista");
+  expect(host.textContent).not.toContain(accountName);
+  expect(saveButton()?.disabled).toBe(true);
+  expect(mocks.save).not.toHaveBeenCalled();
 });

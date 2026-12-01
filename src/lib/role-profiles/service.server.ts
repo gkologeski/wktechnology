@@ -541,7 +541,7 @@ export async function createProfile(
         duplicate_of: input.duplicateOf ?? null,
         template_id: input.templateId ?? null,
         import_id: input.importId ?? null,
-      } as Json,
+      } as NonNullable<Json>,
     },
   );
   if (input.importId) {
@@ -670,7 +670,7 @@ export async function saveProfile(
       to_status: nextStatus,
       details: {
         changes: changes.map((c) => ({ label: c.label, important: c.important })),
-      } as Json,
+      } as NonNullable<Json>,
     });
     if (wasApproved)
       await notifyAssignee(
@@ -863,7 +863,7 @@ export async function createShareLink(
     .single();
   if (error) throw friendly(error);
   await logEvent(ctx, p.id, "share_link_created", {
-    details: { link_id: data.id, fields: allowed } as Json,
+    details: { link_id: data.id, fields: allowed } as NonNullable<Json>,
   });
   // O token só é devolvido agora; o banco guarda apenas o hash.
   return { linkId: data.id, token, expiresAt: data.expires_at };
@@ -885,7 +885,7 @@ export async function revokeShareLink(ctx: Ctx, linkId: string) {
     .eq("id", linkId)
     .eq("workspace_id", ctx.workspaceId);
   await logEvent(ctx, link.profile_id, "share_link_revoked", {
-    details: { link_id: linkId } as Json,
+    details: { link_id: linkId } as NonNullable<Json>,
   });
   return { ok: true };
 }
@@ -947,7 +947,7 @@ export async function reviewProposal(
     ctx,
     prop.profile_id,
     input.action === "apply" ? "client_proposal_applied" : "client_proposal_rejected",
-    { details: { proposal_id: prop.id } as Json },
+    { details: { proposal_id: prop.id } as NonNullable<Json> },
   );
   return { ok: true };
 }
@@ -1027,7 +1027,7 @@ export async function removeAttachment(ctx: Ctx, attachmentId: string) {
     .update({ deleted_at: new Date().toISOString() })
     .eq("id", attachmentId);
   await logEvent(ctx, a.profile_id, "attachment_removed", {
-    details: { attachment_id: attachmentId } as Json,
+    details: { attachment_id: attachmentId } as NonNullable<Json>,
   });
   return { ok: true };
 }

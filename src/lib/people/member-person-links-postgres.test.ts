@@ -30,8 +30,12 @@ const P = "40000000-0000-4000-8000-000000000001",
 const VIEW = "techpeople.member_links.view.workspace",
   MANAGE = "techpeople.member_links.manage.workspace";
 const why = "Identidade explicitamente conferida pelo administrador responsável.";
-const native = process.platform === "darwin" && process.env.TECHERP_NATIVE_PG === "1";
-const pgBin = "/Applications/Postgres.app/Contents/Versions/16/bin/";
+const native = process.env.TECHERP_NATIVE_PG === "1";
+const pgBin =
+  process.env.TECHERP_PG_BIN ??
+  (process.platform === "darwin"
+    ? "/Applications/Postgres.app/Contents/Versions/16/bin/"
+    : "/usr/bin/");
 let nativeStarted = false;
 let endpoint = "",
   temporary = "",
@@ -308,6 +312,9 @@ beforeAll(async () => {
   );
   await db.unsafe(
     readFileSync("drizzle/migrations/0520_member_person_picker_visible_people_limit.sql", "utf8"),
+  );
+  await db.unsafe(
+    readFileSync("drizzle/migrations/0521_member_person_picker_visible_members_limit.sql", "utf8"),
   );
   // Keep the prior readers only inside this disposable fixture for equivalence.
   await db.unsafe("GRANT CREATE ON SCHEMA member_person_private TO techerp_api_subject");
@@ -1246,6 +1253,7 @@ it("bounds resolver work for 187 people 250 members and 2905 permission keys", a
     expect(result.links).toHaveLength(250);
     expect(result.links.filter((row: { person: unknown }) => row.person)).toHaveLength(7);
     expect(result.people).toHaveLength(187);
+    expect(result.members).toHaveLength(200);
     const contextMaskCalls =
       (await trackedCalls(tx, "public.shared_field_mask_row(text,jsonb)")) - contextMaskBefore;
     expect(contextMaskCalls).toBe(8);
@@ -1259,6 +1267,7 @@ it("bounds resolver work for 187 people 250 members and 2905 permission keys", a
     expect(personResult.links).toHaveLength(1);
     expect(personResult.links[0].person.id).toBe(PH);
     expect(personResult.people).toHaveLength(187);
+    expect(personResult.members).toHaveLength(200);
     const originalSql = sourceFunction(
       "drizzle/migrations/0520_member_person_picker_visible_people_limit.sql",
       "member_person_private.visible_people",
@@ -1318,4 +1327,18 @@ it("lists every person up to 200 and stops there", async () =>
     const found = (await peopleReader(tx, false, "Pessoa limite 0007")) as { label: string }[];
     expect(found).toHaveLength(1);
     expect(found[0]?.label).toBe("Pessoa limite 0007");
+  }));
+
+it("lists every member up to 200 and finds an account beyond the initial page", async () =>
+  rollback(async (tx) => {
+    await tx`insert into profiles(id,active_workspace_id,full_name) select ('80000000-4444-4111-8111-'||lpad(n::text,12,'0'))::uuid,${W},'Membro limite '||lpad(n::text,4,'0') from generate_series(1,205) n`;
+    await tx`insert into workspace_members(workspace_id,user_id,status) select ${W},('80000000-4444-4111-8111-'||lpad(n::text,12,'0'))::uuid,'active' from generate_series(1,205) n`;
+    await login(tx);
+    const listed = (await tx`select member_person_context(${W},${T},null,'Membro limite') r`)[0].r;
+    expect(listed.members).toHaveLength(200);
+    await login(tx);
+    const found = (await tx`select member_person_context(${W},${T},null,'Membro limite 0205') r`)[0]
+      .r;
+    expect(found.members).toHaveLength(1);
+    expect(found.members[0].label).toBe("Membro limite 0205");
   }));

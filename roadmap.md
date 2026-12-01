@@ -566,12 +566,14 @@ Pendências preservadas: C1 (68 sugestões, divergência Clockify 12 pessoas, 40
 - [ ] Revisão independente A/B/C1/C2, conciliação com revisões locais e plano completo, CI integral e preflight (Codex).
 
 # FILTROS-AVANCADOS-CONTATOS (M, 90–120 min)
+
 - [x] Editor compartilhado em painel lateral, grupos E/OU, entidades/campos, duplicação e URL.
 - [x] Lista/contagem, fila, seleção e exportação usam critérios únicos, leituras RLS em lotes e recusa explícita acima de 5.000 resultados.
 - [x] 52 testes aprovados; Ajuda v3/catálogo preparados (258/258); lint 0 erros/4 avisos herdados; compilação automática OK. Playwright autenticado: WhatsApp+nome retornou 148 contatos, recarga/limpeza e mobile sem overflow; nenhuma alteração de dados. Contrato de permissões específico sem findings.
 - [ ] Gate global bloqueado por contrato preexistente desatualizado de types.ts (não alterado); performance bloqueada por artefatos globais incompletos/desatualizados. CI integral e aplicação editorial da Ajuda/publicação não executadas. Sem migration.
 
 # JORNADA-ADITIVO-ASSINADO (M, 30–45 min)
+
 - [x] Validação comercial separada do TechHire; migration 0506 aplicada e indicação da jornada atualizada.
 - [x] 72 testes aprovados; permissões sem findings; Ajuda v12 preparada; NEXID conferida via Playwright sem mutações.
 - [ ] NEXID: regularização documental depende de decisão humana, pois o conteúdo atual difere do PDF assinado.
@@ -584,3 +586,12 @@ Pendências preservadas: C1 (68 sugestões, divergência Clockify 12 pessoas, 40
 - [x] Playwright autenticado: `Configurar vínculo` em `/settings/teams` lista 187 opções na abertura e após rolagem — o seletor não para mais na letra C.
 - [ ] `permissions:check` mantém 2 achados pré-existentes (hashes de `src/integrations/supabase/types.ts` e `previewAuthStorage.ts` nos contratos) e o typecheck automático traz 14 erros de tipo `Json` em 9 arquivos não relacionados — ambos anteriores a esta entrega; corrigir exige liberação do usuário.
 - [ ] Seletor de membros do mesmo diálogo segue com teto de 50 (outro escopo, não pedido).
+
+# PICKER-MEMBRO-PESQUISAVEL (P, 20–30 min)
+
+- [x] Migration 0521 aplicada: lista inicial de membros ampliada de 50 para 200, preservando função, owner/ACL, workspace, permissões e vínculos.
+- [x] Campo **Membro do workspace** substituído pelo controle compartilhado pesquisável; texto com debounce de 250 ms consulta o servidor, separado da busca de Pessoa. Limpar ou digitar bloqueia gravação até escolha explícita e nova leitura autorizada.
+- [x] Ajuda v5 aplicada; catálogo regenerado e cobertura 258/258 telas, 459 artigos. Contrato `member-person-picker-searchable-members` registrado; nenhum finding aponta o seletor/migration 0521.
+- [x] Validação: typecheck aprovado; 11 testes do diálogo + 35 PostgreSQL aprovados; ESLint sem erros (9 avisos preexistentes); Prettier e `git diff --check` aprovados.
+- [x] Playwright autenticado: busca inexistente sem resultados, “Guilherme” com cinco opções, salvar bloqueado sem seleção e diálogo fechado sem gravar; nenhum erro de página.
+- [ ] Gate global mantém sete achados legados fora deste seletor (tipos gerados, sessão de preview e três reparos de tipagem). Publicação não solicitada nem executada.

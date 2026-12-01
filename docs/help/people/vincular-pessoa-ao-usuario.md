@@ -8,9 +8,10 @@ route_pattern: /people/$id
 min_permission: techpeople.member_links.view.workspace
 audience: internal
 sort_order: 12
-version: 4
+version: 5
 is_published: true
 ---
+
 # Vincular Pessoa e usuário do TechERP
 
 **Para que serve:** Relacionar o cadastro profissional do TechPeople à conta que utiliza o workspace, sem duplicar a Pessoa nem conceder acesso adicional.
@@ -44,7 +45,7 @@ As imagens mostram os controles das telas publicadas, com dados pessoais ocultad
 
 ![Ficha da Pessoa: cartão Acesso ao TechERP com a conta vinculada, estado de acesso e ações de consulta e gerenciamento](/help-media/people/conferir-pessoa-vinculada.webp)
 
-Também é possível começar pela ficha da Pessoa em **Acesso ao TechERP > Gerenciar vínculo da conta**. Nesse caminho, a Pessoa já está definida; confira e escolha o membro correspondente. Para classificar um membro como usuário externo ou conta técnica, use **Configurar vínculo** na tela **Membros**.
+Também é possível começar pela ficha da Pessoa em **Acesso ao TechERP > Gerenciar vínculo da conta**. Nesse caminho, a Pessoa já está definida; em **Membro do workspace**, digite parte do nome e selecione explicitamente a conta correspondente. A lista inicial traz até **200 membros**; a busca no servidor encontra também contas fora dessa primeira lista. Enquanto você estiver pesquisando outra conta, o vínculo anterior fica bloqueado para gravação até que uma nova escolha seja concluída. Para classificar um membro como usuário externo ou conta técnica, use **Configurar vínculo** na tela **Membros**.
 
 ### 2. Convidar um novo colaborador com o vínculo preparado
 
@@ -67,10 +68,10 @@ Se a conta já existir, o destinatário usa sua senha atual ou **Esqueci minha s
 
 Use uma exceção somente quando a conta não representar um colaborador que deve ter cadastro profissional. A classificação não concede permissões nem dispensa a revisão do acesso.
 
-| Tipo de usuário | Quando utilizar | Informação necessária |
-| --- | --- | --- |
-| **Usuário externo** | Acesso externo que não corresponde a um colaborador | Finalidade e justificativa da exceção |
-| **Conta técnica** | Conta destinada a uma integração ou outra finalidade técnica | Finalidade técnica e justificativa da exceção |
+| Tipo de usuário     | Quando utilizar                                              | Informação necessária                         |
+| ------------------- | ------------------------------------------------------------ | --------------------------------------------- |
+| **Usuário externo** | Acesso externo que não corresponde a um colaborador          | Finalidade e justificativa da exceção         |
+| **Conta técnica**   | Conta destinada a uma integração ou outra finalidade técnica | Finalidade técnica e justificativa da exceção |
 
 Para um novo convite:
 
@@ -103,9 +104,11 @@ Para um membro já existente, use **Membros > Pessoa no TechPeople > Configurar 
 - Uma Pessoa pode corresponder a apenas um membro por workspace. Não crie outra Pessoa para contornar um vínculo existente.
 - Vincular uma conta **Inativa** não a reativa. Cadastro, convite e vínculo de identidade também não representam admissão automática.
 
-### Lista de pessoas no vínculo
+### Listas de membros e pessoas no vínculo
 
+- O campo **Membro do workspace** mostra até **200 contas** por vez, em ordem de nome. Digite parte do nome para filtrar no servidor e localizar qualquer membro do workspace, inclusive fora da lista inicial. Contas inativas continuam identificadas; selecioná-las não as reativa.
 - O campo **Pessoa no TechPeople** mostra até **200 pessoas** do workspace por vez, em ordem de nome. Acima disso, digite parte do nome: a busca filtra no servidor e encontra qualquer pessoa cadastrada.
+- As pesquisas de membro e de Pessoa são independentes. Limpar ou editar a conta exige selecionar explicitamente uma opção antes de salvar; texto digitado sozinho não altera o vínculo.
 - Uma Pessoa cujo nome seu perfil não pode consultar não aparece na lista. Por isso o mesmo cadastro pode estar visível para um administrador e oculto para outro, sem que isso indique vínculo ausente.
 
 ## Convites, admissão e desligamento

@@ -164,7 +164,10 @@ function MemberPersonLinkForm({
   onSaved?: () => void | Promise<void>;
 }) {
   const [memberId, setMemberId] = useState(fixedMember ?? context.links[0]?.memberId ?? "");
-  const [search, setSearch] = useState("");
+  const [memberSearch, setMemberSearch] = useState("");
+  const [memberSearchDirty, setMemberSearchDirty] = useState(false);
+  const [memberDebounced, setMemberDebounced] = useState("");
+  const [personSearch, setPersonSearch] = useState("");
   const [personId, setPersonId] = useState<string | null>(
     fixedPerson ?? context.links.find((row) => row.memberId === memberId)?.person?.id ?? null,
   );
@@ -179,11 +182,15 @@ function MemberPersonLinkForm({
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [debounced, setDebounced] = useState("");
+  const [personDebounced, setPersonDebounced] = useState("");
   useEffect(() => {
-    const timer = setTimeout(() => setDebounced(search.trim()), 250);
+    const timer = setTimeout(() => setMemberDebounced(memberSearch.trim()), 250);
     return () => clearTimeout(timer);
-  }, [search]);
+  }, [memberSearch]);
+  useEffect(() => {
+    const timer = setTimeout(() => setPersonDebounced(personSearch.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [personSearch]);
   const details = useMemberPersonContext(
     { memberId: memberId || undefined, personId: fixedPerson },
     !!memberId || !!fixedPerson,
@@ -193,14 +200,25 @@ function MemberPersonLinkForm({
   const link = live?.links.find((row) => row.memberId === memberId);
   const unavailable = link?.linkStatus === "unavailable" || link?.linkStatus === "ambiguous";
   const currentMember = details.identity === identity && !unavailable ? link : undefined;
+  const accountCandidates = useMemberPersonContext(
+    {
+      memberId: memberId || undefined,
+      personId: fixedPerson,
+      search: memberDebounced,
+    },
+    !fixedMember,
+    "member-options",
+  );
   const memberOptions =
-    details.identity === identity && live
-      ? live.members.filter((row) => row.id !== memberId || !!currentMember)
+    accountCandidates.identity === identity && accountCandidates.current
+      ? accountCandidates.current.members.filter((row) => row.id !== memberId || !!currentMember)
       : [];
   // The authorized current association may be outside the first picker page.
   // Project it from the fresh identity-bound read, never from an old draft/cache.
   const accountOptions =
-    currentMember && !memberOptions.some((row) => row.id === currentMember.memberId)
+    !memberSearchDirty &&
+    currentMember &&
+    !memberOptions.some((row) => row.id === currentMember.memberId)
       ? [
           {
             id: currentMember.memberId,
@@ -210,10 +228,16 @@ function MemberPersonLinkForm({
           ...memberOptions,
         ]
       : memberOptions;
+  const memberSearchPending = memberSearchDirty && memberSearch.trim() !== memberDebounced;
   const canManage =
-    !readOnly && !!live?.canManage && !!link && !unavailable && details.identity === identity;
+    !readOnly &&
+    !memberSearchDirty &&
+    !!live?.canManage &&
+    !!link &&
+    !unavailable &&
+    details.identity === identity;
   const candidates = useMemberPersonContext(
-    { memberId: memberId || undefined, search: debounced },
+    { memberId: memberId || undefined, search: personDebounced },
     canManage && kind === "collaborator" && !fixedPerson,
     "person-options",
   );
@@ -239,6 +263,9 @@ function MemberPersonLinkForm({
 
   const changeMember = (id: string) => {
     const selected = context.links.find((row) => row.memberId === id);
+    setMemberSearch("");
+    setMemberDebounced("");
+    setMemberSearchDirty(false);
     setMemberId(id);
     setKind(fixedPerson ? "collaborator" : (selected?.identityKind ?? "collaborator"));
     expected.current = null;
@@ -303,23 +330,44 @@ function MemberPersonLinkForm({
       ) : (
         <div className="space-y-1.5">
           <Label htmlFor="member-person-account">Membro do workspace</Label>
-          <Select
-            value={currentMember ? memberId : ""}
-            onValueChange={changeMember}
+          <SearchCreateField
+            id="member-person-account"
+            label="Membro do workspace"
+            text={
+              memberSearchDirty
+                ? memberSearch
+                : currentMember
+                  ? `${currentMember.memberName}${currentMember.memberStatus === "inactive" ? " · Inativo" : ""}`
+                  : ""
+            }
+            selectedId={!memberSearchDirty && currentMember ? memberId : null}
+            options={(memberSearchPending ? [] : accountOptions).map((row) => ({
+              id: row.id,
+              label: row.label,
+              hint: row.status === "inactive" ? "Conta inativa" : null,
+            }))}
+            loading={memberSearchPending || accountCandidates.q.isFetching}
+            searched={!!accountCandidates.current}
+            error={accountCandidates.q.isError ? "Não foi possível buscar membros." : null}
             disabled={busy || readOnly || !live || details.identity !== identity}
-          >
-            <SelectTrigger id="member-person-account">
-              <SelectValue placeholder="Selecione a conta existente" />
-            </SelectTrigger>
-            <SelectContent>
-              {accountOptions.map((row) => (
-                <SelectItem key={row.id} value={row.id}>
-                  {row.label}
-                  {row.status === "inactive" ? " · Inativo" : ""}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            onTextChange={(value) => {
+              setMemberSearch(value);
+              setMemberSearchDirty(true);
+              setError("");
+            }}
+            onPick={(row) => changeMember(row.id)}
+            onClear={() => {
+              setMemberSearch("");
+              setMemberDebounced("");
+              setMemberSearchDirty(true);
+              setError("");
+            }}
+            onRetry={() => void accountCandidates.q.refetch()}
+          />
+          <p className="text-xs text-muted-foreground">
+            Digite parte do nome para localizar qualquer membro do workspace. A lista inicial traz
+            até 200 contas.
+          </p>
         </div>
       )}
       {details.q.isError ? (
@@ -331,6 +379,10 @@ function MemberPersonLinkForm({
         </div>
       ) : !live ? (
         <p role="status">Conferindo a conta selecionada…</p>
+      ) : memberSearchDirty ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          Selecione uma conta da lista para conferir e alterar o vínculo.
+        </p>
       ) : memberId && !link ? (
         <p role="alert">Conta indisponível neste workspace.</p>
       ) : unavailable ? (
@@ -372,7 +424,7 @@ function MemberPersonLinkForm({
                 <SearchCreateField
                   id="member-person-person"
                   label="Pessoa"
-                  text={personId ? personLabel : search}
+                  text={personId ? personLabel : personSearch}
                   selectedId={personId}
                   options={(candidates.current?.people ?? []).map((row) => ({
                     id: row.id,
@@ -385,19 +437,19 @@ function MemberPersonLinkForm({
                   error={candidates.q.isError ? "Não foi possível buscar pessoas." : null}
                   disabled={busy || !canManage}
                   onTextChange={(value) => {
-                    setSearch(value);
+                    setPersonSearch(value);
                     setPersonId(null);
                     setPersonLabel("");
                   }}
                   onPick={(row) => {
                     setPersonId(row.id);
                     setPersonLabel(row.label);
-                    setSearch("");
+                    setPersonSearch("");
                   }}
                   onClear={() => {
                     setPersonId(null);
                     setPersonLabel("");
-                    setSearch("");
+                    setPersonSearch("");
                   }}
                   onRetry={() => void candidates.q.refetch()}
                 />
