@@ -576,3 +576,11 @@ Pendências preservadas: C1 (68 sugestões, divergência Clockify 12 pessoas, 40
 - [x] 72 testes aprovados; permissões sem findings; Ajuda v12 preparada; NEXID conferida via Playwright sem mutações.
 - [ ] NEXID: regularização documental depende de decisão humana, pois o conteúdo atual difere do PDF assinado.
 - [ ] Ajuda v12: aplicação editorial autorizada não executada; publicação não solicitada nesta entrega.
+
+# PICKER-PESSOA-200 (P, 10–20 min)
+
+- [x] Banco: migration 0520 aplicada — `member_person_private.visible_people` passa de `LIMIT 50` para `LIMIT 200`, mantendo guarda de proprietário/SECURITY DEFINER, hash da máscara canônica de nomes e as checagens `hr_record_access` de leitura e edição. Nenhuma permissão, grant, tabela ou registro comercial alterado.
+- [x] Testes postgres 34/34 (expectativas 50→187 + cenário novo "lists every person up to 200 and stops there"), diálogo e ficha 19/19, ESLint 0 erros, `help:coverage` 258/258, `permissions:check` sem achado novo (contrato `member-person-picker-visible-people-cap` registrado).
+- [x] Playwright autenticado: `Configurar vínculo` em `/settings/teams` lista 187 opções na abertura e após rolagem — o seletor não para mais na letra C.
+- [ ] `permissions:check` mantém 2 achados pré-existentes (hashes de `src/integrations/supabase/types.ts` e `previewAuthStorage.ts` nos contratos) e o typecheck automático traz 14 erros de tipo `Json` em 9 arquivos não relacionados — ambos anteriores a esta entrega; corrigir exige liberação do usuário.
+- [ ] Seletor de membros do mesmo diálogo segue com teto de 50 (outro escopo, não pedido).
