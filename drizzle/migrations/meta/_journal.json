@@ -3634,6 +3634,13 @@
       "when": 1796089923601,
       "tag": "0518_member_person_view_as_test_boundary",
       "breakpoints": true
+    },
+    {
+      "idx": 519,
+      "version": "7",
+      "when": 1796117458129,
+      "tag": "0519_member_person_context_read_performance",
+      "breakpoints": true
     }
   ]
 }

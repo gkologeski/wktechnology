@@ -8,7 +8,7 @@ route_pattern: /people/$id
 min_permission: techpeople.member_links.view.workspace
 audience: internal
 sort_order: 12
-version: 1
+version: 2
 is_published: true
 ---
 # Vincular Pessoa e usuário do TechERP
@@ -17,7 +17,7 @@ is_published: true
 
 **Quem pode fazer:** Consultar exige **Consultar vínculo entre pessoa e membro** e acesso à Pessoa. Gerenciar exige **Gerenciar vínculo entre pessoa e membro**, administração ativa do workspace, **Gerenciar membros** e edição das Pessoas envolvidas. Negação, acesso somente leitura e restrições de campos permanecem válidos.
 
-**Onde fica:** Configurações > Pessoas & Acesso > Membros > **Pessoa / vínculo**, ou TechPeople > Pessoas > ficha > **Pessoa e acesso ao TechERP**.
+**Onde fica:** Configurações > Pessoas & Acesso > Membros > coluna **Pessoa no TechPeople** > **Configurar vínculo**, ou TechPeople > Pessoas > ficha > **Acesso ao TechERP** > **Gerenciar vínculo da conta**.
 
 **Antes de começar:** Confirme o workspace, o membro e a Pessoa; tenha autorização específica para ambos os registros.
 
@@ -59,6 +59,7 @@ A admissão integrada continua vinculando a Pessoa ao usuário no aceite autenti
 - **Vínculo mudou**: recarregue e confira a revisão atual antes de salvar.
 - **Pessoa já vinculada / contratação governada**: confirme o membro correto ou siga a admissão/desligamento; não altere IDs ou contorne permissões.
 - **Convite precisa ser revisado**: o administrador deve escolher a Pessoa ou justificar a exceção e emitir um novo convite.
+- **Não foi possível consultar o vínculo ou a regra**: use **Tentar novamente**. Enquanto a consulta não concluir, os controles permanecem bloqueados. Não crie outra Pessoa, não mude permissões e não refaça vínculos para resolver uma falha de carregamento.
 
 ## Relacionados
 
