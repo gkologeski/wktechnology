@@ -8,7 +8,7 @@ route_pattern: /people/$id
 min_permission: techpeople.people.view.own
 audience: internal
 sort_order: 11
-version: 4
+version: 5
 is_published: true
 ---
 # Usar a ficha da pessoa
@@ -42,7 +42,7 @@ is_published: true
 
 ## Usuário do TechERP
 
-Na ficha, **Pessoa e acesso ao TechERP** mostra o usuário vinculado somente a quem possui a permissão específica e pode consultar a Pessoa. **Gerenciar vínculo** também exige administração de membros e edição das Pessoas envolvidas. Alterar o perfil comum preserva o vínculo, o gestor e a origem de candidato.
+Na ficha, **Acesso ao TechERP** mostra o usuário vinculado somente a quem possui a permissão específica e pode consultar a Pessoa. **Gerenciar vínculo da conta** também exige administração de membros e edição das Pessoas envolvidas. Alterar o perfil comum preserva o vínculo, o gestor e a origem de candidato.
 
 Uma Pessoa pode corresponder a apenas um membro por workspace. Selecionar, substituir ou classificar uma exceção exige conferência e motivo; a ação não admite o profissional, não ativa a conta e não altera cargos. Contratações governadas continuam pelo fluxo de admissão/desligamento.
 

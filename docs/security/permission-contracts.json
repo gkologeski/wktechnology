@@ -35182,7 +35182,8 @@
         "src/components/people/member-person-link-card.tsx": "10c9daca69755585836ada5af9e1588cb2230496a28403c9a89e8c9ac5410899",
         "src/components/teams/member-person-link-dialog.tsx": "833dfdea07064eddb5b4a3e5de9cda737e576782c844f375ca6ca80e7ea720d8",
         "src/components/teams/member-person-policy-card.tsx": "d9e7501110dc24266098af1ee336b18b65414eb56cc4fdc26dd563ea3f1c8e58",
-        "src/lib/people/member-links.functions.ts": "ec7ac3df804cd50cc18de3d06795050489b5790d953601475bd7652254634ffa"
+        "src/lib/people/member-links.functions.ts": "ec7ac3df804cd50cc18de3d06795050489b5790d953601475bd7652254634ffa",
+        "drizzle/migrations/0519_member_person_context_read_performance.sql": "2452ad7e608d3f0514c8ff62e402c1e9074f83673fd29b4026956bf45830ffa1"
       },
       "controls": [
         {
@@ -35282,9 +35283,17 @@
         {
           "file": "drizzle/migrations/0516_workspace_member_people_links.sql",
           "symbol": "member_person_private.invite_identity_guard"
+        },
+        {
+          "file": "drizzle/migrations/0519_member_person_context_read_performance.sql",
+          "symbol": "member_person_private.visible_people"
+        },
+        {
+          "file": "drizzle/migrations/0519_member_person_context_read_performance.sql",
+          "symbol": "member_person_private.visible_person"
         }
       ],
-      "rationale": "Canonical per-workspace people.profile_id identity; no guessed matches or new access grants. Dedicated effective keys, active membership, current workspace, admin, HR row RLS/masking and read-only gates precede audited CAS mutations. Bounded minimal selectors never return private HR fields. Default-off workspace policy only constrains new activations; existing active unlinked members remain operational. Generic HR edits preserve omitted references and cannot change profile identity. Canonical hiring acceptance remains transactional.  Direct authenticated invitation writes validate the actual actor and cannot forge inviter, token, recipient, hiring origin or acceptance. New identity columns have no anon/authenticated SELECT; only the original explicit columns retain their former RLS. Stale invitations cannot replace an existing Person, including same-account historical reinvitation."
+      "rationale": "Canonical per-workspace people.profile_id identity; no guessed matches or new access grants. Dedicated effective keys, active membership, current workspace, admin, HR row RLS/masking and read-only gates precede audited CAS mutations. Bounded minimal selectors never return private HR fields. Default-off workspace policy only constrains new activations; existing active unlinked members remain operational. Generic HR edits preserve omitted references and cannot change profile identity. Canonical hiring acceptance remains transactional.  Direct authenticated invitation writes validate the actual actor and cannot forge inviter, token, recipient, hiring origin or acceptance. New identity columns have no anon/authenticated SELECT; only the original explicit columns retain their former RLS. Stale invitations cannot replace an existing Person, including same-account historical reinvitation. Identity projection readers reuse the existing canonical workspace-wide HR fast path, retain restricted-row fallbacks under the same non-login RLS subject and evaluate the unchanged, hash-pinned full-name mask once per query. Search, ordering and limits use only authorized names; owner/ACLs, role grants and identity links remain unchanged."
     },
     {
       "resources": [

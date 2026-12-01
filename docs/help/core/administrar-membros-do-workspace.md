@@ -8,7 +8,7 @@ route_pattern: /settings/teams
 min_permission: system.members.view.workspace
 audience: internal
 sort_order: 171
-version: 3
+version: 4
 is_published: true
 ---
 # Administrar membros do workspace
@@ -23,13 +23,13 @@ is_published: true
 
 ## Passo a passo
 1. Abra Configurações > Pessoas & Acesso > Membros.
-2. Consulte os membros e o estado do vínculo. Com a permissão específica, use **Pessoa / vínculo** para conferir o cadastro do TechPeople; "indisponível" não significa ausência de vínculo.
+2. Consulte os membros e a coluna **Pessoa no TechPeople**. Com a permissão específica, use **Configurar vínculo** para conferir o cadastro; "indisponível" não significa ausência de vínculo.
 3. Revise o usuário antes de convidar, editar ou desativar pelo controle disponível.
 4. Confira os efeitos da confirmação no diálogo de desativação.
 
 ## Pessoa vinculada e regra do workspace
 
-Administradores autorizados podem abrir **Pessoa / vínculo**, selecionar uma Pessoa existente e justificar a alteração. Para criar o cadastro, use o formulário oficial de Pessoas e retorne para conferir o vínculo; o cadastro não vincula nem ativa a conta automaticamente.
+Administradores autorizados podem abrir **Configurar vínculo**, selecionar uma Pessoa existente e justificar a alteração. Para criar o cadastro, use o formulário oficial de Pessoas e retorne para conferir o vínculo; o cadastro não vincula nem ativa a conta automaticamente.
 
 Em **Vínculo obrigatório para colaboradores**, ative a regra deste workspace somente após revisar o motivo. A regra vale para novos colaboradores e reativações. Contas já ativas continuam funcionando e aparecem para regularização; não há associação automática por nome ou e-mail. Usuários externos e contas técnicas exigem classificação explícita e justificativa. Nenhuma permissão de cargo é concedida por essa escolha.
 

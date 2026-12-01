@@ -38,6 +38,8 @@ let endpoint = "",
   started = false;
 let db: ReturnType<typeof postgres>;
 let clientOptions: postgres.Options<Record<string, postgres.PostgresType>>;
+let readerCatalogBefore: unknown;
+let securityFingerprintBefore: string;
 const dockerRun = (...args: string[]) =>
   execFileSync(docker, ["--host", endpoint, ...args], {
     encoding: "utf8",
@@ -294,6 +296,47 @@ beforeAll(async () => {
     "0518_member_person_view_as_test_boundary.sql",
   ])
     await db.unsafe(readFileSync("drizzle/migrations/" + file, "utf8"));
+  readerCatalogBefore = (
+    await db`select jsonb_agg(jsonb_build_object('signature',p.oid::regprocedure::text,'owner',p.proowner,'acl',p.proacl,'security_definer',p.prosecdef,'config',p.proconfig) order by p.oid::regprocedure::text) value
+      from pg_proc p where p.oid in('member_person_private.visible_people(uuid,text)'::regprocedure,'member_person_private.visible_person(uuid,uuid)'::regprocedure)`
+  )[0].value;
+  securityFingerprintBefore = (
+    await db`select member_person_private.security_fingerprint() value`
+  )[0].value;
+  await db.unsafe(
+    readFileSync("drizzle/migrations/0519_member_person_context_read_performance.sql", "utf8"),
+  );
+  // Keep the prior readers only inside this disposable fixture for equivalence.
+  await db.unsafe("GRANT CREATE ON SCHEMA member_person_private TO techerp_api_subject");
+  for (const [name, args] of [
+    ["visible_people", "uuid,text"],
+    ["visible_person", "uuid,uuid"],
+  ]) {
+    await db.unsafe(
+      sourceFunction(
+        "drizzle/migrations/0516_workspace_member_people_links.sql",
+        "member_person_private." + name,
+      ).replace(
+        "FUNCTION member_person_private." + name + "(",
+        "FUNCTION member_person_private.legacy_" + name + "(",
+      ),
+    );
+    await db.unsafe(
+      "ALTER FUNCTION member_person_private.legacy_" +
+        name +
+        "(" +
+        args +
+        ") OWNER TO techerp_api_subject",
+    );
+    await db.unsafe(
+      "REVOKE ALL ON FUNCTION member_person_private.legacy_" +
+        name +
+        "(" +
+        args +
+        ") FROM PUBLIC,anon,authenticated,service_role",
+    );
+  }
+  await db.unsafe("REVOKE CREATE ON SCHEMA member_person_private FROM techerp_api_subject");
 }, 120000);
 
 afterAll(async () => {
@@ -357,6 +400,35 @@ async function link(
 }
 async function policy(tx: postgres.TransactionSql, required = true, revision = 0) {
   return (await tx`select member_person_policy_set(${W},${required},${revision},${why}) r`)[0].r;
+}
+
+async function peopleReader(tx: postgres.TransactionSql, legacy = false, search = "") {
+  await tx.unsafe("SET LOCAL ROLE techerp_api_subject");
+  return legacy
+    ? (await tx`select member_person_private.legacy_visible_people(${W},${search}) value`)[0].value
+    : (await tx`select member_person_private.visible_people(${W},${search}) value`)[0].value;
+}
+async function personReader(tx: postgres.TransactionSql, id = P, legacy = false) {
+  await tx.unsafe("SET LOCAL ROLE techerp_api_subject");
+  return legacy
+    ? (await tx`select member_person_private.legacy_visible_person(${W},${id}) value`)[0].value
+    : (await tx`select member_person_private.visible_person(${W},${id}) value`)[0].value;
+}
+async function viewerRole(tx: postgres.TransactionSql, keys: string[]) {
+  const role = randomUUID();
+  await tx`insert into job_roles(id,workspace_id) values(${role},${W})`;
+  await tx`insert into user_job_roles(role_id,user_id,workspace_id) values(${role},${V},${W})`;
+  for (const key of keys)
+    await tx`insert into job_role_permission_overrides(workspace_id,role_id,permission_key,effect) values(${W},${role},${key},'grant')`;
+  return role;
+}
+async function trackedCalls(tx: postgres.TransactionSql, signature: string) {
+  await tx.unsafe("RESET ROLE");
+  return Number(
+    (
+      await tx`select coalesce((select calls from pg_stat_xact_user_functions where funcid=to_regprocedure(${signature})),0) value`
+    )[0].value,
+  );
 }
 
 it("allows an authorized active workspace administrator", async () =>
@@ -975,4 +1047,260 @@ it("direct invitation identity edits use the real actor permissions even with sp
     expect(
       (await tx`select person_id from workspace_invites where id=${invite}`)[0].person_id,
     ).toBe(P2);
+  }));
+
+it("preserves reader owners ACLs and the global HR security fingerprint", async () => {
+  const catalog = (
+    await db`select jsonb_agg(jsonb_build_object('signature',p.oid::regprocedure::text,'owner',p.proowner,'acl',p.proacl,'security_definer',p.prosecdef,'config',p.proconfig) order by p.oid::regprocedure::text) value
+      from pg_proc p where p.oid in('member_person_private.visible_people(uuid,text)'::regprocedure,'member_person_private.visible_person(uuid,uuid)'::regprocedure)`
+  )[0].value;
+  expect(catalog).toEqual(readerCatalogBefore);
+  expect((await db`select member_person_private.security_fingerprint() value`)[0].value).toBe(
+    securityFingerprintBefore,
+  );
+  expect(
+    (
+      await db`select encode(sha256(convert_to(pg_get_functiondef('public.shared_field_mask_row(text,jsonb)'::regprocedure),'UTF8')),'hex') value`
+    )[0].value,
+  ).toBe("c9c2521678d1ade147b6d1a52d5ab0486f9d3c039d1724ea6465ef3e88664a30");
+});
+
+it("keeps legacy own and team HR results while denying ungranted rows", async () =>
+  rollback(async (tx) => {
+    await tx`update people set owner_id=${V} where id=${P}`;
+    await tx`update people set owner_id=${T} where id=${P2}`;
+    const role = await viewerRole(tx, [
+      "techpeople.people.view.own",
+      "techpeople.people.update.own",
+    ]);
+    await login(tx, V);
+    const own = await peopleReader(tx);
+    expect(own).toEqual(await peopleReader(tx, true));
+    expect(own.map((row: { id: string }) => row.id)).toEqual([P]);
+    expect(await personReader(tx, P2)).toBeNull();
+    await tx.unsafe("RESET ROLE");
+    const group = randomUUID();
+    await tx`insert into user_groups(id,workspace_id) values(${group},${W})`;
+    await tx`insert into user_group_members(group_id,user_id) values(${group},${V}),(${group},${T})`;
+    for (const key of ["techpeople.people.view.team", "techpeople.people.update.team"])
+      await tx`insert into job_role_permission_overrides(workspace_id,role_id,permission_key,effect) values(${W},${role},${key},'grant')`;
+    await login(tx, V);
+    const team = await peopleReader(tx);
+    expect(team).toEqual(await peopleReader(tx, true));
+    expect(team.map((row: { id: string }) => row.id).sort()).toEqual([P, P2].sort());
+    expect(await personReader(tx, PH)).toBeNull();
+    expect(await personReader(tx, PB)).toBeNull();
+  }));
+
+it("does not let the workspace fast path defeat update deny or narrower own grants", async () =>
+  rollback(async (tx) => {
+    await tx`update people set owner_id=${V} where id=${P}`;
+    const role = await viewerRole(tx, ["techpeople.people.view.workspace"]),
+      set = randomUUID();
+    await tx`insert into permission_sets(id,workspace_id,module) values(${set},${W},'fixture')`;
+    await tx`insert into user_permission_sets(user_id,set_id,workspace_id) values(${V},${set},${W})`;
+    await tx`insert into permission_set_items(set_id,permission_key) values(${set},'techpeople.people.update.workspace'),(${set},'techpeople.people.view.workspace')`;
+    await tx`insert into job_role_permission_overrides(workspace_id,role_id,permission_key,effect) values(${W},${role},'techpeople.people.update.workspace','deny')`;
+    await login(tx, V);
+    expect(await peopleReader(tx)).toEqual([]);
+    expect(await peopleReader(tx, true)).toEqual([]);
+    expect(await personReader(tx)).toEqual(await personReader(tx, P, true));
+    expect((await personReader(tx)).id).toBe(P);
+    await tx.unsafe("RESET ROLE");
+    await tx`update job_role_permission_overrides set effect='deny' where role_id=${role} and permission_key='techpeople.people.view.workspace'`;
+    for (const key of ["techpeople.people.view.own", "techpeople.people.update.own"])
+      await tx`insert into job_role_permission_overrides(workspace_id,role_id,permission_key,effect) values(${W},${role},${key},'grant')`;
+    await login(tx, V);
+    const own = await peopleReader(tx);
+    expect(own).toEqual(await peopleReader(tx, true));
+    expect(own.map((row: { id: string }) => row.id)).toEqual([P]);
+    expect(await personReader(tx, P2)).toBeNull();
+  }));
+
+it("matches canonical name masking before filtering sorting and limiting", async () =>
+  rollback(async (tx) => {
+    const role = await viewerRole(tx, [
+      "techpeople.people.view.workspace",
+      "techpeople.people.update.workspace",
+    ]);
+    for (const mode of ["hidden", "masked", "readonly"]) {
+      await tx.unsafe("RESET ROLE");
+      await tx`delete from field_permission_rules where workspace_id=${W} and role_id=${role}`;
+      await tx`insert into field_permission_rules(resource,field,mode,workspace_id,role_id) values('techpeople.people','full_name',${mode},${W},${role})`;
+      await login(tx, V);
+      const result = await peopleReader(tx, false, "Pessoa");
+      expect(result).toEqual(await peopleReader(tx, true, "Pessoa"));
+      expect(await personReader(tx)).toEqual(await personReader(tx, P, true));
+      if (mode === "readonly")
+        expect(result.some((row: { id: string }) => row.id === P)).toBe(true);
+      else {
+        expect(result).toEqual([]);
+        expect(await personReader(tx)).toBeNull();
+        expect(JSON.stringify(result)).not.toContain(P);
+      }
+    }
+  }));
+
+it("keeps read-only simulation read access while denying picker update access", async () =>
+  rollback(async (tx) => {
+    await viewerRole(tx, [
+      "techpeople.people.view.workspace",
+      "techpeople.people.update.workspace",
+    ]);
+    const session = randomUUID();
+    await tx`insert into view_as_sessions(session_id,mode) values(${session},'role')`;
+    await login(tx, V, "authenticated", session);
+    expect(await peopleReader(tx)).toEqual([]);
+    expect(await peopleReader(tx, true)).toEqual([]);
+    expect((await personReader(tx)).id).toBe(P);
+    expect(await personReader(tx)).toEqual(await personReader(tx, P, true));
+  }));
+
+it("fails closed on an unreviewed canonical value-transforming mask and restores instrumentation", async () =>
+  rollback(async (tx) => {
+    const definition = (
+      await tx`select pg_get_functiondef('public.shared_field_mask_row(text,jsonb)'::regprocedure) value`
+    )[0].value;
+    const readerBefore = (
+      await tx`select pg_get_functiondef('member_person_private.visible_people(uuid,text)'::regprocedure) value`
+    )[0].value;
+    try {
+      await tx.unsafe(`CREATE OR REPLACE FUNCTION public.shared_field_mask_row(t text,j jsonb) RETURNS jsonb
+        LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path=public,pg_temp AS $$
+        BEGIN
+          IF j->>'full_name'='member-person-name-canary' THEN RETURN j;END IF;
+          RETURN jsonb_set(j,ARRAY['full_name'],to_jsonb('transformed-name'::text));
+        END $$`);
+      await denied(
+        tx,
+        () =>
+          tx.unsafe(
+            readFileSync(
+              "drizzle/migrations/0519_member_person_context_read_performance.sql",
+              "utf8",
+            ),
+          ),
+        "55000",
+      );
+      expect(
+        (
+          await tx`select pg_get_functiondef('member_person_private.visible_people(uuid,text)'::regprocedure) value`
+        )[0].value,
+      ).toBe(readerBefore);
+      await login(tx);
+      expect(await peopleReader(tx)).toEqual([]);
+      expect(await personReader(tx)).toBeNull();
+      expect((await peopleReader(tx, true))[0].label).toBe("transformed-name");
+    } finally {
+      await tx.unsafe("RESET ROLE");
+      await tx.unsafe(definition);
+      expect(
+        (
+          await tx`select pg_get_functiondef('public.shared_field_mask_row(text,jsonb)'::regprocedure) value`
+        )[0].value,
+      ).toBe(definition);
+    }
+  }));
+
+it("bounds resolver work for 187 people 250 members and 2905 permission keys", async () =>
+  rollback(async (tx) => {
+    const initial = (
+      await tx`select (select count(*)::int from workspace_members where workspace_id=${W}) members,
+      (select count(*)::int from workspace_members where workspace_id=${W} and status='active') active,
+      (select count(*)::int from people where workspace_id=${W}) people,
+      (select count(*)::int from people where workspace_id=${W} and profile_id is not null) links,
+      (select count(*)::int from permissions) keys`
+    )[0];
+    const memberId = (n: number) => "50000000-1111-4111-8111-" + String(n).padStart(12, "0");
+    const personId = (n: number) => "60000000-1111-4111-8111-" + String(n).padStart(12, "0");
+    await tx`insert into profiles(id,active_workspace_id,full_name) select ('50000000-1111-4111-8111-'||lpad(n::text,12,'0'))::uuid,${W},'Membro de escala '||n from generate_series(1,${250 - initial.members}) n`;
+    await tx`insert into workspace_members(workspace_id,user_id,status) select ${W},('50000000-1111-4111-8111-'||lpad(n::text,12,'0'))::uuid,case when n<=${16 - initial.active} then 'active' else 'inactive' end from generate_series(1,${250 - initial.members}) n`;
+    await tx`insert into people(id,workspace_id,owner_id,full_name) select ('60000000-1111-4111-8111-'||lpad(n::text,12,'0'))::uuid,${W},${A},'Pessoa escala '||lpad(n::text,4,'0') from generate_series(1,${187 - initial.people}) n`;
+    for (let n = 1; n <= 7 - initial.links; n++)
+      await tx`select member_person_private.set_identity(${W},${memberId(n + 16 - initial.active)},${personId(n)},'collaborator',${why},${A},'manual')`;
+    await tx`insert into permissions(key) select 'scale.fixture.'||lpad(n::text,5,'0') from generate_series(1,${2905 - initial.keys}) n`;
+    await tx.unsafe("SET LOCAL track_functions='all'");
+    await login(tx);
+    const maskBefore = await trackedCalls(tx, "public.shared_field_mask_row(text,jsonb)"),
+      fallbackBefore = await trackedCalls(tx, "public.hr_record_access(text,text,uuid)");
+    const pickerStart = performance.now();
+    const options = await peopleReader(tx);
+    const pickerDurationMs = performance.now() - pickerStart;
+    expect(options).toHaveLength(50);
+    expect((await trackedCalls(tx, "public.shared_field_mask_row(text,jsonb)")) - maskBefore).toBe(
+      1,
+    );
+    expect(
+      (await trackedCalls(tx, "public.hr_record_access(text,text,uuid)")) - fallbackBefore,
+    ).toBe(0);
+    await login(tx);
+    const contextMaskBefore = await trackedCalls(tx, "public.shared_field_mask_row(text,jsonb)"),
+      contextFallbackBefore = await trackedCalls(tx, "public.hr_record_access(text,text,uuid)");
+    await login(tx);
+    const contextStart = performance.now();
+    const result = await context(tx, null);
+    const contextDurationMs = performance.now() - contextStart;
+    expect(result.links).toHaveLength(250);
+    expect(result.links.filter((row: { person: unknown }) => row.person)).toHaveLength(7);
+    expect(result.people).toHaveLength(50);
+    const contextMaskCalls =
+      (await trackedCalls(tx, "public.shared_field_mask_row(text,jsonb)")) - contextMaskBefore;
+    expect(contextMaskCalls).toBe(8);
+    expect(
+      (await trackedCalls(tx, "public.hr_record_access(text,text,uuid)")) - contextFallbackBefore,
+    ).toBe(0);
+    await login(tx);
+    const personContextStart = performance.now();
+    const personResult = await context(tx, null, PH);
+    const personContextDurationMs = performance.now() - personContextStart;
+    expect(personResult.links).toHaveLength(1);
+    expect(personResult.links[0].person.id).toBe(PH);
+    expect(personResult.people).toHaveLength(50);
+    const originalSql = sourceFunction(
+      "drizzle/migrations/0519_member_person_context_read_performance.sql",
+      "member_person_private.visible_people",
+    );
+    const sqlBody = originalSql
+      .slice(originalSql.indexOf("AS $$") + 5, originalSql.lastIndexOf("$$"))
+      .replace(/\bw\b/g, () => "$1::uuid")
+      .replace(/\bp_search\b/g, () => "$2::text");
+    await login(tx);
+    await tx.unsafe("SET LOCAL ROLE techerp_api_subject");
+    const explained = await tx.unsafe("EXPLAIN(ANALYZE,BUFFERS,VERBOSE,FORMAT JSON) " + sqlBody, [
+      W,
+      "",
+    ]);
+    const plan = explained[0]["QUERY PLAN"][0];
+    const nodes: Record<string, unknown>[] = [];
+    const visit = (node: Record<string, unknown>) => {
+      nodes.push(node);
+      for (const child of (node.Plans ?? []) as Record<string, unknown>[]) visit(child);
+    };
+    visit(plan.Plan);
+    const workspaceGrants = nodes.filter(
+      (node) =>
+        node["Node Type"] === "ProjectSet" &&
+        (node.Output as string[] | undefined)?.some((value) =>
+          value.includes("hr_people_full_workspaces("),
+        ),
+    );
+    expect(workspaceGrants).toHaveLength(3);
+    expect(workspaceGrants.every((node) => Number(node["Actual Loops"]) <= 1)).toBe(true);
+    console.info(
+      "Member/person bounded read",
+      JSON.stringify({
+        people: 187,
+        members: 250,
+        permissionKeys: 2905,
+        linked: 7,
+        pickerMaskCalls: 1,
+        contextMaskCalls,
+        fallbackCalls: 0,
+        workspaceGrantHashedSubplans: workspaceGrants.length,
+        pickerDurationMs,
+        contextDurationMs,
+        personContextDurationMs,
+        executionMs: plan["Execution Time"],
+      }),
+    );
   }));
