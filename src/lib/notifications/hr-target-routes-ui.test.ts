@@ -135,6 +135,9 @@ vi.mock("@/lib/people/documents.functions", () => ({
   createDocumentUpload: state.mutation,
 }));
 vi.mock("@/components/people/person-role-picker", () => ({ PersonRolePicker: () => null }));
+vi.mock("@/components/people/member-person-link-card", () => ({
+  MemberPersonLinkCard: () => null,
+}));
 vi.mock("@/components/people/goals-panel", () => ({ GoalsPanel: () => null }));
 vi.mock("@/components/people/one-on-ones-panel", () => ({ OneOnOnesPanel: () => null }));
 vi.mock("@/components/people/reviews-panel", () => ({ ReviewsPanel: () => null }));

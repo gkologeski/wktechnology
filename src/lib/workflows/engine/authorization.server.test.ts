@@ -38,6 +38,47 @@ function client(allow: boolean) {
   return { db: { rpc, from } as never, rpc, from, writes };
 }
 describe("workflow authorization boundary", () => {
+  it.each(["revoke_access", "disconnect_integrations", "transfer_portfolio"] as const)(
+    "%s requires current member-management authorization in addition to the source workflow",
+    async (type) => {
+      const c = client(true);
+      await authorizeWorkflowStep(c.db, { ...ctx(), entity: "people" }, { type } as WorkflowAction);
+      expect(c.rpc).toHaveBeenCalledWith(
+        "sales_worker_authorize",
+        expect.objectContaining({
+          p_source: "workflows",
+          p_id: "wf-1",
+          p_refs: expect.arrayContaining([{ resource: "system.members", action: "manage" }]),
+        }),
+      );
+    },
+  );
+  it.each(["revoke_access", "disconnect_integrations", "transfer_portfolio"] as const)(
+    "%s stops at the real engine boundary when member management is denied, before reading or mutating a person",
+    async (type) => {
+      const c = client(true);
+      c.rpc.mockImplementation(async (_name, args) => ({
+        data: !(args.p_refs as Array<{ resource?: string; action?: string }> | undefined)?.some(
+          (ref) => ref.resource === "system.members" && ref.action === "manage",
+        ),
+        error: null,
+      }));
+      const result = await runActions(c.db, [{ type } as WorkflowAction], {
+        ...ctx(),
+        entity: "people",
+      });
+      expect(result.hadError).toBe(true);
+      expect(result.log[0].error).toContain("sem permissão atual");
+      expect(c.rpc).toHaveBeenCalledWith(
+        "sales_worker_authorize",
+        expect.objectContaining({
+          p_refs: expect.arrayContaining([{ resource: "system.members", action: "manage" }]),
+        }),
+      );
+      expect(c.from).not.toHaveBeenCalled();
+      expect(c.writes).toEqual([]);
+    },
+  );
   it("removes credential fields from nested snapshots without changing business data", () => {
     const input = {
       name: "Cliente",

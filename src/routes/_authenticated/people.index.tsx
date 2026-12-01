@@ -1,3 +1,6 @@
+import { useAuth } from "@/lib/auth";
+import { usePersonCreateIntent } from "@/components/people/use-person-create-intent";
+import { readViewAs } from "@/lib/view-as-client";
 import { useHrPrivateAccess } from "@/lib/access-control/use-hr-private-access";
 import { useHrCapabilities } from "@/lib/access-control/use-hr-capabilities";
 import { HrScreenAccess, HrAccessError } from "@/components/hr-access";
@@ -12,7 +15,7 @@ import { GridListShell } from "@/components/grid/grid-list-shell";
 import { GridListToolbar } from "@/components/grid/grid-list-toolbar";
 import { SortableTableHead } from "@/components/grid/sortable-table-head";
 import { useClientSort } from "@/lib/grid-client-sort";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -71,8 +74,21 @@ import { ViewModeToggle } from "@/components/kanban/view-mode-toggle";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { IsoDatePicker } from "@/components/iso-date-picker";
 export const Route = createFileRoute("/_authenticated/people/")({
-  validateSearch: (search: Record<string, unknown>): { view?: "table" | "kanban" } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { view?: "table" | "kanban"; create?: boolean; memberLinkUserId?: string } => ({
     view: search.view === "kanban" ? "kanban" : "table",
+    create:
+      search.create === true || search.create === "true" || search.create === "1"
+        ? true
+        : undefined,
+    memberLinkUserId:
+      typeof search.memberLinkUserId === "string" &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        search.memberLinkUserId,
+      )
+        ? search.memberLinkUserId
+        : undefined,
   }),
   head: () => ({
     meta: [
@@ -151,14 +167,27 @@ function PeoplePage() {
 }
 
 function PeoplePageContent() {
-  const { canAny, workspaceId } = usePermissions();
+  const permissions = usePermissions();
+  const { canAny, workspaceId } = permissions;
+  const { user, loading: authLoading } = useAuth();
+  const viewAs = readViewAs();
+  const personDraftKey = JSON.stringify([
+    user?.id,
+    workspaceId,
+    [...permissions.permissions].sort(),
+    viewAs?.viewId,
+    viewAs?.mode,
+    viewAs?.readOnly,
+    viewAs?.expiresAt,
+  ]);
   const qc = useQueryClient();
   const list = useServerFn(listPeople);
   const upsertFn = useServerFn(upsertPerson);
 
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<string>("all");
-  const [openNew, setOpenNew] = useState(false);
+  const searchParams = Route.useSearch();
+  const navigate = Route.useNavigate();
   const { assignee, setAssignee, filterRows } = useAssigneeFilter();
 
   const {
@@ -217,12 +246,28 @@ function PeoplePageContent() {
     "people",
     allRows.map((p) => p.id),
   );
-  const canCreate = canAny(["techpeople.people.create.workspace", "techpeople.people.create.own"]);
+  const canCreate =
+    !permissions.isLoading &&
+    !permissions.isError &&
+    !!user &&
+    !!workspaceId &&
+    !viewAs?.readOnly &&
+    viewAs?.mode !== "role" &&
+    canAny(["techpeople.people.create.workspace", "techpeople.people.create.own"]);
+  const { open: openNew, setOpen: setOpenNew } = usePersonCreateIntent({
+    requested: !!searchParams.create,
+    principal:
+      user && workspaceId
+        ? JSON.stringify([user.id, workspaceId, viewAs?.viewId, viewAs?.mode])
+        : null,
+    identity: personDraftKey,
+    pending: authLoading || permissions.isLoading,
+    canCreate,
+  });
   const selection = useGridSelection(rows as Array<(typeof rows)[number] & { id: string }>);
   const selectAllFiltered = () => selection.setSelectedIds(new Set(rows.map((r) => r.id)));
 
   const view = Route.useSearch().view ?? "table";
-  const navigate = Route.useNavigate();
   const setView = (v: "table" | "kanban") =>
     void navigate({ to: ".", search: (prev) => ({ ...prev, view: v }) });
   const canUpdatePerson = rows.some((p) => access.for(p.id).can_update);
@@ -515,8 +560,18 @@ function PeoplePageContent() {
       )}
 
       <NewPersonDialog
-        open={openNew && canCreate}
-        onOpenChange={setOpenNew}
+        key={`${personDraftKey}:${canCreate}`}
+        open={openNew}
+        onOpenChange={(value) => {
+          setOpenNew(value);
+          if (!value && searchParams.memberLinkUserId)
+            void navigate({
+              to: "/settings/teams",
+              search: { memberLinkUserId: searchParams.memberLinkUserId },
+            });
+          else if (!value && searchParams.create)
+            void navigate({ search: { view: searchParams.view } });
+        }}
         onSaved={() => {
           qc.invalidateQueries({ queryKey: ["people"] });
           toast.success("Pessoa cadastrada");
@@ -558,6 +613,13 @@ function NewPersonDialog({
   const [currency, setCurrency] = useState("BRL");
   const [tags, setTags] = useState("");
   const [notes, setNotes] = useState("");
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
 
   function reset() {
     setFullName("");
@@ -613,11 +675,14 @@ function NewPersonDialog({
         },
       }),
     onSuccess: () => {
+      if (!alive.current) return;
       reset();
       onOpenChange(false);
       onSaved();
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => {
+      if (alive.current) toast.error(e.message);
+    },
   });
 
   return (

@@ -109,7 +109,12 @@ export async function listOptions(
   };
 }
 
-async function ensureTestUser(workspaceId: string, roleId: string, roleName: string) {
+async function ensureTestUser(
+  workspaceId: string,
+  roleId: string,
+  roleName: string,
+  actorId: string,
+) {
   // Cada visita recebe uma conta exclusiva: nunca reativar sessões ou dados antigos.
   const email = `ver-como+${randomBytes(12).toString("hex")}@teste.wktechnology.invalid`;
   const fullName = `[Teste] ${roleName}`;
@@ -125,17 +130,17 @@ async function ensureTestUser(workspaceId: string, roleId: string, roleName: str
   await admin
     .from("profiles")
     .upsert({ id: uid, full_name: fullName, active_workspace_id: workspaceId });
-  const { error: mErr } = await admin.from("workspace_members").upsert(
-    {
-      workspace_id: workspaceId,
-      user_id: uid,
-      role: "member",
-      status: "active",
-      is_test_user: true,
-    },
-    { onConflict: "workspace_id,user_id" },
-  );
-  if (mErr) throw new Error(`Falha ao preparar usuário de teste: ${mErr.message}`);
+  const { error: mErr } = await admin.rpc("member_person_prepare_test_member", {
+    w: workspaceId,
+    p_actor: actorId,
+    p_user: uid,
+    p_role: roleId,
+  });
+  if (mErr) {
+    // uid belongs to the temporary account created above, never to an existing user.
+    await admin.auth.admin.deleteUser(uid);
+    throw new Error(`Falha ao preparar usuário de teste: ${mErr.message}`);
+  }
   await admin.from("user_job_roles").delete().eq("workspace_id", workspaceId).eq("user_id", uid);
   const { error: rErr } = await admin.from("user_job_roles").insert({
     user_id: uid,
@@ -304,7 +309,7 @@ export async function start(
       .eq("workspace_id", workspaceId)
       .maybeSingle();
     if (!role) throw new Error("Papel não encontrado neste workspace.");
-    targetId = await ensureTestUser(workspaceId, role.id, role.name);
+    targetId = await ensureTestUser(workspaceId, role.id, role.name, userId);
     label = `papel ${role.name}`;
   }
 

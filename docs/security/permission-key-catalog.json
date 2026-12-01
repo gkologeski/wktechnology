@@ -2904,7 +2904,9 @@
     "techservice.tickets.update.own",
     "techservice.tickets.update.workspace",
     "techservice.tickets.view.own",
-    "techservice.tickets.view.workspace"
+    "techservice.tickets.view.workspace",
+    "techpeople.member_links.view.workspace",
+    "techpeople.member_links.manage.workspace"
   ],
   "additions": {
     "system.communication.subscription_types.view.workspace": {
@@ -3398,6 +3400,12 @@
     },
     "techcontracts.signature_evidence.attest.workspace": {
       "migration": "drizzle/migrations/0511_contract_historical_signature_attestation.sql"
+    },
+    "techpeople.member_links.view.workspace": {
+      "migration": "drizzle/migrations/0516_workspace_member_people_links.sql"
+    },
+    "techpeople.member_links.manage.workspace": {
+      "migration": "drizzle/migrations/0516_workspace_member_people_links.sql"
     }
   }
 }

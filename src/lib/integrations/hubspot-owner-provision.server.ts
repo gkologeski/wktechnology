@@ -106,12 +106,18 @@ export async function setMemberStatus(
   status: "active" | "inactive",
 ): Promise<void> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { error } = await supabaseAdmin
+  const { data: changed, error } = await supabaseAdmin
     .from("workspace_members")
     .update({ status })
     .eq("workspace_id", workspaceId)
-    .eq("user_id", memberId);
+    .eq("user_id", memberId)
+    .select("user_id")
+    .maybeSingle();
   if (error) throw new Error(error.message);
+  if (!changed)
+    throw new Error(
+      "Membro indisponível neste workspace. Nenhuma alteração de acesso foi aplicada.",
+    );
   // Só bloqueia o login se a pessoa não estiver ativa em nenhum outro workspace.
   let ban = status === "active" ? "none" : BAN_FOREVER;
   if (status === "inactive") {

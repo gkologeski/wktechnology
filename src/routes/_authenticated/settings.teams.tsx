@@ -1,9 +1,27 @@
+import { PEOPLE_STATUS_LABELS, type PeopleStatus } from "@/lib/people/people.functions";
+import {
+  useMemberPersonContext,
+  MemberPersonLinkDialog,
+  MEMBER_KIND_LABELS,
+} from "@/components/teams/member-person-link-dialog";
+import { MemberPersonPolicyCard } from "@/components/teams/member-person-policy-card";
+import {
+  MemberInviteIdentityBoundary,
+  MemberLegacyAccountsBoundary,
+} from "@/components/teams/member-person-compatibility";
+import {
+  MEMBER_PERSON_MANAGE,
+  MEMBER_PERSON_VIEW,
+  type MemberIdentityKind,
+} from "@/lib/people/member-links.functions";
+import { SearchCreateField } from "@/components/ui/search-create-field";
+import { Textarea } from "@/components/ui/textarea";
 import { getPublicAppUrl } from "@/lib/app-url";
 import { formatDateTime } from "@/lib/crm";
 // Página /settings/teams — gestão unificada de usuários do workspace.
 // Convite por link (token, tabela workspace_invites) + membros + reassign-on-remove.
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -97,6 +115,15 @@ import { UnlinkedAccountsCard } from "@/components/teams/unlinked-accounts-card"
 import { DeactivateMemberDialog } from "@/components/teams/deactivate-member-dialog";
 
 export const Route = createFileRoute("/_authenticated/settings/teams")({
+  validateSearch: (search: Record<string, unknown>): { memberLinkUserId?: string } => ({
+    memberLinkUserId:
+      typeof search.memberLinkUserId === "string" &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        search.memberLinkUserId,
+      )
+        ? search.memberLinkUserId
+        : undefined,
+  }),
   component: UsersPage,
 });
 
@@ -133,6 +160,27 @@ function initials(name: string, email: string) {
 }
 
 function UsersPage() {
+  const routeSearch = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const memberLinks = useMemberPersonContext({}, true, "member-list");
+  const latestIdentity = useRef(memberLinks.identity);
+  latestIdentity.current = memberLinks.identity;
+  const [draftIdentity, setDraftIdentity] = useState(memberLinks.identity);
+  const [personLinkTarget, setPersonLinkTarget] = useState<string | null>(
+    routeSearch.memberLinkUserId ?? null,
+  );
+  useEffect(() => {
+    if (routeSearch.memberLinkUserId) setPersonLinkTarget(routeSearch.memberLinkUserId);
+  }, [routeSearch.memberLinkUserId]);
+  const closePersonLink = () => {
+    setPersonLinkTarget(null);
+    if (routeSearch.memberLinkUserId) void navigate({ search: {} });
+  };
+  const canManagePersonLinks =
+    !!memberLinks.current?.canManage &&
+    memberLinks.p.can(MEMBER_PERSON_MANAGE) &&
+    memberLinks.p.can("system.members.manage.workspace") &&
+    !memberLinks.readOnly;
   const listFn = useServerFn(listTeamMembers);
   const listInvitesFn = useServerFn(listPendingTeamInvites);
   const inviteFn = useServerFn(createWorkspaceInvite);
@@ -187,8 +235,38 @@ function UsersPage() {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<TeamRole>("member");
   const [invitePermissionSetId, setInvitePermissionSetId] = useState<string>("");
+  const [inviteKind, setInviteKind] = useState<MemberIdentityKind>("collaborator");
+  const [invitePersonId, setInvitePersonId] = useState<string | null>(null);
+  const [invitePersonLabel, setInvitePersonLabel] = useState("");
+  const [invitePersonSearch, setInvitePersonSearch] = useState("");
+  const [inviteSearchDebounced, setInviteSearchDebounced] = useState("");
+  const [inviteReason, setInviteReason] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setInviteSearchDebounced(invitePersonSearch.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [invitePersonSearch]);
+  const invitePeople = useMemberPersonContext(
+    { search: inviteSearchDebounced },
+    inviteOpen && inviteKind === "collaborator",
+    "invite-person-options",
+  );
   const [inviting, setInviting] = useState(false);
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (draftIdentity === memberLinks.identity) return;
+    setInviteOpen(false);
+    setInviteUrl(null);
+    setEmail("");
+    setRole("member");
+    setInvitePermissionSetId("");
+    setInviteKind("collaborator");
+    setInvitePersonId(null);
+    setInvitePersonLabel("");
+    setInvitePersonSearch("");
+    setInviteReason("");
+    setPersonLinkTarget(null);
+    setDraftIdentity(memberLinks.identity);
+  }, [draftIdentity, memberLinks.identity]);
 
   // remove dialog (with reassign)
   const [toRemove, setToRemove] = useState<Row | null>(null);
@@ -332,10 +410,30 @@ function UsersPage() {
   const usersUsed = rows.length;
   const atLimit = usersLimit !== null && usersUsed >= usersLimit;
 
-  const canInvite = !atLimit && email.trim().length > 0 && invitePermissionSetId.length > 0;
+  const identityReady =
+    !!memberLinks.current && typeof memberLinks.current.policyRequired === "boolean";
+  const legacyInviteAllowed =
+    memberLinks.sessionReady &&
+    !memberLinks.readOnly &&
+    memberLinks.p.can("system.members.manage.workspace") &&
+    !memberLinks.p.can(MEMBER_PERSON_VIEW);
+  const inviteIdentityReady =
+    legacyInviteAllowed ||
+    (identityReady &&
+      (inviteKind === "collaborator"
+        ? !memberLinks.current!.policyRequired || !!invitePersonId
+        : inviteReason.trim().length >= 10));
+  const canInvite =
+    memberLinks.sessionReady &&
+    !memberLinks.readOnly &&
+    !atLimit &&
+    email.trim().length > 0 &&
+    invitePermissionSetId.length > 0 &&
+    inviteIdentityReady;
 
   const handleInvite = async () => {
     if (!canInvite) return;
+    const openingIdentity = memberLinks.identity;
     setInviting(true);
     try {
       const res = await inviteFn({
@@ -343,9 +441,14 @@ function UsersPage() {
           email: email.trim(),
           role,
           permission_set_id: invitePermissionSetId,
+          person_id: !legacyInviteAllowed && inviteKind === "collaborator" ? invitePersonId : null,
+          member_identity_kind: legacyInviteAllowed ? "collaborator" : inviteKind,
+          member_identity_reason:
+            legacyInviteAllowed || inviteKind === "collaborator" ? null : inviteReason.trim(),
           redirect_origin: getPublicAppUrl(),
         },
       });
+      if (latestIdentity.current !== openingIdentity) return;
       setInviteUrl(res.url);
       toast.success("Convite criado", {
         description: `${email.trim()} receberá um e-mail com o link de acesso.`,
@@ -353,17 +456,28 @@ function UsersPage() {
       setEmail("");
       setRole("member");
       setInvitePermissionSetId("");
+      setInviteKind("collaborator");
+      setInvitePersonId(null);
+      setInvitePersonLabel("");
+      setInvitePersonSearch("");
+      setInviteReason("");
       await refresh();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Erro ao convidar");
+      if (latestIdentity.current === openingIdentity)
+        toast.error(e instanceof Error ? e.message : "Erro ao convidar");
     } finally {
-      setInviting(false);
+      if (latestIdentity.current === openingIdentity) setInviting(false);
     }
   };
 
   const closeInviteDialog = () => {
     setInviteOpen(false);
     setInviteUrl(null);
+    setInviteKind("collaborator");
+    setInvitePersonId(null);
+    setInvitePersonLabel("");
+    setInvitePersonSearch("");
+    setInviteReason("");
   };
 
   const handleCopyInviteUrl = async () => {
@@ -471,7 +585,7 @@ function UsersPage() {
         </div>
         <div className="flex flex-col items-end gap-1.5">
           <Dialog
-            open={inviteOpen}
+            open={inviteOpen && draftIdentity === memberLinks.identity}
             onOpenChange={(o) => {
               if (!o) closeInviteDialog();
               else setInviteOpen(true);
@@ -535,6 +649,116 @@ function UsersPage() {
                         {ROLE_DESCRIPTIONS[role]}
                       </p>
                     </div>
+                    <MemberInviteIdentityBoundary
+                      allowed={memberLinks.allowed}
+                      legacyAllowed={legacyInviteAllowed}
+                      isError={memberLinks.q.isError}
+                      ready={identityReady}
+                    >
+                      <>
+                        <div className="space-y-1.5">
+                          <Label htmlFor="invite-member-kind">Tipo de usuário</Label>
+                          <Select
+                            value={inviteKind}
+                            onValueChange={(value) => {
+                              setInviteKind(value as MemberIdentityKind);
+                              setInvitePersonId(null);
+                              setInvitePersonLabel("");
+                            }}
+                            disabled={inviting}
+                          >
+                            <SelectTrigger id="invite-member-kind">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {Object.entries(MEMBER_KIND_LABELS).map(([value, label]) => (
+                                <SelectItem key={value} value={value}>
+                                  {label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        {inviteKind === "collaborator" ? (
+                          <div className="space-y-1.5">
+                            <Label htmlFor="invite-person-link">
+                              Pessoa no TechPeople
+                              {memberLinks.current?.policyRequired
+                                ? " *"
+                                : " (opcional neste workspace)"}
+                            </Label>
+                            <SearchCreateField
+                              id="invite-person-link"
+                              label="Pessoa"
+                              text={invitePersonId ? invitePersonLabel : invitePersonSearch}
+                              selectedId={invitePersonId}
+                              options={(invitePeople.current?.people ?? []).map((person) => ({
+                                id: person.id,
+                                label: person.label,
+                                hint:
+                                  PEOPLE_STATUS_LABELS[person.status as PeopleStatus] ??
+                                  "Situação não informada",
+                              }))}
+                              loading={invitePeople.q.isFetching}
+                              searched={!!invitePeople.current}
+                              disabled={inviting || !invitePeople.allowed}
+                              error={
+                                invitePeople.q.isError ? "Não foi possível buscar pessoas." : null
+                              }
+                              onTextChange={(value) => {
+                                setInvitePersonSearch(value);
+                                setInvitePersonId(null);
+                                setInvitePersonLabel("");
+                              }}
+                              onPick={(option) => {
+                                setInvitePersonId(option.id);
+                                setInvitePersonLabel(option.label);
+                                setInvitePersonSearch("");
+                              }}
+                              onClear={() => {
+                                setInvitePersonId(null);
+                                setInvitePersonLabel("");
+                                setInvitePersonSearch("");
+                              }}
+                              onRetry={() => void invitePeople.q.refetch()}
+                            />
+                            {memberLinks.p.canAny([
+                              "techpeople.people.create.workspace",
+                              "techpeople.people.create.own",
+                            ]) && (
+                              <Button asChild variant="link" size="sm" className="px-0">
+                                <Link
+                                  to="/people"
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  search={{ view: "table", create: true }}
+                                >
+                                  Cadastrar pessoa no TechPeople em outra aba
+                                </Link>
+                              </Button>
+                            )}
+                            <p className="text-xs text-muted-foreground">
+                              A pessoa deve ser escolhida explicitamente. O convite não vincula por
+                              nome ou e-mail semelhante.
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="space-y-1.5">
+                            <Label htmlFor="invite-identity-reason">
+                              Justificativa da exceção *
+                            </Label>
+                            <Textarea
+                              id="invite-identity-reason"
+                              value={inviteReason}
+                              disabled={inviting}
+                              maxLength={1000}
+                              onChange={(event) => setInviteReason(event.target.value)}
+                              placeholder="Informe a finalidade do usuário externo ou da conta técnica (mínimo 10 caracteres)."
+                            />
+                          </div>
+                        )}
+                      </>
+                    </MemberInviteIdentityBoundary>
                     <div className="space-y-1.5">
                       <Label htmlFor="invite-permission-set">
                         Conjunto de permissões <span className="text-destructive">*</span>
@@ -752,6 +976,7 @@ function UsersPage() {
         </Card>
       )}
 
+      <MemberPersonPolicyCard />
       {/* Table */}
       <Card>
         <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 space-y-0">
@@ -786,6 +1011,7 @@ function UsersPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Usuário</TableHead>
+                <TableHead>Pessoa no TechPeople</TableHead>
                 <TableHead>Papel workspace</TableHead>
                 <TableHead>Cargos funcionais</TableHead>
                 <TableHead>Membro desde</TableHead>
@@ -795,14 +1021,14 @@ function UsersPage() {
             <TableBody>
               {loading && (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center text-sm text-muted-foreground py-8">
+                  <TableCell colSpan={6} className="text-center text-sm text-muted-foreground py-8">
                     Carregando…
                   </TableCell>
                 </TableRow>
               )}
               {!loading && filtered.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center text-sm text-muted-foreground py-8">
+                  <TableCell colSpan={6} className="text-center text-sm text-muted-foreground py-8">
                     Nenhum usuário encontrado.
                   </TableCell>
                 </TableRow>
@@ -845,6 +1071,63 @@ function UsersPage() {
                         <p className="text-xs text-muted-foreground truncate">{r.email || "—"}</p>
                       </div>
                     </div>
+                  </TableCell>
+                  <TableCell>
+                    {!memberLinks.allowed ? (
+                      <span className="text-xs text-muted-foreground">
+                        Indisponível para seu acesso
+                      </span>
+                    ) : memberLinks.q.isError ? (
+                      <span role="alert" className="text-xs text-muted-foreground">
+                        Não foi possível consultar o vínculo
+                      </span>
+                    ) : !memberLinks.current ? (
+                      <span role="status" className="text-xs text-muted-foreground">
+                        Conferindo…
+                      </span>
+                    ) : (
+                      (() => {
+                        const identity = memberLinks.current.links.find(
+                          (row) => row.memberId === r.user_id,
+                        );
+                        const restricted =
+                          identity?.linkStatus === "unavailable" ||
+                          identity?.linkStatus === "ambiguous";
+                        return (
+                          <div className="space-y-1 text-sm">
+                            {restricted ? (
+                              <span className="text-muted-foreground">
+                                Indisponível para seu acesso ou requer conferência
+                              </span>
+                            ) : identity?.person ? (
+                              <Link
+                                to="/people/$id"
+                                params={{ id: identity.person.id }}
+                                className="text-primary hover:underline"
+                              >
+                                {identity.person.label}
+                              </Link>
+                            ) : identity && identity.identityKind !== "collaborator" ? (
+                              <Badge variant="outline">
+                                {MEMBER_KIND_LABELS[identity.identityKind]}
+                              </Badge>
+                            ) : (
+                              <span className="text-muted-foreground">Vínculo pendente</span>
+                            )}
+                            {canManagePersonLinks && !restricted && identity && (
+                              <Button
+                                variant="link"
+                                size="sm"
+                                className="block h-auto px-0 py-0 text-xs"
+                                onClick={() => setPersonLinkTarget(r.user_id)}
+                              >
+                                Configurar vínculo
+                              </Button>
+                            )}
+                          </div>
+                        );
+                      })()
+                    )}
                   </TableCell>
                   <TableCell>
                     {r.is_owner ? (
@@ -1002,6 +1285,15 @@ function UsersPage() {
         </CardContent>
       </Card>
 
+      {personLinkTarget && draftIdentity === memberLinks.identity && (
+        <MemberPersonLinkDialog
+          key={`${memberLinks.identity}:${personLinkTarget}`}
+          open
+          memberId={personLinkTarget}
+          onClose={closePersonLink}
+          onSaved={refresh}
+        />
+      )}
       <DeactivateMemberDialog
         member={toDeactivate}
         candidates={rows}
@@ -1281,12 +1573,14 @@ function UsersPage() {
         </DialogContent>
       </Dialog>
 
-      <UnlinkedAccountsCard
-        onLinked={() => {
-          refetch();
-          refetchInvites();
-        }}
-      />
+      <MemberLegacyAccountsBoundary policyRequired={memberLinks.current?.policyRequired}>
+        <UnlinkedAccountsCard
+          onLinked={() => {
+            refetch();
+            refetchInvites();
+          }}
+        />
+      </MemberLegacyAccountsBoundary>
     </div>
   );
 }

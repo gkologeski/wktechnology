@@ -9624,7 +9624,7 @@
         "techfinance.entries.update.workspace",
         "techfinance.entries.delete.workspace"
       ],
-      "rationale": "Stage 3: explicit commercial contract/evidence binding; no timestamp/status inference. Signature actions require active selected workspace, effective view/manage keys plus current contract record read/update and read-only denial. Immutable private PDF objects are uploaded by the server only after authorization, hashed and bound to actor/contract revision; SQL matches immutable metadata before recording human external attestation. Native preparation reuses authenticated esign create/send/signing with two explicit parties and a sealed document; signing offer documents never qualifies. Recruitment reads require hiring demand view and HR row scope; linking requires update, CAS and same-tenant/client/deal. Before provider publishing, HR access/publish permission and a fresh SQL business preflight run; every relevant ATS write rechecks approval/signature/date/current source. Historical records are preserved and activation is per workspace. Background hiring runs after sales_worker_authorize then current application-derived business gate, and Hunting does not provision internal hiring. Existing record/field permissions and contract legal approvals remain active. | Signature operations moved to TechContracts; legacy settings URL only redirects to the same HrScreenAccess-protected destination. Contract/deal evidence stays source-bound; read-only sessions cannot prepare evidence. | ETAPA-ASSINA 14/11/2026: etapa selecionada com círculo vazado (apresentação); documento de assinatura guarda o HTML do contrato (0358 recria hiring_contract_native_prepare com os mesmos gates; helper hiring_contract_esign_body só service_role/definer) e telas renderizam via sanitizeTemplateHtml. Sem nova ação, chave ou grant. Package 4 review: optional neutral external notification delivery uses service-only versioned recipient RPC and fenced delivery worker. Existing legacy paths preserved; final pre-POST permission/lease guard is delegated by Cloud helper without changing other callers. P9 reviewed: four proven project events, actual DATE/status metadata, canonical task/milestone destinations, and fresh user/workspace/RLS reads. Existing business actions, legacy notifications, eight P8 events and provider restrictions are preserved; no automatic activation or publication. P10 reviewed: six canonical TechHire/TechPeople selectors, source-scoped read-only access, minimal HR event snapshots, current approval-stage eligibility, exact fresh authorized navigation and preserved legacy notifications. No production application or automatic activation. P11 reviewed: five exact Finance notification keys, current payment-derived balance, same-day/post-publication deadline semantics, private canonical fiscal receipt with no raw SELECT grant, minimal event fields and read-only mutation fences. Fresh authorized destinations preserve permissions and saved state; no production application or automatic activation. P12 reviewed: explicit default-off digest consent separate from visual grouping, civil IANA slots, private batch/occurrence ledger, bounded original-step reminders and explicit escalation. Current identity/source/proof/version/permission/consent and delivery fences remain mandatory; approvals reuse their canonical notice and cannot escalate. No source mutation, inferred CEO, real message or production activation. Workflow WhatsApp inbound reviewed: read-only message metadata and explicit account/receiving-number intersection are revalidated against active workspace, current executor/source/recipient access and deny precedence. Only verified new Cloud/Lovable occurrences after activation are eligible; publishing does not enable a rule or transport. Private body/customer data are not projected; legacy unread assignee notices are reused rather than duplicated implicitly. No role grant, source mutation or inferred recipient is introduced. Inbox package2: source snapshot adds only the closed minimal metadata allowlist; canonical authorizeWorkflowStep, current private source/worker proof and source mutation fences remain mandatory. No message content, provider capability, credentials, business-role grant or recipient fallback is added. | P12: after canonical live workflow/executor/version/source proof, service-origin financial steps read only the current source id/workspace/contract. NULL contract provenance is immutable and blocks automatic financial obligations; stale event snapshots never classify the service. Missing or mismatched rows fail closed. Contracted sources and nonfinancial notifications preserve their existing authorization, with no grants or manual Finance changes.",
+      "rationale": "Stage 3: explicit commercial contract/evidence binding; no timestamp/status inference. Signature actions require active selected workspace, effective view/manage keys plus current contract record read/update and read-only denial. Immutable private PDF objects are uploaded by the server only after authorization, hashed and bound to actor/contract revision; SQL matches immutable metadata before recording human external attestation. Native preparation reuses authenticated esign create/send/signing with two explicit parties and a sealed document; signing offer documents never qualifies. Recruitment reads require hiring demand view and HR row scope; linking requires update, CAS and same-tenant/client/deal. Before provider publishing, HR access/publish permission and a fresh SQL business preflight run; every relevant ATS write rechecks approval/signature/date/current source. Historical records are preserved and activation is per workspace. Background hiring runs after sales_worker_authorize then current application-derived business gate, and Hunting does not provision internal hiring. Existing record/field permissions and contract legal approvals remain active. | Signature operations moved to TechContracts; legacy settings URL only redirects to the same HrScreenAccess-protected destination. Contract/deal evidence stays source-bound; read-only sessions cannot prepare evidence. | ETAPA-ASSINA 14/11/2026: etapa selecionada com círculo vazado (apresentação); documento de assinatura guarda o HTML do contrato (0358 recria hiring_contract_native_prepare com os mesmos gates; helper hiring_contract_esign_body só service_role/definer) e telas renderizam via sanitizeTemplateHtml. Sem nova ação, chave ou grant. Package 4 review: optional neutral external notification delivery uses service-only versioned recipient RPC and fenced delivery worker. Existing legacy paths preserved; final pre-POST permission/lease guard is delegated by Cloud helper without changing other callers. P9 reviewed: four proven project events, actual DATE/status metadata, canonical task/milestone destinations, and fresh user/workspace/RLS reads. Existing business actions, legacy notifications, eight P8 events and provider restrictions are preserved; no automatic activation or publication. P10 reviewed: six canonical TechHire/TechPeople selectors, source-scoped read-only access, minimal HR event snapshots, current approval-stage eligibility, exact fresh authorized navigation and preserved legacy notifications. No production application or automatic activation. P11 reviewed: five exact Finance notification keys, current payment-derived balance, same-day/post-publication deadline semantics, private canonical fiscal receipt with no raw SELECT grant, minimal event fields and read-only mutation fences. Fresh authorized destinations preserve permissions and saved state; no production application or automatic activation. P12 reviewed: explicit default-off digest consent separate from visual grouping, civil IANA slots, private batch/occurrence ledger, bounded original-step reminders and explicit escalation. Current identity/source/proof/version/permission/consent and delivery fences remain mandatory; approvals reuse their canonical notice and cannot escalate. No source mutation, inferred CEO, real message or production activation. Workflow WhatsApp inbound reviewed: read-only message metadata and explicit account/receiving-number intersection are revalidated against active workspace, current executor/source/recipient access and deny precedence. Only verified new Cloud/Lovable occurrences after activation are eligible; publishing does not enable a rule or transport. Private body/customer data are not projected; legacy unread assignee notices are reused rather than duplicated implicitly. No role grant, source mutation or inferred recipient is introduced. Inbox package2: source snapshot adds only the closed minimal metadata allowlist; canonical authorizeWorkflowStep, current private source/worker proof and source mutation fences remain mandatory. No message content, provider capability, credentials, business-role grant or recipient fallback is added. | P12: after canonical live workflow/executor/version/source proof, service-origin financial steps read only the current source id/workspace/contract. NULL contract provenance is immutable and blocks automatic financial obligations; stale event snapshots never classify the service. Missing or mismatched rows fail closed. Contracted sources and nonfinancial notifications preserve their existing authorization, with no grants or manual Finance changes. Member-Person maintenance: the three access-revocation/integration/portfolio offboarding actions also require the current workflow owner effective system.members.manage key through the canonical worker boundary before dispatch. Legacy provisioning is refused in opted-in workspaces; governed hiring acceptance remains canonical.",
       "controls": [
         {
           "file": "src/lib/access-control/enforce.server.ts",
@@ -10326,7 +10326,7 @@
       "files": {
         "src/components/deals/role-profiles/role-profile-detail.tsx": "57b2a2dc47bf767ed04812e20bb022bc663d33e97935751ca646c863077f043b",
         "src/lib/ats/job-postings.functions.ts": "4292f04bf86a1a47087016f80bb432d4768706718857e66e658146b6a7e6f36b",
-        "src/lib/workflows/engine/authorization.server.ts": "101573cf09fb4c829f7b0ee943315e1670a841c19482bffbcd936ebe57af13a6",
+        "src/lib/workflows/engine/authorization.server.ts": "0fe99dbe033dd9d95950f8f1990acd804bd55e445c3c81d7538b6bd62871fb1a",
         "src/routes/_authenticated/settings.esign.tsx": "7a285fee5c59ada113d69aeaa9c174c56c40ccf97009d3e32815ef46868d5c5f",
         "drizzle/migrations/0309_hiring_signature_evidence.sql": "c6b987b07b48893eb357f691847550659eb9c3bbc50268084713719e31c1f852",
         "drizzle/migrations/0310_hiring_recruitment_authorization.sql": "ebe0575b8b21f78d49302a69ecce109ca49f43d106d678411b2aec89d8cc4fac",
@@ -10420,7 +10420,7 @@
         "techsales.companies.view.team",
         "techsales.companies.view.workspace"
       ],
-      "rationale": "Stage 4: immutable per-engagement access snapshots; administrator plus IAM manage for model publication and invites; HR/ATS row scope and current hiring approval/signature for transactional admission. Explicit existing-person choice, stable employment/legal entity and term inheritance, purchase role client and same WK entity; allocation guarded on every SQL writer. Recipient acceptance is intentionally authenticated capability: exact auth.users email plus random 256-bit invite, current unexpired engagement and active person; it cannot reset an existing password, broaden workspace role, add Sales role or consume generic permission sets. New-account public registration remains in existing token boundary, and access only follows authenticated recipient acceptance. Own grant sets are immutable and filtered by live engagement in existing canonical permission resolver; deny and active membership preserved. Restrictive project/task/time policies constrain allocation-only snapshots, and end removes only its assignment. Historical rows, manual permissions, unrelated memberships and other engagements remain intact. No invite is sent automatically. Role selection is part of the approved demand revision and admission checks the exact model role; changing model revokes only that origin and records its previous immutable snapshot. Commercial signature hash excludes schema-only professional-origin metadata, preserving pre-existing evidence. Directory pickers return only names to ordinary active members; contact details/pending invites need IAM view; mutations require active owner/admin plus effective IAM manage. Existing field-rule triggers remain authoritative for draft contract amounts. The approved model role contributes current deny overrides and field restrictions via private hiring_restricted_roles, never its implicit grants or permission sets. Restriction provenance survives until the engagement/grant is ended or explicitly revised. | DESLIGA-AGENDA 07/11/2026: declares/exposes the two new offboarding actions (disconnect_integrations, transfer_portfolio); no new key. Package 4 direct engagements stay visible in canonical person context under unchanged employment/hr gates; only allocation remains operational, ATS model/invite/lifecycle actions stay hidden and denied. No automatic IAM grant. P10 reviewed: six canonical TechHire/TechPeople selectors, source-scoped read-only access, minimal HR event snapshots, current approval-stage eligibility, exact fresh authorized navigation and preserved legacy notifications. No production application or automatic activation. | P13 creates append-only INTERNAL later associations without rewriting services, contracts, financial entries or payments. Each current caller must be an active member of the selected workspace, retain scoped source view/update, the exact separate association/reconciliation key and live target-contract RLS visibility; deny and read-only remain authoritative. The service link requires P12 provenance, matching role, WK legal entity and any customer-deal counterparty; it never incorporates the service into a signed document or copies economic terms. Finance independently links an existing manual entry, optionally to a currently visible compatible already-associated service. It preserves amount, due date, payments, status and canonical origin, enforces currency/party/CNPJ and blocks automatic derived duplicates for a reconciled contract. Private RLS ledgers have no browser/service-role table ACL. Checked projections are finite, use current RLS and live party compatibility, and keep Finance outside service-only responses. Reverse lists are separate internal cards, never public document/PDF/signature composition. UI uses stable retry UUIDs, explicit review/reasons and identity/workspace/permission keyed state; failures are not empty results. No automatic grants, forged approvals or production test records. Financial create/update/delete and association/field writes from the finite relevant source set carry canonical source table/id into the checked service-role writer in the SAME DML transaction. It reauthorizes workflow/version/source, locks current contract/model references, revalidates after waiting and delegates the untouched canonical writer; immutable private source receipts prevent a later reconciliation from ignoring an existing generated obligation. Named hiring financial writes preserve explicit source metadata for the same atomic trigger model. No client GUC or event payload establishes source authority.",
+      "rationale": "Stage 4: immutable per-engagement access snapshots; administrator plus IAM manage for model publication and invites; HR/ATS row scope and current hiring approval/signature for transactional admission. Explicit existing-person choice, stable employment/legal entity and term inheritance, purchase role client and same WK entity; allocation guarded on every SQL writer. Recipient acceptance is intentionally authenticated capability: exact auth.users email plus random 256-bit invite, current unexpired engagement and active person; it cannot reset an existing password, broaden workspace role, add Sales role or consume generic permission sets. New-account public registration remains in existing token boundary, and access only follows authenticated recipient acceptance. Own grant sets are immutable and filtered by live engagement in existing canonical permission resolver; deny and active membership preserved. Restrictive project/task/time policies constrain allocation-only snapshots, and end removes only its assignment. Historical rows, manual permissions, unrelated memberships and other engagements remain intact. No invite is sent automatically. Role selection is part of the approved demand revision and admission checks the exact model role; changing model revokes only that origin and records its previous immutable snapshot. Commercial signature hash excludes schema-only professional-origin metadata, preserving pre-existing evidence. Directory pickers return only names to ordinary active members; contact details/pending invites need IAM view; mutations require active owner/admin plus effective IAM manage. Existing field-rule triggers remain authoritative for draft contract amounts. The approved model role contributes current deny overrides and field restrictions via private hiring_restricted_roles, never its implicit grants or permission sets. Restriction provenance survives until the engagement/grant is ended or explicitly revised. | DESLIGA-AGENDA 07/11/2026: declares/exposes the two new offboarding actions (disconnect_integrations, transfer_portfolio); no new key. Package 4 direct engagements stay visible in canonical person context under unchanged employment/hr gates; only allocation remains operational, ATS model/invite/lifecycle actions stay hidden and denied. No automatic IAM grant. P10 reviewed: six canonical TechHire/TechPeople selectors, source-scoped read-only access, minimal HR event snapshots, current approval-stage eligibility, exact fresh authorized navigation and preserved legacy notifications. No production application or automatic activation. | P13 creates append-only INTERNAL later associations without rewriting services, contracts, financial entries or payments. Each current caller must be an active member of the selected workspace, retain scoped source view/update, the exact separate association/reconciliation key and live target-contract RLS visibility; deny and read-only remain authoritative. The service link requires P12 provenance, matching role, WK legal entity and any customer-deal counterparty; it never incorporates the service into a signed document or copies economic terms. Finance independently links an existing manual entry, optionally to a currently visible compatible already-associated service. It preserves amount, due date, payments, status and canonical origin, enforces currency/party/CNPJ and blocks automatic derived duplicates for a reconciled contract. Private RLS ledgers have no browser/service-role table ACL. Checked projections are finite, use current RLS and live party compatibility, and keep Finance outside service-only responses. Reverse lists are separate internal cards, never public document/PDF/signature composition. UI uses stable retry UUIDs, explicit review/reasons and identity/workspace/permission keyed state; failures are not empty results. No automatic grants, forged approvals or production test records. Financial create/update/delete and association/field writes from the finite relevant source set carry canonical source table/id into the checked service-role writer in the SAME DML transaction. It reauthorizes workflow/version/source, locks current contract/model references, revalidates after waiting and delegates the untouched canonical writer; immutable private source receipts prevent a later reconciliation from ignoring an existing generated obligation. Named hiring financial writes preserve explicit source metadata for the same atomic trigger model. No client GUC or event payload establishes source authority. | Member-Person identity maintenance: generic HR updates preserve omitted identity/manager/candidate fields; explicit binding has separate MemberLinks/HR/admin authority, no role grant. Opted-in workspace activation is fail-closed; legacy invitations cannot bypass required reviewed identity. Current hashes include these narrowing checks and identity-aware UI; new SQL and service boundaries have separate reviewed contracts.",
       "controls": [
         {
           "file": "src/lib/access-control/enforce.server.ts",
@@ -10541,6 +10541,26 @@
         {
           "file": "src/lib/workflows/engine/record-write.server.ts",
           "symbol": "workflowRecord"
+        },
+        {
+          "file": "src/lib/access-control/enforce.server.ts",
+          "symbol": "getActiveWorkspaceId"
+        },
+        {
+          "file": "src/lib/access-control/hr-records.server.ts",
+          "symbol": "assertHrCreate"
+        },
+        {
+          "file": "src/lib/people/member-links.functions.ts",
+          "symbol": "getMemberPersonContext"
+        },
+        {
+          "file": "src/components/teams/member-person-link-dialog.tsx",
+          "symbol": "useMemberPersonContext"
+        },
+        {
+          "file": "drizzle/migrations/0516_workspace_member_people_links.sql",
+          "symbol": "member_person_private.access"
         }
       ],
       "database": [
@@ -10868,11 +10888,11 @@
         "src/components/people/hire-candidate-dialog.tsx": "569ca07ac1070a7c406ee5edffa0984f7eab9cb9040294f776fd776a6eab886e",
         "src/components/workflows/builder/step-forms/hiring-forms.tsx": "3609246e0df6303db1051562d2609514236297d41b8a4c52b48e80764f0f9783",
         "src/lib/people/allocations.functions.ts": "462fc4923d9722430e112cd51965545af07896ee2bed5f14632051cf221c5053",
-        "src/lib/workflows/engine/actions-hiring.server.ts": "dc419c188a58d2692318d50ac06ace786897e06ec17605a6e2594eec764a7ba2",
-        "src/lib/workspace-invites.functions.ts": "f8432694fbb9bca4170b6250dfb5e2d458c7f43086eda07c0a52823a9112d7ee",
-        "src/routes/_authenticated/people.$id.tsx": "99e91eb48290e6e5132a83d2e924b11a80452ca790bedfe4bfa5172c9e16f024",
+        "src/lib/workflows/engine/actions-hiring.server.ts": "8f688c012bae973d19f27c9b8ffea768d4df9c535ceace50669ec66b0109055c",
+        "src/lib/workspace-invites.functions.ts": "023727abed6bc37b764e71d571d10ba63fc46427f006e04378fde870f08bca7f",
+        "src/routes/_authenticated/people.$id.tsx": "7fec61238a38eac97337c9afc6d3b18aa3c4730bf2715ed7cda9652de905b691",
         "src/routes/_authenticated/settings.permissions.tsx": "a0950fe8296a5573020ae903b29b3db04c115de817a5635b71e154a024fd3b68",
-        "src/routes/accept-invite.$token.tsx": "b9b9124eae7d92cd6463124ccfe75437e79df757c2e5de72be6fca6da10d31af",
+        "src/routes/accept-invite.$token.tsx": "d81930c12fe257571c584fd418a5a446531cb8646654a58044cef937b93a96ef",
         "drizzle/migrations/0311_hiring_employment_and_access_models.sql": "d32fedece1e49576737df425c0d42a3af7a827bc0599d914a8620a9686b33783",
         "drizzle/migrations/0312_hiring_allocation_access_and_invites.sql": "ddae8cf9a7d6c0c18ad6fc97882d5bf353f2e595b095766f1e7a94f483adc767",
         "src/components/hiring/access-models-panel.tsx": "4a02c2413f41fce297d940482138464a5f9b5ef41bf0f7e04df5a7eedb9c7d94",
@@ -11133,7 +11153,7 @@
         "techpeople.lifecycle.manage.workspace",
         "techpeople.lifecycle.approve.workspace"
       ],
-      "rationale": "Opt-in scoped lifecycle proposals with exact source snapshots, named area manager and CEO, no self approval, active selected membership/deny, revision/CAS and current documents. Renewals append allocation periods; ending affects only own origin. Financial selection separately requires finance record cancellation and unmasked amount; paid/worked/banked/measured obligations preserved. Legacy broad offboarding blocked for governed origins. No automatic business data conversion. | DESLIGA-AGENDA 07/11/2026: new offboarding actions disconnect_integrations and transfer_portfolio require active owner/admin workflow owner, pass hiring_lifecycle_legacy_block, stay in run workspace, skip without linked user and require active target member.",
+      "rationale": "Opt-in scoped lifecycle proposals with exact source snapshots, named area manager and CEO, no self approval, active selected membership/deny, revision/CAS and current documents. Renewals append allocation periods; ending affects only own origin. Financial selection separately requires finance record cancellation and unmasked amount; paid/worked/banked/measured obligations preserved. Legacy broad offboarding blocked for governed origins. No automatic business data conversion. | DESLIGA-AGENDA 07/11/2026: new offboarding actions disconnect_integrations and transfer_portfolio require active owner/admin workflow owner, pass hiring_lifecycle_legacy_block, stay in run workspace, skip without linked user and require active target member. | Member-Person identity maintenance: generic HR updates preserve omitted identity/manager/candidate fields; explicit binding has separate MemberLinks/HR/admin authority, no role grant. Opted-in workspace activation is fail-closed; legacy invitations cannot bypass required reviewed identity. Current hashes include these narrowing checks and identity-aware UI; new SQL and service boundaries have separate reviewed contracts.",
       "controls": [
         {
           "file": "src/lib/access-control/enforce.server.ts",
@@ -11146,6 +11166,34 @@
         {
           "file": "src/lib/access-control/use-permissions.tsx",
           "symbol": "usePermissions"
+        },
+        {
+          "file": "src/lib/access-control/enforce.server.ts",
+          "symbol": "getActiveWorkspaceId"
+        },
+        {
+          "file": "src/lib/access-control/hr-records.server.ts",
+          "symbol": "assertHrRecordAccess"
+        },
+        {
+          "file": "src/lib/access-control/hr-records.server.ts",
+          "symbol": "assertHrCreate"
+        },
+        {
+          "file": "src/lib/access-control/hr-private.server.ts",
+          "symbol": "protectHrPrivatePayload"
+        },
+        {
+          "file": "src/lib/people/member-links.functions.ts",
+          "symbol": "getMemberPersonContext"
+        },
+        {
+          "file": "src/components/teams/member-person-link-dialog.tsx",
+          "symbol": "useMemberPersonContext"
+        },
+        {
+          "file": "drizzle/migrations/0516_workspace_member_people_links.sql",
+          "symbol": "member_person_private.access"
         }
       ],
       "database": [
@@ -11184,7 +11232,7 @@
         "drizzle/migrations/0321_hiring_lifecycle.sql": "e0265dce2a74f99ffbc835094294378422f28b276fb64d408fea7fee1cfd8aa9",
         "src/lib/hiring/lifecycle.functions.ts": "a6729402563f85e696c60a2cf79bc750b7239b7aad159264227272e6dcdf5cbd",
         "src/components/hiring/lifecycle-panel.tsx": "15f58f1c8896d64403391b6463740ee89534f9ae3df2f6eaabc80039c0968fae",
-        "src/lib/workflows/engine/actions-offboarding.server.ts": "1ce1241e93969ce1700f9fbfb3552297f7252ab4c5bb015224529fdd185004d3",
+        "src/lib/workflows/engine/actions-offboarding.server.ts": "a8079a9f3fd7b5b3ad6f680c3825811b2ea393f8716bd4a45428b89097f348fd",
         "drizzle/migrations/0330_hiring_lifecycle_invite_timezone.sql": "305b20cb2c00536ecc0d99f77a30e35a2362a39c98107be8bf881e7904a15690"
       }
     },
@@ -26429,7 +26477,7 @@
     {
       "id": "security-batch3-authenticated-hardening",
       "kind": "internal",
-      "rationale": "Narrowing-only hardening of existing authenticated surfaces: paid ATS feature checked server-side on candidate creation; billing owner resolved only through active membership; role/permission-set assignment limited to own-workspace or system rows; invite redirects limited to official hosts; exact-email invite claim; sentiment and webhook manual ticks scoped to the caller's active/authorized workspace; bulk edit refuses sensitive and governed columns; CSV report/DRE output neutralized; AI prompt inputs reduced to fixed vocabularies. No new keys, grants or broader reads; existing middleware and RLS remain the authorization source.",
+      "rationale": "Narrowing-only hardening of existing authenticated surfaces: paid ATS feature checked server-side on candidate creation; billing owner resolved only through active membership; role/permission-set assignment limited to own-workspace or system rows; invite redirects limited to official hosts; exact-email invite claim; sentiment and webhook manual ticks scoped to the caller's active/authorized workspace; bulk edit refuses sensitive and governed columns; CSV report/DRE output neutralized; AI prompt inputs reduced to fixed vocabularies. No new keys, grants or broader reads; existing middleware and RLS remain the authorization source. | Member-Person identity maintenance: generic HR updates preserve omitted identity/manager/candidate fields; explicit binding has separate MemberLinks/HR/admin authority, no role grant. Opted-in workspace activation is fail-closed; legacy invitations cannot bypass required reviewed identity. Current hashes include these narrowing checks and identity-aware UI; new SQL and service boundaries have separate reviewed contracts.",
       "files": {
         "src/lib/ats/ats.functions.ts": "2513c6304af68d500c8f64a163b72cd86ee12768f1a64f03ddf38b99fccfef0a",
         "src/lib/ats/jd-generator.functions.ts": "5e123e30df6e883a822b90060ea919675da2a22c573b39a93095f4041410c896",
@@ -26439,8 +26487,8 @@
         "src/lib/grid/bulk-edit-fields.ts": "0ff06d93ffb31f80b695b7ab15f4727e0eeb5f7d1e8d3447848d8ea37c8a2bce",
         "src/lib/grid/bulk-edit.functions.ts": "249b47ea9e31b85f604e5a8c1bd69f8b79d48e9daa89ddcd0c1f4f6e9f499dee",
         "src/components/grid/bulk-edit-fields-dialog.tsx": "5314bcdac63d46b917e0fdde7ced479cbe812458de35a8a08845963380244d92",
-        "src/lib/platform-admin.functions.ts": "2632deaa6c7a1f6a5ea535e92419e5ca7b012773da3cdb3483dd8e1f9ad26e1a",
-        "src/lib/teams.functions.ts": "ed1c3cba8263294935fcf2304ca2e99e046992942e2fd589f350783d0f3d11c3",
+        "src/lib/platform-admin.functions.ts": "5a7c5705f55ed4cf70c4ab1016c952ce5810326faa1431bed8d4bbd33163a328",
+        "src/lib/teams.functions.ts": "6959572cf8fa4396f29be8e4c92192da593fbe214a69df17debc319bc1a24df6",
         "src/lib/sentiment.functions.ts": "d799e3e52f978552f3ff026872b53622d84dd0423ea200c2de56e0438eacf2c1",
         "src/lib/sentiment/engine.server.ts": "75a5e708b097c796c1d0579ce84a5a73b3bb13fa8490e2f3da691a98aa8b80d5",
         "src/lib/webhooks.functions.ts": "cbd03d003725babff10ee636dbb7226b7137165a14464581a980bf89cff554e8",
@@ -26558,6 +26606,30 @@
         {
           "file": "src/lib/webhooks/url-guard.ts",
           "symbol": "assertSafeWebhookUrl"
+        },
+        {
+          "file": "src/lib/access-control/enforce.server.ts",
+          "symbol": "assertPermission"
+        },
+        {
+          "file": "src/lib/access-control/hr-private.server.ts",
+          "symbol": "protectHrPrivatePayload"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "usePermissions"
+        },
+        {
+          "file": "src/lib/people/member-links.functions.ts",
+          "symbol": "getMemberPersonContext"
+        },
+        {
+          "file": "src/components/teams/member-person-link-dialog.tsx",
+          "symbol": "useMemberPersonContext"
+        },
+        {
+          "file": "drizzle/migrations/0516_workspace_member_people_links.sql",
+          "symbol": "member_person_private.access"
         }
       ],
       "database": [
@@ -35049,6 +35121,352 @@
       },
       "files": {
         "src/integrations/supabase/previewAuthStorage.ts": "4d43ae69f3868a4e14f586594386f7bd957cc487c886078acf59a1765cceec8e"
+      }
+    },
+    {
+      "resources": [
+        "techpeople.member_links",
+        "techpeople.people",
+        "system.members"
+      ],
+      "actions": [
+        "view",
+        "manage",
+        "create",
+        "update"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techpeople.member_links.view.workspace",
+        "techpeople.member_links.manage.workspace",
+        "system.members.manage.workspace",
+        "system.members.view.workspace",
+        "techpeople.people.view.workspace",
+        "techpeople.people.update.workspace",
+        "techpeople.people.create.workspace"
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/people/member-person-links-postgres.test.ts",
+          "name": "allows an authorized active workspace administrator"
+        },
+        "missing_permission": {
+          "file": "src/lib/people/member-person-links-postgres.test.ts",
+          "name": "rejects a missing member-link permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/people/member-person-links-postgres.test.ts",
+          "name": "rejects an explicit permission deny"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/people/member-person-links-postgres.test.ts",
+          "name": "rejects another workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/people/member-person-links-postgres.test.ts",
+          "name": "rejects an inactive actor"
+        }
+      },
+      "id": "member-person-explicit-identity",
+      "kind": "business",
+      "files": {
+        "src/lib/people/people.functions.ts": "d5f8e78e12641468a11b7ba8f64f46f2bb8f09acf9950c341099b5175be6a453",
+        "src/lib/teams/unlinked.functions.ts": "9c6538cac95f4a9bff9938f3defc37a3c9a7dd6d359546fd56617937ab9b1ab8",
+        "src/routes/_authenticated/people.index.tsx": "e6abb4995aba7ef343ef0d933406a9263a89dd59421ff9b1bb4b4c71f865dc60",
+        "src/routes/_authenticated/settings.teams.tsx": "52f480bfbc9887a320786a0d4b11245007dc271dbeb3cc99f826c58b008e2408",
+        "drizzle/migrations/0516_workspace_member_people_links.sql": "389652e36ffd0e2db7b963cf808b2b9c4038e27fc00cae896f09f89a61f8e48b",
+        "src/components/people/member-person-link-card.tsx": "10c9daca69755585836ada5af9e1588cb2230496a28403c9a89e8c9ac5410899",
+        "src/components/teams/member-person-link-dialog.tsx": "833dfdea07064eddb5b4a3e5de9cda737e576782c844f375ca6ca80e7ea720d8",
+        "src/components/teams/member-person-policy-card.tsx": "d9e7501110dc24266098af1ee336b18b65414eb56cc4fdc26dd563ea3f1c8e58",
+        "src/lib/people/member-links.functions.ts": "ec7ac3df804cd50cc18de3d06795050489b5790d953601475bd7652254634ffa"
+      },
+      "controls": [
+        {
+          "file": "src/lib/access-control/enforce.server.ts",
+          "symbol": "assertPermission"
+        },
+        {
+          "file": "src/lib/access-control/enforce.server.ts",
+          "symbol": "getActiveWorkspaceId"
+        },
+        {
+          "file": "src/lib/access-control/hr-records.server.ts",
+          "symbol": "assertHrRecordAccess"
+        },
+        {
+          "file": "src/lib/access-control/hr-records.server.ts",
+          "symbol": "assertHrCreate"
+        },
+        {
+          "file": "src/lib/access-control/hr-private.server.ts",
+          "symbol": "protectHrPrivatePayload"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "usePermissions"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "workRpc"
+        },
+        {
+          "file": "src/lib/people/member-links.functions.ts",
+          "symbol": "getMemberPersonContext"
+        },
+        {
+          "file": "src/components/teams/member-person-link-dialog.tsx",
+          "symbol": "useMemberPersonContext"
+        },
+        {
+          "file": "drizzle/migrations/0516_workspace_member_people_links.sql",
+          "symbol": "member_person_private.access"
+        },
+        {
+          "file": "src/integrations/supabase/auth-middleware.ts",
+          "symbol": "requireSupabaseAuth"
+        },
+        {
+          "file": "src/lib/access-control/hr-private.server.ts",
+          "symbol": "readHrPrivate"
+        },
+        {
+          "file": "src/lib/teams/unlinked.server.ts",
+          "symbol": "assertWorkspaceAdmin"
+        },
+        {
+          "file": "src/lib/people/member-link-policy.server.ts",
+          "symbol": "requiresMemberPersonIdentity"
+        },
+        {
+          "file": "src/lib/access-control/enforce.server.ts",
+          "symbol": "assertAnyPermission"
+        },
+        {
+          "file": "src/components/people/use-person-create-intent.ts",
+          "symbol": "usePersonCreateIntent"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0516_workspace_member_people_links.sql",
+          "symbol": "member_person_private.access"
+        },
+        {
+          "file": "drizzle/migrations/0516_workspace_member_people_links.sql",
+          "symbol": "member_person_private.people_identity_guard"
+        },
+        {
+          "file": "drizzle/migrations/0516_workspace_member_people_links.sql",
+          "symbol": "member_person_private.activation_guard"
+        },
+        {
+          "file": "drizzle/migrations/0516_workspace_member_people_links.sql",
+          "symbol": "public.member_person_context"
+        },
+        {
+          "file": "drizzle/migrations/0516_workspace_member_people_links.sql",
+          "symbol": "public.member_person_link_set"
+        },
+        {
+          "file": "drizzle/migrations/0516_workspace_member_people_links.sql",
+          "symbol": "public.member_person_policy_set"
+        },
+        {
+          "file": "drizzle/migrations/0516_workspace_member_people_links.sql",
+          "symbol": "public.hiring_accept_invite"
+        },
+        {
+          "file": "drizzle/migrations/0516_workspace_member_people_links.sql",
+          "symbol": "member_person_private.invite_identity_guard"
+        }
+      ],
+      "rationale": "Canonical per-workspace people.profile_id identity; no guessed matches or new access grants. Dedicated effective keys, active membership, current workspace, admin, HR row RLS/masking and read-only gates precede audited CAS mutations. Bounded minimal selectors never return private HR fields. Default-off workspace policy only constrains new activations; existing active unlinked members remain operational. Generic HR edits preserve omitted references and cannot change profile identity. Canonical hiring acceptance remains transactional.  Direct authenticated invitation writes validate the actual actor and cannot forge inviter, token, recipient, hiring origin or acceptance. New identity columns have no anon/authenticated SELECT; only the original explicit columns retain their former RLS. Stale invitations cannot replace an existing Person, including same-account historical reinvitation."
+    },
+    {
+      "resources": [
+        "techpeople.member_links",
+        "techpeople.people",
+        "system.members"
+      ],
+      "actions": [
+        "view",
+        "manage",
+        "create",
+        "update"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techpeople.member_links.view.workspace",
+        "techpeople.member_links.manage.workspace",
+        "system.members.manage.workspace",
+        "system.members.view.workspace",
+        "techpeople.people.view.workspace",
+        "techpeople.people.update.workspace",
+        "techpeople.people.create.workspace"
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/people/member-person-links-postgres.test.ts",
+          "name": "allows an authorized active workspace administrator"
+        },
+        "missing_permission": {
+          "file": "src/lib/people/member-person-links-postgres.test.ts",
+          "name": "rejects a missing member-link permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/people/member-person-links-postgres.test.ts",
+          "name": "rejects an explicit permission deny"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/people/member-person-links-postgres.test.ts",
+          "name": "rejects another workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/people/member-person-links-postgres.test.ts",
+          "name": "rejects an inactive actor"
+        }
+      },
+      "id": "member-person-invitation-and-test-transport",
+      "kind": "service",
+      "files": {
+        "src/lib/integrations/hubspot-owner-provision.server.ts": "cee8e8021cc9a1f81aeb8c699f62011a87f099d38da97b48205ada3540fda0b9",
+        "src/lib/teams/unlinked.server.ts": "d89d7a616bc0a34de1656fcfea2cf573b7f1a9d7462ad24f9f92ed05a6a46653",
+        "src/lib/view-as.server.ts": "53aff3e8fbc9a8512d5f629fe77332454c0a017e25d76e73e25cf46a25f11385",
+        "drizzle/migrations/0517_workspace_invite_person_identity.sql": "cd802bf9d0d0a45d62d4870f27740461f7ce01bdf22a4d93419ebcadd4fff9a9",
+        "drizzle/migrations/0518_member_person_view_as_test_boundary.sql": "19af01a6887d397703dc511ff3008d1e95f3b260bda05ca270a4a9df3e96f2bc",
+        "src/lib/people/member-link-policy.server.ts": "bc8dcd24e9ce38e62b847d82fe5dbaad0b79dc6b88820c609875d09141d3e1eb"
+      },
+      "controls": [
+        {
+          "file": "src/lib/access-control/enforce.server.ts",
+          "symbol": "assertPermission"
+        },
+        {
+          "file": "src/lib/access-control/enforce.server.ts",
+          "symbol": "getActiveWorkspaceId"
+        },
+        {
+          "file": "src/lib/access-control/hr-records.server.ts",
+          "symbol": "assertHrRecordAccess"
+        },
+        {
+          "file": "src/lib/access-control/hr-records.server.ts",
+          "symbol": "assertHrCreate"
+        },
+        {
+          "file": "src/lib/access-control/hr-private.server.ts",
+          "symbol": "protectHrPrivatePayload"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "usePermissions"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "workRpc"
+        },
+        {
+          "file": "src/lib/people/member-links.functions.ts",
+          "symbol": "getMemberPersonContext"
+        },
+        {
+          "file": "src/components/teams/member-person-link-dialog.tsx",
+          "symbol": "useMemberPersonContext"
+        },
+        {
+          "file": "drizzle/migrations/0516_workspace_member_people_links.sql",
+          "symbol": "member_person_private.access"
+        },
+        {
+          "file": "src/lib/people/member-link-policy.server.ts",
+          "symbol": "assertLegacyInviteAllowed"
+        },
+        {
+          "file": "src/lib/view-as.server.ts",
+          "symbol": "assertAdmin"
+        },
+        {
+          "file": "src/lib/teams/unlinked.server.ts",
+          "symbol": "assertWorkspaceAdmin"
+        },
+        {
+          "file": "src/integrations/supabase/auth-middleware.ts",
+          "symbol": "requireSupabaseAuth"
+        },
+        {
+          "file": "src/lib/access-control/hr-private.server.ts",
+          "symbol": "readHrPrivate"
+        },
+        {
+          "file": "src/lib/people/member-link-policy.server.ts",
+          "symbol": "requiresMemberPersonIdentity"
+        },
+        {
+          "file": "src/lib/access-control/enforce.server.ts",
+          "symbol": "assertAnyPermission"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0516_workspace_member_people_links.sql",
+          "symbol": "member_person_private.access"
+        },
+        {
+          "file": "drizzle/migrations/0516_workspace_member_people_links.sql",
+          "symbol": "member_person_private.people_identity_guard"
+        },
+        {
+          "file": "drizzle/migrations/0516_workspace_member_people_links.sql",
+          "symbol": "member_person_private.activation_guard"
+        },
+        {
+          "file": "drizzle/migrations/0516_workspace_member_people_links.sql",
+          "symbol": "public.member_person_context"
+        },
+        {
+          "file": "drizzle/migrations/0516_workspace_member_people_links.sql",
+          "symbol": "public.member_person_link_set"
+        },
+        {
+          "file": "drizzle/migrations/0516_workspace_member_people_links.sql",
+          "symbol": "public.member_person_policy_set"
+        },
+        {
+          "file": "drizzle/migrations/0517_workspace_invite_person_identity.sql",
+          "symbol": "public.workspace_invite_identity_preflight"
+        },
+        {
+          "file": "drizzle/migrations/0517_workspace_invite_person_identity.sql",
+          "symbol": "public.workspace_invite_identity_complete"
+        },
+        {
+          "file": "drizzle/migrations/0518_member_person_view_as_test_boundary.sql",
+          "symbol": "public.member_person_prepare_test_member"
+        }
+      ],
+      "rationale": "Canonical per-workspace people.profile_id identity; no guessed matches or new access grants. Dedicated effective keys, active membership, current workspace, admin, HR row RLS/masking and read-only gates precede audited CAS mutations. Bounded minimal selectors never return private HR fields. Default-off workspace policy only constrains new activations; existing active unlinked members remain operational. Generic HR edits preserve omitted references and cannot change profile identity. Canonical hiring acceptance remains transactional. Service-only recipient invitation finalizer rechecks current inviter authority, exact confirmed recipient, access-set tenant and role, workspace seats and private HR-policy fingerprint; activation, identity and token consumption are atomic. Legacy provisioning is refused before external effects when policy requires identity; imported historical owners remain inactive. Disposable ViewAs test accounts require a live admin, current role, fresh exclusive synthetic identity and audited technical classification before login capability; no arbitrary-user exception API.",
+      "exception": {
+        "mechanism": "Service-JWT transport only after canonical recipient control or verified workspace-admin request. Client roles cannot execute service RPCs or private writers. No forged human JWT is used.",
+        "boundary": "Exact invited account/workspace, reviewed current inviter and private HR policy fingerprint. Technical exception restricted to newly generated isolated ViewAs account and current workspace role. No human role grant or unrestricted Person read.",
+        "revocation": "Current inactive membership, effective deny, wrong workspace, revoked/expired invite or changed HR policies fail closed at each activation. ViewAs accounts retain canonical cleanup and session expiry.",
+        "review_by": "2027-02-28"
+      }
+    },
+    {
+      "id": "member-person-compatibility-notices",
+      "kind": "presentation",
+      "rationale": "Presentation and local form-open state only: compatibility notices and a one-use create intent receive already-authorized identity/loading flags from the canonical People/Members pages. No queries, navigation, server actions, data writes or new authorization decisions; parent gates and user/RLS server operations remain authoritative.",
+      "files": {
+        "src/components/teams/member-person-compatibility.tsx": "e7a3a673773d830bbae2088c2cebf11e3b4b37587148e94179d4d07b3a909426",
+        "src/components/people/use-person-create-intent.ts": "f57e0498d04367247ddc1813c9b0bed26ace0a9164e941e460e7f67522d10772"
       }
     }
   ],

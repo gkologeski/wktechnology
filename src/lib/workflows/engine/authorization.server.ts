@@ -491,6 +491,8 @@ export async function authorizeWorkflowStep(
       area("system.webhooks", "view");
       area("system.webhooks", "manage");
     }
+    if (["revoke_access", "disconnect_integrations", "transfer_portfolio"].includes(action.type))
+      area("system.members", "manage");
   }
   await assertSalesWorker(client, "workflows", ctx.workflowId, refs);
   if (action) await assertServiceWorkflowFinanceAllowed(client, ctx, action);

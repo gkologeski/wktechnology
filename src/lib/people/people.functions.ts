@@ -9,7 +9,7 @@ import { orSafeTerm } from "@/lib/postgrest-search";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { runAutoStart } from "@/lib/people/onboarding.functions";
-import { getActiveWorkspaceId } from "@/lib/access-control/enforce.server";
+import { assertAnyPermission, getActiveWorkspaceId } from "@/lib/access-control/enforce.server";
 
 import { humanPhoneForRow, sourcePhone, workspacePhoneCountry } from "@/lib/phone/phone-boundary";
 export const PEOPLE_EMPLOYMENT_TYPES = ["pj", "clt", "contractor", "intern", "other"] as const;
@@ -111,7 +111,11 @@ const upsertSchema = z.object({
   trade_name: z.string().max(200).nullable().optional(),
   simples_optante: z.boolean().nullable().optional(),
   manager_id: z.string().uuid().nullable().optional(),
-  profile_id: z.string().uuid().nullable().optional(),
+  profile_id: z
+    .never({
+      invalid_type_error: "Use o vínculo de acesso ao TechERP para alterar o usuário da pessoa.",
+    })
+    .optional(),
   candidate_id: z.string().uuid().nullable().optional(),
   cost_hour: z.number().nonnegative().nullable().optional(),
   monthly_cost: z.number().nonnegative().nullable().optional(),
@@ -154,12 +158,19 @@ export const listPeople = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
+    const workspaceId = await getActiveWorkspaceId(supabase, userId);
+    await assertAnyPermission(supabase, userId, workspaceId, [
+      "techpeople.people.view.own",
+      "techpeople.people.view.team",
+      "techpeople.people.view.workspace",
+    ]);
     let q = supabase
       .from("people")
       .select(
         // Campos sensíveis omitidos aqui — carregados no getPerson quando permitido.
         "id, owner_id, profile_id, candidate_id, manager_id, full_name, preferred_name, email, phone, photo_url, employment_type, status, role_title, seniority, location, timezone, hire_date, termination_date, legal_entity_name, cnpj, trade_name, simples_optante, currency, tags, education, shirt_size, emergency_phone, emergency_relationship, marital_status, spouse_name, assigned_to, archived, created_at, updated_at",
       )
+      .eq("workspace_id", workspaceId)
       .order("full_name", { ascending: true })
       .limit(500);
     if (!data.include_archived) q = q.eq("archived", false);
@@ -170,8 +181,6 @@ export const listPeople = createServerFn({ method: "POST" })
     }
     const { data: rows, error } = await q;
     if (error) throw new Error(error.message);
-    // userId used to allow future extensions (e.g., "my team only" flag).
-    void userId;
     return (rows ?? []) as unknown as PersonRow[];
   });
 
@@ -247,6 +256,8 @@ export const upsertPerson = createServerFn({ method: "POST" })
   .inputValidator((i) => upsertSchema.parse(i))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
+    if (data.profile_id !== undefined)
+      throw new Error("Use o vínculo de acesso ao TechERP para alterar o usuário da pessoa.");
     const workspaceId = await getActiveWorkspaceId(supabase, userId);
     if (data.id) await assertHrRecordAccess(supabase, "people", "update", data.id);
     else await assertHrCreate(supabase, userId, "techpeople.people");
@@ -281,9 +292,10 @@ export const upsertPerson = createServerFn({ method: "POST" })
       cnpj: normalize(data.cnpj ?? null),
       trade_name: normalize(data.trade_name ?? null),
       simples_optante: data.simples_optante ?? null,
-      manager_id: data.manager_id ?? null,
-      profile_id: data.profile_id ?? null,
-      candidate_id: data.candidate_id ?? null,
+      // Omission means preserve an existing relationship. Identity is changed
+      // only by the dedicated, audited member/person operation.
+      ...(data.manager_id !== undefined ? { manager_id: data.manager_id } : {}),
+      ...(data.candidate_id !== undefined ? { candidate_id: data.candidate_id } : {}),
 
       currency: data.currency,
       tags: data.tags,
