@@ -3683,6 +3683,13 @@
       "when": 1796222865390,
       "tag": "0525_qualification_subject_authorization",
       "breakpoints": true
+    },
+    {
+      "idx": 526,
+      "version": "7",
+      "when": 1796237772196,
+      "tag": "0526_reload_quote_permission_schema",
+      "breakpoints": true
     }
   ]
 }

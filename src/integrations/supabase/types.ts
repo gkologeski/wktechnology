@@ -39885,6 +39885,15 @@ export type Database = {
         Args: { _resource: string; _subject: string; _workspace: string }
         Returns: boolean
       }
+      ats_fraud_scope_access: {
+        Args: {
+          c: Json
+          p_action: string
+          p_owner: string
+          p_workspace: string
+        }
+        Returns: boolean
+      }
       ats_hiring_terms: {
         Args: { _ids: string[] }
         Returns: {
@@ -45740,6 +45749,15 @@ export type Database = {
       purge_workspace: {
         Args: { _actor: string; _confirm_name: string; _workspace: string }
         Returns: undefined
+      }
+      qualification_subject_access: {
+        Args: {
+          p_entity: string
+          p_entity_id: string
+          p_questionnaire: string
+          p_workspace: string
+        }
+        Returns: boolean
       }
       rbac_apply_vis_replacement: {
         Args: { _spec: Json; _vis: string; _ws: string }
