@@ -125,3 +125,7 @@ O relatório operacional registra o ID e a leitura efetiva do ruleset após salv
 ### Retirada explícita de gatilho
 
 Uma migração que retira um gatilho pode identificar sua superfície com `sql_surface: trigger_drop` e `symbol: schema.tabela.gatilho`. O gate exige o comando `DROP TRIGGER ... ON schema.tabela` real, no primeiro nível; texto em comentários, valores e corpos dinâmicos não conta. Essa referência é apenas inventário de DDL: não é controle de autorização, não aprova a retirada e não dispensa hash revisado, fronteira em execução nem os cinco cenários obrigatórios. A liberação da disponibilidade da Inbox também compara todos os demais controles antes/depois no banco descartável.
+
+### Sinal neutro de atualização do cache de esquema
+
+Quando o runner gerenciado exige uma migração neutra para aplicar arquivos já rastreados, `database` pode identificar `sql_surface: schema_cache_notify` com `symbol: pgrst`. O gate aceita somente um arquivo inteiro contendo `NOTIFY pgrst, 'reload schema';`, com variações de espaços, caixa da palavra `NOTIFY` e ponto-e-vírgula opcional. O canal e o payload literal permanecem exatos. Comentários, comandos adicionais, outro canal/payload, `SELECT pg_notify(...)`, strings e blocos dinâmicos são recusados. O sinal apenas recarrega metadados do PostgREST: não altera dados, grants ou políticas. A referência não pode aparecer como controle em `controls` e não dispensa hash revisado, controle executável, fronteira de autorização herdada nem os cinco cenários obrigatórios.
