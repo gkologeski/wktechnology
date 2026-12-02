@@ -36,7 +36,7 @@ async function consume(token: string, write: boolean) {
   });
   if (error) throw new LinkError("Falha ao validar o link.", 500);
   const row = (data ?? [])[0];
-  if (!row || row.reason || !row.profile_id)
+  if (!row || row.reason || !row.profile_id || !row.workspace_id || !row.link_id)
     throw new LinkError(
       REASON_MSG[row?.reason ?? "not_found"] ?? REASON_MSG.not_found,
       row?.reason === "not_found" ? 404 : 410,
@@ -82,6 +82,7 @@ export async function publicSubmit(
     .from("deal_role_profiles")
     .select("id, data, revision, archived_at, assigned_to, deal_id, title")
     .eq("id", link.profile_id!)
+    .eq("workspace_id", link.workspace_id!)
     .maybeSingle();
   if (!p || p.archived_at) throw new LinkError(REASON_MSG.not_found, 404);
   const allowed = sanitizeAllowedFields(link.allowed_fields);

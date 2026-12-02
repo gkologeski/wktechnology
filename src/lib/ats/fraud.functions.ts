@@ -3,7 +3,14 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { Json } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { resolveActiveWorkspace } from "@/lib/active-workspace.server";
+import { assertHrRecordAccess } from "@/lib/access-control/hr-records.server";
+import { PermissionDeniedError } from "@/lib/access-control/enforce.server";
+import {
+  loadFraudAccess,
+  requireFraudAction,
+  fraudVisibleOwners,
+  fraudFlagAllowed,
+} from "./fraud-access.server";
 
 type Flag = {
   candidate_id: string;
@@ -11,16 +18,24 @@ type Flag = {
   severity: "low" | "medium" | "high";
   details: NonNullable<Json>;
   owner_id: string;
+  workspace_id: string;
 };
 
 export const scanCandidateFraud = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
-    const workspaceId = await resolveActiveWorkspace(userId);
+    const access = await loadFraudAccess(context, "create");
+    for (const action of ["view", "create", "delete"] as const)
+      requireFraudAction(access, action, true);
+    if (access.keys["techhire.candidates.view.workspace"] !== true) {
+      throw new PermissionDeniedError(["techhire.candidates.view.workspace"]);
+    }
+    const workspaceId = access.workspace;
     const { data: cands, error } = await supabase
       .from("ats_candidates")
       .select("id, email, phone, cv_parsed, full_name")
+      .eq("workspace_id", workspaceId)
       .limit(2000);
     if (error) throw new Error(error.message);
 
@@ -42,6 +57,7 @@ export const scanCandidateFraud = createServerFn({ method: "POST" })
       if (cvText.length > 300 && aiClues >= 4 && !hasDates) {
         flags.push({
           owner_id: userId,
+          workspace_id: workspaceId,
           candidate_id: c.id,
           kind: "ai_generated_cv",
           severity: "medium",
@@ -55,6 +71,7 @@ export const scanCandidateFraud = createServerFn({ method: "POST" })
         for (const id of ids)
           flags.push({
             owner_id: userId,
+            workspace_id: workspaceId,
             candidate_id: id,
             kind: "duplicate_email",
             severity: "high",
@@ -65,6 +82,7 @@ export const scanCandidateFraud = createServerFn({ method: "POST" })
         for (const id of ids)
           flags.push({
             owner_id: userId,
+            workspace_id: workspaceId,
             candidate_id: id,
             kind: "duplicate_phone",
             severity: "high",
@@ -74,11 +92,18 @@ export const scanCandidateFraud = createServerFn({ method: "POST" })
     // Recalcular flags automáticas: limpeza idempotente antes de regravar.
     // Não usa guarda de linhas afetadas porque 0 linhas é resultado válido
     // (nenhuma flag automática existente); flags manuais são preservadas.
-    await supabase
-      .from("ats_candidate_flags")
-      .delete()
-      .eq("workspace_id", workspaceId)
-      .neq("kind", "manual");
+    // RLS may narrow candidate visibility even with a workspace key. Only clean
+    // flags for candidates actually recalculated, preserving unseen/unscanned rows.
+    const candidateIds = (cands ?? []).map((candidate) => candidate.id);
+    for (let offset = 0; offset < candidateIds.length; offset += 200) {
+      const { error: deleteError } = await supabase
+        .from("ats_candidate_flags")
+        .delete()
+        .eq("workspace_id", workspaceId)
+        .in("candidate_id", candidateIds.slice(offset, offset + 200))
+        .neq("kind", "manual");
+      if (deleteError) throw new Error(deleteError.message);
+    }
     if (flags.length > 0) {
       const { error: e2 } = await supabase.from("ats_candidate_flags").insert(flags);
       if (e2) throw new Error(e2.message);
@@ -89,11 +114,16 @@ export const scanCandidateFraud = createServerFn({ method: "POST" })
 export const listCandidateFlags = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data, error } = await context.supabase
+    const access = await loadFraudAccess(context, "view");
+    let query = context.supabase
       .from("ats_candidate_flags")
-      .select("*, ats_candidates(full_name, email)")
+      .select("*, ats_candidates!inner(full_name, email)")
+      .eq("workspace_id", access.workspace)
       .order("created_at", { ascending: false })
       .limit(500);
+    const owners = fraudVisibleOwners(access);
+    if (owners) query = query.in("owner_id", owners);
+    const { data, error } = await query;
     if (error) throw new Error(error.message);
     return data ?? [];
   });
@@ -102,10 +132,35 @@ export const resolveCandidateFlag = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase
+    const access = await loadFraudAccess(context, "update");
+    const { data: flag, error: readError } = await context.supabase
+      .from("ats_candidate_flags")
+      .select("id,workspace_id,owner_id,candidate_id")
+      .eq("workspace_id", access.workspace)
+      .eq("id", data.id)
+      .maybeSingle();
+    if (readError) throw new Error(readError.message);
+    if (
+      !flag ||
+      flag.workspace_id !== access.workspace ||
+      !fraudFlagAllowed(access, "view", flag.owner_id) ||
+      !fraudFlagAllowed(access, "update", flag.owner_id)
+    ) {
+      throw new PermissionDeniedError([
+        "techhire.fraud_flags.update.own",
+        "techhire.fraud_flags.update.team",
+        "techhire.fraud_flags.update.workspace",
+      ]);
+    }
+    await assertHrRecordAccess(context.supabase, "candidates", "view", flag.candidate_id);
+    const { data: updated, error } = await context.supabase
       .from("ats_candidate_flags")
       .update({ resolved: true })
-      .eq("id", data.id);
+      .eq("workspace_id", access.workspace)
+      .eq("id", flag.id)
+      .select("id")
+      .maybeSingle();
     if (error) throw new Error(error.message);
+    if (!updated) throw new Error("Alerta indisponível ou sem permissão para resolver.");
     return { ok: true };
   });

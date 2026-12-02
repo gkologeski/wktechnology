@@ -1,4 +1,5 @@
 import { assertSalesRecord } from "@/lib/access-control/sales-core.server";
+import { recordUpdatePayload } from "@/lib/access-control/record-update-payload";
 import { requireSalesPermission } from "@/lib/access-control/sales-permission.middleware";
 /**
  * Suíte de Prospecção — Qualificações.
@@ -9,7 +10,6 @@ import { requireSalesPermission } from "@/lib/access-control/sales-permission.mi
  */
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { getActiveWorkspaceId } from "@/lib/access-control/enforce.server";
 import { applyScoreContribution, getLeadIcpFit } from "@/lib/scoring/icp.server";
 import { logQualificationActivity } from "@/lib/prospecting/qualification-activity.server";
@@ -19,6 +19,12 @@ import {
   type ScoreQuestion as Question,
 } from "@/lib/prospecting/score";
 import { computeUnifiedLeadScore } from "@/lib/prospecting/lead-score";
+import {
+  assertQualificationRead,
+  prepareQualificationSave,
+  loadQualificationForAction,
+  nurtureQualificationLead,
+} from "./qualification-access.server";
 
 const EntityEnum = z.enum(["lead", "contact"]);
 const DecisionEnum = z.enum(["pending", "qualified", "disqualified", "nurture", "scheduled"]);
@@ -45,6 +51,7 @@ async function pushQualificationScore(
   },
 ): Promise<void> {
   try {
+    await assertSalesRecord(supabase, ENTITY_TABLE[args.entity], args.entityId, "update");
     const workspaceId = await getActiveWorkspaceId(supabase, args.userId);
     await applyScoreContribution(supabase, {
       ownerId: args.userId,
@@ -96,11 +103,18 @@ export const listQualificationsForEntity = createServerFn({ method: "POST" })
     z.object({ entity: EntityEnum, entity_id: z.string().uuid() }).parse(i),
   )
   .handler(async ({ context, data }) => {
+    const workspaceId = await assertQualificationRead(
+      context.supabase,
+      context.userId,
+      data.entity,
+      data.entity_id,
+    );
     const { data: rows, error } = await context.supabase
       .from("prospecting_qualifications")
       .select("*, questionnaire:prospecting_questionnaires(id, name, framework, pass_threshold)")
       .eq("entity", data.entity)
       .eq("entity_id", data.entity_id)
+      .eq("workspace_id", workspaceId)
       .order("updated_at", { ascending: false });
     if (error) throw new Error(error.message);
     return rows ?? [];
@@ -127,18 +141,19 @@ export const saveQualification = createServerFn({ method: "POST" })
       .parse(i),
   )
   .handler(async ({ context, data }) => {
-    if (data.id)
-      await assertSalesRecord(context.supabase, "prospecting_qualifications", data.id, "update");
+    const workspaceId = await prepareQualificationSave(context.supabase, context.userId, data);
 
     const { data: qs, error: qsErr } = await context.supabase
       .from("prospecting_questions")
       .select(QUESTION_COLUMNS)
-      .eq("questionnaire_id", data.questionnaire_id);
+      .eq("questionnaire_id", data.questionnaire_id)
+      .eq("workspace_id", workspaceId);
     if (qsErr) throw new Error(qsErr.message);
     const { data: qMeta } = await context.supabase
       .from("prospecting_questionnaires")
       .select("scoring_enabled")
       .eq("id", data.questionnaire_id)
+      .eq("workspace_id", workspaceId)
       .maybeSingle();
     // Sem pontuação: score nulo e sem contribuição automática (decisão segue manual).
     const scoringOn = qMeta?.scoring_enabled !== false;
@@ -156,6 +171,7 @@ export const saveQualification = createServerFn({ method: "POST" })
 
     const patch = {
       owner_id: context.userId,
+      workspace_id: workspaceId,
       questionnaire_id: data.questionnaire_id,
       entity: data.entity,
       entity_id: data.entity_id,
@@ -212,8 +228,9 @@ export const saveQualification = createServerFn({ method: "POST" })
     if (data.id) {
       const { error } = await context.supabase
         .from("prospecting_qualifications")
-        .update(patch)
-        .eq("id", data.id);
+        .update(recordUpdatePayload(patch) as never)
+        .eq("id", data.id)
+        .eq("workspace_id", workspaceId);
       if (error) throw new Error(error.message);
       await afterDecision();
       return { id: data.id, score, unified };
@@ -240,8 +257,11 @@ export const setDecision = createServerFn({ method: "POST" })
       .parse(i),
   )
   .handler(async ({ context, data }) => {
-    if (data.id)
-      await assertSalesRecord(context.supabase, "prospecting_qualifications", data.id, "update");
+    const qualification = await loadQualificationForAction(
+      context.supabase,
+      context.userId,
+      data.id,
+    );
 
     const { error } = await context.supabase
       .from("prospecting_qualifications")
@@ -251,7 +271,8 @@ export const setDecision = createServerFn({ method: "POST" })
         qualified_by: context.userId,
         qualified_at: new Date().toISOString(),
       } as never)
-      .eq("id", data.id);
+      .eq("id", data.id)
+      .eq("workspace_id", qualification.workspace_id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -277,117 +298,6 @@ export const nurtureLead = createServerFn({ method: "POST" })
       })
       .parse(i),
   )
-  .handler(async ({ context, data }) => {
-    const nowIso = new Date().toISOString();
-
-    // 1) Atualiza status do lead (e a etapa do funil quando informada)
-    const leadPatch: Record<string, unknown> = {
-      status: "nurturing",
-      nurture_started_at: nowIso,
-    };
-    if (data.stage_id) {
-      leadPatch.stage_id = data.stage_id;
-      if (data.pipeline_id) leadPatch.pipeline_id = data.pipeline_id;
-    }
-    const { error: leadErr } = await context.supabase
-      .from("leads")
-      .update(leadPatch as never)
-      .eq("id", data.lead_id);
-    if (leadErr) throw new Error(leadErr.message);
-
-    // 2) Registra a qualificação (se houver questionário)
-    if (data.questionnaire_id) {
-      const { data: qs, error: qsErr } = await context.supabase
-        .from("prospecting_questions")
-        .select(QUESTION_COLUMNS)
-        .eq("questionnaire_id", data.questionnaire_id);
-      if (qsErr) throw new Error(qsErr.message);
-      const score = computeScore((qs ?? []) as unknown as Question[], data.answers);
-      const patch = {
-        owner_id: context.userId,
-        questionnaire_id: data.questionnaire_id,
-        entity: "lead",
-        entity_id: data.lead_id,
-        answers: data.answers,
-        score,
-        decision: "nurture",
-        decision_reason: data.reason ?? null,
-        qualified_by: context.userId,
-        qualified_at: nowIso,
-      } as never;
-      if (data.qualification_id) {
-        await context.supabase
-          .from("prospecting_qualifications")
-          .update(patch)
-          .eq("id", data.qualification_id);
-      } else {
-        await context.supabase.from("prospecting_qualifications").insert(patch);
-      }
-    }
-
-    // 3) Resolve cadência: fila → padrão do workspace → nenhuma
-    let cadenceId: string | null = null;
-    let cadenceName: string | null = null;
-    if (data.queue_id) {
-      const { data: q } = await context.supabase
-        .from("prospecting_queues")
-        .select("kind, item_ids, nurture_cadence_id")
-        .eq("id", data.queue_id)
-        .maybeSingle();
-      if (q) {
-        cadenceId = (q as { nurture_cadence_id: string | null }).nurture_cadence_id;
-        // Remove o lead da fila manual
-        if ((q as { kind?: string }).kind === "manual") {
-          const ids = ((q as { item_ids?: string[] }).item_ids ?? []) as string[];
-          const next = ids.filter((x) => x !== data.lead_id);
-          if (next.length !== ids.length) {
-            await context.supabase
-              .from("prospecting_queues")
-              .update({ item_ids: next } as never)
-              .eq("id", data.queue_id);
-          }
-        }
-      }
-    }
-    // (Padrão de workspace pode ser adicionado no futuro via tabela dedicada;
-    // por ora, a cadência é resolvida somente ao nível da fila.)
-
-    // 4) Inscreve o lead na cadência resolvida (dedupe)
-    let enrolled = false;
-    if (cadenceId) {
-      const { data: cad } = await context.supabase
-        .from("prospecting_cadences")
-        .select("id, name, enabled")
-        .eq("id", cadenceId)
-        .maybeSingle();
-      const cadRow = cad as { id: string; name: string; enabled: boolean } | null;
-      if (cadRow && cadRow.enabled) {
-        cadenceName = cadRow.name;
-        const { data: exists } = await context.supabase
-          .from("prospecting_enrollments")
-          .select("id")
-          .eq("cadence_id", cadenceId)
-          .eq("entity_id", data.lead_id)
-          .eq("status", "active")
-          .maybeSingle();
-        if (!exists) {
-          const { error: enrErr } = await context.supabase.from("prospecting_enrollments").insert({
-            cadence_id: cadenceId,
-            entity: "lead",
-            entity_id: data.lead_id,
-            owner_id: context.userId,
-            status: "active",
-            current_step: 1,
-            next_run_at: nowIso,
-            started_at: nowIso,
-            started_by: context.userId,
-          } as never);
-          if (!enrErr) enrolled = true;
-        } else {
-          enrolled = true;
-        }
-      }
-    }
-
-    return { ok: true, enrolled, cadence_name: cadenceName };
-  });
+  .handler(async ({ context, data }) =>
+    nurtureQualificationLead(context.supabase, context.userId, data),
+  );

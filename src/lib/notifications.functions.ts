@@ -152,7 +152,10 @@ export const updateMyNotificationPrefs = createServerFn({ method: "POST" })
       const stored = current.data.notification_preferences;
       let update = scopeNotifications(
         supabaseAdmin.from("profiles").update({
-          notification_preferences: applyNotificationPrefsPatch(stored, data.prefs) as NonNullable<Json>,
+          notification_preferences: applyNotificationPrefsPatch(
+            stored,
+            data.prefs,
+          ) as NonNullable<Json>,
         }),
         userId,
         "id",
