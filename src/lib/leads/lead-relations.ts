@@ -11,6 +11,9 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { checkedMutationClient } from "@/lib/access-control/checked-mutation-client";
+import { buildContactFromLead } from "./lead-to-contact";
+import { countryFromRecordField, sourcePhone } from "@/lib/phone/phone-boundary";
 
 /** Cliente Supabase (browser, autenticado por usuário ou admin). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -25,10 +28,17 @@ export type LeadRelationsInput = {
   last_name?: string | null;
   email?: string | null;
   phone?: string | null;
+  mobile_phone?: string | null;
+  whatsapp_e164?: string | null;
+  phone_ext?: string | null;
+  linkedin_url?: string | null;
+  country?: string | null;
   job_title?: string | null;
   company_id?: string | null;
   company_name?: string | null;
   converted_contact_id?: string | null;
+  photo_url?: string | null;
+  photo_source?: string | null;
 };
 
 export type LeadRelationsResult = {
@@ -41,7 +51,7 @@ export type LeadRelationsResult = {
 };
 
 const LEAD_COLUMNS =
-  "id, workspace_id, owner_id, assigned_user_id, first_name, last_name, email, phone, job_title, company_id, company_name, converted_contact_id";
+  "id, workspace_id, owner_id, assigned_user_id, first_name, last_name, email, phone, mobile_phone, whatsapp_e164, phone_ext, linkedin_url, country, job_title, company_id, company_name, converted_contact_id, photo_url, photo_source";
 
 function text(v: unknown): string | null {
   if (typeof v !== "string") return null;
@@ -91,6 +101,7 @@ export async function ensureLeadRelations(
 
   const workspaceId = row.workspace_id;
   if (!workspaceId) throw new Error("Lead sem workspace de origem.");
+  const writer = checkedMutationClient(client);
   const base: Record<string, unknown> = {};
   if (row.owner_id) base["owner_id"] = row.owner_id;
   base["workspace_id"] = workspaceId;
@@ -110,7 +121,7 @@ export async function ensureLeadRelations(
       companyId = existing.id as string;
       result.reusedCompany = true;
     } else {
-      const { data: created, error: insErr } = await client
+      const { data: created, error: insErr } = await writer
         .from("companies")
         .insert({ ...base, name: companyName } as never)
         .select("id")
@@ -126,7 +137,7 @@ export async function ensureLeadRelations(
   // ---------- Contato ----------
   let contactId = text(row.converted_contact_id);
   const email = text(row.email);
-  const phone = text(row.phone);
+  const phone = sourcePhone(row.phone, countryFromRecordField(row.country));
   const firstName = text(row.first_name);
   if (!contactId) {
     if (email) {
@@ -150,18 +161,17 @@ export async function ensureLeadRelations(
       }
     }
     if (!contactId && firstName) {
-      const { data: created, error: insErr } = await client
+      const { data: created, error: insErr } = await writer
         .from("contacts")
-        .insert({
-          ...base,
-          first_name: firstName,
-          last_name: text(row.last_name),
-          email,
-          phone,
-          job_title: row.job_title ?? null,
-          company_id: companyId,
-          company_name: companyId ? null : companyName,
-        } as never)
+        .insert(
+          buildContactFromLead(row, {
+            workspaceId,
+            ownerId: row.owner_id ?? null,
+            assignedUserId: row.assigned_user_id ?? null,
+            companyId,
+            companyName,
+          }) as never,
+        )
         .select("id")
         .single();
       if (insErr) throw new Error(insErr.message);
@@ -180,12 +190,12 @@ export async function ensureLeadRelations(
       .eq("id", contactId)
       .maybeSingle();
     if (c && !(c as { company_id: string | null }).company_id) {
-      await client.from("contacts").update({ company_id: companyId }).eq("id", contactId);
+      await writer.from("contacts").update({ company_id: companyId }).eq("id", contactId);
     }
   }
 
   if (Object.keys(patch).length > 0) {
-    const { error: upErr } = await client.from("leads").update(patch).eq("id", row.id);
+    const { error: upErr } = await writer.from("leads").update(patch).eq("id", row.id);
     if (upErr) throw new Error(upErr.message);
   }
 

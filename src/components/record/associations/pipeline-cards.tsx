@@ -1,5 +1,6 @@
 import { withAssociationAccess } from "./access";
 import { unlinkDealContact } from "./unlink-deal-contact";
+import { linkDealContact } from "./link-deal-contact";
 import type { AssociationEntity } from "../associations-panel";
 import { useEffect, useState } from "react";
 import { useRefreshCallback } from "@/hooks/use-refresh-callback";
@@ -94,10 +95,8 @@ function DealsCardContent({
       const { error } = await sb.from("deals").update({ company_id: entityId }).eq("id", dealId);
       if (error) return toast.error(error.message);
     } else {
-      const { error } = await sb
-        .from("deal_contacts")
-        .insert({ deal_id: dealId, contact_id: entityId });
-      if (error && error.code !== "23505") return toast.error(error.message);
+      const { error } = await linkDealContact(supabase, dealId, entityId);
+      if (error) return toast.error(error.message);
     }
     toast.success("Negócio vinculado");
     emitTimelineRefresh();

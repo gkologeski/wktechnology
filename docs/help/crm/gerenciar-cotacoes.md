@@ -8,7 +8,7 @@ route_pattern: /settings/quotes
 min_permission:
 audience: internal
 sort_order: 204
-version: 5
+version: 6
 is_published: true
 ---
 # Gerenciar cotações e gerar propostas
@@ -46,6 +46,9 @@ A cotação reabre com a empresa prestadora e as condições de pagamento salvas
 
 ## Regras e limites
 - O fluxo permite Cotação → Proposta → Contrato e também Cotação → Contrato.
+- Para "Publicar e enviar", a cotação usa o contato principal do negócio (ou o contato já salvo na cotação). Se o negócio ainda não tiver contato principal e houver exatamente um contato associado, ele é usado automaticamente; quando houver vários contatos sem principal, o assistente pede a escolha manual do destinatário.
+- Quando o primeiro contato é associado a um negócio sem contato principal, ele passa a ser definido automaticamente como principal.
+- Se o perfil do usuário tiver regra de campo mascarando ou ocultando o e-mail de contatos, o assistente informa que o e-mail está oculto pela permissão em vez de indicar ausência de cadastro.
 - Ao criar ou editar uma cotação no negócio, é possível escolher a **Empresa prestadora (CNPJ WK)** ativa do workspace. Depois que a cotação é aceita pelo cliente, a empresa prestadora fica bloqueada para edição.
 - Ao reabrir, a cotação mantém o CNPJ escolhido e as condições de pagamento já gravadas. As sugestões iniciais de pagamento só são usadas quando ainda não há condições salvas.
 - A proposta reaproveita empresa, contato, negócio, moeda, valor, validade e responsável, salvo ajustes feitos no assistente.

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { sourcePhone } from "@/lib/phone/phone-boundary";
+import { buildContactFromLead } from "@/lib/leads/lead-to-contact";
 import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -218,15 +218,13 @@ export function CreateDealFromLeadDialog({
       if (!resolvedContactId) {
         const { data: ct, error } = await supabase
           .from("contacts")
-          .insert({
-            owner_id: user.id,
-            workspace_id: lead.workspace_id,
-            first_name: lead.first_name,
-            last_name: lead.last_name,
-            email: lead.email,
-            phone: sourcePhone(lead.phone),
-            company_id: resolvedCompanyId,
-          })
+          .insert(
+            buildContactFromLead(lead, {
+              ownerId: user.id,
+              workspaceId: lead.workspace_id,
+              companyId: resolvedCompanyId,
+            }),
+          )
           .select("id")
           .single();
         if (error) throw new Error(error.message);

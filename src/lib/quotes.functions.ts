@@ -174,6 +174,20 @@ export const createQuoteFromDeal = createServerFn({ method: "POST" })
     const yearMonth = new Date().toISOString().slice(0, 7).replace("-", "");
     const num = `Q-${yearMonth}-${Math.floor(Math.random() * 9000 + 1000)}`;
 
+    // Sem contato principal no negócio, usa o único contato associado quando houver exatamente um.
+    let resolvedContactId: string | null = deal.primary_contact_id ?? null;
+    if (!resolvedContactId) {
+      const { data: linkedContacts } = await supabase
+        .from("deal_contacts")
+        .select("contact_id")
+        .eq("deal_id", data.dealId)
+        .limit(2);
+      const ids = (linkedContacts ?? [])
+        .map((r) => (r as { contact_id?: string | null }).contact_id)
+        .filter((cid): cid is string => Boolean(cid));
+      if (ids.length === 1) resolvedContactId = ids[0]!;
+    }
+
     // Quando templateId não vier, usa o modelo padrão do workspace (se houver).
     let templateId: string | null = data.templateId ?? null;
     if (templateId === null && data.templateId === undefined) {
@@ -192,7 +206,7 @@ export const createQuoteFromDeal = createServerFn({ method: "POST" })
         owner_id: userId,
         workspace_id: workspaceId,
         deal_id: data.dealId,
-        contact_id: deal.primary_contact_id,
+        contact_id: resolvedContactId,
         company_id: deal.company_id,
         number: num,
         title: data.title ?? deal.name,
@@ -252,6 +266,7 @@ export const updateQuote = createServerFn({ method: "POST" })
           sent_at: z.string().nullable().optional(),
           template_id: z.string().uuid().nullable().optional(),
           legal_entity_id: z.string().uuid().optional(),
+          contact_id: z.string().uuid().nullable().optional(),
           service_line: z
             .enum(["hunting", "outsourcing", "software_factory", "consulting"])
             .nullable()
@@ -264,6 +279,13 @@ export const updateQuote = createServerFn({ method: "POST" })
     if (data.id) await assertSalesRecord(context.supabase, "quotes", data.id, "update");
 
     const { supabase } = context;
+    if (data.patch.contact_id) {
+      const quoteWorkspace = await workspaceOfSource(supabase, "quotes", data.id);
+      const contactWorkspace = await workspaceOfSource(supabase, "contacts", data.patch.contact_id);
+      if (quoteWorkspace !== contactWorkspace) {
+        throw new Error("Contato e cotação pertencem a empresas diferentes.");
+      }
+    }
     if (data.patch.legal_entity_id) {
       const { data: cur, error: curErr } = await supabase
         .from("quotes")

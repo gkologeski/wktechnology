@@ -1,5 +1,12 @@
 import { useSalesCapabilities } from "@/lib/access-control/use-sales-capabilities";
 import { SALES_TABLE_RESOURCES, type SalesTable } from "@/lib/access-control/sales-resources";
+import { useFieldRules } from "@/lib/access-control/use-field-rules";
+import {
+  effectiveFieldMode,
+  fieldResourceForTable,
+  HIDDEN_BY_PERMISSION_LABEL,
+  isFieldHiddenByPermission,
+} from "@/lib/access-control/field-rule-display";
 import { validateEmailAddress, isEmailColumn } from "@/lib/email-address";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -260,6 +267,10 @@ export function PropertiesPanel<T extends Record<string, unknown> & { id: string
   const salesTable = Object.hasOwn(SALES_TABLE_RESOURCES, table) ? (table as SalesTable) : null;
   const salesAccess = useSalesCapabilities(salesTable ?? "leads", salesTable ? [row.id] : []);
   const readOnly = viewReadOnly || (salesTable !== null && !salesAccess.for(row.id).can_update);
+  const fieldResource = fieldResourceForTable(table) ?? "";
+  const fieldRules = useFieldRules(fieldResource);
+  const fieldModeFor = (key: string) =>
+    effectiveFieldMode(table, key, fieldRules.rules, fieldRules.isPrivileged);
   const listCustomFn = useServerFn(listCustomProperties);
   const setCustomFn = useServerFn(setCustomFieldValue);
   const getLayoutFn = useServerFn(getRecordLayout);
@@ -425,12 +436,15 @@ export function PropertiesPanel<T extends Record<string, unknown> & { id: string
     // Resolve o tipo de exibição uma única vez (inclui a heurística de moeda),
     // para que leitura e edição usem o mesmo tratamento.
     const p: PropDef = { ...raw0, type: raw0.type ?? inferDisplayType(raw0.key) };
+    const fieldMode = fieldModeFor(p.key);
+    const hiddenByPermission = isFieldHiddenByPermission(fieldMode);
+    const fieldReadOnly = readOnly || hiddenByPermission || fieldMode === "readonly";
     return (
       <div key={p.key} className="group">
         <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">
           {p.label}
         </label>
-        {editing === p.key ? (
+        {editing === p.key && !fieldReadOnly ? (
           p.options ? (
             <div className="flex gap-1">
               <Select
@@ -567,41 +581,47 @@ export function PropertiesPanel<T extends Record<string, unknown> & { id: string
           )
         ) : (
           <div className="flex items-start justify-between gap-2 min-w-0">
-            <span
-              className="text-sm text-foreground break-words min-w-0 flex-1"
-              title={(() => {
-                const dt = p.type ?? inferDisplayType(p.key);
-                if (dt !== "currency") return undefined;
-                return (
-                  formatMoney(row[p.key], resolveCurrency(row as Record<string, unknown>)) ??
-                  undefined
-                );
-              })()}
-            >
-              {(() => {
-                const v = row[p.key];
-                if (p.options && v != null && v !== "") {
-                  const optLabel = p.options.find((o) => o.value === String(v))?.label;
-                  return translateFieldValue(p.key, optLabel ?? v) || String(v);
-                }
-                if (entity === "companies" && p.key === "domain") return displayCompanyDomain(v);
-                if (p.type === "tel" && v) return formatPhoneDisplay(String(v));
-                if (p.type === "cep" && v) return formatCep(String(v));
-                if (p.type === "cnpj" && v) return formatCNPJ(String(v));
-                const displayType = p.type ?? inferDisplayType(p.key);
-                if (
-                  (displayType === undefined || displayType === "text") &&
-                  v != null &&
-                  v !== ""
-                ) {
-                  const translated = translateFieldValue(p.key, v);
-                  if (translated) return translated;
-                }
-                return formatDisplayValue(displayType, v, row as Record<string, unknown>);
-              })()}
-            </span>
+            {hiddenByPermission ? (
+              <span className="text-sm text-muted-foreground italic break-words min-w-0 flex-1">
+                {HIDDEN_BY_PERMISSION_LABEL}
+              </span>
+            ) : (
+              <span
+                className="text-sm text-foreground break-words min-w-0 flex-1"
+                title={(() => {
+                  const dt = p.type ?? inferDisplayType(p.key);
+                  if (dt !== "currency") return undefined;
+                  return (
+                    formatMoney(row[p.key], resolveCurrency(row as Record<string, unknown>)) ??
+                    undefined
+                  );
+                })()}
+              >
+                {(() => {
+                  const v = row[p.key];
+                  if (p.options && v != null && v !== "") {
+                    const optLabel = p.options.find((o) => o.value === String(v))?.label;
+                    return translateFieldValue(p.key, optLabel ?? v) || String(v);
+                  }
+                  if (entity === "companies" && p.key === "domain") return displayCompanyDomain(v);
+                  if (p.type === "tel" && v) return formatPhoneDisplay(String(v));
+                  if (p.type === "cep" && v) return formatCep(String(v));
+                  if (p.type === "cnpj" && v) return formatCNPJ(String(v));
+                  const displayType = p.type ?? inferDisplayType(p.key);
+                  if (
+                    (displayType === undefined || displayType === "text") &&
+                    v != null &&
+                    v !== ""
+                  ) {
+                    const translated = translateFieldValue(p.key, v);
+                    if (translated) return translated;
+                  }
+                  return formatDisplayValue(displayType, v, row as Record<string, unknown>);
+                })()}
+              </span>
+            )}
 
-            {!readOnly && !isDerivedCrmField(p.key) && (
+            {!fieldReadOnly && !isDerivedCrmField(p.key) && (
               <Button
                 variant="ghost"
                 size="icon"
@@ -720,165 +740,178 @@ export function PropertiesPanel<T extends Record<string, unknown> & { id: string
             <DialogTitle>Todas as propriedades</DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-3 mt-2">
-            {props.map((p) => (
-              <div key={p.key} className="space-y-1">
-                <Label className="text-xs text-muted-foreground">{p.label}</Label>
-                {isDerivedCrmField(p.key) ? (
-                  <Input aria-label={p.label} readOnly value={String(row[p.key] ?? "")} />
-                ) : p.type === "company" ? (
-                  <CompanyFieldAll
-                    table={table}
-                    rowId={row.id}
-                    field={p.key}
-                    initial={String(row[p.key] ?? "")}
-                    onSaved={onSaved}
-                    onCreateNew={(name) => openCreateCompany(p.key, name)}
-                  />
-                ) : p.type === "cnpj" ? (
-                  <Input
-                    type="text"
-                    disabled={readOnly}
-                    inputMode="numeric"
-                    maxLength={18}
-                    placeholder="00.000.000/0000-00"
-                    defaultValue={formatCNPJ(String(row[p.key] ?? ""))}
-                    onChange={(e) => {
-                      e.currentTarget.value = formatCnpjInput(e.currentTarget.value);
-                    }}
-                    onBlur={async (e) => {
-                      const raw = e.target.value;
-                      const digits = stripCNPJ(raw);
-                      const current = String(row[p.key] ?? "");
-                      const toSave = digits || null;
-                      if ((toSave ?? "") === current) return;
-                      if (digits && !isCNPJ(digits)) {
-                        toast.error("CNPJ inválido.");
-                        return;
-                      }
-                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                      const { error } = await (supabase as any)
-                        .from(table)
-                        .update({ [p.key]: toSave })
-                        .eq("id", row.id);
-                      if (error) toast.error(error.message);
-                      else {
-                        toast.success("Atualizado");
-                        onSaved?.();
-                      }
-                    }}
-                  />
-                ) : p.type === "cep" ? (
-                  <Input
-                    type="text"
-                    disabled={readOnly}
-                    inputMode="numeric"
-                    maxLength={9}
-                    placeholder="99999-999"
-                    defaultValue={formatCep(String(row[p.key] ?? ""))}
-                    onChange={(e) => {
-                      e.currentTarget.value = formatCep(e.currentTarget.value);
-                    }}
-                    onBlur={async (e) => {
-                      const raw = e.target.value;
-                      const digits = raw.replace(/\D/g, "");
-                      const current = String(row[p.key] ?? "");
-                      const toSave = digits ? `${digits.slice(0, 5)}-${digits.slice(5)}` : null;
-                      if ((toSave ?? "") === current) return;
-                      if (digits && digits.length !== 8) {
-                        toast.error("CEP inválido. Use 8 dígitos (99999-999).");
-                        return;
-                      }
-                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                      const { error } = await (supabase as any)
-                        .from(table)
-                        .update({ [p.key]: toSave })
-                        .eq("id", row.id);
-                      if (error) toast.error(error.message);
-                      else {
-                        toast.success("Atualizado");
-                        onSaved?.();
-                      }
-                    }}
-                  />
-                ) : p.type === "tel" ? (
-                  <InlinePhoneProperty
-                    label={p.label}
-                    disabled={readOnly}
-                    current={row[p.key] == null ? "" : String(row[p.key])}
-                    onSave={async (raw) => {
-                      const checked = checkPhoneProperty(p.key, raw || null, row[p.key]);
-                      if (!checked.ok) {
-                        toast.error(checked.message);
-                        return false;
-                      }
-                      if ((checked.value ?? "") === String(row[p.key] ?? "")) return true;
-                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                      const { error } = await (supabase as any)
-                        .from(table)
-                        .update({ [p.key]: checked.value })
-                        .eq("id", row.id);
-                      if (error) {
-                        toast.error(error.message);
-                        return false;
-                      }
-                      toast.success("Atualizado");
-                      onSaved?.();
-                      return true;
-                    }}
-                  />
-                ) : p.type === "date" || p.type === "datetime" ? (
-                  <AllPropertiesDateField
-                    kind={p.type}
-                    label={p.label}
-                    disabled={readOnly}
-                    current={row[p.key] == null ? "" : String(row[p.key])}
-                    onSave={async (next) => {
-                      if ((next ?? "") === String(row[p.key] ?? "")) return;
-                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                      const { error } = await (supabase as any)
-                        .from(table)
-                        .update({ [p.key]: next })
-                        .eq("id", row.id);
-                      if (error) toast.error(error.message);
-                      else {
-                        toast.success("Atualizado");
-                        onSaved?.();
-                      }
-                    }}
-                  />
-                ) : (
-                  <Input
-                    aria-label={p.label}
-                    type={nativeInputType(p.type)}
-                    disabled={readOnly}
-                    defaultValue={String(row[p.key] ?? "")}
-                    onBlur={async (e) => {
-                      const raw = e.target.value;
-                      if (raw === String(row[p.key] ?? "")) return;
-                      let toSave: string | null = raw || null;
-                      if (p.type === "email" && toSave) {
-                        const emailResult = validateEmailAddress(toSave);
-                        if (!emailResult.ok) {
-                          toast.error("Email inválido.");
+            {props.map((p) => {
+              const fieldMode = fieldModeFor(p.key);
+              const hiddenByPermission = isFieldHiddenByPermission(fieldMode);
+              const allFieldReadOnly = readOnly || fieldMode === "readonly";
+              return (
+                <div key={p.key} className="space-y-1">
+                  <Label className="text-xs text-muted-foreground">{p.label}</Label>
+                  {hiddenByPermission ? (
+                    <Input
+                      aria-label={p.label}
+                      readOnly
+                      disabled
+                      value={HIDDEN_BY_PERMISSION_LABEL}
+                      className="italic text-muted-foreground"
+                    />
+                  ) : isDerivedCrmField(p.key) ? (
+                    <Input aria-label={p.label} readOnly value={String(row[p.key] ?? "")} />
+                  ) : p.type === "company" ? (
+                    <CompanyFieldAll
+                      table={table}
+                      rowId={row.id}
+                      field={p.key}
+                      initial={String(row[p.key] ?? "")}
+                      onSaved={onSaved}
+                      onCreateNew={(name) => openCreateCompany(p.key, name)}
+                    />
+                  ) : p.type === "cnpj" ? (
+                    <Input
+                      type="text"
+                      disabled={allFieldReadOnly}
+                      inputMode="numeric"
+                      maxLength={18}
+                      placeholder="00.000.000/0000-00"
+                      defaultValue={formatCNPJ(String(row[p.key] ?? ""))}
+                      onChange={(e) => {
+                        e.currentTarget.value = formatCnpjInput(e.currentTarget.value);
+                      }}
+                      onBlur={async (e) => {
+                        const raw = e.target.value;
+                        const digits = stripCNPJ(raw);
+                        const current = String(row[p.key] ?? "");
+                        const toSave = digits || null;
+                        if ((toSave ?? "") === current) return;
+                        if (digits && !isCNPJ(digits)) {
+                          toast.error("CNPJ inválido.");
                           return;
                         }
-                        toSave = emailResult.value;
-                      }
-                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                      const { error } = await (supabase as any)
-                        .from(table)
-                        .update({ [p.key]: toSave })
-                        .eq("id", row.id);
-                      if (error) toast.error(error.message);
-                      else {
+                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                        const { error } = await (supabase as any)
+                          .from(table)
+                          .update({ [p.key]: toSave })
+                          .eq("id", row.id);
+                        if (error) toast.error(error.message);
+                        else {
+                          toast.success("Atualizado");
+                          onSaved?.();
+                        }
+                      }}
+                    />
+                  ) : p.type === "cep" ? (
+                    <Input
+                      type="text"
+                      disabled={allFieldReadOnly}
+                      inputMode="numeric"
+                      maxLength={9}
+                      placeholder="99999-999"
+                      defaultValue={formatCep(String(row[p.key] ?? ""))}
+                      onChange={(e) => {
+                        e.currentTarget.value = formatCep(e.currentTarget.value);
+                      }}
+                      onBlur={async (e) => {
+                        const raw = e.target.value;
+                        const digits = raw.replace(/\D/g, "");
+                        const current = String(row[p.key] ?? "");
+                        const toSave = digits ? `${digits.slice(0, 5)}-${digits.slice(5)}` : null;
+                        if ((toSave ?? "") === current) return;
+                        if (digits && digits.length !== 8) {
+                          toast.error("CEP inválido. Use 8 dígitos (99999-999).");
+                          return;
+                        }
+                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                        const { error } = await (supabase as any)
+                          .from(table)
+                          .update({ [p.key]: toSave })
+                          .eq("id", row.id);
+                        if (error) toast.error(error.message);
+                        else {
+                          toast.success("Atualizado");
+                          onSaved?.();
+                        }
+                      }}
+                    />
+                  ) : p.type === "tel" ? (
+                    <InlinePhoneProperty
+                      label={p.label}
+                      disabled={allFieldReadOnly}
+                      current={row[p.key] == null ? "" : String(row[p.key])}
+                      onSave={async (raw) => {
+                        const checked = checkPhoneProperty(p.key, raw || null, row[p.key]);
+                        if (!checked.ok) {
+                          toast.error(checked.message);
+                          return false;
+                        }
+                        if ((checked.value ?? "") === String(row[p.key] ?? "")) return true;
+                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                        const { error } = await (supabase as any)
+                          .from(table)
+                          .update({ [p.key]: checked.value })
+                          .eq("id", row.id);
+                        if (error) {
+                          toast.error(error.message);
+                          return false;
+                        }
                         toast.success("Atualizado");
                         onSaved?.();
-                      }
-                    }}
-                  />
-                )}
-              </div>
-            ))}
+                        return true;
+                      }}
+                    />
+                  ) : p.type === "date" || p.type === "datetime" ? (
+                    <AllPropertiesDateField
+                      kind={p.type}
+                      label={p.label}
+                      disabled={allFieldReadOnly}
+                      current={row[p.key] == null ? "" : String(row[p.key])}
+                      onSave={async (next) => {
+                        if ((next ?? "") === String(row[p.key] ?? "")) return;
+                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                        const { error } = await (supabase as any)
+                          .from(table)
+                          .update({ [p.key]: next })
+                          .eq("id", row.id);
+                        if (error) toast.error(error.message);
+                        else {
+                          toast.success("Atualizado");
+                          onSaved?.();
+                        }
+                      }}
+                    />
+                  ) : (
+                    <Input
+                      aria-label={p.label}
+                      type={nativeInputType(p.type)}
+                      disabled={allFieldReadOnly}
+                      defaultValue={String(row[p.key] ?? "")}
+                      onBlur={async (e) => {
+                        const raw = e.target.value;
+                        if (raw === String(row[p.key] ?? "")) return;
+                        let toSave: string | null = raw || null;
+                        if (p.type === "email" && toSave) {
+                          const emailResult = validateEmailAddress(toSave);
+                          if (!emailResult.ok) {
+                            toast.error("Email inválido.");
+                            return;
+                          }
+                          toSave = emailResult.value;
+                        }
+                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                        const { error } = await (supabase as any)
+                          .from(table)
+                          .update({ [p.key]: toSave })
+                          .eq("id", row.id);
+                        if (error) toast.error(error.message);
+                        else {
+                          toast.success("Atualizado");
+                          onSaved?.();
+                        }
+                      }}
+                    />
+                  )}
+                </div>
+              );
+            })}
           </div>
         </DialogContent>
       </Dialog>

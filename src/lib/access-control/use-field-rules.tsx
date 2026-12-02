@@ -2,11 +2,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useCallback } from "react";
-import { getMyFieldRules, type FieldMode } from "@/lib/access-control/field-rules.functions";
+import {
+  getMyFieldRules,
+  type FieldMode,
+  type FieldRulesMap,
+} from "@/lib/access-control/field-rules.functions";
 
 export type UseFieldRulesResult = {
   isLoading: boolean;
   isPrivileged: boolean;
+  rules: FieldRulesMap;
   /** modo aplicado ao campo, ou null quando sem restrição. */
   modeFor: (field: string) => FieldMode | null;
   isHidden: (field: string) => boolean;
@@ -32,12 +37,14 @@ export function useFieldRules(resource: string): UseFieldRulesResult {
   const query = useQuery({
     queryKey: ["my-field-rules"],
     queryFn: () => fetchRules(),
+    enabled: Boolean(resource),
     staleTime: 30_000,
     refetchInterval: 30_000,
     refetchOnWindowFocus: "always",
   });
 
   const bucket = useMemo(() => query.data?.rules?.[resource] ?? {}, [query.data?.rules, resource]);
+  const rules = useMemo(() => query.data?.rules ?? {}, [query.data?.rules]);
   const isPrivileged = query.data?.is_privileged ?? false;
 
   const modeFor = useCallback(
@@ -65,6 +72,7 @@ export function useFieldRules(resource: string): UseFieldRulesResult {
   return {
     isLoading: query.isLoading || query.isError,
     isPrivileged,
+    rules,
     modeFor,
     isHidden,
     isMasked,

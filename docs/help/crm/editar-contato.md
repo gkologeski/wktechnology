@@ -8,7 +8,7 @@ route_pattern: /contacts/$id
 min_permission:
 audience: internal
 sort_order: 112
-version: 2
+version: 3
 is_published: true
 ---
 # Editar contato
@@ -25,7 +25,7 @@ is_published: true
 ## Resultado esperado
 A propriedade editada aparece atualizada na ficha.
 ## Regras e limites
-A gravação ocorre por campo. Campos e opções dependem do catálogo da entidade e das permissões. Registros acessíveis apenas por vínculo podem mostrar somente um resumo, sem edição.
+A gravação ocorre por campo. Campos e opções dependem do catálogo da entidade e das permissões. Quando um campo estiver mascarado ou oculto pela permissão do perfil, o painel exibe "Oculto pela sua permissão" sem opção de edição. Contatos criados a partir de um Lead recebem e-mail, telefone, celular, WhatsApp, ramal, LinkedIn e cargo válidos do Lead. Registros acessíveis apenas por vínculo podem mostrar somente um resumo, sem edição.
 ## Erros comuns
 "Email inválido.": revise o endereço. "CNPJ inválido.": revise o documento, quando o campo existir. "CEP inválido. Use 8 dígitos (99999-999).": corrija o CEP, quando disponível.
 ## Relacionados

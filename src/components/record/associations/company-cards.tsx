@@ -28,6 +28,7 @@ import {
 } from "./primitives";
 import { deniedIfUnaffected } from "@/lib/access-control/rls-denied";
 import { unlinkDealContact } from "./unlink-deal-contact";
+import { linkDealContact } from "./link-deal-contact";
 
 /* ───────────── Company card (entity = contact|deal) ───────────── */
 
@@ -277,10 +278,8 @@ function ContactsCardContent({
       if (error) return toast.error(error.message);
       if (deniedIfUnaffected(affected)) return;
     } else {
-      const { error } = await sb
-        .from("deal_contacts")
-        .insert({ deal_id: entityId, contact_id: contactId });
-      if (error && error.code !== "23505") return toast.error(error.message);
+      const { error } = await linkDealContact(supabase, entityId, contactId);
+      if (error) return toast.error(error.message);
     }
     toast.success("Contato vinculado");
     emitTimelineRefresh();

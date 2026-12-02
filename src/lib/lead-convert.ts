@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
-import { sourcePhone } from "@/lib/phone/phone-boundary";
+import { checkedMutationClient } from "@/lib/access-control/checked-mutation-client";
+import { buildContactFromLead } from "@/lib/leads/lead-to-contact";
 import type { Lead } from "@/lib/db-types";
 
 export type ConvertResult = {
@@ -17,6 +18,7 @@ export type ConvertResult = {
  */
 export async function convertLead(lead: Lead, ownerId: string): Promise<ConvertResult> {
   if (!lead.workspace_id) throw new Error("Lead sem empresa de origem.");
+  const db = checkedMutationClient(supabase);
   let companyId: string | null = lead.company_id ?? null;
   let reusedCompany = !!lead.company_id;
 
@@ -36,7 +38,7 @@ export async function convertLead(lead: Lead, ownerId: string): Promise<ConvertR
       companyId = existing.id;
       reusedCompany = true;
     } else {
-      const { data: c, error: ce } = await supabase
+      const { data: c, error: ce } = await db
         .from("companies")
         .insert({ owner_id: ownerId, workspace_id: lead.workspace_id, name: rawName })
         .select("id")
@@ -57,23 +59,15 @@ export async function convertLead(lead: Lead, ownerId: string): Promise<ConvertR
     contact = existingContact ?? null;
   }
   if (!contact) {
-    const { data: created, error: cte } = await supabase
+    const { data: created, error: cte } = await db
       .from("contacts")
-      .insert({
-        owner_id: ownerId,
-        workspace_id: lead.workspace_id,
-        first_name: lead.first_name,
-        last_name: lead.last_name,
-        email: lead.email,
-        // Só telefone no padrão é copiado (guarda do banco); legado fica no lead.
-        phone: sourcePhone(lead.phone),
-        job_title: lead.job_title,
-        company_id: companyId,
-        // A foto acompanha a conversão (mesmo arquivo privado; nunca é apagado pelo contato).
-        photo_url: lead.photo_url ?? null,
-        photo_source: lead.photo_source ?? null,
-        photo_updated_at: lead.photo_url ? new Date().toISOString() : null,
-      })
+      .insert(
+        buildContactFromLead(lead, {
+          ownerId,
+          workspaceId: lead.workspace_id,
+          companyId,
+        }),
+      )
       .select("id")
       .single();
     if (cte) throw new Error(cte.message);
@@ -81,7 +75,7 @@ export async function convertLead(lead: Lead, ownerId: string): Promise<ConvertR
   }
 
   const dealName = `Negócio - ${lead.first_name ?? ""} ${lead.last_name ?? ""}`.trim();
-  const { data: deal, error: de } = await supabase
+  const { data: deal, error: de } = await db
     .from("deals")
     .insert({
       owner_id: ownerId,
@@ -99,13 +93,13 @@ export async function convertLead(lead: Lead, ownerId: string): Promise<ConvertR
 
   // Associa o contato ao negócio para aparecer nas associações/aba de contatos.
   if (deal?.id && contact?.id) {
-    const { error: dcErr } = await supabase
+    const { error: dcErr } = await db
       .from("deal_contacts")
       .insert({ deal_id: deal.id, contact_id: contact.id });
     if (dcErr && !/duplicate key/i.test(dcErr.message)) throw new Error(dcErr.message);
   }
 
-  const { error: ue } = await supabase
+  const { error: ue } = await db
     .from("leads")
     .update({
       status: "qualified",

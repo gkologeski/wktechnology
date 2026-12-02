@@ -1,5 +1,15 @@
 import { SalesAction } from "@/components/sales-access";
 import { useSalesSharing } from "@/lib/access-control/use-sales-sharing";
+import { useFieldRules } from "@/lib/access-control/use-field-rules";
+import {
+  effectiveFieldMode,
+  isFieldHiddenByPermission,
+} from "@/lib/access-control/field-rule-display";
+import {
+  quoteRecipientName,
+  resolveQuoteRecipient,
+  type QuoteRecipientContact,
+} from "@/lib/sales/quote-recipient";
 import { getPublicAppUrl } from "@/lib/app-url";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -72,6 +82,7 @@ type QuoteRow = {
   payment_terms?: unknown;
   service_line?: string | null;
   legal_entity_id?: string | null;
+  contact_id?: string | null;
 };
 
 type Props = {
@@ -114,6 +125,18 @@ export function QuoteWizard({ dealId, open, onOpenChange, existingQuote }: Props
     existingQuote?.public_token ?? null,
   );
   const [quoteNumber, setQuoteNumber] = useState<string | null>(existingQuote?.number ?? null);
+  const [selectedContactId, setSelectedContactId] = useState<string | null>(
+    existingQuote?.contact_id ?? null,
+  );
+  const contactFieldRules = useFieldRules("techsales.contacts");
+  const contactEmailHidden = isFieldHiddenByPermission(
+    effectiveFieldMode(
+      "contacts",
+      "email",
+      contactFieldRules.rules,
+      contactFieldRules.isPrivileged,
+    ),
+  );
   const [totals, setTotals] = useState<{
     subtotal: number;
     discount_total: number;
@@ -153,6 +176,7 @@ export function QuoteWizard({ dealId, open, onOpenChange, existingQuote }: Props
     setQuoteId(existingQuote?.id ?? null);
     setPublicToken(existingQuote?.public_token ?? null);
     setQuoteNumber(existingQuote?.number ?? null);
+    setSelectedContactId(existingQuote?.contact_id ?? null);
     setDraft({
       title: existingQuote?.title ?? "",
       validUntil: existingQuote?.valid_until ? String(existingQuote.valid_until).slice(0, 10) : "",
@@ -202,25 +226,56 @@ export function QuoteWizard({ dealId, open, onOpenChange, existingQuote }: Props
     enabled: open,
   });
 
-  const { data: contact } = useQuery({
-    queryKey: ["deal-primary-contact", deal?.primary_contact_id],
+  const { data: dealContacts = [] } = useQuery({
+    queryKey: ["deal-quote-contacts", dealId, deal?.primary_contact_id, existingQuote?.contact_id],
     queryFn: async () => {
-      if (!deal?.primary_contact_id) return null;
+      const { data: linked } = await supabase
+        .from("deal_contacts")
+        .select("contact_id")
+        .eq("deal_id", dealId)
+        .limit(50);
+      const ids = new Set<string>();
+      if (deal?.primary_contact_id) ids.add(deal.primary_contact_id);
+      if (existingQuote?.contact_id) ids.add(existingQuote.contact_id);
+      for (const row of linked ?? []) {
+        const cid = (row as { contact_id?: string | null }).contact_id;
+        if (cid) ids.add(cid);
+      }
+      if (ids.size === 0) return [] as QuoteRecipientContact[];
       const { data, error } = await supabase
         .from("contacts")
         .select("id, first_name, last_name, email")
-        .eq("id", deal.primary_contact_id)
-        .maybeSingle();
+        .in("id", [...ids]);
       if (error) throw error;
-      return data as {
-        id: string;
-        first_name: string | null;
-        last_name: string | null;
-        email: string | null;
-      } | null;
+      return (data ?? []) as QuoteRecipientContact[];
     },
-    enabled: open && Boolean(deal?.primary_contact_id),
+    enabled: open && Boolean(deal),
   });
+
+  const recipient = useMemo(
+    () =>
+      resolveQuoteRecipient({
+        primaryContactId: deal?.primary_contact_id ?? null,
+        quoteContactId: existingQuote?.contact_id ?? null,
+        selectedContactId,
+        contacts: dealContacts,
+        emailHiddenByPermission: contactEmailHidden,
+      }),
+    [
+      deal?.primary_contact_id,
+      existingQuote?.contact_id,
+      selectedContactId,
+      dealContacts,
+      contactEmailHidden,
+    ],
+  );
+  const contact =
+    recipient.status === "ready" ||
+    recipient.status === "missing_email" ||
+    recipient.status === "email_hidden_by_permission"
+      ? recipient.contact
+      : null;
+  const recipientEmail = recipient.status === "ready" ? recipient.email : null;
 
   const { data: lineItemsCount = [] } = useQuery({
     queryKey: ["deal_line_items", dealId, "count"],
@@ -372,7 +427,7 @@ export function QuoteWizard({ dealId, open, onOpenChange, existingQuote }: Props
   });
 
   const publishMut = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (contactIdToPersist?: string | null) => {
       if (!quoteId) return;
       await updateFn({
         data: {
@@ -380,6 +435,7 @@ export function QuoteWizard({ dealId, open, onOpenChange, existingQuote }: Props
           patch: {
             status: "published",
             sent_at: null,
+            ...(contactIdToPersist ? { contact_id: contactIdToPersist } : {}),
           },
         },
       });
@@ -448,12 +504,13 @@ export function QuoteWizard({ dealId, open, onOpenChange, existingQuote }: Props
   }
 
   async function handlePublish() {
-    await publishMut.mutateAsync();
+    await publishMut.mutateAsync(contact?.id ?? null);
     onOpenChange(false);
   }
 
   async function handlePublishAndSend() {
-    await publishMut.mutateAsync();
+    if (recipient.status !== "ready") return;
+    await publishMut.mutateAsync(recipient.contact.id);
     if (!deal || !quoteId) return;
     let link: string;
     try {
@@ -464,17 +521,15 @@ export function QuoteWizard({ dealId, open, onOpenChange, existingQuote }: Props
     }
     openActivity?.({
       action: ACTIONS_BY_KEY["create:email"],
-      to: contact?.email ?? "",
+      to: recipient.email,
       subject: emailDefaults.subject,
       body: publicUrl
         ? emailDefaults.body
         : `${emailDefaults.body}<p>Acesse pelo link: <a href="${link}">${link}</a></p>`,
-      contactId: contact?.id,
+      contactId: recipient.contact.id,
       dealId,
       companyId: deal.company_id ?? undefined,
-      contactName: contact
-        ? [contact.first_name, contact.last_name].filter(Boolean).join(" ").trim() || undefined
-        : undefined,
+      contactName: quoteRecipientName(recipient.contact) || undefined,
       onSent: async () => {
         try {
           await markAsSentMut.mutateAsync();
@@ -689,6 +744,15 @@ export function QuoteWizard({ dealId, open, onOpenChange, existingQuote }: Props
                   <span className="text-muted-foreground shrink-0">Condições</span>
                   <span className="text-right">{describePaymentTerms(terms)}</span>
                 </div>
+                {contact && (
+                  <div className="flex justify-between gap-3">
+                    <span className="text-muted-foreground shrink-0">Destinatário</span>
+                    <span className="text-right">
+                      {quoteRecipientName(contact) || "Sem nome"}
+                      {recipientEmail ? ` (${recipientEmail})` : ""}
+                    </span>
+                  </div>
+                )}
                 {totals && (
                   <>
                     <div className="flex justify-between pt-1 border-t">
@@ -728,10 +792,55 @@ export function QuoteWizard({ dealId, open, onOpenChange, existingQuote }: Props
                   </div>
                 )}
               </div>
-              {!contact?.email && (
+              {(recipient.status === "needs_selection" ||
+                (dealContacts.length > 1 && !deal?.primary_contact_id)) && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="quote-recipient-select">Destinatário da cotação</Label>
+                  <Select
+                    value={selectedContactId ?? ""}
+                    onValueChange={(v) => setSelectedContactId(v || null)}
+                  >
+                    <SelectTrigger id="quote-recipient-select">
+                      <SelectValue placeholder="Escolha o contato destinatário" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {dealContacts.map((c) => {
+                        const cname = quoteRecipientName(c) || "Sem nome";
+                        const detail = contactEmailHidden
+                          ? "e-mail oculto pela permissão"
+                          : c.email || "sem e-mail";
+                        return (
+                          <SelectItem key={c.id} value={c.id}>
+                            {cname} ({detail})
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              {recipient.status === "needs_selection" && (
+                <p className="text-xs text-amber-600">
+                  Este negócio possui mais de um contato associado e nenhum contato principal —
+                  escolha o destinatário acima para publicar e enviar por e-mail.
+                </p>
+              )}
+              {recipient.status === "email_hidden_by_permission" && (
+                <p className="text-xs text-amber-600">
+                  E-mail do contato oculto pela sua permissão — a cotação será publicada; solicite
+                  liberação do campo de e-mail de contatos para enviá-la por e-mail.
+                </p>
+              )}
+              {recipient.status === "missing_email" && (
                 <p className="text-xs text-amber-600">
                   Sem e-mail no contato principal — a cotação será publicada; você poderá enviá-la
                   por e-mail depois de cadastrar o e-mail do contato.
+                </p>
+              )}
+              {recipient.status === "no_contact" && (
+                <p className="text-xs text-amber-600">
+                  Nenhum contato vinculado ao negócio — a cotação será publicada; vincule um contato
+                  com e-mail para enviá-la por e-mail.
                 </p>
               )}
             </div>
@@ -784,7 +893,7 @@ export function QuoteWizard({ dealId, open, onOpenChange, existingQuote }: Props
                     >
                       <Button
                         onClick={handlePublishAndSend}
-                        disabled={isBusy || !quoteId || !contact?.email}
+                        disabled={isBusy || !quoteId || recipient.status !== "ready"}
                       >
                         Publicar e enviar
                       </Button>
