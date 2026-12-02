@@ -1315,7 +1315,7 @@
       "actions": ["normalize_index_expression"],
       "scopes": ["service"],
       "permission_keys": [],
-      "rationale": "An existing service audit writer must evaluate the pure IMMUTABLE input-only tenant expression used by the audit index. The normalizer reads no table and grants no business row access. The mandatory pagination test inserts as service_role; browser raw payload ACL and the five SQL audit denials remain enforced.",
+      "rationale": "An existing service audit writer must evaluate the pure IMMUTABLE input-only tenant expression used by the audit index. The normalizer reads no table and grants no business row access. The mandatory pagination test inserts as service_role; browser raw payload ACL and the five SQL audit denials remain enforced. Re-reviewed 02/12/2026 against the unchanged production control and its five mandatory negative/positive CI scenarios; scope, identities, revocation and underlying SQL/function ACLs remain unchanged.",
       "controls": [
         {
           "file": "drizzle/migrations/0246_audit_index_service_expression.sql",
@@ -1354,7 +1354,7 @@
         "mechanism": "EXECUTE of an immutable JSON-to-UUID function for existing service writes.",
         "boundary": "service_role only; no table access, business grants or new credentials.",
         "revocation": "REVOKE EXECUTE ON FUNCTION shared_audit_workspace(jsonb,jsonb) FROM service_role; this stops service inserts using the index.",
-        "review_by": "2026-12-01"
+        "review_by": "2027-01-01"
       },
       "files": {
         "drizzle/migrations/0246_audit_index_service_expression.sql": "0bd8c51e9ff82a5affcd91a4d40a728e585a5383c44d90dbcee3aa121bf3a19c"
@@ -1503,7 +1503,7 @@
       "actions": ["view"],
       "scopes": ["own"],
       "permission_keys": [],
-      "rationale": "Authenticated metadata callers bind the current actor to the actual active selected workspace. This personal context is not a grant to read or change any business record. Other-user inspection has the independent admin/IAM boundary.",
+      "rationale": "Authenticated metadata callers bind the current actor to the actual active selected workspace. This personal context is not a grant to read or change any business record. Other-user inspection has the independent admin/IAM boundary. Re-reviewed 02/12/2026 against the unchanged production control and its five mandatory negative/positive CI scenarios; scope, identities, revocation and underlying SQL/function ACLs remain unchanged.",
       "controls": [
         {
           "file": "src/lib/access-control/work-core.server.ts",
@@ -1542,7 +1542,7 @@
         "mechanism": "Personal/technical metadata only, authenticated actor equality plus authoritative active context.",
         "boundary": "No client-selected actor or tenant; no business records, role mutation or credentials.",
         "revocation": "Inactive membership or loss of selected context denies before handler.",
-        "review_by": "2026-12-01"
+        "review_by": "2027-01-01"
       },
       "files": {
         "src/lib/access-control/active-workspace.middleware.ts": "213027912349a608132c954a0dfdf3156a9d352d0600e687942fb568520c64d9"
@@ -1555,7 +1555,7 @@
       "actions": ["view"],
       "scopes": ["own", "workspace"],
       "permission_keys": ["system.rbac_diagnostics.view.workspace", "system.roles.view.workspace"],
-      "rationale": "Own effective permission metadata is personal and membership-bound. Another-user inspection additionally requires selected tenant, active platform admin and the diagnostics OR IAM key. Trusted service execution remains allowed. Unchecked resolver stays private. Canonical data scope excludes foreign creator-owned bindings; denied scope is neutral own, never a grant. Field simulation executes the real target shared_field_context in the established private transaction context and restores actor identity. No role grants or stored scope values change.",
+      "rationale": "Own effective permission metadata is personal and membership-bound. Another-user inspection additionally requires selected tenant, active platform admin and the diagnostics OR IAM key. Trusted service execution remains allowed. Unchecked resolver stays private. Canonical data scope excludes foreign creator-owned bindings; denied scope is neutral own, never a grant. Field simulation executes the real target shared_field_context in the established private transaction context and restores actor identity. No role grants or stored scope values change. Re-reviewed 02/12/2026 against the unchanged production control and its five mandatory negative/positive CI scenarios; scope, identities, revocation and underlying SQL/function ACLs remain unchanged.",
       "controls": [
         {
           "file": "drizzle/migrations/0249_permission_introspection_boundary.sql",
@@ -1602,7 +1602,7 @@
         "mechanism": "Own active-membership metadata and trusted service inspection, without business record content.",
         "boundary": "Cross-user inspection requires current platform authority and explicit IAM key; unchecked function has no browser/service EXECUTE.",
         "revocation": "Current active membership, IAM deny, selected tenant and target field rules are read for each call.",
-        "review_by": "2026-12-01"
+        "review_by": "2027-01-01"
       },
       "files": {
         "drizzle/migrations/0249_permission_introspection_boundary.sql": "7bf00e5f105cecfba1aa4bbf139f881f7346754e5fe54a12773cdd1d728439ba"
@@ -5911,7 +5911,7 @@
         }
       },
       "files": {
-        "src/lib/notifications.functions.ts": "057ed86c66da140a3254569d57ea8593f02b49f9ad577cea8777c77840d06bc0",
+        "src/lib/notifications.functions.ts": "d603ae07bec19963d4803703f115e2b9c2b255bdefe75a2a72ebdf7c43571dda",
         "src/routes/_authenticated/settings.notifications.tsx": "28d7249ffc92a5d0b4ba187c4216173cbe7d68c6ec20bc8f6ee1fecff25f0b41"
       }
     },
@@ -11635,9 +11635,9 @@
     {
       "id": "whatsapp-cloud-database-types",
       "kind": "presentation",
-      "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access.",
+      "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged.",
       "files": {
-        "src/integrations/supabase/types.ts": "548911321853f07c4c5c12ce47ac5daffca752dee3da4378c8d8a783064d9e32"
+        "src/integrations/supabase/types.ts": "3c61b2e47f95db2f17b1b4b4ac41a2efa5d11d7949a31a89f7f6483ce488cfc7"
       }
     },
     {
@@ -33428,6 +33428,487 @@
         "inactive_member": {
           "file": "src/lib/people/allocations-column-grants.test.ts",
           "name": "denies an inactive workspace member before querying people_allocations"
+        }
+      }
+    },
+    {
+      "id": "quote-issuer-column-write-and-safe-projection",
+      "kind": "business",
+      "resources": [
+        "techsales.quotes"
+      ],
+      "actions": [
+        "view",
+        "create",
+        "update"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techsales.quotes.view.own",
+        "techsales.quotes.view.team",
+        "techsales.quotes.view.workspace",
+        "techsales.quotes.create.own",
+        "techsales.quotes.create.team",
+        "techsales.quotes.create.workspace",
+        "techsales.quotes.update.own",
+        "techsales.quotes.update.team",
+        "techsales.quotes.update.workspace"
+      ],
+      "rationale": "02/12/2026 quote creation hotfix: 0223 column allowlists predate legal_entity_id, while 0331 gave quotes only SELECT for that column. Migration 0523 grants INSERT/UPDATE solely on legal_entity_id to authenticated, never whole-table access, anon/PUBLIC or public_token. Existing sales RLS, active membership, explicit deny, selected workspace, structural/CNPJ guard and the accepted-quote CNPJ lock from 0470 remain authoritative and unchanged. The authenticated safe-star projection now returns legal_entity_id and payment_terms so reopening the wizard retains the chosen issuer and saved terms; payment_terms already has its column SELECT grant in 0326. No role/permission-key grants or service-role bypass. Real disposable PostgreSQL reproduces the original 42501 under production column ACLs, then exercises the migration and the five authorization scenarios with non-superuser production-like roles, plus token denial, invalid entity rejection and the accepted lock. Public-star maps are constructed through defineSalesPublicColumns, which rejects unknown tables, non-scalar projections and declared private columns at module initialization; token/credential rejection is also covered directly.",
+      "files": {
+        "drizzle/migrations/0523_quote_legal_entity_write_permissions.sql": "f792a37bdf4559e047cbab5049d10d8003329f46788df26e92813eeb8ea2756a",
+        "src/lib/access-control/sales-private-columns.ts": "ce30eaa8f623fb7931e729cafab14a1576996908d67699e0d22c577de90edb2f"
+      },
+      "controls": [
+        {
+          "file": "src/lib/access-control/sales-permission.middleware.ts",
+          "symbol": "requireSalesPermission"
+        },
+        {
+          "file": "src/lib/access-control/sales-core.server.ts",
+          "symbol": "assertSalesRecord"
+        },
+        {
+          "file": "src/lib/access-control/sales-client-projection.ts",
+          "symbol": "protectSalesClient"
+        },
+        {
+          "file": "src/lib/quotes.functions.ts",
+          "symbol": "createQuoteFromDeal"
+        },
+        {
+          "file": "src/lib/quotes.functions.ts",
+          "symbol": "updateQuote"
+        },
+        {
+          "file": "src/lib/access-control/sales-private-columns.ts",
+          "symbol": "defineSalesPublicColumns"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0523_quote_legal_entity_write_permissions.sql",
+          "symbol": "quotes"
+        },
+        {
+          "file": "drizzle/migrations/0222_order4_sales_prepare.sql",
+          "symbol": "sales_context_access"
+        },
+        {
+          "file": "drizzle/migrations/0316_cnpj_operational_linkage_and_summary.sql",
+          "symbol": "record_legal_entity_guard"
+        },
+        {
+          "file": "drizzle/migrations/0470_legal_entity_merge_and_edit_everywhere.sql",
+          "symbol": "sales_quote_process_guard"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/access-control/quote-legal-entity-write-postgres.test.ts",
+          "name": "quote issuer SQL allows authorized create, update and issuer readback after 0523"
+        },
+        "missing_permission": {
+          "file": "src/lib/access-control/quote-legal-entity-write-postgres.test.ts",
+          "name": "quote issuer SQL refuses a member without create or update keys"
+        },
+        "explicit_deny": {
+          "file": "src/lib/access-control/quote-legal-entity-write-postgres.test.ts",
+          "name": "quote issuer SQL makes an explicit deny prevail over granted permission-set keys"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/access-control/quote-legal-entity-write-postgres.test.ts",
+          "name": "quote issuer SQL refuses a different selected workspace despite membership in both"
+        },
+        "inactive_member": {
+          "file": "src/lib/access-control/quote-legal-entity-write-postgres.test.ts",
+          "name": "quote issuer SQL refuses an inactive member with otherwise valid permission-set keys"
+        }
+      }
+    },
+    {
+      "id": "public-role-profile-token-scope",
+      "kind": "public",
+      "resources": [
+        "techsales.role_profiles"
+      ],
+      "actions": [
+        "view",
+        "submit",
+        "attach"
+      ],
+      "scopes": [
+        "token_profile"
+      ],
+      "permission_keys": [],
+      "rationale": "02/12/2026 CI boundary review of the pre-existing client role-profile capability. A visitor supplies only a high-entropy token; consume hashes it and calls the service-only role_profile_link_consume RPC, which checks stored expiry/revocation and read/write budgets. It must return link_id/profile_id/workspace_id. Both publicView and publicSubmit bind profile reads to that exact profile and workspace and reject archived profiles. Allowed fields are sanitized and toClientView/applyClientProposal exclude internal commercial fields. Submission records a pending proposal at the base revision, scoped attachments/events and assignee notification; it does not overwrite the profile. No new browser grants or keys. The CI tests exercise the real helpers and payload filtering with a synthetic RPC/client, including missing/revoked/expired/incoherent token scopes; they do not claim GoTrue or full SQL implementation coverage. Creator membership does not automatically revoke existing tokens and is not claimed as this public capability boundary.",
+      "controls": [
+        {
+          "file": "src/lib/role-profiles/public-link.server.ts",
+          "symbol": "consume"
+        },
+        {
+          "file": "src/lib/role-profiles/schema.ts",
+          "symbol": "applyClientProposal"
+        },
+        {
+          "file": "src/lib/role-profiles/schema.ts",
+          "symbol": "sanitizeAllowedFields"
+        },
+        {
+          "file": "src/lib/role-profiles/schema.ts",
+          "symbol": "toClientView"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0076_role_profile_link_consume.sql",
+          "symbol": "role_profile_link_consume"
+        }
+      ],
+      "exception": {
+        "mechanism": "Stored hashed high-entropy capability; consumption validates expiry/revocation/budgets before a service client is returned.",
+        "boundary": "One stored link, exact profile/workspace, allowed fields and bounded attachment kinds/size; no visitor-supplied IDs or internal commercial fields.",
+        "revocation": "Stored revoked_at, expires_at and access/submission limits; archived or mismatched profiles are rejected.",
+        "review_by": "2027-01-01"
+      },
+      "files": {
+        "src/lib/role-profiles/public-link.server.ts": "7bb02fbd9d63bd287cd3c65a3d5364201cef6f6491928e1c07c48a2ccb437004"
+      },
+      "tests": {
+        "allowed": {
+          "file": "src/lib/role-profiles/public-link.server.test.ts",
+          "name": "public role profile allows the stored token capability without exposing internal fields"
+        },
+        "missing_permission": {
+          "file": "src/lib/role-profiles/public-link.server.test.ts",
+          "name": "public role profile rejects a missing malformed or unknown token before privileged reads"
+        },
+        "explicit_deny": {
+          "file": "src/lib/role-profiles/public-link.server.test.ts",
+          "name": "public role profile rejects a revoked token for both reading and submission"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/role-profiles/public-link.server.test.ts",
+          "name": "public role profile rejects a profile outside the token workspace before any effect"
+        },
+        "inactive_member": {
+          "file": "src/lib/role-profiles/public-link.server.test.ts",
+          "name": "public role profile rejects an expired inactive capability without reading profile data"
+        }
+      }
+    },
+    {
+      "id": "ats-candidate-fraud-flags",
+      "kind": "business",
+      "resources": [
+        "techhire.fraud_flags",
+        "techhire.candidates"
+      ],
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techhire.candidates.view.own",
+        "techhire.candidates.view.team",
+        "techhire.candidates.view.workspace",
+        "techhire.fraud_flags.create.own",
+        "techhire.fraud_flags.create.workspace",
+        "techhire.fraud_flags.delete.own",
+        "techhire.fraud_flags.delete.workspace",
+        "techhire.fraud_flags.update.own",
+        "techhire.fraud_flags.update.team",
+        "techhire.fraud_flags.update.workspace",
+        "techhire.fraud_flags.view.own",
+        "techhire.fraud_flags.view.team",
+        "techhire.fraud_flags.view.workspace"
+      ],
+      "rationale": "02/12/2026 closes existing fraud authorization gaps without granting business keys or changing data. All three handlers resolve caller-bound work_access_context (active membership, effective deny-prevalent keys, workspace, team, read-only mode). List and resolve honor actual flag owner scope and visible candidate; resolve checks candidate access and actual affected row. Recalculation requires fraud view/create/delete.workspace and candidates.view.workspace before candidate reads, pins workspace on reads/writes, and cleans only automatic flags of actually scanned candidate IDs (up to existing 2000 limit), preserving manual/unscanned rows and failing on cleanup error. UI gates URL/data and scan/resolve callbacks, keys cache by user/workspace/permissions, and uses canonical update resource scope. 0524 removes only legacy public/authenticated permissive OR bypass policies and installs scoped CRUD through the canonical work/HR resolvers and matching candidate tenant. Existing restrictive policies, service-role handling and stored data are unchanged. The new scope predicate is IMMUTABLE SECURITY INVOKER, never a privileged reader. Real disposable PostgreSQL proves before/after, five scenarios, own/team/workspace, candidate confidentiality/tenant, read-only sessions and invoker ownership. Handler tests execute actual access helpers with stateful SQL-context fixtures; GoTrue/browser login is not claimed.",
+      "files": {
+        "src/lib/ats/fraud.functions.ts": "a84e3897b861bbdae4f33b86cb55d82d68cfb26d49add00811d33ca80a1165ff",
+        "src/lib/ats/fraud-access.server.ts": "6f1f153c6c412e9e72193e009744b7dc5ff2d7f9a3ce729855ac239aa0357e06",
+        "src/routes/_authenticated/fraud-flags.tsx": "4a1164b5474143c9bed788355f3b49f7d34c19403241844df534e6f4161ed562",
+        "drizzle/migrations/0524_ats_fraud_flag_authorization.sql": "fda975c45fec6d2200d636659a6bab328d4cbdab98fe43294180da4750e337a1"
+      },
+      "controls": [
+        {
+          "file": "src/lib/ats/fraud-access.server.ts",
+          "symbol": "loadFraudAccess"
+        },
+        {
+          "file": "src/lib/ats/fraud-access.server.ts",
+          "symbol": "requireFraudAction"
+        },
+        {
+          "file": "src/lib/ats/fraud-access.server.ts",
+          "symbol": "fraudFlagAllowed"
+        },
+        {
+          "file": "src/lib/ats/fraud-access.server.ts",
+          "symbol": "fraudVisibleOwners"
+        },
+        {
+          "file": "src/lib/access-control/hr-records.server.ts",
+          "symbol": "assertHrRecordAccess"
+        },
+        {
+          "file": "src/components/hr-access.tsx",
+          "symbol": "HrScreenAccess"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "usePermissions"
+        },
+        {
+          "file": "src/lib/access-control/resource-scope.functions.ts",
+          "symbol": "getResourceScope"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0524_ats_fraud_flag_authorization.sql",
+          "symbol": "ats_fraud_scope_access"
+        },
+        {
+          "file": "drizzle/migrations/0524_ats_fraud_flag_authorization.sql",
+          "symbol": "ats_candidate_flags"
+        },
+        {
+          "file": "drizzle/migrations/0216_work_core_prepare.sql",
+          "symbol": "work_access_context"
+        },
+        {
+          "file": "drizzle/migrations/0202_application_action_scope.sql",
+          "symbol": "hr_record_access"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/ats/fraud-permissions-postgres.test.ts",
+          "name": "fraud SQL permits active authorized workspace CRUD while retaining restrictive policies"
+        },
+        "missing_permission": {
+          "file": "src/lib/ats/fraud-permissions-postgres.test.ts",
+          "name": "fraud SQL denies a member without fraud keys despite candidate visibility"
+        },
+        "explicit_deny": {
+          "file": "src/lib/ats/fraud-permissions-postgres.test.ts",
+          "name": "fraud SQL makes explicit deny prevail over granted permission-set keys"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/ats/fraud-permissions-postgres.test.ts",
+          "name": "fraud SQL denies another workspace even with valid keys and membership in both"
+        },
+        "inactive_member": {
+          "file": "src/lib/ats/fraud-permissions-postgres.test.ts",
+          "name": "fraud SQL denies an inactive administrator including all writes"
+        }
+      }
+    },
+    {
+      "id": "prospecting-qualification-actions",
+      "kind": "business",
+      "resources": [
+        "techsales.prospecting_qualifications",
+        "techsales.prospecting_questionnaires",
+        "techsales.leads",
+        "techsales.contacts",
+        "techsales.activities",
+        "techsales.prospecting_queues",
+        "techsales.prospecting_cadences",
+        "system.pipelines"
+      ],
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "system.pipelines.create.own",
+        "system.pipelines.create.team",
+        "system.pipelines.create.workspace",
+        "system.pipelines.delete.own",
+        "system.pipelines.delete.team",
+        "system.pipelines.delete.workspace",
+        "system.pipelines.update.own",
+        "system.pipelines.update.team",
+        "system.pipelines.update.workspace",
+        "system.pipelines.view.own",
+        "system.pipelines.view.team",
+        "system.pipelines.view.workspace",
+        "techsales.activities.create.own",
+        "techsales.activities.create.team",
+        "techsales.activities.create.workspace",
+        "techsales.activities.delete.own",
+        "techsales.activities.delete.team",
+        "techsales.activities.delete.workspace",
+        "techsales.activities.update.own",
+        "techsales.activities.update.team",
+        "techsales.activities.update.workspace",
+        "techsales.activities.view.own",
+        "techsales.activities.view.team",
+        "techsales.activities.view.workspace",
+        "techsales.contacts.create.own",
+        "techsales.contacts.create.team",
+        "techsales.contacts.create.workspace",
+        "techsales.contacts.delete.own",
+        "techsales.contacts.delete.team",
+        "techsales.contacts.delete.workspace",
+        "techsales.contacts.update.own",
+        "techsales.contacts.update.team",
+        "techsales.contacts.update.workspace",
+        "techsales.contacts.view.own",
+        "techsales.contacts.view.team",
+        "techsales.contacts.view.workspace",
+        "techsales.leads.create.own",
+        "techsales.leads.create.team",
+        "techsales.leads.create.workspace",
+        "techsales.leads.delete.own",
+        "techsales.leads.delete.team",
+        "techsales.leads.delete.workspace",
+        "techsales.leads.update.own",
+        "techsales.leads.update.team",
+        "techsales.leads.update.workspace",
+        "techsales.leads.view.own",
+        "techsales.leads.view.team",
+        "techsales.leads.view.workspace",
+        "techsales.prospecting_cadences.create.own",
+        "techsales.prospecting_cadences.create.team",
+        "techsales.prospecting_cadences.create.workspace",
+        "techsales.prospecting_cadences.delete.own",
+        "techsales.prospecting_cadences.delete.team",
+        "techsales.prospecting_cadences.delete.workspace",
+        "techsales.prospecting_cadences.update.own",
+        "techsales.prospecting_cadences.update.team",
+        "techsales.prospecting_cadences.update.workspace",
+        "techsales.prospecting_cadences.view.own",
+        "techsales.prospecting_cadences.view.team",
+        "techsales.prospecting_cadences.view.workspace",
+        "techsales.prospecting_qualifications.create.own",
+        "techsales.prospecting_qualifications.create.team",
+        "techsales.prospecting_qualifications.create.workspace",
+        "techsales.prospecting_qualifications.delete.own",
+        "techsales.prospecting_qualifications.delete.team",
+        "techsales.prospecting_qualifications.delete.workspace",
+        "techsales.prospecting_qualifications.update.own",
+        "techsales.prospecting_qualifications.update.team",
+        "techsales.prospecting_qualifications.update.workspace",
+        "techsales.prospecting_qualifications.view.own",
+        "techsales.prospecting_qualifications.view.team",
+        "techsales.prospecting_qualifications.view.workspace",
+        "techsales.prospecting_questionnaires.create.own",
+        "techsales.prospecting_questionnaires.create.team",
+        "techsales.prospecting_questionnaires.create.workspace",
+        "techsales.prospecting_questionnaires.delete.own",
+        "techsales.prospecting_questionnaires.delete.team",
+        "techsales.prospecting_questionnaires.delete.workspace",
+        "techsales.prospecting_questionnaires.update.own",
+        "techsales.prospecting_questionnaires.update.team",
+        "techsales.prospecting_questionnaires.update.workspace",
+        "techsales.prospecting_questionnaires.view.own",
+        "techsales.prospecting_questionnaires.view.team",
+        "techsales.prospecting_questionnaires.view.workspace"
+      ],
+      "rationale": "02/12/2026 closes existing polymorphic qualification subject/reference gaps. Server uses existing requireSalesPermission plus exact create-versus-update guards and caller checkedMutationClient. Entity lead/contact and questionnaire must be visible in the selected workspace; editing preserves author and cannot rebind an existing response; a supplied survey activity must be editable and linked to that subject. Decision checks the actual response and its subject. Nurture preflights lead update, exact qualification action, queue/cadence access and lead pipeline/stage before the first mutation; all operations retain caller RLS and explicit tenant filters. Accessory scoring/timeline remain best-effort existing behavior under caller authorization (no privileged fallback). 0525 adds one RESTRICTIVE ALL policy, using a STABLE SECURITY INVOKER predicate with canonical sales_record_access plus caller RLS/tenant for the polymorphic subject and questionnaire. Existing permissive action/owner scopes, other restrictions, ACLs, service-role behavior and stored rows are unchanged; inconsistent historical references become inaccessible, never automatically rebound. Real PostgreSQL demonstrates the legacy foreign-subject issue then five authorization scenarios, own source scope, subject/questionnaire validation, restrictive source visibility, read-only mode and no new definer bypass. Stateful handler tests execute actual guards and checked mutation client, including effects/preflight. No GoTrue or browser acceptance is implied.",
+      "files": {
+        "src/lib/prospecting/qualifications.functions.ts": "e856ca37bede96ae75e855ad3f9fc87d2180b24c81e7550172d7d5bc1cb8dafe",
+        "src/lib/prospecting/qualification-access.server.ts": "9131a55fd55017283afc459dddd9c8b85a06c61570bae11d5a818fcf27f642d3",
+        "drizzle/migrations/0525_qualification_subject_authorization.sql": "3bfd914138103dfa8f5daf5e0e859bdb9c53130d770e5f5689d209334cb8fc38"
+      },
+      "controls": [
+        {
+          "file": "src/lib/access-control/sales-permission.middleware.ts",
+          "symbol": "requireSalesPermission"
+        },
+        {
+          "file": "src/lib/access-control/sales-core.server.ts",
+          "symbol": "assertSalesArea"
+        },
+        {
+          "file": "src/lib/access-control/sales-core.server.ts",
+          "symbol": "assertSalesRecord"
+        },
+        {
+          "file": "src/lib/prospecting/qualification-access.server.ts",
+          "symbol": "assertQualificationEntity"
+        },
+        {
+          "file": "src/lib/prospecting/qualification-access.server.ts",
+          "symbol": "assertQualificationRead"
+        },
+        {
+          "file": "src/lib/prospecting/qualification-access.server.ts",
+          "symbol": "loadQualificationForAction"
+        },
+        {
+          "file": "src/lib/prospecting/qualification-access.server.ts",
+          "symbol": "prepareQualificationSave"
+        },
+        {
+          "file": "src/lib/prospecting/qualification-access.server.ts",
+          "symbol": "nurtureQualificationLead"
+        },
+        {
+          "file": "src/lib/access-control/checked-mutation-client.ts",
+          "symbol": "checkedMutationClient"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0525_qualification_subject_authorization.sql",
+          "symbol": "qualification_subject_access"
+        },
+        {
+          "file": "drizzle/migrations/0525_qualification_subject_authorization.sql",
+          "symbol": "prospecting_qualifications"
+        },
+        {
+          "file": "drizzle/migrations/0222_order4_sales_prepare.sql",
+          "symbol": "sales_record_access"
+        },
+        {
+          "file": "drizzle/migrations/0223_order4_sales_activate.sql",
+          "symbol": "sales_row_guard"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/prospecting/qualification-subject-postgres.test.ts",
+          "name": "qualification subject SQL permits active authorized lead and contact CRUD"
+        },
+        "missing_permission": {
+          "file": "src/lib/prospecting/qualification-subject-postgres.test.ts",
+          "name": "qualification subject SQL denies missing qualification keys before reads or writes"
+        },
+        "explicit_deny": {
+          "file": "src/lib/prospecting/qualification-subject-postgres.test.ts",
+          "name": "qualification subject SQL respects explicit deny over granted permission sets"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/prospecting/qualification-subject-postgres.test.ts",
+          "name": "qualification subject SQL denies another selected workspace despite valid keys"
+        },
+        "inactive_member": {
+          "file": "src/lib/prospecting/qualification-subject-postgres.test.ts",
+          "name": "qualification subject SQL denies inactive administrators with otherwise valid keys"
         }
       }
     }

@@ -3662,6 +3662,27 @@
       "when": 1796145119984,
       "tag": "0522_people_allocations_public_column_select_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 523,
+      "version": "7",
+      "when": 1796221874494,
+      "tag": "0523_quote_legal_entity_write_permissions",
+      "breakpoints": true
+    },
+    {
+      "idx": 524,
+      "version": "7",
+      "when": 1796222757144,
+      "tag": "0524_ats_fraud_flag_authorization",
+      "breakpoints": true
+    },
+    {
+      "idx": 525,
+      "version": "7",
+      "when": 1796222865390,
+      "tag": "0525_qualification_subject_authorization",
+      "breakpoints": true
     }
   ]
 }

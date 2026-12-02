@@ -8,7 +8,7 @@ route_pattern: /settings/quotes
 min_permission:
 audience: internal
 sort_order: 204
-version: 4
+version: 5
 is_published: true
 ---
 # Gerenciar cotações e gerar propostas
@@ -18,6 +18,17 @@ is_published: true
 **Antes de começar:** Crie uma cotação na área "Cotações" de um negócio com itens de linha.
 
 ## Passo a passo
+
+### Criar ou editar no negócio
+
+1. Abra o negócio e, em "Cotações", clique em "Adicionar" ou em "Editar" nas ações de uma cotação existente.
+2. Na etapa "Modelo & Identificação", confira o título e escolha a **Empresa prestadora (CNPJ WK)** entre as empresas ativas do workspace.
+3. Clique em "Avançar" para gravar a identificação. Confira os itens de linha e avance até "Condições de pagamento".
+4. Defina a entrada e o saldo. Clique em "Avançar" para gravar as condições ou em "Salvar rascunho" para gravar e fechar.
+5. Ao reabrir a cotação, confira o CNPJ escolhido e as condições de pagamento salvas. Eles permanecem preenchidos para continuar a edição.
+
+### Consultar e gerar documentos
+
 1. Consulte "Total emitidas", "Aceitas" e "Valor aceito".
 2. Localize a cotação pelo título ou número e confira status, valor e visualizações.
 3. Clique em "Gerar proposta" para abrir o assistente de proposta.
@@ -31,11 +42,12 @@ is_published: true
 ![Tela: cotação na lista com Gerar proposta, geração de contrato e ícones de compartilhamento](/help-media/crm/gerenciar-cotacoes.webp)
 
 ## Resultado esperado
-A proposta reaproveita os vínculos e dados comerciais da cotação. O contrato é criado ou o registro já existente é reutilizado.
+A cotação reabre com a empresa prestadora e as condições de pagamento salvas. A proposta reaproveita os vínculos e dados comerciais da cotação. O contrato é criado ou o registro já existente é reutilizado.
 
 ## Regras e limites
 - O fluxo permite Cotação → Proposta → Contrato e também Cotação → Contrato.
 - Ao criar ou editar uma cotação no negócio, é possível escolher a **Empresa prestadora (CNPJ WK)** ativa do workspace. Depois que a cotação é aceita pelo cliente, a empresa prestadora fica bloqueada para edição.
+- Ao reabrir, a cotação mantém o CNPJ escolhido e as condições de pagamento já gravadas. As sugestões iniciais de pagamento só são usadas quando ainda não há condições salvas.
 - A proposta reaproveita empresa, contato, negócio, moeda, valor, validade e responsável, salvo ajustes feitos no assistente.
 - Se já existir proposta para a cotação, ela é reutilizada. O contrato também evita duplicação para a mesma origem.
 - A escolha automática do modelo de contrato considera os serviços do catálogo, priorizando modelos publicados e padrão elegíveis.
@@ -49,6 +61,8 @@ A proposta reaproveita os vínculos e dados comerciais da cotação. O contrato 
 - "Cotação não encontrada": confira a origem e seu acesso.
 - "Proposta não encontrada": confira a proposta usada como origem do contrato.
 - "Informe o título.": preencha o título no assistente.
+- Se o CNPJ desejado não aparecer, confira se a empresa está ativa no workspace atual com uma pessoa autorizada a manter esse cadastro.
+- "Cotação aceita não pode ter a empresa prestadora alterada.": o aceite do cliente bloqueia a troca do CNPJ.
 - "Não foi possível carregar os dados.": clique em "Tentar novamente".
 
 ## Relacionados
