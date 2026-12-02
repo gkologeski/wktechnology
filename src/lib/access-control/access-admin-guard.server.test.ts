@@ -39,4 +39,66 @@ describe("access management matrix guard", () => {
       assertAccessManagementPermission(client(null, { message: "unavailable" }), "view"),
     ).rejects.toThrow("unavailable");
   });
+
+  it("permite gerenciar matriz de permissões para membro ativo com system.roles.manage.workspace", async () => {
+    expect(
+      await assertAccessManagementPermission(
+        client({
+          workspace: "A",
+          keys: { "system.roles.manage.workspace": true },
+          read_only: false,
+        }),
+        "manage",
+        "A",
+      ),
+    ).toBe("A");
+  });
+
+  it("bloqueia alteração da matriz de permissões quando falta system.roles.manage.workspace", async () => {
+    await expect(
+      assertAccessManagementPermission(
+        client({ workspace: "A", keys: { "system.roles.view.workspace": true }, read_only: false }),
+        "manage",
+        "A",
+      ),
+    ).rejects.toThrow("Sem permissão");
+  });
+
+  it("bloqueia alteração da matriz de permissões quando há deny explícito", async () => {
+    await expect(
+      assertAccessManagementPermission(
+        client({
+          workspace: "A",
+          keys: { "system.roles.manage.workspace": false },
+          read_only: false,
+        }),
+        "manage",
+        "A",
+      ),
+    ).rejects.toThrow("Sem permissão");
+  });
+
+  it("bloqueia alteração da matriz de permissões para outro workspace", async () => {
+    await expect(
+      assertAccessManagementPermission(
+        client({
+          workspace: "A",
+          keys: { "system.roles.manage.workspace": true },
+          read_only: false,
+        }),
+        "manage",
+        "B",
+      ),
+    ).rejects.toThrow("Sem permissão");
+  });
+
+  it("bloqueia alteração da matriz de permissões para membro inativo sem workspace ativo", async () => {
+    await expect(
+      assertAccessManagementPermission(
+        client({ workspace: null, keys: {}, read_only: false }),
+        "manage",
+        "A",
+      ),
+    ).rejects.toThrow("Sem permissão");
+  });
 });

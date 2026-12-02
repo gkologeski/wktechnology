@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, Fragment } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getAccessBundle, type AccessBundle } from "@/lib/access-control/access.functions";
+import { usePermissions } from "@/lib/access-control/use-permissions";
 import {
   bulkSetRolePermissions,
   getMatrixState,
@@ -30,6 +31,16 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
@@ -50,12 +61,18 @@ import {
 } from "@/components/ui/select";
 import {
   buildScopeMatrixRows,
+  groupRowsByResource,
+  keysForResourceSelection,
   keysForSelection,
+  MIXED_LABEL,
+  MIXED_VALUE,
+  resourceSelectValue,
   selectValue,
   NONE_VALUE,
   NONE_LABEL,
   SCOPE_SELECT_LABELS,
   type ScopeMatrixRow,
+  type ScopeResourceGroup,
   type ScopeValue,
 } from "@/lib/access-control/scope-matrix";
 import {
@@ -150,7 +167,12 @@ export function PermissionsMatrix() {
     queryFn: () => getMatrixFn(),
   });
 
-  const canManage = bundleQ.data?.can_manage === true;
+  const perms = usePermissions();
+  const canManage =
+    bundleQ.data?.can_manage === true &&
+    !perms.isError &&
+    !perms.isLoading &&
+    perms.can("system.roles.manage.workspace");
 
   const [activeModule, setActiveModule] = useState<string>("techsales");
   const [search, setSearch] = useState("");
@@ -168,6 +190,13 @@ export function PermissionsMatrix() {
   const [copySource, setCopySource] = useState<Role | null>(null);
   const [copyMode, setCopyMode] = useState<"merge" | "replace">("merge");
   const [copyScope, setCopyScope] = useState<"module" | "all">("module");
+  const [pendingResourceBulk, setPendingResourceBulk] = useState<{
+    role: Role;
+    group: ScopeResourceGroup;
+    scope: ScopeValue | null;
+    toGrant: string[];
+    toRevoke: string[];
+  } | null>(null);
 
   const invalidateAll = () => {
     qc.invalidateQueries({ queryKey: ["access"] });
@@ -187,7 +216,12 @@ export function PermissionsMatrix() {
   // Troca de escopo de uma célula: concede a chave do escopo escolhido e
   // remove as demais chaves da mesma ação/recurso (escopo é exclusivo).
   const scopeMut = useMutation({
-    mutationFn: async (v: { role_id: string; grant: string[]; revoke: string[] }) => {
+    mutationFn: async (v: {
+      role_id: string;
+      grant: string[];
+      revoke: string[];
+      feedback?: string;
+    }) => {
       if (v.revoke.length)
         await bulkFn({ data: { role_id: v.role_id, keys: v.revoke, granted: false } });
       if (v.grant.length)
@@ -210,7 +244,10 @@ export function PermissionsMatrix() {
       if (ctx?.prev) qc.setQueryData(["access", "matrix"], ctx.prev);
       toast.error(err.message ?? "Falha ao atualizar permissão");
     },
-    onSuccess: invalidateAll,
+    onSuccess: (_data, v) => {
+      invalidateAll();
+      if (v.feedback) toast.success(v.feedback);
+    },
   });
 
   const createMut = useMutation({
@@ -324,6 +361,11 @@ export function PermissionsMatrix() {
     [filteredPerms],
   );
 
+  const resourceGroups = useMemo<ScopeResourceGroup[]>(
+    () => groupRowsByResource(scopeRows),
+    [scopeRows],
+  );
+
   const roles = useMemo(() => bundleQ.data?.job_roles ?? [], [bundleQ.data]);
 
   // Se o módulo selecionado não existir no catálogo carregado, cai no primeiro
@@ -373,6 +415,37 @@ export function PermissionsMatrix() {
     const toGrant = grant.filter((k) => !current.has(k));
     if (!toRevoke.length && !toGrant.length) return;
     scopeMut.mutate({ role_id: roleId, grant: toGrant, revoke: toRevoke });
+  };
+
+  const executeResourceScope = (
+    role: Role,
+    group: ScopeResourceGroup,
+    scope: ScopeValue | null,
+    toGrant: string[],
+    toRevoke: string[],
+  ) => {
+    const label = scope === null ? NONE_LABEL : SCOPE_SELECT_LABELS[scope];
+    scopeMut.mutate({
+      role_id: role.id,
+      grant: toGrant,
+      revoke: toRevoke,
+      feedback: `${group.resourceLabel} (${role.name}): "${label}" aplicado a todas as ações.`,
+    });
+  };
+
+  const requestResourceScope = (role: Role, group: ScopeResourceGroup, next: string) => {
+    if (next === MIXED_VALUE) return;
+    const scope = next === NONE_VALUE ? null : (next as ScopeValue);
+    const { grant, revoke } = keysForResourceSelection(group.rows, scope);
+    const current = grantedByRole(role.id);
+    const toRevoke = revoke.filter((k) => current.has(k));
+    const toGrant = grant.filter((k) => !current.has(k));
+    if (!toRevoke.length && !toGrant.length) return;
+    if (scope === "workspace" || scope === null) {
+      setPendingResourceBulk({ role, group, scope, toGrant, toRevoke });
+      return;
+    }
+    executeResourceScope(role, group, scope, toGrant, toRevoke);
   };
 
   return (
@@ -517,80 +590,141 @@ export function PermissionsMatrix() {
             </tr>
           </thead>
           <tbody>
-            {scopeRows.map((row) => (
-              <tr key={row.id} className="hover:bg-muted/20">
-                <td className="sticky left-0 z-10 bg-background p-3 border-b border-r align-middle">
-                  <Badge
-                    variant="outline"
-                    className={`text-[10px] font-normal ${MODULE_META[row.module]?.tone ?? ""}`}
-                  >
-                    {MODULE_META[row.module]?.label ?? row.module}
-                  </Badge>
-                </td>
-                <td className="sticky left-[110px] z-10 bg-background p-3 border-b border-r align-middle">
-                  <span
-                    className="whitespace-normal break-words leading-snug"
-                    title={`${row.module}.${row.resource}`}
-                  >
-                    {row.resourceLabel}
-                  </span>
-                </td>
-                <td className="sticky left-[270px] z-10 bg-background p-3 border-b border-r align-middle">
-                  <TooltipProvider delayDuration={200}>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <span
-                          tabIndex={0}
-                          className="inline-flex cursor-help items-center gap-1 whitespace-normal break-words leading-snug rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            {resourceGroups.map((group) => (
+              <Fragment key={group.id}>
+                <tr className="bg-muted/40" data-resource-group={group.id}>
+                  <td className="sticky left-0 z-10 bg-muted p-2.5 border-b border-r align-middle">
+                    <Badge
+                      variant="outline"
+                      className={`text-[10px] font-normal ${MODULE_META[group.module]?.tone ?? ""}`}
+                    >
+                      {MODULE_META[group.module]?.label ?? group.module}
+                    </Badge>
+                  </td>
+                  <td className="sticky left-[110px] z-10 bg-muted p-2.5 border-b border-r align-middle">
+                    <span
+                      className="font-semibold text-foreground whitespace-normal break-words leading-snug"
+                      title={group.id}
+                    >
+                      {group.resourceLabel}
+                    </span>
+                  </td>
+                  <td className="sticky left-[270px] z-10 bg-muted p-2.5 border-b border-r align-middle">
+                    <span className="text-xs font-medium text-muted-foreground whitespace-normal break-words leading-snug">
+                      Aplicar a todas as ações
+                    </span>
+                  </td>
+                  {roles.map((r) => {
+                    const granted = grantedByRole(r.id);
+                    const value = resourceSelectValue(group.rows, granted);
+                    const disabled = !canManage || r.is_system || scopeMut.isPending;
+                    return (
+                      <td key={r.id} className="p-2 border-b align-middle text-center bg-muted/40">
+                        <Select
+                          value={value}
+                          disabled={disabled}
+                          onValueChange={(next) => requestResourceScope(r, group, next)}
                         >
-                          {row.actionLabel}
-                          {row.action === "manage" && (
-                            <AlertTriangle
-                              className="h-3.5 w-3.5 shrink-0 text-amber-500"
-                              aria-label="Permissão ampla: inclui registros de outros usuários"
-                            />
-                          )}
-                        </span>
-                      </TooltipTrigger>
-                      <TooltipContent side="right" className="max-w-xs text-xs leading-snug">
-                        {row.tooltip}
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                </td>
-
-                {roles.map((r) => {
-                  const granted = grantedByRole(r.id);
-                  const value = selectValue(row, granted);
-                  const locked = row.lockedScope !== null;
-                  const disabled = !canManage || r.is_system || scopeMut.isPending;
-                  return (
-                    <td key={r.id} className="p-2 border-b align-middle text-center">
-                      <Select
-                        value={value}
-                        disabled={disabled}
-                        onValueChange={(next) => applyScope(r.id, row, next)}
+                          <SelectTrigger
+                            className="h-8 w-full text-xs bg-background font-medium"
+                            aria-label={`${r.name} — Aplicar a todas as ações de ${group.resourceLabel}`}
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {value === MIXED_VALUE && (
+                              <SelectItem value={MIXED_VALUE} disabled>
+                                {MIXED_LABEL}
+                              </SelectItem>
+                            )}
+                            <SelectItem value={NONE_VALUE}>{NONE_LABEL}</SelectItem>
+                            {group.options.map((s) => (
+                              <SelectItem key={s} value={s}>
+                                {SCOPE_SELECT_LABELS[s]}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </td>
+                    );
+                  })}
+                </tr>
+                {group.rows.map((row) => (
+                  <tr key={row.id} className="hover:bg-muted/20">
+                    <td className="sticky left-0 z-10 bg-background p-3 border-b border-r align-middle">
+                      <Badge
+                        variant="outline"
+                        className={`text-[10px] font-normal ${MODULE_META[row.module]?.tone ?? ""}`}
                       >
-                        <SelectTrigger
-                          className="h-8 w-full text-xs"
-                          aria-label={`${r.name} — ${row.actionLabel} ${row.resourceLabel}`}
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value={NONE_VALUE}>{NONE_LABEL}</SelectItem>
-                          {row.options.map((s) => (
-                            <SelectItem key={s} value={s}>
-                              {SCOPE_SELECT_LABELS[s]}
-                              {locked ? " (fixo)" : ""}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                        {MODULE_META[row.module]?.label ?? row.module}
+                      </Badge>
                     </td>
-                  );
-                })}
-              </tr>
+                    <td className="sticky left-[110px] z-10 bg-background p-3 border-b border-r align-middle">
+                      <span
+                        className="text-muted-foreground whitespace-normal break-words leading-snug"
+                        title={`${row.module}.${row.resource}`}
+                      >
+                        {row.resourceLabel}
+                      </span>
+                    </td>
+                    <td className="sticky left-[270px] z-10 bg-background p-3 border-b border-r align-middle">
+                      <TooltipProvider delayDuration={200}>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span
+                              tabIndex={0}
+                              className="inline-flex cursor-help items-center gap-1 whitespace-normal break-words leading-snug rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              {row.actionLabel}
+                              {row.action === "manage" && (
+                                <AlertTriangle
+                                  className="h-3.5 w-3.5 shrink-0 text-amber-500"
+                                  aria-label="Permissão ampla: inclui registros de outros usuários"
+                                />
+                              )}
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent side="right" className="max-w-xs text-xs leading-snug">
+                            {row.tooltip}
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </td>
+
+                    {roles.map((r) => {
+                      const granted = grantedByRole(r.id);
+                      const value = selectValue(row, granted);
+                      const locked = row.lockedScope !== null;
+                      const disabled = !canManage || r.is_system || scopeMut.isPending;
+                      return (
+                        <td key={r.id} className="p-2 border-b align-middle text-center">
+                          <Select
+                            value={value}
+                            disabled={disabled}
+                            onValueChange={(next) => applyScope(r.id, row, next)}
+                          >
+                            <SelectTrigger
+                              className="h-8 w-full text-xs"
+                              aria-label={`${r.name} — ${row.actionLabel} ${row.resourceLabel}`}
+                            >
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value={NONE_VALUE}>{NONE_LABEL}</SelectItem>
+                              {row.options.map((s) => (
+                                <SelectItem key={s} value={s}>
+                                  {SCOPE_SELECT_LABELS[s]}
+                                  {locked ? " (fixo)" : ""}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </Fragment>
             ))}
             {scopeRows.length === 0 && (
               <tr>
@@ -920,6 +1054,53 @@ export function PermissionsMatrix() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog
+        open={!!pendingResourceBulk}
+        onOpenChange={(open) => {
+          if (!open) setPendingResourceBulk(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {pendingResourceBulk?.scope === null
+                ? `Remover todas as permissões de ${pendingResourceBulk.group.resourceLabel}?`
+                : `Aplicar "${SCOPE_SELECT_LABELS.workspace}" em ${pendingResourceBulk?.group.resourceLabel ?? ""}?`}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingResourceBulk && (
+                <>
+                  Cargo <strong>{pendingResourceBulk.role.name}</strong>:{" "}
+                  {pendingResourceBulk.toGrant.length + pendingResourceBulk.toRevoke.length}{" "}
+                  permissão(ões) serão alteradas
+                  {pendingResourceBulk.toGrant.length > 0 || pendingResourceBulk.toRevoke.length > 0
+                    ? ` (${pendingResourceBulk.toGrant.length} concedida(s), ${pendingResourceBulk.toRevoke.length} removida(s))`
+                    : ""}
+                  .
+                  {pendingResourceBulk.scope === "workspace"
+                    ? " Ações com escopo fixo mantêm o próprio escopo."
+                    : " Todas as ações deste recurso ficarão sem acesso."}
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={scopeMut.isPending}
+              onClick={() => {
+                if (!pendingResourceBulk) return;
+                const { role, group, scope, toGrant, toRevoke } = pendingResourceBulk;
+                setPendingResourceBulk(null);
+                executeResourceScope(role, group, scope, toGrant, toRevoke);
+              }}
+            >
+              Confirmar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

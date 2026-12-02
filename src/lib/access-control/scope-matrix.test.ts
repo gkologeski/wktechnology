@@ -2,7 +2,14 @@ import { describe, it, expect } from "vitest";
 import {
   buildScopeMatrixRows,
   effectiveScope,
+  groupRowsByResource,
+  keysForResourceSelection,
   keysForSelection,
+  MIXED_LABEL,
+  MIXED_VALUE,
+  resourceSelectValue,
+  resolveScopeForRow,
+  scopeSelectLabel,
   selectValue,
   prettyResource,
   describeFunctionality,
@@ -174,5 +181,101 @@ describe("describeFunctionality", () => {
   });
   it("Editar menciona o escopo escolhido", () => {
     expect(describeFunctionality("update", "Leads")).toContain("O escopo escolhido define quais");
+  });
+});
+
+describe("permissão em massa por recurso", () => {
+  const resourceCatalog: ScopePermissionRow[] = [
+    perm("techsales", "quotes", "view", "own"),
+    perm("techsales", "quotes", "view", "team"),
+    perm("techsales", "quotes", "view", "workspace"),
+    perm("techsales", "quotes", "create", "own"),
+    perm("techsales", "quotes", "create", "workspace"),
+    perm("techsales", "quotes", "update", "own"),
+    perm("techsales", "quotes", "update", "workspace"),
+    perm("techsales", "quotes", "delete", "own"),
+    perm("techsales", "quotes", "delete", "team"),
+    perm("techsales", "quotes", "delete", "workspace"),
+    perm("techsales", "quotes", "export", "workspace"),
+    perm("techsales", "quotes", "approve", "team"),
+    perm("techsales", "quotes", "approve", "workspace"),
+    perm("techsales", "deals", "view", "own"),
+    perm("techsales", "deals", "view", "workspace"),
+  ];
+
+  const allRows = buildScopeMatrixRows(resourceCatalog);
+  const groups = groupRowsByResource(allRows);
+  const quotesGroup = groups.find((g) => g.resource === "quotes")!;
+
+  it("agrupa linhas por (módulo, recurso) preservando ordem e opções disponíveis", () => {
+    expect(groups.map((g) => g.id)).toEqual(["techsales.deals", "techsales.quotes"]);
+    expect(quotesGroup.rows.map((r) => r.action)).toEqual([
+      "view",
+      "create",
+      "update",
+      "delete",
+      "approve",
+      "export",
+    ]);
+    expect(quotesGroup.options).toEqual(["workspace", "team", "own"]);
+  });
+
+  it("Todos (workspace) aplica workspace nas ações escopáveis e preserva escopo fixo de Criar e Exportar", () => {
+    const { grant, revoke } = keysForResourceSelection(quotesGroup.rows, "workspace");
+    expect(grant.sort()).toEqual([
+      "techsales.quotes.approve.workspace",
+      "techsales.quotes.create.own",
+      "techsales.quotes.delete.workspace",
+      "techsales.quotes.export.workspace",
+      "techsales.quotes.update.workspace",
+      "techsales.quotes.view.workspace",
+    ]);
+    expect(revoke).toContain("techsales.quotes.view.own");
+    expect(revoke).toContain("techsales.quotes.view.team");
+    expect(revoke).toContain("techsales.quotes.create.workspace");
+    expect(revoke).not.toContain("techsales.quotes.create.own");
+    expect(resourceSelectValue(quotesGroup.rows, new Set(grant))).toBe("workspace");
+  });
+
+  it("fallback usa o maior escopo disponível abaixo do escolhido quando a ação não oferece o escopo", () => {
+    const updateRow = quotesGroup.rows.find((r) => r.action === "update")!;
+    const approveRow = quotesGroup.rows.find((r) => r.action === "approve")!;
+    const exportRow = quotesGroup.rows.find((r) => r.action === "export")!;
+
+    // update tem [workspace, own]: ao pedir team, cai para own
+    expect(resolveScopeForRow(updateRow, "team")).toBe("own");
+    // approve tem [workspace, team]: ao pedir own, não eleva para team (fica null)
+    expect(resolveScopeForRow(approveRow, "own")).toBeNull();
+    // export tem lockedScope = workspace: preserva o escopo fixo
+    expect(resolveScopeForRow(exportRow, "own")).toBe("workspace");
+
+    const teamRes = keysForResourceSelection(quotesGroup.rows, "team");
+    expect(teamRes.grant).toContain("techsales.quotes.view.team");
+    expect(teamRes.grant).toContain("techsales.quotes.update.own");
+    expect(teamRes.grant).toContain("techsales.quotes.approve.team");
+    expect(teamRes.grant).toContain("techsales.quotes.create.own");
+    expect(teamRes.grant).toContain("techsales.quotes.export.workspace");
+    expect(resourceSelectValue(quotesGroup.rows, new Set(teamRes.grant))).toBe("team");
+  });
+
+  it("Nenhuma (null) revoga todas as chaves do recurso", () => {
+    const { grant, revoke } = keysForResourceSelection(quotesGroup.rows, null);
+    expect(grant).toEqual([]);
+    expect(revoke).toHaveLength(13);
+    expect(resourceSelectValue(quotesGroup.rows, new Set())).toBe(NONE_VALUE);
+  });
+
+  it("retorna Misto quando as ações do recurso estão em estados diferentes", () => {
+    const mixed = new Set(["techsales.quotes.view.workspace", "techsales.quotes.update.own"]);
+    expect(resourceSelectValue(quotesGroup.rows, mixed)).toBe(MIXED_VALUE);
+    expect(scopeSelectLabel(MIXED_VALUE)).toBe(MIXED_LABEL);
+  });
+
+  it("funciona também para recursos sem Acesso total (manage)", () => {
+    const dealsGroup = groups.find((g) => g.resource === "deals")!;
+    expect(dealsGroup.rows.some((r) => r.action === "manage")).toBe(false);
+    const { grant } = keysForResourceSelection(dealsGroup.rows, "workspace");
+    expect(grant).toEqual(["techsales.deals.view.workspace"]);
+    expect(resourceSelectValue(dealsGroup.rows, new Set(grant))).toBe("workspace");
   });
 });

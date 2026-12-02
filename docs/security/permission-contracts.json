@@ -30381,7 +30381,7 @@
         "src/lib/contracts/contract-entry.ts": "6d52db6569744e542bb0e5d1635d9ea44bd989340c67ac104d2b16e77dda5f15",
         "src/lib/access-control/action-matrix.ts": "c7d469b339b00de9f23481d06497dd128f4607a5fe291a920e1de3acbcef321a",
         "src/lib/sales/standalone-entry.ts": "3df723a844f7d8302d948a7a33a2aad962a22d6e15126d09952761c699aad643",
-        "src/lib/access-control/scope-matrix.ts": "393cb41c216976e7889202dc1a19e00e055a3f573e3257c3f746bf188e45e3ca"
+        "src/lib/access-control/scope-matrix.ts": "0a86dba08c2b698b2c963754624c3336dff77dac6852790f74a3cff3bc0d4339"
       },
       "resources": [],
       "actions": [],
@@ -30391,6 +30391,71 @@
       "controls": [],
       "database": [],
       "tests": {}
+    },
+    {
+      "id": "permissions-matrix-resource-bulk",
+      "kind": "business",
+      "files": {
+        "src/components/access-control/permissions-matrix.tsx": "2cf9b8cb3715dc9f543487d5f5d57d084bb3d8c38d7ef9309c0f08290e1d2881"
+      },
+      "resources": ["system.roles"],
+      "actions": ["view", "manage"],
+      "scopes": ["workspace"],
+      "permission_keys": [
+        "system.roles.view.workspace",
+        "system.roles.manage.workspace"
+      ],
+      "rationale": "Adds a per-resource bulk scope header row to the existing /settings/permissions matrix UI. Reuses the existing bulkSetRolePermissions server function protected by assertActiveWorkspaceAdmin and assertAccessManagementPermission (active owner/admin membership in active workspace, non-read-only, system roles immutable) and requires explicit confirmation for workspace/none bulk changes. No schema, RLS or permission key changes.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "usePermissions"
+        },
+        {
+          "file": "src/lib/access-control/access-admin-guard.server.ts",
+          "symbol": "assertActiveWorkspaceAdmin"
+        },
+        {
+          "file": "src/lib/access-control/access-admin-guard.server.ts",
+          "symbol": "assertAccessManagementPermission"
+        },
+        {
+          "file": "src/lib/access-control/role-bundle.functions.ts",
+          "symbol": "bulkSetRolePermissions"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0248_admin_settings_matrix.sql",
+          "symbol": "admin_setting_authorize"
+        },
+        {
+          "file": "drizzle/migrations/0249_permission_introspection_boundary.sql",
+          "symbol": "permission_metadata_access"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/access-control/access-admin-guard.server.test.ts",
+          "name": "permite gerenciar matriz de permissões para membro ativo com system.roles.manage.workspace"
+        },
+        "missing_permission": {
+          "file": "src/lib/access-control/access-admin-guard.server.test.ts",
+          "name": "bloqueia alteração da matriz de permissões quando falta system.roles.manage.workspace"
+        },
+        "explicit_deny": {
+          "file": "src/lib/access-control/access-admin-guard.server.test.ts",
+          "name": "bloqueia alteração da matriz de permissões quando há deny explícito"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/access-control/access-admin-guard.server.test.ts",
+          "name": "bloqueia alteração da matriz de permissões para outro workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/access-control/access-admin-guard.server.test.ts",
+          "name": "bloqueia alteração da matriz de permissões para membro inativo sem workspace ativo"
+        }
+      }
     },
     {
       "id": "contacts-advanced-filters",

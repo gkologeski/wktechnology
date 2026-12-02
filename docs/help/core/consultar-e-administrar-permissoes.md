@@ -8,7 +8,7 @@ route_pattern: /settings/permissions
 min_permission: system.roles.view.workspace
 audience: internal
 sort_order: 152
-version: 2
+version: 3
 is_published: true
 ---
 # Consultar e administrar permissões
@@ -24,14 +24,18 @@ is_published: true
 ## Passo a passo
 1. Abra Configurações > Pessoas & Acesso > Permissões.
 2. Revise a matriz de permissões.
-3. Consulte o painel de permissões efetivas.
-4. Revise também regras de campos e modelos de acesso nos painéis correspondentes antes de alterar uma concessão.
+3. Para ajustar um recurso inteiro de uma vez em um cargo, use a linha de destaque do recurso (**Aplicar a todas as ações**) e escolha o escopo desejado (**Nenhuma**, **Meu(s)/Minha(s)**, **Da minha equipe** ou **Todos**).
+   - Quando as ações do recurso estão com escopos diferentes entre si, o seletor exibe **Misto**.
+   - Ações com escopo fixo (como **Criar** ou **Exportar**) mantêm seu próprio escopo fixo; ações que não oferecem o escopo escolhido recebem o maior escopo disponível abaixo dele (sem elevar o acesso).
+   - Ao selecionar **Todos** ou **Nenhuma**, confirme no diálogo quantas permissões serão alteradas antes da gravação.
+4. Para ajustes pontuais, altere o seletor individual de cada ação abaixo do cabeçalho do recurso (incluindo **Acesso total**, quando existir para o recurso). A barra inferior **Aplicar em massa (módulo atual)** continua disponível por cargo.
+5. Consulte o painel de permissões efetivas e revise também regras de campos e modelos de acesso nos painéis correspondentes antes de concluir.
 
 ## Resultado esperado
-A tela apresenta o resultado da consulta ou da ação descrita. Confira a confirmação e o estado exibidos; uma configuração gravada não prova execução no provedor externo.
+As linhas filhas do recurso refletem imediatamente o escopo escolhido (respeitando escopos fixos e limites de cada ação), e a gravação é aplicada ao cargo no workspace ativo. Confira a confirmação e o estado exibidos; uma configuração gravada não prova execução no provedor externo.
 
 ## Regras e limites
-Recurso system.roles. A permissão efetiva exige membership ativo, escopo correto e ausência de deny; esconder menu não protege URL/API. Edição de cargos deve ficar restrita a owner/admin.
+Recurso system.roles. A permissão efetiva exige membership ativo, escopo correto e ausência de deny; esconder menu não protege URL/API. Edição de cargos fica restrita a owner/admin e cargos padrão do sistema permanecem bloqueados contra alteração na matriz.
 
 ## Erros comuns
 - Se houver acesso negado, confira membership ativo, workspace e permissões da ação; não tente contornar por URL direta.

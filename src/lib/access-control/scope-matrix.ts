@@ -9,6 +9,7 @@ import { RESOURCE_LABELS_PT } from "./resource-labels";
 
 export type ScopeValue = "own" | "team" | "workspace";
 export const NONE_VALUE = "__none__";
+export const MIXED_VALUE = "__mixed__";
 
 export type ScopePermissionRow = {
   key: string;
@@ -27,6 +28,7 @@ export const SCOPE_SELECT_LABELS: Record<ScopeValue, string> = {
 };
 
 export const NONE_LABEL = "Nenhuma";
+export const MIXED_LABEL = "Misto";
 
 /** Do mais amplo para o mais restrito. */
 const SCOPE_PRIORITY: ScopeValue[] = ["workspace", "team", "own"];
@@ -65,6 +67,17 @@ export type ScopeMatrixRow = {
   keysByScope: Record<string, string>;
   /** Todas as chaves da ação/recurso (usado para revogar). */
   allKeys: string[];
+};
+
+export type ScopeResourceGroup = {
+  /** Identificador estável do grupo: `modulo.recurso`. */
+  id: string;
+  module: string;
+  resource: string;
+  resourceLabel: string;
+  rows: ScopeMatrixRow[];
+  /** União dos escopos disponíveis no recurso, do mais amplo ao mais restrito. */
+  options: ScopeValue[];
 };
 
 function isScopeValue(scope: string): scope is ScopeValue {
@@ -188,7 +201,112 @@ export function keysForSelection(
 }
 
 export function scopeSelectLabel(value: string): string {
-  return value === NONE_VALUE ? NONE_LABEL : (SCOPE_SELECT_LABELS[value as ScopeValue] ?? value);
+  if (value === NONE_VALUE) return NONE_LABEL;
+  if (value === MIXED_VALUE) return MIXED_LABEL;
+  return SCOPE_SELECT_LABELS[value as ScopeValue] ?? value;
+}
+
+/** Agrupa linhas da matriz por (módulo, recurso), preservando a ordem já ordenada. */
+export function groupRowsByResource(rows: ScopeMatrixRow[]): ScopeResourceGroup[] {
+  const map = new Map<string, ScopeResourceGroup>();
+  for (const row of rows) {
+    const id = `${row.module}.${row.resource}`;
+    const existing = map.get(id);
+    if (existing) {
+      existing.rows.push(row);
+    } else {
+      map.set(id, {
+        id,
+        module: row.module,
+        resource: row.resource,
+        resourceLabel: row.resourceLabel,
+        rows: [row],
+        options: [],
+      });
+    }
+  }
+  const groups = [...map.values()];
+  for (const group of groups) {
+    const available = new Set<ScopeValue>();
+    for (const row of group.rows) {
+      for (const opt of row.options) available.add(opt);
+    }
+    group.options = SCOPE_PRIORITY.filter((s) => available.has(s));
+  }
+  return groups;
+}
+
+/**
+ * Resolve qual escopo efetivo uma ação deve receber ao aplicar um escopo em massa
+ * no recurso:
+ * - `null` revoga tudo;
+ * - ações com escopo fixo mantêm seu escopo fixo;
+ * - ações que não oferecem o escopo pedido recebem o maior escopo disponível abaixo dele
+ *   (ou `null` se não houver escopo igual ou inferior, evitando elevar acesso).
+ */
+export function resolveScopeForRow(
+  row: ScopeMatrixRow,
+  requested: ScopeValue | null,
+): ScopeValue | null {
+  if (requested === null) return null;
+  if (row.lockedScope !== null) return row.lockedScope;
+  if (row.options.includes(requested)) return requested;
+  const idx = SCOPE_PRIORITY.indexOf(requested);
+  for (let i = idx + 1; i < SCOPE_PRIORITY.length; i += 1) {
+    const candidate = SCOPE_PRIORITY[i];
+    if (candidate && row.options.includes(candidate)) return candidate;
+  }
+  return null;
+}
+
+/**
+ * Valor exibido no combo em massa do recurso para um cargo:
+ * - `NONE_VALUE` quando nenhuma ação do recurso está concedida;
+ * - um `ScopeValue` comum quando todas as ações refletem aquele escopo;
+ * - `MIXED_VALUE` ("Misto") quando há combinação diferente entre ações.
+ */
+export function resourceSelectValue(
+  rows: ScopeMatrixRow[],
+  grantedKeys: ReadonlySet<string>,
+): string {
+  if (rows.length === 0) return NONE_VALUE;
+  const actuals = rows.map((row) => effectiveScope(row, grantedKeys));
+  if (actuals.every((s) => s === null)) return NONE_VALUE;
+
+  const available = new Set<ScopeValue>();
+  for (const row of rows) {
+    for (const opt of row.options) available.add(opt);
+  }
+  const candidates = SCOPE_PRIORITY.filter((s) => available.has(s));
+  for (const candidate of candidates) {
+    if (rows.every((row, idx) => resolveScopeForRow(row, candidate) === actuals[idx])) {
+      return candidate;
+    }
+  }
+  return MIXED_VALUE;
+}
+
+/**
+ * Chaves a conceder e remover ao aplicar um escopo em massa em todas as ações
+ * de um recurso, respeitando `lockedScope` e `options` de cada linha.
+ */
+export function keysForResourceSelection(
+  rows: ScopeMatrixRow[],
+  scope: ScopeValue | null,
+): { grant: string[]; revoke: string[] } {
+  const grantSet = new Set<string>();
+  const revokeSet = new Set<string>();
+  for (const row of rows) {
+    const target = resolveScopeForRow(row, scope);
+    const { grant, revoke } = keysForSelection(row, target);
+    for (const k of grant) grantSet.add(k);
+    for (const k of revoke) revokeSet.add(k);
+  }
+  for (const k of grantSet) revokeSet.delete(k);
+  return {
+    grant: [...grantSet],
+    revoke: [...revokeSet],
+  };
 }
 
 const SCOPE_HINT =
