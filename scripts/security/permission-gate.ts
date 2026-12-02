@@ -12,7 +12,7 @@ export type Snapshot = { schema_version: 1; source_commit: string; files: Record
 type Ref = {
   file: string;
   symbol: string;
-  sql_surface?: "function_acl" | "schema_acl" | "trigger_drop";
+  sql_surface?: "function_acl" | "schema_acl" | "trigger_drop" | "schema_cache_notify";
 };
 type Evidence = { file: string; name: string };
 export type Contract = {
@@ -387,6 +387,16 @@ function hasDefinition(root: string, ref: Ref): boolean {
   const source = readSource(root, ref.file);
   if (ref.sql_surface !== undefined && !ref.file.endsWith(".sql")) return false;
   if (ref.file.endsWith(".sql")) {
+    if (ref.sql_surface === "schema_cache_notify") {
+      // Inventory only the managed runner's literal schema-cache signal. Match
+      // the entire raw file: comments, dynamic SQL and extra commands are not
+      // permitted, and the payload cannot contain application data. This is a
+      // database surface, never an authorization control or a test waiver.
+      return (
+        ref.symbol === "pgrst" &&
+        /^\s*[Nn][Oo][Tt][Ii][Ff][Yy]\s+pgrst\s*,\s*'reload schema'\s*;?\s*$/.test(source)
+      );
+    }
     const clean = sqlDeclarations(source);
     const escaped = ref.symbol.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     // ACL-only migrations change an existing security surface without declaring

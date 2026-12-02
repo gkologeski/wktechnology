@@ -164,6 +164,80 @@ describe("mandatory permission impact gate", () => {
     f.c.database.push({ file, symbol: "public.guard_row", sql_surface: "function_acl" });
     expect(f.run().findings).toEqual([]);
   });
+  it.each([
+    "NOTIFY pgrst, 'reload schema';",
+    " \nNOTIFY\tpgrst ,\n'reload schema'\n",
+    "notify pgrst, 'reload schema';\n",
+  ])("inventories only a whole-file literal schema-cache notification: %s", (source) => {
+    const f = fixture(),
+      file = "drizzle/migrations/0001_reload.sql";
+    f.write(file, source);
+    f.c.files[file] = hash(source);
+    f.c.database.push({ file, symbol: "pgrst", sql_surface: "schema_cache_notify" });
+    expect(f.run().findings).toEqual([]);
+  });
+  it.each([
+    "NOTIFY other, 'reload schema';",
+    "NOTIFY pgrst, 'reload config';",
+    "NOTIFY pgrst, 'Reload Schema';",
+    "NOTIFY pgrst, 'private application data';",
+    "NOTIFY pgrst, 'reload schema'; GRANT SELECT ON public.records TO PUBLIC;",
+    "NOTIFY pgrst, 'reload schema'; INSERT INTO public.records VALUES (1);",
+    "NOTIFY pgrst, 'reload schema'; NOTIFY pgrst, 'reload schema';",
+    "-- NOTIFY pgrst, 'reload schema';",
+    "/* NOTIFY pgrst, 'reload schema'; */",
+    "-- annotation\nNOTIFY pgrst, 'reload schema';",
+    "NOTIFY pgrst, 'reload schema'; -- annotation",
+    "SELECT 'NOTIFY pgrst, ''reload schema'';';",
+    "SELECT pg_notify('pgrst', 'reload schema');",
+    "DO $$ BEGIN EXECUTE 'NOTIFY pgrst, ''reload schema'';'; END $$;",
+  ])("rejects a schema-cache claim with another effect or hidden command: %s", (source) => {
+    const f = fixture(),
+      file = "drizzle/migrations/0001_reload.sql";
+    f.write(file, source);
+    f.c.files[file] = hash(source);
+    f.c.database.push({ file, symbol: "pgrst", sql_surface: "schema_cache_notify" });
+    expect(f.run().findings.some((x) => x.code === "control_definition")).toBe(true);
+  });
+  it("requires the actual channel and a SQL file for the schema-cache surface", () => {
+    const f = fixture(),
+      file = "drizzle/migrations/0001_reload.sql",
+      source = "NOTIFY pgrst, 'reload schema';";
+    f.write(file, source);
+    f.c.files[file] = hash(source);
+    f.c.database.push({ file, symbol: "other", sql_surface: "schema_cache_notify" });
+    expect(f.run().findings.some((x) => x.code === "control_definition")).toBe(true);
+    f.c.database[f.c.database.length - 1] = {
+      file: "src/guard.ts",
+      symbol: "requireBoundary",
+      sql_surface: "schema_cache_notify",
+    };
+    expect(f.run().findings.some((x) => x.code === "control_definition")).toBe(true);
+  });
+  it("never turns a schema-cache signal into a runtime guard or waives hashes and five scenarios", () => {
+    const f = fixture(),
+      file = "drizzle/migrations/0001_reload.sql",
+      source = "NOTIFY pgrst, 'reload schema';";
+    const ref = { file, symbol: "pgrst", sql_surface: "schema_cache_notify" as const };
+    f.write(file, source);
+    f.c.files[file] = hash(source);
+    f.c.database.push(ref);
+    f.c.controls.push(ref);
+    expect(f.run().findings.some((x) => x.code === "control_definition")).toBe(true);
+    f.c.controls.pop();
+    f.c.tests = {};
+    expect(
+      f
+        .run()
+        .findings.filter(
+          (x) =>
+            x.code === "denial_evidence" &&
+            x.message.includes("executable mandatory-CI test missing:"),
+        ),
+    ).toHaveLength(5);
+    f.write(file, source + "\n");
+    expect(f.run().findings.some((x) => x.code === "stale_contract")).toBe(true);
+  });
   it("inventories an exact top-level trigger retirement as a database surface, never a runtime guard", () => {
     const f = fixture();
     const file = "drizzle/migrations/0001_release.sql";

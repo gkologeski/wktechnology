@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { brokeredPreviewStorage } from "./previewAuthStorage";
+import { brokeredPreviewStorage } from "@/lib/auth/preview-session-storage";
 
 type Request = { type: string; requestId: string; projectId: string; key: string; value?: string };
 type Listener = (event: { origin: string; data: unknown }) => void;

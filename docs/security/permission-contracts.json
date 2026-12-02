@@ -11635,9 +11635,9 @@
     {
       "id": "whatsapp-cloud-database-types",
       "kind": "presentation",
-      "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged.",
+      "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; declarations do not grant EXECUTE or bypass RLS.",
       "files": {
-        "src/integrations/supabase/types.ts": "3c61b2e47f95db2f17b1b4b4ac41a2efa5d11d7949a31a89f7f6483ce488cfc7"
+        "src/integrations/supabase/types.ts": "41598aad8e895bfd0b301b7655aab4f234f3da297db3cf70f9d5e9a2e81d065b"
       }
     },
     {
@@ -32866,8 +32866,24 @@
       "actions": ["manage"],
       "scopes": ["own"],
       "permission_keys": [],
-      "rationale": "Personal Supabase session transport only. Local storage and the project-bound trusted editor broker preserve the existing authentication boundary; per-adapter memory and logout tombstones handle failed persistence and stale replies without manufacturing JWTs, changing claims, business endpoints, grants or workspace access. The five SQL scenarios below verify the inherited server authorization boundary; the dedicated previewAuthStorage unit suite verifies transport origins, project binding, stale responses and logout behavior.",
+      "rationale": "02/12/2026 release compatibility: the SDK now uses the application-maintained preview-session-storage factory, preserving the previously reviewed broker protocol, trusted editor/project boundaries, per-adapter fallback, logout tombstones and stale-reply revisions. The platform-generated previewAuthStorage.ts is retained as a generated compatibility artifact but is not imported by the canonical SDK client; client-session-boundary tests verify the actual SDK options even when that generated adapter is hostile. Existing production same-origin localStorage, JWT validation, sales projection, business endpoints, grants and RLS are unchanged. The five inherited SQL scenarios below verify server authorization; 18 transport cases and two SDK-wiring integration cases verify session behavior. No JWTs or claims are manufactured.",
       "controls": [
+        {
+          "file": "src/lib/auth/preview-session-storage.ts",
+          "symbol": "readBrokerReply"
+        },
+        {
+          "file": "src/lib/auth/preview-session-storage.ts",
+          "symbol": "safeLocalStorage"
+        },
+        {
+          "file": "src/lib/auth/preview-session-storage.ts",
+          "symbol": "brokeredPreviewStorage"
+        },
+        {
+          "file": "src/integrations/supabase/client.ts",
+          "symbol": "createSupabaseClient"
+        },
         {
           "file": "src/integrations/supabase/previewAuthStorage.ts",
           "symbol": "readBrokerReply"
@@ -32910,13 +32926,15 @@
         }
       },
       "exception": {
-        "mechanism": "Authenticated personal session, strict trusted editor origin, validated project host and request id; Supabase JWT validation and actual server RLS remain authoritative. Production uses its existing same-origin storage path.",
+        "mechanism": "The canonical SDK uses the manually maintained personal-session factory, strict trusted editor origin/project binding and request id. The generated adapter is not used by the SDK; the integration test rejects a hostile generated adapter or missing canonical wiring. Supabase JWT validation and server RLS remain authoritative.",
         "boundary": "Browser-local session persistence and preview transport only; no cross-workspace business data or grants. Memory fallback belongs only to this adapter and key, and is not durable across reloads.",
         "revocation": "Explicit removeItem and broker logout retain a tombstone in the current adapter when storage fails. Server session revocation, inactive membership and deny remain enforced independently.",
         "review_by": "2027-02-28"
       },
       "files": {
-        "src/integrations/supabase/previewAuthStorage.ts": "4d43ae69f3868a4e14f586594386f7bd957cc487c886078acf59a1765cceec8e"
+        "src/integrations/supabase/previewAuthStorage.ts": "5e72413d709938a8f846a4def9853462bb8b1ad3613b1e6020c7e7c08c0d6ecf",
+        "src/lib/auth/preview-session-storage.ts": "276044f1ddb403787153b48003e2c71d3054e8f1676e90880450f894f3d6a4fd",
+        "src/integrations/supabase/client.ts": "e0a2e3835e7a68db537bd1475d04c06cbb765ccfc697f78bb74946ac97ef9987"
       }
     },
     {
@@ -33434,19 +33452,9 @@
     {
       "id": "quote-issuer-column-write-and-safe-projection",
       "kind": "business",
-      "resources": [
-        "techsales.quotes"
-      ],
-      "actions": [
-        "view",
-        "create",
-        "update"
-      ],
-      "scopes": [
-        "own",
-        "team",
-        "workspace"
-      ],
+      "resources": ["techsales.quotes"],
+      "actions": ["view", "create", "update"],
+      "scopes": ["own", "team", "workspace"],
       "permission_keys": [
         "techsales.quotes.view.own",
         "techsales.quotes.view.team",
@@ -33458,10 +33466,11 @@
         "techsales.quotes.update.team",
         "techsales.quotes.update.workspace"
       ],
-      "rationale": "02/12/2026 quote creation hotfix: 0223 column allowlists predate legal_entity_id, while 0331 gave quotes only SELECT for that column. Migration 0523 grants INSERT/UPDATE solely on legal_entity_id to authenticated, never whole-table access, anon/PUBLIC or public_token. Existing sales RLS, active membership, explicit deny, selected workspace, structural/CNPJ guard and the accepted-quote CNPJ lock from 0470 remain authoritative and unchanged. The authenticated safe-star projection now returns legal_entity_id and payment_terms so reopening the wizard retains the chosen issuer and saved terms; payment_terms already has its column SELECT grant in 0326. No role/permission-key grants or service-role bypass. Real disposable PostgreSQL reproduces the original 42501 under production column ACLs, then exercises the migration and the five authorization scenarios with non-superuser production-like roles, plus token denial, invalid entity rejection and the accepted lock. Public-star maps are constructed through defineSalesPublicColumns, which rejects unknown tables, non-scalar projections and declared private columns at module initialization; token/credential rejection is also covered directly.",
+      "rationale": "02/12/2026 quote creation hotfix: 0223 column allowlists predate legal_entity_id, while 0331 gave quotes only SELECT for that column. Migration 0523 grants INSERT/UPDATE solely on legal_entity_id to authenticated, never whole-table access, anon/PUBLIC or public_token. Existing sales RLS, active membership, explicit deny, selected workspace, structural/CNPJ guard and the accepted-quote CNPJ lock from 0470 remain authoritative and unchanged. The authenticated safe-star projection now returns legal_entity_id and payment_terms so reopening the wizard retains the chosen issuer and saved terms; payment_terms already has its column SELECT grant in 0326. No role/permission-key grants or service-role bypass. Real disposable PostgreSQL reproduces the original 42501 under production column ACLs, then exercises the migration and the five authorization scenarios with non-superuser production-like roles, plus token denial, invalid entity rejection and the accepted lock. Public-star maps are constructed through defineSalesPublicColumns, which rejects unknown tables, non-scalar projections and declared private columns at module initialization; token/credential rejection is also covered directly. Deployment complement 0526 is solely NOTIFY pgrst, reload schema: it lets the managed Drizzle runner apply the already-reviewed pending migrations and refreshes schema cache, without row writes, grants, policies, new functions or altered authorization. The real authorization boundary remains 0523 plus the unchanged quote RLS/CNPJ guards exercised below.",
       "files": {
         "drizzle/migrations/0523_quote_legal_entity_write_permissions.sql": "f792a37bdf4559e047cbab5049d10d8003329f46788df26e92813eeb8ea2756a",
-        "src/lib/access-control/sales-private-columns.ts": "ce30eaa8f623fb7931e729cafab14a1576996908d67699e0d22c577de90edb2f"
+        "src/lib/access-control/sales-private-columns.ts": "ce30eaa8f623fb7931e729cafab14a1576996908d67699e0d22c577de90edb2f",
+        "drizzle/migrations/0526_reload_quote_permission_schema.sql": "436b4960975f23be6818c28102923df1139a36091b236e231930404f28c214f0"
       },
       "controls": [
         {
@@ -33505,6 +33514,11 @@
         {
           "file": "drizzle/migrations/0470_legal_entity_merge_and_edit_everywhere.sql",
           "symbol": "sales_quote_process_guard"
+        },
+        {
+          "file": "drizzle/migrations/0526_reload_quote_permission_schema.sql",
+          "symbol": "pgrst",
+          "sql_surface": "schema_cache_notify"
         }
       ],
       "tests": {
@@ -33533,17 +33547,9 @@
     {
       "id": "public-role-profile-token-scope",
       "kind": "public",
-      "resources": [
-        "techsales.role_profiles"
-      ],
-      "actions": [
-        "view",
-        "submit",
-        "attach"
-      ],
-      "scopes": [
-        "token_profile"
-      ],
+      "resources": ["techsales.role_profiles"],
+      "actions": ["view", "submit", "attach"],
+      "scopes": ["token_profile"],
       "permission_keys": [],
       "rationale": "02/12/2026 CI boundary review of the pre-existing client role-profile capability. A visitor supplies only a high-entropy token; consume hashes it and calls the service-only role_profile_link_consume RPC, which checks stored expiry/revocation and read/write budgets. It must return link_id/profile_id/workspace_id. Both publicView and publicSubmit bind profile reads to that exact profile and workspace and reject archived profiles. Allowed fields are sanitized and toClientView/applyClientProposal exclude internal commercial fields. Submission records a pending proposal at the base revision, scoped attachments/events and assignee notification; it does not overwrite the profile. No new browser grants or keys. The CI tests exercise the real helpers and payload filtering with a synthetic RPC/client, including missing/revoked/expired/incoherent token scopes; they do not claim GoTrue or full SQL implementation coverage. Creator membership does not automatically revoke existing tokens and is not claimed as this public capability boundary.",
       "controls": [
@@ -33605,21 +33611,9 @@
     {
       "id": "ats-candidate-fraud-flags",
       "kind": "business",
-      "resources": [
-        "techhire.fraud_flags",
-        "techhire.candidates"
-      ],
-      "actions": [
-        "view",
-        "create",
-        "update",
-        "delete"
-      ],
-      "scopes": [
-        "own",
-        "team",
-        "workspace"
-      ],
+      "resources": ["techhire.fraud_flags", "techhire.candidates"],
+      "actions": ["view", "create", "update", "delete"],
+      "scopes": ["own", "team", "workspace"],
       "permission_keys": [
         "techhire.candidates.view.own",
         "techhire.candidates.view.team",
@@ -33730,17 +33724,8 @@
         "techsales.prospecting_cadences",
         "system.pipelines"
       ],
-      "actions": [
-        "view",
-        "create",
-        "update",
-        "delete"
-      ],
-      "scopes": [
-        "own",
-        "team",
-        "workspace"
-      ],
+      "actions": ["view", "create", "update", "delete"],
+      "scopes": ["own", "team", "workspace"],
       "permission_keys": [
         "system.pipelines.create.own",
         "system.pipelines.create.team",
