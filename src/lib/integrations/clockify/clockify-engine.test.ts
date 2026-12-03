@@ -494,4 +494,192 @@ describe("motor Clockify ponta a ponta (fixture)", () => {
     expect(out.status).toBe("cancelled");
     expect(db.tables.clockify_staging_records ?? []).toHaveLength(0);
   });
+
+  it("recalculo de prévia consulta os intervalos do ERP uma única vez por usuário entre múltiplas páginas e mantém detecção de sobreposição", async () => {
+    const db = setup();
+    const BRUNO = "66666666-6666-4666-8666-666666666666";
+    db.tables.workspace_members.push({ workspace_id: TARGET_WS, user_id: BRUNO, status: "active" });
+    db.tables.profiles.push({ id: BRUNO, full_name: "Bruno" });
+
+    // Staging já coletado: 2 usuários mapeados, sendo U1 com 450 apontamentos (3 páginas de 200)
+    // e U2 com 210 apontamentos (2 páginas de 200).
+    db.tables.clockify_staging_records = [
+      {
+        id: uuid(),
+        workspace_id: TARGET_WS,
+        source_workspace_id: SRC,
+        entity_type: "user",
+        external_id: U1,
+        payload: {
+          id: U1,
+          email: "ana@wk.com",
+          name: "Ana",
+          settings: { timeZone: "America/Sao_Paulo" },
+        },
+        payload_hash: "u1",
+      },
+      {
+        id: uuid(),
+        workspace_id: TARGET_WS,
+        source_workspace_id: SRC,
+        entity_type: "user",
+        external_id: U2,
+        payload: {
+          id: U2,
+          email: "bruno@wk.com",
+          name: "Bruno",
+          settings: { timeZone: "America/Sao_Paulo" },
+        },
+        payload_hash: "u2",
+      },
+      {
+        id: uuid(),
+        workspace_id: TARGET_WS,
+        source_workspace_id: SRC,
+        entity_type: "project",
+        external_id: P1,
+        payload: { id: P1, name: "Portal" },
+        payload_hash: "p1",
+      },
+    ];
+    db.tables.clockify_mappings = [
+      {
+        workspace_id: TARGET_WS,
+        source_workspace_id: SRC,
+        entity_type: "user",
+        external_id: U1,
+        label: "Ana",
+        target_id: ANA,
+        method: "email",
+        decision: "confirmed",
+        candidates: [],
+      },
+      {
+        workspace_id: TARGET_WS,
+        source_workspace_id: SRC,
+        entity_type: "user",
+        external_id: U2,
+        label: "Bruno",
+        target_id: BRUNO,
+        method: "email",
+        decision: "confirmed",
+        candidates: [],
+      },
+      {
+        workspace_id: TARGET_WS,
+        source_workspace_id: SRC,
+        entity_type: "project",
+        external_id: P1,
+        label: "Portal",
+        target_id: null,
+        method: "none",
+        decision: "create",
+        candidates: [],
+      },
+    ];
+
+    const makeEntries = (userId: string, count: number, prefix: string) => {
+      const base = Date.UTC(2025, 0, 1, 12, 0, 0);
+      for (let i = 0; i < count; i++) {
+        const startMs = base + i * 2 * 3_600_000;
+        const endMs = startMs + 1_800_000;
+        db.tables.clockify_staging_records.push({
+          id: uuid(),
+          workspace_id: TARGET_WS,
+          source_workspace_id: SRC,
+          entity_type: "time_entry",
+          external_id: `${prefix}${String(i).padStart(4, "0")}`,
+          payload: {
+            id: `${prefix}${String(i).padStart(4, "0")}`,
+            userId,
+            projectId: P1,
+            description: `Item ${i}`,
+            billable: true,
+            type: "REGULAR",
+            timeInterval: {
+              start: new Date(startMs).toISOString(),
+              end: new Date(endMs).toISOString(),
+            },
+          },
+          payload_hash: `h-${prefix}-${i}`,
+        });
+      }
+    };
+    makeEntries(U1, 450, "a");
+    makeEntries(U2, 210, "b");
+
+    // Sobreposições reais no ERP: uma caindo na 2ª página de U1 (índice 250) e outra na 2ª página de U2 (índice 205).
+    const entryU1 = db.tables.clockify_staging_records.find((r) => r.external_id === "a0250")!;
+    const entryU2 = db.tables.clockify_staging_records.find((r) => r.external_id === "b0205")!;
+    const toLocalDateAndTime = (iso: string) => {
+      const d = new Date(new Date(iso).getTime() - 3 * 3_600_000);
+      return {
+        date: d.toISOString().slice(0, 10),
+        start: d.toISOString().slice(11, 19),
+        end: new Date(d.getTime() + 15 * 60_000).toISOString().slice(11, 19),
+      };
+    };
+    const ov1 = toLocalDateAndTime(entryU1.payload.timeInterval.start);
+    const ov2 = toLocalDateAndTime(entryU2.payload.timeInterval.start);
+    db.tables.project_time_entries = [
+      {
+        id: uuid(),
+        workspace_id: TARGET_WS,
+        user_id: ANA,
+        entry_date: ov1.date,
+        start_time: ov1.start,
+        end_time: ov1.end,
+        source: "manual",
+      },
+      {
+        id: uuid(),
+        workspace_id: TARGET_WS,
+        user_id: BRUNO,
+        entry_date: ov2.date,
+        start_time: ov2.start,
+        end_time: ov2.end,
+        source: "manual",
+      },
+    ];
+
+    // Conta quantas vezes o motor consulta project_time_entries por usuário durante o recálculo.
+    const intervalQueriesByUser: Record<string, number> = {};
+    const origFrom = db.from.bind(db);
+    db.from = ((table: string) => {
+      const q = origFrom(table);
+      if (table === "project_time_entries") {
+        const origEq = q.eq.bind(q);
+        q.eq = (col: string, val: unknown) => {
+          if (col === "user_id" && typeof val === "string") {
+            intervalQueriesByUser[val] = (intervalQueriesByUser[val] ?? 0) + 1;
+          }
+          return origEq(col, val);
+        };
+      }
+      return q;
+    }) as typeof db.from;
+
+    const clock = { t: 1_800_000_000_000 };
+    const { f } = fixtureFetch();
+    const run = newRun(db, "dry_run", { refetch: false });
+    const done = await drive(db, run.id, f, clock, 10);
+    expect(done.status, done.error).toBe("completed");
+
+    // Antes do cache: seriam 3 consultas para ANA (450/200) e 2 para BRUNO (210/200).
+    expect(intervalQueriesByUser).toEqual({ [ANA]: 1, [BRUNO]: 1 });
+    expect(done.report.preview.overlapExisting).toBe(2);
+    expect(db.tables.clockify_staging_records.find((r) => r.external_id === "a0250")).toMatchObject(
+      {
+        status: "pending_review",
+        reason_code: "overlap_existing",
+      },
+    );
+    expect(db.tables.clockify_staging_records.find((r) => r.external_id === "b0205")).toMatchObject(
+      {
+        status: "pending_review",
+        reason_code: "overlap_existing",
+      },
+    );
+    expect(done.report.preview.segmentsToInsert).toBe(450 + 210 - 2);
+  });
 });

@@ -175,7 +175,7 @@ function ScopedClockifyImportPage({ scope }: { scope: ImportQueryScope }) {
       const s = (q.state.data as RunView | undefined)?.status ?? activeRun?.status;
       return s && ACTIVE.includes(s) ? 3000 : false;
     },
-    refetchIntervalInBackground: false,
+    refetchIntervalInBackground: true,
   });
   const liveRun = (live.data as RunView | undefined) ?? activeRun;
   useEffect(() => {

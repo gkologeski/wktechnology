@@ -164,3 +164,30 @@ for (const [name, Page, status, selector] of [
     expect(m.noop).not.toHaveBeenCalled();
   });
 }
+
+it("Clockify: mantém o avanço automático ativo em segundo plano durante uma execução", async () => {
+  const activeRun = {
+    id: "run-bg-1",
+    kind: "dry_run",
+    status: "running",
+    phase: "plan",
+    counts: {},
+    options: { refetch: false },
+    checkpoint: { index: 1, ids: ["u1", "u2"], offset: 200 },
+    report: null,
+    error: null,
+    started_at: "2026-12-03T14:00:00Z",
+    finished_at: null,
+    created_at: "2026-12-03T14:00:00Z",
+  };
+  m.clockify.mockResolvedValue({ ...initial("ORIGIN-A"), runs: [activeRun] });
+  m.noop.mockResolvedValue(activeRun);
+  await render(ClockifyImportPage);
+  const runQuery = client
+    .getQueryCache()
+    .getAll()
+    .find((q) => q.queryKey.includes("run") && q.queryKey.includes("run-bg-1"));
+  expect(runQuery).toBeDefined();
+  const observer = runQuery!.observers[0];
+  expect(observer?.options.refetchIntervalInBackground).toBe(true);
+});

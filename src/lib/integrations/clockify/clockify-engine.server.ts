@@ -1399,10 +1399,10 @@ export class ClockifyEngine {
     const byDate = new Map<string, Array<{ id: string; s: string; e: string }>>();
     for (const r of rows) {
       if (!r.start_time || !r.end_time) continue;
-      byDate.set(r.entry_date, [
-        ...(byDate.get(r.entry_date) ?? []),
-        { id: r.id, s: r.start_time, e: r.end_time },
-      ]);
+      const item = { id: r.id, s: r.start_time, e: r.end_time };
+      const list = byDate.get(r.entry_date);
+      if (list) list.push(item);
+      else byDate.set(r.entry_date, [item]);
     }
     return byDate;
   }
@@ -1448,6 +1448,12 @@ export class ClockifyEngine {
     const projectTargets = write ? await this.projectTargets() : new Map<string, string>();
     const taskTargets = write ? await this.taskTargets() : new Map<string, string>();
     const fallbackProject = write ? (projectTargets.get(this.ws) ?? null) : null;
+    // Cache em memória de um usuário por vez durante esta fatia da prévia,
+    // evitando recarregar todo o histórico do ERP a cada página de 200 linhas.
+    let cachedErpIntervals: {
+      userId: string;
+      byDate: Map<string, Array<{ id: string; s: string; e: string }>>;
+    } | null = null;
 
     while (this.timeLeft()) {
       if (await this.cancelRequested()) throw new Pause();
@@ -1478,12 +1484,21 @@ export class ClockifyEngine {
         .flat()
         .map((l) => l.target_id);
       const current = await this.erpRows(linkedTargets);
-      const erpByDate = target && !write ? await this.erpIntervals(target) : null;
+      let erpByDate: Map<string, Array<{ id: string; s: string; e: string }>> | null = null;
+      if (target && !write) {
+        if (!cachedErpIntervals || cachedErpIntervals.userId !== target) {
+          cachedErpIntervals = { userId: target, byDate: await this.erpIntervals(target) };
+        }
+        erpByDate = cachedErpIntervals.byDate;
+      }
       const ownTargets = new Set(linkedTargets);
 
       const statusGroups = new Map<string, string[]>();
-      const push = (k: string, id: string) =>
-        statusGroups.set(k, [...(statusGroups.get(k) ?? []), id]);
+      const push = (k: string, id: string) => {
+        const list = statusGroups.get(k);
+        if (list) list.push(id);
+        else statusGroups.set(k, [id]);
+      };
       const inserts: Array<{ _key: string; row: Record<string, unknown> }> = [];
       const updates: Array<{ _key: string; id: string; row: Record<string, unknown> }> = [];
       const meta = new Map<
