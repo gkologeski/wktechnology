@@ -86,6 +86,17 @@ it("voice allowed actor reserves exact sender and persists receipt before activi
   );
   const body = JSON.parse(vi.mocked(fetch).mock.calls[0][1]!.body as string);
   expect(body.customer.number).toBe("+5548991104003");
+  expect(body.assistant).toMatchObject({
+    firstMessageMode: "assistant-waits-for-user",
+    silenceTimeoutSeconds: 60,
+    voicemailDetection: "off",
+  });
+  expect(body.assistant).not.toHaveProperty("firstMessage");
+  expect(body.assistant).not.toHaveProperty("messagePlan");
+  expect(body.assistant).not.toHaveProperty("endCallFunctionEnabled");
+  expect(body.assistant.model.tools).toEqual([
+    { type: "endCall", messages: [{ type: "request-start", content: "" }] },
+  ]);
   expect(body.metadata.techerpSequenceEffect).toBe(h.effect.id);
   expect(h.rpc.mock.calls.map(([name]) => name)).toEqual([
     "prospecting_sequence_voice_access",

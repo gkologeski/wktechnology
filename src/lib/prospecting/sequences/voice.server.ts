@@ -101,7 +101,6 @@ export async function prepareSequenceVoice(
           },
           transcriber: { provider: "deepgram", model: "nova-2", language: cfg.language },
           maxDurationSeconds: cfg.maxDurationSeconds,
-          endCallFunctionEnabled: true,
           analysisPlan: voiceAnalysisPlan,
           endCallPhrases: VOICE_END_CALL_PHRASES,
           serverMessages: ["status-update", "end-of-call-report"],

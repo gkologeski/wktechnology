@@ -3,7 +3,7 @@ import {
   firstNameOf,
   buildVoiceConversationPrompt,
   VOICE_CONVERSATION_RULES,
-  VOICE_TOOL_END_VOICEMAIL,
+  VOICE_TOOL_END_CALL,
   voiceAnalysisPlan,
   voiceScreeningAssistantConfig,
   voiceScreeningTools,
@@ -50,17 +50,17 @@ describe("regras de conversa da voz", () => {
   });
 });
 
-describe("ferramenta nativa de caixa postal", () => {
-  it("substitui o detector paralelo por uma ferramenta sem mensagem nem webhook", () => {
+describe("encerramento nativo controlado pelo contexto", () => {
+  it("usa uma única ferramenta com mensagem vazia explícita, sem despedida automática", () => {
     const tools = voiceScreeningTools();
     expect(voiceScreeningAssistantConfig.voicemailDetection).toBe("off");
     expect(voiceScreeningAssistantConfig.voicemailMessage).toBe("");
+    expect(voiceScreeningAssistantConfig.endCallMessage).toBe("");
     expect(tools).toHaveLength(1);
-    expect(tools[0].type).toBe("voicemail");
-    expect(tools[0].function.name).toBe(VOICE_TOOL_END_VOICEMAIL);
-    expect(tools[0].messages).toEqual([]);
+    expect(tools[0].type).toBe(VOICE_TOOL_END_CALL);
+    expect(tools[0].messages).toEqual([{ type: "request-start", content: "" }]);
     expect(tools[0]).not.toHaveProperty("server");
-    expect(tools[0].function.description).toContain("Não use para triagem");
+    expect(tools[0]).not.toHaveProperty("function");
   });
 
   it("isola arrays e objetos por chamada ao combinar agendamento autorizado", () => {
@@ -69,8 +69,8 @@ describe("ferramenta nativa de caixa postal", () => {
     const booking = voiceBookingTools("https://example.test/vapi", "test-secret");
     const combined = [...first, ...booking];
 
-    expect(combined.map((tool) => tool.function.name)).toEqual([
-      VOICE_TOOL_END_VOICEMAIL,
+    expect(combined.map((tool) => ("function" in tool ? tool.function.name : tool.type))).toEqual([
+      VOICE_TOOL_END_CALL,
       "consultar_horarios",
       "marcar_reuniao",
     ]);
@@ -78,10 +78,10 @@ describe("ferramenta nativa de caixa postal", () => {
     expect(booking).toHaveLength(2);
     expect(second).not.toBe(first);
     expect(second[0]).not.toBe(first[0]);
-    expect(second[0].function).not.toBe(first[0].function);
     expect(second[0].messages).not.toBe(first[0].messages);
-    first[0].function.description = "alteração local";
-    expect(second[0].function.description).not.toBe("alteração local");
+    expect(second[0].messages[0]).not.toBe(first[0].messages[0]);
+    first[0].messages[0].content = "alteração local";
+    expect(second[0].messages[0].content).toBe("");
   });
 });
 
@@ -112,19 +112,17 @@ describe("VOZ-HUMANO-URA", () => {
     expect(automated).toContain(
       "esta pessoa não está disponível; se desejar, deixe uma mensagem após o sinal",
     );
-    expect(automated).toContain(`invoque ${VOICE_TOOL_END_VOICEMAIL} no máximo uma vez`);
+    expect(automated).toContain(`invoque ${VOICE_TOOL_END_CALL} no máximo uma vez`);
     expect(automated).toContain("Não fale antes nem depois da ferramenta");
     expect(automated).toContain("não deixe recado");
-    expect(automated).toContain(
-      "Não invoque a ferramenta de caixa postal por essas palavras isoladas",
-    );
+    expect(automated).toContain(`Não invoque ${VOICE_TOOL_END_CALL} por essas palavras isoladas`);
   });
 
   it("separa menu convencional de triagem e de caixa postal", () => {
     const automated = ruleSection("Caixa postal e URA convencional");
     expect(automated).toContain("digite 1 para vendas");
     expect(automated).toContain("não são caixa postal nem a triagem de disponibilidade");
-    expect(automated).toContain(`não use ${VOICE_TOOL_END_VOICEMAIL}`);
+    expect(automated).toContain(VOICE_TOOL_END_CALL);
     expect(automated).toContain("função nativa de encerrar a ligação sem falar");
   });
 
@@ -136,6 +134,36 @@ describe("VOZ-HUMANO-URA", () => {
     expect(refusal).toContain(
       "Não argumente, não repita o pitch, não qualifique e não tente agendar",
     );
+  });
+
+  it("em espera retorna só o espaço ASCII documentado, sem rubricas nem ferramentas", () => {
+    const prompt = buildVoiceConversationPrompt("Olá, Joice, posso explicar o motivo?");
+    const examples = prompt
+      .split("\n")
+      .filter((line) => line.startsWith('{"recebido":'))
+      .map(
+        (line) => JSON.parse(line) as { recebido: string; texto: string; ferramentas: string[] },
+      );
+    expect(examples).toHaveLength(4);
+    for (const example of examples.slice(0, 3)) {
+      expect(example.texto.length).toBe(1);
+      expect(example.texto.charCodeAt(0)).toBe(0x20);
+      expect(example.ferramentas).toEqual([]);
+    }
+    expect(examples[3].texto).toBe("Olá, Joice, posso explicar o motivo?");
+    expect(prompt).toContain('Não diga "Aguardando em silêncio"');
+    expect(prompt).toContain("Passagem do tempo não é nova fala");
+    expect(prompt).toContain("sem fala e sem ferramenta");
+  });
+
+  it("reconhece pedido humano de WhatsApp antes de desligar sem prometer ação não confirmada", () => {
+    const refusal = ruleSection("Pedido de tempo ou recusa de uma pessoa real");
+    expect(refusal).toContain("ANTES de encerrar");
+    expect(refusal).toContain("Entendi sua preferência por WhatsApp, obrigado por avisar.");
+    expect(refusal).toContain(
+      "Não prometa envio, agendamento ou ação que nenhuma ferramenta confirmou",
+    );
+    expect(refusal).toContain(`Depois dessa frase, chame ${VOICE_TOOL_END_CALL}`);
   });
 });
 
@@ -152,6 +180,7 @@ describe("voiceAnalysisPlan", () => {
     const plan = voiceAnalysisPlan.structuredDataPlan;
     expect(plan.enabled).toBe(true);
     expect(plan.schema.type).toBe("object");
+    expect(plan.schema.additionalProperties).toBe(false);
     expect(plan.schema.required).toEqual(["callOutcome", "humanSpoke"]);
     expect(plan.schema.properties.callOutcome.enum).toEqual([
       "human",
@@ -163,6 +192,28 @@ describe("voiceAnalysisPlan", () => {
     expect(plan.schema.properties.humanSpoke.type).toBe("boolean");
     expect(plan.messages[1].content).toContain("{{transcript}}");
     expect(plan.messages[1].content).toContain("{{endedReason}}");
+  });
+
+  it("exige apenas as chaves exatas e oferece saídas JSON válidas para cada desfecho", () => {
+    const plan = voiceAnalysisPlan.structuredDataPlan;
+    const examples = plan.messages[0].content
+      .split("\n")
+      .filter((line) => line.startsWith('{"callOutcome":'))
+      .map((line) => JSON.parse(line) as Record<string, unknown>);
+    expect(examples.map((example) => example.callOutcome)).toEqual(
+      plan.schema.properties.callOutcome.enum,
+    );
+    for (const example of examples) {
+      expect(Object.keys(example)).toEqual(plan.schema.required);
+      expect(typeof example.humanSpoke).toBe("boolean");
+      expect(example.humanSpoke).toBe(example.callOutcome === "human");
+    }
+    expect(plan.messages[0].content).toContain(
+      "Nunca substitua esses nomes por call_type, call_classification ou classification",
+    );
+    expect(plan.messages[1].content).toContain(
+      "Preserve exatamente essas duas chaves, sem campos extras",
+    );
   });
 
   it.each([

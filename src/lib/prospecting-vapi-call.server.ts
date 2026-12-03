@@ -174,8 +174,6 @@ export async function startVapiCall(opts: {
     },
     ...voiceScreeningAssistantConfig,
     maxDurationSeconds: (cfg?.max_duration_seconds as number) ?? 600,
-    // Let the assistant hang up right after saying goodbye instead of waiting on silence.
-    endCallFunctionEnabled: true,
     endCallPhrases: VOICE_END_CALL_PHRASES,
     analysisPlan: voiceAnalysisPlan,
     // Force Portuguese (Brazil) transcription so the model understands pt-BR audio.

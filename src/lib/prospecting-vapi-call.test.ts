@@ -116,7 +116,10 @@ describe("voice call screening request", () => {
     expect(payload.assistant).not.toHaveProperty("messagePlan");
     expect(payload.assistant.model.messages[0].content).toContain("Olá Joice, podemos conversar?");
     expect(payload.assistant.model.tools).toEqual([
-      expect.objectContaining({ type: "voicemail", messages: [] }),
+      expect.objectContaining({
+        type: "endCall",
+        messages: [{ type: "request-start", content: "" }],
+      }),
     ]);
     expect(JSON.stringify(h.snapshots)).not.toContain("test-webhook-only");
     expect(JSON.stringify(h.snapshots)).not.toContain("test-key-only");
@@ -126,11 +129,13 @@ describe("voice call screening request", () => {
     expect((await startVapiCall(h.opts)).ok).toBe(true);
     const payload = JSON.parse(vi.mocked(fetch).mock.calls[0][1]!.body as string);
     expect(payload.assistant.model.tools.map((x: { type: string }) => x.type)).toEqual([
-      "voicemail",
+      "endCall",
       "function",
       "function",
     ]);
-    expect(payload.assistant.model.tools[0].messages).toEqual([]);
+    expect(payload.assistant.model.tools[0].messages).toEqual([
+      { type: "request-start", content: "" },
+    ]);
     expect(JSON.stringify(h.snapshots)).not.toContain("test-webhook-only");
   });
   it.each(["missing_permission", "explicit_deny", "foreign_workspace", "inactive_member"])(

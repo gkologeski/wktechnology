@@ -994,7 +994,7 @@ function CampaignDetailPage() {
                           <div className="whitespace-pre-wrap">{a.summary}</div>
                         </div>
                       )}
-                      {a.transcript && (
+                      {a.transcript && openCalls.has(a.id) && (
                         <div>
                           <div className="text-muted-foreground mb-1">Transcrição</div>
                           <div className="whitespace-pre-wrap max-h-64 overflow-y-auto">
