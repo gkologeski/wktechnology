@@ -50,8 +50,30 @@ export type LeadRelationsResult = {
   reusedContact: boolean;
 };
 
-const LEAD_COLUMNS =
-  "id, workspace_id, owner_id, assigned_user_id, first_name, last_name, email, phone, mobile_phone, whatsapp_e164, phone_ext, linkedin_url, country, job_title, company_id, company_name, converted_contact_id, photo_url, photo_source";
+type LeadRowColumn = keyof Database["public"]["Tables"]["leads"]["Row"];
+
+const LEAD_COLUMN_LIST = [
+  "id",
+  "workspace_id",
+  "owner_id",
+  "assigned_user_id",
+  "first_name",
+  "last_name",
+  "email",
+  "phone",
+  "mobile_phone",
+  "whatsapp_e164",
+  "phone_ext",
+  "linkedin_url",
+  "job_title",
+  "company_id",
+  "company_name",
+  "converted_contact_id",
+  "photo_url",
+  "photo_source",
+] as const satisfies readonly LeadRowColumn[];
+
+const LEAD_COLUMNS = LEAD_COLUMN_LIST.join(", ");
 
 function text(v: unknown): string | null {
   if (typeof v !== "string") return null;

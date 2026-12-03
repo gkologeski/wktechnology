@@ -36309,7 +36309,7 @@
       "rationale": "Uses checkedMutationClient in lead-convert and lead-relations and existing deniedIfUnaffected in CreateDealFromLeadDialog while transporting Lead contact fields (email, phone, mobile_phone, whatsapp_e164, phone_ext, linkedin_url, job_title) under caller RLS and shared_field_write_guard. PropertiesPanel uses useFieldRules/getMyFieldRules to display 'Oculto pela sua permissão' for masked/hidden fields instead of dashes.",
       "files": {
         "src/lib/lead-convert.ts": "f60ef7c742c78e633f43eadd703031f1c2759b707692dc1f916ef71f2a56bd65",
-        "src/lib/leads/lead-relations.ts": "c1394fdd2457b57ffe890d94b0f4a740e745a08060429dbeec1dad15c4af70f6",
+        "src/lib/leads/lead-relations.ts": "c225ecff0fe4cdad390ff258be0fb1f8897a067f2bd0799f24d6bf4c567cf2c1",
         "src/components/leads/create-deal-from-lead-dialog.tsx": "f77f1b3068758cbca66af33a9f68ef6f82d6c67d8ce7a65f8fc816ae1a345979",
         "src/lib/access-control/use-field-rules.tsx": "7c3a8750d30f9e3af4860ef400ecc710a31c1037a6985fc9f5a0ac34e983b431",
         "src/components/properties-panel.tsx": "7f517b79378f3521400dfbb809323c0241490e2486f36d8512151091569b4eec"

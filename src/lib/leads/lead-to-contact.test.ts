@@ -2,13 +2,19 @@ import { describe, expect, it } from "vitest";
 import { buildContactFromLead } from "./lead-to-contact";
 import { ensureLeadRelations } from "./lead-relations";
 
-function makeLeadRelationsClient(opts: { insertError?: string; leadUpdateError?: string }) {
+function makeLeadRelationsClient(opts: {
+  insertError?: string;
+  leadUpdateError?: string;
+  leadRow?: Record<string, unknown> | null;
+}) {
   const inserted: Array<{ table: string; payload: unknown }> = [];
+  const selects: Array<{ table: string; columns: string }> = [];
   const from = (table: string) => {
     let op: "select" | "insert" | "update" = "select";
     let payload: unknown = null;
+    let selectedCols = "";
     const q: Record<string, unknown> = {
-      select: () => q,
+      select: (cols = "*") => ((selectedCols = cols), q),
       eq: () => q,
       ilike: () => q,
       limit: () => q,
@@ -29,12 +35,23 @@ function makeLeadRelationsClient(opts: { insertError?: string; leadUpdateError?:
           }
           return resolve({ data: [{ id: "lead-1" }], error: null });
         }
+        selects.push({ table, columns: selectedCols });
+        if (table === "leads") {
+          const cols = selectedCols.split(",").map((c) => c.trim());
+          if (cols.includes("country")) {
+            return resolve({
+              data: null,
+              error: { message: "column leads.country does not exist" },
+            });
+          }
+          return resolve({ data: opts.leadRow ?? null, error: null });
+        }
         return resolve({ data: null, error: null });
       },
     };
     return q;
   };
-  return { client: { from } as never, inserted };
+  return { client: { from } as never, inserted, selects };
 }
 
 describe("buildContactFromLead", () => {
@@ -170,5 +187,20 @@ describe("lead to contact creation authorization", () => {
   it("lead to contact denies inactive workspace member", async () => {
     const { client } = makeLeadRelationsClient({ insertError: "Inactive member denied" });
     await expect(ensureLeadRelations(client, sampleLead)).rejects.toThrow(/Inactive member/);
+  });
+
+  it("carrega o lead por id sem solicitar a coluna inexistente country e cria empresa e contato", async () => {
+    const { client, inserted, selects } = makeLeadRelationsClient({
+      leadRow: { ...sampleLead, company_name: "Active BI" },
+    });
+    const res = await ensureLeadRelations(client, "lead-1");
+    const leadSelect = selects.find((s) => s.table === "leads");
+    expect(leadSelect).toBeDefined();
+    expect(leadSelect?.columns.split(",").map((c) => c.trim())).not.toContain("country");
+    expect(res.createdCompany).toBe(true);
+    expect(res.createdContact).toBe(true);
+    expect(res.companyId).toBe("companies-new-1");
+    expect(res.contactId).toBe("contacts-new-1");
+    expect(inserted.map((i) => i.table)).toEqual(["companies", "contacts"]);
   });
 });
