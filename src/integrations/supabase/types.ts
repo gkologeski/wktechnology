@@ -5923,6 +5923,82 @@ export type Database = {
           },
         ]
       }
+      clockify_force_overwrite_backup: {
+        Row: {
+          action: string
+          batch_id: string
+          created_at: string
+          entry_before: Json | null
+          external_id: string
+          id: string
+          link_before: Json | null
+          link_id: string | null
+          reason_code: string | null
+          restored_at: string | null
+          run_id: string | null
+          segment: number
+          staging_id: string
+          staging_reason_detail_before: string | null
+          staging_status_before: string
+          time_entry_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          batch_id: string
+          created_at?: string
+          entry_before?: Json | null
+          external_id: string
+          id?: string
+          link_before?: Json | null
+          link_id?: string | null
+          reason_code?: string | null
+          restored_at?: string | null
+          run_id?: string | null
+          segment: number
+          staging_id: string
+          staging_reason_detail_before?: string | null
+          staging_status_before: string
+          time_entry_id: string
+          workspace_id: string
+        }
+        Update: {
+          action?: string
+          batch_id?: string
+          created_at?: string
+          entry_before?: Json | null
+          external_id?: string
+          id?: string
+          link_before?: Json | null
+          link_id?: string | null
+          reason_code?: string | null
+          restored_at?: string | null
+          run_id?: string | null
+          segment?: number
+          staging_id?: string
+          staging_reason_detail_before?: string | null
+          staging_status_before?: string
+          time_entry_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clockify_force_overwrite_backup_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "clockify_import_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clockify_force_overwrite_backup_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clockify_import_links: {
         Row: {
           created_at: string
@@ -40154,8 +40230,16 @@ export type Database = {
         Args: { p_owner: string; p_source: string; p_workspace: string }
         Returns: Json
       }
+      clockify_import_force_all_pending: {
+        Args: { p_batch_id?: string; p_limit?: number; p_run: string }
+        Returns: Json
+      }
       clockify_import_force_pending: {
         Args: { p_run: string; p_workspace: string }
+        Returns: Json
+      }
+      clockify_import_force_undo: {
+        Args: { p_batch_id: string; p_limit?: number }
         Returns: Json
       }
       clockify_target_in_workspace: {

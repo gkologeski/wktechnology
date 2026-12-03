@@ -3690,6 +3690,13 @@
       "when": 1796237772196,
       "tag": "0526_reload_quote_permission_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 527,
+      "version": "7",
+      "when": 1796317834139,
+      "tag": "0527_clockify_force_all_pending_and_backup",
+      "breakpoints": true
     }
   ]
 }

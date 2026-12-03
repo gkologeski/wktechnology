@@ -12663,9 +12663,9 @@
     {
       "id": "whatsapp-cloud-database-types",
       "kind": "presentation",
-      "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; declarations do not grant EXECUTE or bypass RLS.",
+      "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; 0527 adds type declarations for private service_role-only Clockify backup/force/undo objects; declarations do not grant EXECUTE or bypass RLS.",
       "files": {
-        "src/integrations/supabase/types.ts": "41598aad8e895bfd0b301b7655aab4f234f3da297db3cf70f9d5e9a2e81d065b"
+        "src/integrations/supabase/types.ts": "14935eee3fe4be74a43da36ef93c71d711a3de6bb70290db3133a4e5daf83dee"
       }
     },
     {
@@ -36437,6 +36437,76 @@
           "file": "src/components/record/associations/link-deal-contact.test.ts",
           "name": "deal contact link denies inactive workspace member"
         }
+      }
+    },
+    {
+      "id": "clockify-force-all-pending-service-exception",
+      "kind": "service",
+      "resources": [
+        "techprojects.clockify_import"
+      ],
+      "actions": [
+        "manage"
+      ],
+      "scopes": [
+        "service"
+      ],
+      "permission_keys": [],
+      "rationale": "Authorized one-off operational exception on 03/12/2026 for Clockify staging reconciliation: creates private service_role-only backup table clockify_force_overwrite_backup (RLS enabled, no anon/authenticated grants or policies) and service_role-only SECURITY DEFINER RPCs clockify_import_force_all_pending and clockify_import_force_undo. Flag app.clockify_force_import stays transaction-local and is turned off before returning; user-facing import permissions, triggers and RLS remain unchanged.",
+      "controls": [
+        {
+          "file": "drizzle/migrations/0527_clockify_force_all_pending_and_backup.sql",
+          "symbol": "clockify_import_force_all_pending"
+        },
+        {
+          "file": "drizzle/migrations/0527_clockify_force_all_pending_and_backup.sql",
+          "symbol": "clockify_import_force_undo"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0527_clockify_force_all_pending_and_backup.sql",
+          "symbol": "clockify_force_overwrite_backup"
+        },
+        {
+          "file": "drizzle/migrations/0527_clockify_force_all_pending_and_backup.sql",
+          "symbol": "clockify_import_force_all_pending"
+        },
+        {
+          "file": "drizzle/migrations/0527_clockify_force_all_pending_and_backup.sql",
+          "symbol": "clockify_import_force_undo"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/projects/imports/import-journey.test.ts",
+          "name": "import journey permits an authorized active actor"
+        },
+        "missing_permission": {
+          "file": "src/lib/projects/imports/import-journey.test.ts",
+          "name": "import journey rejects missing permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/projects/imports/import-journey.test.ts",
+          "name": "import journey rejects explicit deny"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/projects/imports/import-journey.test.ts",
+          "name": "import journey rejects a foreign workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/projects/imports/import-journey.test.ts",
+          "name": "import journey rejects inactive membership"
+        }
+      },
+      "exception": {
+        "mechanism": "service_role-only SECURITY DEFINER RPCs (clockify_import_force_all_pending / clockify_import_force_undo) and private RLS-locked backup table clockify_force_overwrite_backup.",
+        "boundary": "service_role only; zero anon/authenticated table or EXECUTE grants; scoped to one workspace/run; blocks concurrent runs; turns app.clockify_force_import off before return.",
+        "revocation": "REVOKE EXECUTE ON FUNCTION public.clockify_import_force_all_pending(uuid, uuid, int), public.clockify_import_force_undo(uuid, int) FROM service_role; or DROP FUNCTION after retention window.",
+        "review_by": "2027-03-03"
+      },
+      "files": {
+        "drizzle/migrations/0527_clockify_force_all_pending_and_backup.sql": "b0cc2ed8c1335f9e961c6e9444da24c96749322c54744e3dc41e9c129babfe87"
       }
     }
   ],
