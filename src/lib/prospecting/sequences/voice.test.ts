@@ -157,6 +157,7 @@ it("voice callback ignores legacy calls and records only verified sequence ident
     await handleSequenceVoiceEvent(h.admin, {
       type: "end-of-call-report",
       endedReason: "customer-ended-call",
+      artifact: { transcript: "AI: Olá.\nUser: Sim, sou eu, pode falar." },
       call,
     }),
   ).toBe(true);
@@ -165,7 +166,7 @@ it("voice callback ignores legacy calls and records only verified sequence ident
     expect.objectContaining({ p_effect: h.effect.id, p_terminal: true, p_outcome: "answered" }),
   );
 });
-it("call ended by the assistant counts as answered even without call.startedAt", async () => {
+it("assistant hangup and startedAt without human evidence stay unknown and never count answered", async () => {
   const h = fixture();
   await handleSequenceVoiceEvent(h.admin, {
     type: "end-of-call-report",
@@ -180,7 +181,7 @@ it("call ended by the assistant counts as answered even without call.startedAt",
   });
   expect(h.rpc).toHaveBeenCalledWith(
     "prospecting_sequence_voice_event",
-    expect.objectContaining({ p_terminal: true, p_outcome: "answered" }),
+    expect.objectContaining({ p_terminal: true, p_outcome: "failed" }),
   );
 });
 it("call that never connected stays failed", async () => {
@@ -205,6 +206,7 @@ it("ambiguous ended status waits for the actual final call report", async () => 
   await handleSequenceVoiceEvent(h.admin, {
     type: "status-update",
     status: "ended",
+    endedReason: "customer-ended-call",
     call: {
       id: uuid(),
       phoneNumberId: h.cfg.sourceKey,
@@ -216,6 +218,78 @@ it("ambiguous ended status waits for the actual final call report", async () => 
     "prospecting_sequence_voice_event",
     expect.objectContaining({ p_terminal: false, p_outcome: null }),
   );
+});
+
+it.each([
+  ["User: Pessoa está disponível.\nAI: Nosso software pode ajudar.", "no_answer"],
+  [
+    "User: Ver se esta pessoa está disponível.\nUser: Deixe uma mensagem após o sinal.",
+    "no_answer",
+  ],
+  ["User: A pessoa disse não tenho interesse por agora.", "no_answer"],
+  ["User: Para falar com vendas, digite 1.", "no_answer"],
+  ["AI: Sim, sou eu, pode falar.", "failed"],
+])(
+  "sequence final report classifies remote evidence conservatively: %s",
+  async (transcript, outcome) => {
+    const h = fixture();
+    await handleSequenceVoiceEvent(h.admin, {
+      type: "end-of-call-report",
+      endedReason: "customer-ended-call",
+      artifact: { transcript },
+      call: {
+        id: uuid(),
+        phoneNumberId: h.cfg.sourceKey,
+        customer: { number: "+5548991104003" },
+        metadata: { techerpSequenceEffect: h.effect.id },
+      },
+    });
+    expect(h.rpc).toHaveBeenCalledWith(
+      "prospecting_sequence_voice_event",
+      expect.objectContaining({
+        p_terminal: true,
+        p_outcome: outcome,
+      }),
+    );
+  },
+);
+
+it("sequence status-ended stays provisional before a human final report", async () => {
+  const h = fixture();
+  const call = {
+    id: uuid(),
+    phoneNumberId: h.cfg.sourceKey,
+    customer: { number: "+5548991104003" },
+    metadata: { techerpSequenceEffect: h.effect.id },
+    startedAt: new Date().toISOString(),
+  };
+  await handleSequenceVoiceEvent(h.admin, {
+    type: "status-update",
+    status: "ended",
+    endedReason: "assistant-ended-call",
+    call,
+  });
+  await handleSequenceVoiceEvent(h.admin, {
+    type: "end-of-call-report",
+    endedReason: "assistant-ended-call",
+    artifact: {
+      messages: [
+        { role: "assistant", message: "Olá" },
+        { role: "user", message: "Pode falar, sou eu." },
+      ],
+    },
+    call,
+  });
+  expect(h.rpc.mock.calls).toEqual([
+    [
+      "prospecting_sequence_voice_event",
+      expect.objectContaining({ p_terminal: false, p_outcome: null }),
+    ],
+    [
+      "prospecting_sequence_voice_event",
+      expect.objectContaining({ p_terminal: true, p_outcome: "answered" }),
+    ],
+  ]);
 });
 
 it("voice reconciliation only reads known accepted call IDs and never posts a call", async () => {
@@ -232,6 +306,7 @@ it("voice reconciliation only reads known accepted call IDs and never posts a ca
       id,
       status: "ended",
       endedReason: "customer-did-not-answer",
+      analysis: { summary: "A ligação terminou sem resposta da pessoa." },
       phoneNumberId: h.cfg.sourceKey,
       customer: { number: "+5548991104003" },
       metadata: { techerpSequenceEffect: h.effect.id },
@@ -263,3 +338,90 @@ it("voice reconciliation refuses a returned call for another effect", async () =
   expect(await reconcileSequenceVoice(h.admin)).toEqual({ checked: 0, failed: 1 });
   expect(h.rpc.mock.calls.some(([n]) => n === "prospecting_sequence_voice_event")).toBe(false);
 });
+it("voice recovery waits when an ended call has no final artifacts or analysis", async () => {
+  const h = fixture(),
+    id = uuid(),
+    original = h.rpc.getMockImplementation()!;
+  h.rpc.mockImplementation(async (name) =>
+    name === "prospecting_sequence_voice_pending"
+      ? { data: [{ effect_id: h.effect.id, call_id: id }], error: null }
+      : original(name),
+  );
+  vi.mocked(fetch).mockResolvedValueOnce(
+    Response.json({
+      id,
+      status: "ended",
+      endedReason: "customer-ended-call",
+      phoneNumberId: h.cfg.sourceKey,
+      customer: { number: "+5548991104003" },
+      metadata: { techerpSequenceEffect: h.effect.id },
+    }),
+  );
+  await reconcileSequenceVoice(h.admin);
+  expect(h.rpc).toHaveBeenCalledWith(
+    "prospecting_sequence_voice_event",
+    expect.objectContaining({
+      p_terminal: false,
+      p_outcome: null,
+    }),
+  );
+});
+it("voice recovery preserves full remote speech and analysis instead of using the end reason", async () => {
+  const h = fixture(),
+    id = uuid(),
+    original = h.rpc.getMockImplementation()!;
+  h.rpc.mockImplementation(async (name) =>
+    name === "prospecting_sequence_voice_pending"
+      ? { data: [{ effect_id: h.effect.id, call_id: id }], error: null }
+      : original(name),
+  );
+  vi.mocked(fetch).mockResolvedValueOnce(
+    Response.json({
+      id,
+      status: "ended",
+      endedReason: "customer-ended-call",
+      phoneNumberId: h.cfg.sourceKey,
+      customer: { number: "+5548991104003" },
+      metadata: { techerpSequenceEffect: h.effect.id },
+      transcript: "User: Gostaria de conhecer melhor esse serviço.",
+      analysis: { structuredData: { callOutcome: "human", humanSpoke: true } },
+    }),
+  );
+  await reconcileSequenceVoice(h.admin);
+  expect(h.rpc).toHaveBeenCalledWith(
+    "prospecting_sequence_voice_event",
+    expect.objectContaining({
+      p_terminal: true,
+      p_outcome: "answered",
+    }),
+  );
+});
+it.each([
+  "pipeline-error-twilio-failed-to-connect-call",
+  "twilio-failed-to-connect-call",
+  "call.start.error-get-transport",
+  "call.in-progress.error-providerfault-transport-never-connected",
+])(
+  "sequence accepts documented preconnection failure %s even without a final report",
+  async (reason) => {
+    const h = fixture();
+    await handleSequenceVoiceEvent(h.admin, {
+      type: "status-update",
+      status: "ended",
+      endedReason: reason,
+      call: {
+        id: uuid(),
+        phoneNumberId: h.cfg.sourceKey,
+        customer: { number: "+5548991104003" },
+        metadata: { techerpSequenceEffect: h.effect.id },
+      },
+    });
+    expect(h.rpc).toHaveBeenCalledWith(
+      "prospecting_sequence_voice_event",
+      expect.objectContaining({
+        p_terminal: true,
+        p_outcome: "failed",
+      }),
+    );
+  },
+);

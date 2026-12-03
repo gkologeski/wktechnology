@@ -3,6 +3,10 @@ import { z } from "zod";
 import { workRpc } from "@/lib/access-control/work-core.server";
 import { isValidE164 } from "@/lib/phone/e164";
 import { publicAppOrigin } from "@/lib/runtime-config.server";
+import {
+  classifyVoiceCallOutcome,
+  isDefinitiveVoiceConnectionEnd,
+} from "../calls/voice-call-outcome";
 import { SequenceNotStartedError } from "./runtime";
 import type { EffectReservation, RuntimeContext, SequencePorts } from "./worker.server";
 const voiceConfig = z.object({
@@ -50,14 +54,15 @@ export async function prepareSequenceVoice(
     secret = process.env.VAPI_WEBHOOK_SECRET;
   if (!apiKey || !secret) throw new Error("Integração de telefonia indisponível.");
   const {
-    VOICE_CONVERSATION_RULES,
-    voiceIdleMessagePlan,
+    buildVoiceConversationPrompt,
+    voiceScreeningAssistantConfig,
+    voiceScreeningTools,
     voiceAnalysisPlan,
-    voiceVoicemailDetection,
     VOICE_END_CALL_PHRASES,
   } = await import("@/lib/prospecting/calls/voice-conversation-rules");
-  const prompt = render(cfg.script.prompt, ctx.source) + VOICE_CONVERSATION_RULES,
-    firstMessage = render(cfg.script.firstMessage, ctx.source);
+  const prompt =
+    render(cfg.script.prompt, ctx.source) +
+    buildVoiceConversationPrompt(render(cfg.script.firstMessage, ctx.source));
   return async (effect: EffectReservation) => {
     if (
       effect.sourceKey !== cfg.sourceKey ||
@@ -81,12 +86,12 @@ export async function prepareSequenceVoice(
         metadata: { techerpSequenceEffect: effect.id },
         assistant: {
           name: cfg.script.name,
-          firstMessage,
-          firstMessageMode: "assistant-speaks-first",
+          ...voiceScreeningAssistantConfig,
           model: {
             provider: "openai",
             model: cfg.model,
             messages: [{ role: "system", content: prompt }],
+            tools: voiceScreeningTools(),
           },
           voice: {
             provider: "11labs",
@@ -97,11 +102,8 @@ export async function prepareSequenceVoice(
           transcriber: { provider: "deepgram", model: "nova-2", language: cfg.language },
           maxDurationSeconds: cfg.maxDurationSeconds,
           endCallFunctionEnabled: true,
-          messagePlan: voiceIdleMessagePlan,
           analysisPlan: voiceAnalysisPlan,
-          voicemailDetection: voiceVoicemailDetection,
           endCallPhrases: VOICE_END_CALL_PHRASES,
-          silenceTimeoutSeconds: 35,
           serverMessages: ["status-update", "end-of-call-report"],
           server: { url: `${publicAppOrigin()}/api/public/hooks/vapi`, secret },
         },
@@ -142,19 +144,26 @@ export async function handleSequenceVoiceEvent(
     sender = z.string().uuid().parse(call?.phoneNumberId);
   const customer = call?.customer as Record<string, unknown> | undefined;
   const phone = z.string().refine(isValidE164).parse(customer?.number);
-  const reason = String(message.endedReason ?? call?.endedReason ?? "").toLowerCase();
+  // The SQL event is first-terminal-wins. Ordinary ended statuses have no final
+  // transcript. Only an unequivocal preconnection failure can settle without it.
+  const endedReason = message.endedReason ?? call?.endedReason;
+  const isReport = message.type === "end-of-call-report";
   const terminal =
-    message.type === "end-of-call-report" || (message.status === "ended" && !!reason);
-  const noAnswer = /no-answer|did-not-answer|busy|voicemail|silence-timed-out/.test(reason);
-  // Vapi end-of-call reports carry startedAt on the message, not always on `call`.
-  const started = [call?.startedAt, message.startedAt].some((v) => typeof v === "string" && !!v);
-  // These reasons only occur after a live conversation (someone hung up or the agent ended it).
-  const conversed =
-    /customer-ended-call|assistant-ended-call|assistant-said-end-call-phrase|assistant-forwarded-call|exceeded-max-duration/.test(
-      reason,
-    );
-  const answered = (started || conversed) && !/failed|error/.test(reason);
-  const outcome = terminal ? (noAnswer ? "no_answer" : answered ? "answered" : "failed") : null;
+    isReport || (message.status === "ended" && isDefinitiveVoiceConnectionEnd(endedReason));
+  const artifact = message.artifact as Record<string, unknown> | undefined;
+  const classification = classifyVoiceCallOutcome({
+    transcript: isReport ? (artifact?.transcript ?? message.transcript) : undefined,
+    messages: isReport ? (artifact?.messages ?? message.messages) : undefined,
+    analysis: isReport ? message.analysis : undefined,
+    endedReason,
+  });
+  const outcome = !terminal
+    ? null
+    : classification.humanSpoke
+      ? "answered"
+      : classification.attemptStatus === "no_answer" || classification.attemptStatus === "busy"
+        ? "no_answer"
+        : "failed";
   await workRpc(admin, "prospecting_sequence_voice_event", {
     p_effect: id,
     p_call: callId,
@@ -193,10 +202,28 @@ export async function reconcileSequenceVoice(admin: SupabaseClient) {
           row.effect_id
       )
         throw new Error("mismatch");
+      const artifact = call.artifact as Record<string, unknown> | undefined;
+      const analysis = call.analysis as Record<string, unknown> | undefined;
+      const transcript = artifact?.transcript ?? call.transcript;
+      const messages = artifact?.messages ?? call.messages;
+      // The call GET can become ended before artifacts/analysis are ready. Do
+      // not win SQL's immutable first terminal result with that partial record.
+      const finalEvidence =
+        (typeof transcript === "string" && !!transcript.trim()) ||
+        (Array.isArray(messages) && messages.length > 0) ||
+        (analysis &&
+          Object.values(analysis).some((value) =>
+            typeof value === "string"
+              ? !!value.trim()
+              : value && typeof value === "object" && Object.keys(value).length > 0,
+          )) ||
+        isDefinitiveVoiceConnectionEnd(call.endedReason);
       await handleSequenceVoiceEvent(admin, {
-        type: call.status === "ended" ? "end-of-call-report" : "status-update",
+        type: call.status === "ended" && finalEvidence ? "end-of-call-report" : "status-update",
         status: call.status,
         endedReason: call.endedReason,
+        artifact: { transcript, messages },
+        analysis,
         call,
       });
       checked++;

@@ -78,6 +78,7 @@ export type Attempt = {
   cost_usd: number | null;
   recording_url: string | null;
   summary: string | null;
+  transcript?: string | null;
   success_evaluation: string | null;
   ended_reason: string | null;
   vapi_call_id: string | null;
