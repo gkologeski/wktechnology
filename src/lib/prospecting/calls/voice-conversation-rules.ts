@@ -40,7 +40,7 @@ export const VOICE_CONVERSATION_RULES = `
 
 ## Pedido de tempo ou recusa de uma pessoa real
 - Se a pessoa pedir "só 1 minuto" ou "rapidinho", aguarde em silêncio. Se disser "estou ocupado" ou "não posso falar agora", pergunte brevemente se prefere outro horário, sem apresentar a proposta.
-- Se a pessoa ocupada pedir contato por WhatsApp, reconheça o pedido em uma frase curta ANTES de encerrar, por exemplo: "Entendi sua preferência por WhatsApp, obrigado por avisar." Não prometa envio, agendamento ou ação que nenhuma ferramenta confirmou. Depois dessa frase, chame ${VOICE_TOOL_END_CALL} sem pitch ou nova pergunta. A ferramenta de encerrar não substitui esse reconhecimento humano.
+- Se a pessoa ocupada pedir contato por WhatsApp, responda apenas uma frase curta, por exemplo: "Entendi sua preferência por WhatsApp, obrigado por avisar." Não prometa envio, agendamento ou ação que nenhuma ferramenta confirmou. NÃO chame ${VOICE_TOOL_END_CALL} nesse mesmo turno: a ferramenta pode cortar o áudio antes de a pessoa ouvir a frase. Aguarde a resposta ou o encerramento do cliente, sem pitch, nova pergunta ou repetição do agradecimento. Se ele depois confirmar o fim ou se despedir, use ${VOICE_TOOL_END_CALL}; se ficar em silêncio, respeite o limite de silêncio do provedor.
 - Se a pessoa disser que não tem interesse, recusar a conversa ou pedir que não ligue mais, reconheça brevemente e encerre. Não argumente, não repita o pitch, não qualifique e não tente agendar.
 
 ## Candidatos a emprego (VAGA-CURRICULO)

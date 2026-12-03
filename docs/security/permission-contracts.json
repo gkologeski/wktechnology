@@ -14738,7 +14738,7 @@
         "src/lib/prospecting/calls/call-inbox.ts": "a9e4198778916ea7e8e377914e7563bacd6adc0ec2c96d7c9a0d2224b5163709",
         "src/components/inbox/call-inbox-card.tsx": "d0c538b2029562ce577a1b9baa3b054f46c553579e4d70843965ff929b96899e",
         "src/lib/prospecting/calls/recent-calls.ts": "797a0952fe5d8eb9c349f3857b2419a07fe48d7cd15c24d806c712d7fed272ab",
-        "src/lib/prospecting/calls/voice-conversation-rules.ts": "e5d9b266f9adef68183605043a807d9a5dc5f1946a5787cb82fa4a93a7d64abc",
+        "src/lib/prospecting/calls/voice-conversation-rules.ts": "a0b68a9d64d3ca16208033aeaab338d10d39b1a077fb3f72e923e9ea8c92500d",
         "src/lib/prospecting/calls/voice-call-outcome.ts": "b12f53156969da08763626f31b69be85e3af1c2b0224f38c311878802bb634a8",
         "src/lib/prospecting/calls/voice-call-metrics.ts": "b371854e186b3b44f81b6656e4c6c2a9b8795017f92bc6548c1e94e79b09ea12"
       }

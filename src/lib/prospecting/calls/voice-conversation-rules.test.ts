@@ -158,12 +158,12 @@ describe("VOZ-HUMANO-URA", () => {
 
   it("reconhece pedido humano de WhatsApp antes de desligar sem prometer ação não confirmada", () => {
     const refusal = ruleSection("Pedido de tempo ou recusa de uma pessoa real");
-    expect(refusal).toContain("ANTES de encerrar");
     expect(refusal).toContain("Entendi sua preferência por WhatsApp, obrigado por avisar.");
     expect(refusal).toContain(
       "Não prometa envio, agendamento ou ação que nenhuma ferramenta confirmou",
     );
-    expect(refusal).toContain(`Depois dessa frase, chame ${VOICE_TOOL_END_CALL}`);
+    expect(refusal).toContain(`NÃO chame ${VOICE_TOOL_END_CALL} nesse mesmo turno`);
+    expect(refusal).toContain("Aguarde a resposta ou o encerramento do cliente");
   });
 });
 
