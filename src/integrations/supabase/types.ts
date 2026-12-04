@@ -38967,6 +38967,66 @@ export type Database = {
           },
         ]
       }
+      workspace_member_merge_backup: {
+        Row: {
+          actor_id: string
+          batch_id: string
+          canonical_user_id: string
+          created_at: string
+          id: string
+          member_row_before: NonNullable<Json>
+          person_action: string
+          person_id: string | null
+          reason: string
+          reassigned_counts: NonNullable<Json>
+          restored_at: string | null
+          secondary_user_id: string
+          snapshot: NonNullable<Json>
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          batch_id: string
+          canonical_user_id: string
+          created_at?: string
+          id?: string
+          member_row_before: NonNullable<Json>
+          person_action: string
+          person_id?: string | null
+          reason: string
+          reassigned_counts?: NonNullable<Json>
+          restored_at?: string | null
+          secondary_user_id: string
+          snapshot?: NonNullable<Json>
+          workspace_id: string
+        }
+        Update: {
+          actor_id?: string
+          batch_id?: string
+          canonical_user_id?: string
+          created_at?: string
+          id?: string
+          member_row_before?: NonNullable<Json>
+          person_action?: string
+          person_id?: string | null
+          reason?: string
+          reassigned_counts?: NonNullable<Json>
+          restored_at?: string | null
+          secondary_user_id?: string
+          snapshot?: NonNullable<Json>
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_member_merge_backup_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       workspace_members: {
         Row: {
           invited_by: string | null
@@ -47342,6 +47402,26 @@ export type Database = {
       workspace_member_by_email: {
         Args: { _email: string; _workspace_id: string }
         Returns: string
+      }
+      workspace_member_merge_apply: {
+        Args: {
+          p_actor: string
+          p_batch_id: string
+          p_canonical: string
+          p_reason: string
+          p_secondary: string
+          p_unlink_terminated_person?: boolean
+          p_workspace: string
+        }
+        Returns: Json
+      }
+      workspace_member_merge_row_only: {
+        Args: { new_row: Json; old_row: Json; p_fields: string[] }
+        Returns: boolean
+      }
+      workspace_member_merge_undo: {
+        Args: { p_actor: string; p_batch_id: string; p_reason: string }
+        Returns: Json
       }
       workspace_phone_country: { Args: { _workspace: string }; Returns: string }
       workspace_settings_assert: {

@@ -3718,6 +3718,27 @@
       "when": 1796387017618,
       "tag": "0530_member_person_context_batch_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 531,
+      "version": "7",
+      "when": 1796390049100,
+      "tag": "0531_workspace_member_merge_and_backup",
+      "breakpoints": true
+    },
+    {
+      "idx": 532,
+      "version": "7",
+      "when": 1796390289614,
+      "tag": "0532_workspace_member_merge_origin_fix",
+      "breakpoints": true
+    },
+    {
+      "idx": 533,
+      "version": "7",
+      "when": 1796390333185,
+      "tag": "0533_workspace_member_merge_undo_cast_fix",
+      "breakpoints": true
     }
   ]
 }
