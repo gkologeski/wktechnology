@@ -733,6 +733,14 @@ export const removeTeamMember = createServerFn({ method: "POST" })
       if (!target) throw new Error("Membro de destino não pertence ao workspace.");
     }
 
+    await deleteWhereGuarded(
+      supabaseAdmin,
+      "workspace_members",
+      { workspace_id: workspace.id, user_id: data.member_user_id },
+      "Membro não encontrado neste workspace.",
+      "user_id",
+    );
+
     // Reatribui (ou zera) registros com assigned_user_id apontando para o membro removido.
     let reassigned = 0;
     for (const t of ASSIGNED_TABLES) {
@@ -745,13 +753,6 @@ export const removeTeamMember = createServerFn({ method: "POST" })
       if (uErr) throw new Error(uErr.message);
       reassigned += count ?? 0;
     }
-
-    await deleteWhereGuarded(
-      supabaseAdmin,
-      "workspace_members",
-      { workspace_id: workspace.id, user_id: data.member_user_id },
-      "Membro não encontrado neste workspace.",
-    );
 
     await supabaseAdmin
       .from("user_roles")

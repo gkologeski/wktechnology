@@ -26580,8 +26580,9 @@
         "src/lib/grid/bulk-edit-fields.ts": "0ff06d93ffb31f80b695b7ab15f4727e0eeb5f7d1e8d3447848d8ea37c8a2bce",
         "src/lib/grid/bulk-edit.functions.ts": "249b47ea9e31b85f604e5a8c1bd69f8b79d48e9daa89ddcd0c1f4f6e9f499dee",
         "src/components/grid/bulk-edit-fields-dialog.tsx": "5314bcdac63d46b917e0fdde7ced479cbe812458de35a8a08845963380244d92",
+        "src/lib/db/delete-guarded.ts": "e5ad5ee01728aafd302e6451b8606b4c4d8530c3cfb20c1c73ab6a1bf35a7507",
         "src/lib/platform-admin.functions.ts": "5a7c5705f55ed4cf70c4ab1016c952ce5810326faa1431bed8d4bbd33163a328",
-        "src/lib/teams.functions.ts": "6959572cf8fa4396f29be8e4c92192da593fbe214a69df17debc319bc1a24df6",
+        "src/lib/teams.functions.ts": "eecd366884ad966b49c15a67ba058e273cd544f474f1913e41b694622b1a7832",
         "src/lib/sentiment.functions.ts": "d799e3e52f978552f3ff026872b53622d84dd0423ea200c2de56e0438eacf2c1",
         "src/lib/sentiment/engine.server.ts": "75a5e708b097c796c1d0579ce84a5a73b3bb13fa8490e2f3da691a98aa8b80d5",
         "src/lib/webhooks.functions.ts": "cbd03d003725babff10ee636dbb7226b7137165a14464581a980bf89cff554e8",
@@ -26663,6 +26664,10 @@
         {
           "file": "src/lib/teams.functions.ts",
           "symbol": "ownAuthEmail"
+        },
+        {
+          "file": "src/lib/db/delete-guarded.ts",
+          "symbol": "assertGuardedDeleteResult"
         },
         {
           "file": "src/lib/ats/job-copilot.functions.ts",
@@ -35360,7 +35365,7 @@
         "src/lib/people/people.functions.ts": "d5f8e78e12641468a11b7ba8f64f46f2bb8f09acf9950c341099b5175be6a453",
         "src/lib/teams/unlinked.functions.ts": "9c6538cac95f4a9bff9938f3defc37a3c9a7dd6d359546fd56617937ab9b1ab8",
         "src/routes/_authenticated/people.index.tsx": "e6abb4995aba7ef343ef0d933406a9263a89dd59421ff9b1bb4b4c71f865dc60",
-        "src/routes/_authenticated/settings.teams.tsx": "fd5b5194a8780e302b4451d56658be23afe4059cb10049e84c381c4d368532e8",
+        "src/routes/_authenticated/settings.teams.tsx": "89ab702db11416aa8b8d20449c607467181220196ee32313fb7d438f06d46210",
         "drizzle/migrations/0516_workspace_member_people_links.sql": "389652e36ffd0e2db7b963cf808b2b9c4038e27fc00cae896f09f89a61f8e48b",
         "src/components/people/member-person-link-card.tsx": "10c9daca69755585836ada5af9e1588cb2230496a28403c9a89e8c9ac5410899",
         "src/components/teams/member-person-link-dialog.tsx": "4f92291653ab2f5b3aca0752b10f68aa6173cde2edbd0bc69a542436e133150a",

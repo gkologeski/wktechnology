@@ -619,7 +619,11 @@ function UsersPage() {
         toast.success("Usuário removido");
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Erro");
+      toast.error(
+        e instanceof Error && e.message.trim().length > 0
+          ? e.message
+          : "Não foi possível remover o usuário.",
+      );
     } finally {
       setRemoving(false);
       setToRemove(null);
