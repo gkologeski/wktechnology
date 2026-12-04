@@ -77,6 +77,10 @@ const IVR =
 // availability announcement and machine-relayed refusal are insufficient.
 const DIRECT_HUMAN =
   /\b(?:sou eu|eu sou|meu nome|aqui e (?:o |a )?[a-z]+|pode falar|pode me (?:falar|explicar|enviar)|quem (?:fala|esta falando)|com quem (?:eu )?falo|nao (?:tenho|estou com) interesse|nao (?:quero|preciso)|nao (?:me |nos )?(?:liguem?|contatem?)|parem? de (?:me |nos )?ligar|estou (?:ocupad[oa]|em reuniao)|nao posso (?:falar|atender)|pode (?:me )?(?:ligar|retornar|enviar)|me (?:mande|envie|explique)|quero (?:saber|entender)|somos (?:uma|um)|trabalho (?:na|com)|eu (?:cuido|preciso|prefiro|posso|trabalho)|sou (?:o |a )?responsavel)\b/;
+// A complete first-person hearing confirmation, never a quoted phrase inside
+// another utterance. The same machine-turn filters still apply before this check.
+const DIRECT_HEARING =
+  /^\s*(?:eu )?(?:consigo (?:(?:te )?ouvir|ouvir voce)|estou (?:(?:te )?ouvindo|ouvindo voce))(?: sim)?[.!?]*\s*$/;
 const DECLINED =
   /\bnao (?:tenho|tem|temos|ha|existe) interesse\b|\bsem interesse\b|\bnao (?:me |nos )?(?:liguem?|contatem?|procurem?)\b|\bparem? de (?:me |nos )?(?:ligar|contatar)\b|\bnao entrem? em contato\b|\bnao (?:quero|queremos|preciso|precisamos) (?:contratar|comprar|receber (?:propostas|ofertas|ligacoes|chamadas)|o servico|os servicos)\b/;
 
@@ -125,7 +129,9 @@ export function classifyVoiceCallOutcome(evidence: Evidence): VoiceCallClassific
       ),
     )
     .filter((turn) => !SCREENING.test(turn) && !isVoicemailTurn(turn) && !IVR.test(turn));
-  const explicitHuman = candidateTurns.some((turn) => DIRECT_HUMAN.test(turn));
+  const explicitHuman = candidateTurns.some(
+    (turn) => DIRECT_HUMAN.test(turn) || DIRECT_HEARING.test(turn),
+  );
   const analyzedHuman =
     structured.callOutcome === "human" &&
     structured.humanSpoke === true &&

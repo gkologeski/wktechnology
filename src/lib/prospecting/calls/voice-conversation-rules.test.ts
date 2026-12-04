@@ -33,12 +33,14 @@ describe("regras de conversa da voz", () => {
     const openingPosition = prompt.indexOf(JSON.stringify(firstMessage));
     expect(openingPosition).toBeGreaterThan(0);
     expect(prompt.slice(0, openingPosition)).toContain(
-      "Somente depois de confirmar uma pessoa real",
+      "Após um cumprimento humano natural, mesmo curto",
     );
     expect(prompt.slice(0, openingPosition)).toContain(
       "Não o leia para triagem, URA ou caixa postal",
     );
     expect(prompt).toContain("use este texto de abertura uma única vez");
+    expect(prompt).not.toContain("Somente depois de confirmar uma pessoa real");
+    expect(prompt).not.toContain("Na dúvida, permaneça em silêncio");
   });
 
   it("mantém identificação e motivo verdadeiros mesmo sem abertura configurada", () => {
@@ -138,22 +140,50 @@ describe("VOZ-HUMANO-URA", () => {
 
   it("em espera retorna só o espaço ASCII documentado, sem rubricas nem ferramentas", () => {
     const prompt = buildVoiceConversationPrompt("Olá, Joice, posso explicar o motivo?");
-    const examples = prompt
-      .split("\n")
-      .filter((line) => line.startsWith('{"recebido":'))
-      .map(
-        (line) => JSON.parse(line) as { recebido: string; texto: string; ferramentas: string[] },
-      );
-    expect(examples).toHaveLength(4);
-    for (const example of examples.slice(0, 3)) {
-      expect(example.texto.length).toBe(1);
-      expect(example.texto.charCodeAt(0)).toBe(0x20);
-      expect(example.ferramentas).toEqual([]);
-    }
-    expect(examples[3].texto).toBe("Olá, Joice, posso explicar o motivo?");
+    expect(prompt).toContain('UM espaço ASCII (U+0020), como " "');
+    expect(prompt).toContain("somente durante espera da triagem");
+    expect(prompt).toContain("Ela não é uma resposta para um cumprimento humano contextual");
     expect(prompt).toContain('Não diga "Aguardando em silêncio"');
     expect(prompt).toContain("Passagem do tempo não é nova fala");
     expect(prompt).toContain("sem fala e sem ferramenta");
+  });
+
+  it("preserva a abertura sem serializar objetos de controle no prompt falado", () => {
+    const opening = 'Bom dia, Joice.\nPosso explicar o motivo "desta ligação"?';
+    const prompt = buildVoiceConversationPrompt(opening);
+    const renderedOpening = prompt.split("Texto da abertura: ")[1].split("\n")[0];
+    expect(JSON.parse(renderedOpening)).toBe(opening);
+    expect(prompt.match(/Texto da abertura:/g)).toHaveLength(1);
+    expect(prompt).not.toContain("Exemplos de controle");
+    expect(prompt).not.toMatch(/\{\s*"(?:recebido|contexto|texto|ferramentas)"\s*:/);
+    expect(prompt).not.toMatch(/"(?:recebido|contexto|texto|ferramentas)"\s*:/);
+  });
+
+  it("prioriza encerramento de máquina e resposta declarativa antes de espera ou abertura humana", () => {
+    const prompt = buildVoiceConversationPrompt("Olá, posso apresentar o motivo?");
+    const openingEnd = prompt.indexOf('Texto da abertura: "Olá, posso apresentar o motivo?"');
+    const decisions = prompt.split("## Decisão do turno atual")[1];
+    expect(prompt.indexOf("## Decisão do turno atual")).toBeGreaterThan(openingEnd);
+    const ordered = [...decisions.matchAll(/^([1-4])\. (.+)$/gm)];
+    expect(ordered.map((match) => match[1])).toEqual(["1", "2", "3", "4"]);
+    expect(ordered[0][2]).toContain(`execute agora a ferramenta nativa ${VOICE_TOOL_END_CALL}`);
+    expect(ordered[0][2]).toContain("Não fale nem retorne espaço de espera");
+    expect(ordered[1][2]).toContain("UMA frase declarativa curta");
+    expect(ordered[1][2]).toContain("Nunca use a abertura humana nem faça QUALQUER pergunta");
+    expect(ordered[2][2]).toContain("somente um espaço ASCII, sem fala e sem ferramenta");
+    expect(ordered[3][2]).toContain("confirmação posterior da pessoa");
+  });
+
+  it("encerra pela ferramenta real após despedida humana e protege perguntas ou espera", () => {
+    const closing = ruleSection("Encerramento confirmado pela pessoa");
+    expect(closing).toContain(`invoque a ferramenta nativa ${voiceScreeningTools()[0].type}`);
+    expect(closing).toContain("uma única vez, sem fala adicional");
+    expect(closing).toContain('"Mais alguma coisa?" não é confirmação de encerramento');
+    expect(closing).toContain("pergunta pendente ou pedido para esperar");
+    expect(closing).toContain("não substitua sua execução por uma mensagem");
+    expect(closing).toContain(
+      `não invoque ${VOICE_TOOL_END_CALL} no mesmo turno desse reconhecimento`,
+    );
   });
 
   it("reconhece pedido humano de WhatsApp antes de desligar sem prometer ação não confirmada", () => {
