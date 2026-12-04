@@ -12,9 +12,9 @@ Porte M · estimativa 1h30–2h (migration + função + teste com ROLLBACK + apl
 ## O que será feito
 1. Cópia de segurança privada (padrão já usado no Clockify) de tudo que for tocado.
 2. Criar apontamento com situação **Devolvido** (motivo: "Importado do Jibble para correção — <motivo original>") para cada item retido sem apontamento: data, pessoa, projeto/tarefa quando houver, início/fim e duração da origem.
-   - Sem projeto: vai para o projeto/atividade escolhido na pergunta pendente, nunca inventado.
+   - Sem projeto: fica sem projeto/atividade quando a tela permitir; se o apontamento exigir projeto, o item fica listado no relatório para lançamento manual, nunca com projeto inventado.
    - Intervalo aberto: sem saída inventada — duração zero e motivo explícito para o responsável preencher.
-   - Ajustes manuais (hour_entry) confirmados hoje: data + duração, sem horário inventado.
+   - Os 457 ajustes manuais (hour_entry) confirmados hoje entram todos (decisão do usuário): data + duração, sem horário inventado.
 3. Itens "origem alterada" já ligados a apontamento: não duplicar; o apontamento existente volta para **Devolvido** com o motivo.
 4. Os 500 itens marcados "Procedente" hoje entram pelo passo 2/3 (viram Devolvido/Rascunho editável) e o alerta fica resolvido com nota apontando o apontamento criado.
 5. Desfazer por lote: apaga só os criados que não foram editados e restaura a situação anterior dos existentes.
