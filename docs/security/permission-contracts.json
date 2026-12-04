@@ -12663,9 +12663,9 @@
     {
       "id": "whatsapp-cloud-database-types",
       "kind": "presentation",
-      "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; 0527 adds type declarations for private service_role-only Clockify backup/force/undo objects; declarations do not grant EXECUTE or bypass RLS.",
+      "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; 0527 adds type declarations for private service_role-only Clockify backup/force/undo objects; 0528 adds type declarations for private service_role-only Jibble backup/force-return/undo objects; declarations do not grant EXECUTE or bypass RLS.",
       "files": {
-        "src/integrations/supabase/types.ts": "14935eee3fe4be74a43da36ef93c71d711a3de6bb70290db3133a4e5daf83dee"
+        "src/integrations/supabase/types.ts": "381d9eaa306f608a9372432e3a643d12e9b43f0383bc7e5c12598cbe7f68250b"
       }
     },
     {
@@ -36509,6 +36509,77 @@
       },
       "files": {
         "drizzle/migrations/0527_clockify_force_all_pending_and_backup.sql": "b0cc2ed8c1335f9e961c6e9444da24c96749322c54744e3dc41e9c129babfe87"
+      }
+    },
+    {
+      "id": "jibble-force-return-service-exception",
+      "kind": "service",
+      "resources": [
+        "techprojects.jibble_import",
+        "techprojects.reconciliation"
+      ],
+      "actions": [
+        "manage"
+      ],
+      "scopes": [
+        "service"
+      ],
+      "permission_keys": [],
+      "rationale": "Authorized one-off operational exception on 04/12/2026 for Jibble staging and confirmed reconciliation items: creates private service_role-only backup table jibble_force_return_backup (RLS enabled, no anon/authenticated grants or policies) and service_role-only SECURITY DEFINER RPCs jibble_force_return_apply and jibble_force_return_undo. Transaction-local flags app.project_time_workflow, app.clockify_import and app.clockify_force_import are turned off before return; closed periods, billing/measurement/payable guards and user-facing permissions/RLS remain intact.",
+      "controls": [
+        {
+          "file": "drizzle/migrations/0528_jibble_force_return_and_backup.sql",
+          "symbol": "jibble_force_return_apply"
+        },
+        {
+          "file": "drizzle/migrations/0528_jibble_force_return_and_backup.sql",
+          "symbol": "jibble_force_return_undo"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0528_jibble_force_return_and_backup.sql",
+          "symbol": "jibble_force_return_backup"
+        },
+        {
+          "file": "drizzle/migrations/0528_jibble_force_return_and_backup.sql",
+          "symbol": "jibble_force_return_apply"
+        },
+        {
+          "file": "drizzle/migrations/0528_jibble_force_return_and_backup.sql",
+          "symbol": "jibble_force_return_undo"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/projects/imports/import-journey.test.ts",
+          "name": "import journey permits an authorized active actor"
+        },
+        "missing_permission": {
+          "file": "src/lib/projects/imports/import-journey.test.ts",
+          "name": "import journey rejects missing permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/projects/imports/import-journey.test.ts",
+          "name": "import journey rejects explicit deny"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/projects/imports/import-journey.test.ts",
+          "name": "import journey rejects a foreign workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/projects/imports/import-journey.test.ts",
+          "name": "import journey rejects inactive membership"
+        }
+      },
+      "exception": {
+        "mechanism": "service_role-only SECURITY DEFINER RPCs (jibble_force_return_apply / jibble_force_return_undo) and private RLS-locked backup table jibble_force_return_backup.",
+        "boundary": "service_role only; zero anon/authenticated table or EXECUTE grants; scoped to one workspace with advisory lock; blocks concurrent Jibble runs; respects closed periods/billing/measurement/payable guards; turns all transaction-local flags off before return; undo preserves edited or advanced entries.",
+        "revocation": "REVOKE EXECUTE ON FUNCTION public.jibble_force_return_apply(uuid, uuid, timestamptz, uuid, int), public.jibble_force_return_undo(uuid, uuid, int) FROM service_role; or DROP FUNCTION after retention window.",
+        "review_by": "2027-03-04"
+      },
+      "files": {
+        "drizzle/migrations/0528_jibble_force_return_and_backup.sql": "3a7f2493106b4cf6ea6c2dc8aa9ef256e86fc924254a4940cfc9c1b4ac91e096"
       }
     }
   ],

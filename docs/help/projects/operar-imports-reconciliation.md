@@ -8,7 +8,7 @@ route_pattern: /projects/settings/imports/reconciliation
 min_permission: 
 audience: internal
 sort_order: 120
-version: 2
+version: 3
 is_published: true
 ---
 # Conciliar horas e vínculos importados
@@ -33,6 +33,8 @@ Decisões e vínculos ficam rastreáveis sem reescrever os dados brutos importad
 
 ## Regras e limites
 Somente administrador ativo do workspace ativo; Ver Como não pode gravar. Vínculo canônico nunca é inferido apenas por nome. Reversão só desfaz valor ainda igual ao que foi aplicado; edição posterior é preservada. Parâmetros de aba e datas são validados na rota.
+
+Quando um lote autorizado envia itens retidos do Jibble ou alertas marcados como **Procedente** para correção no TechProjects, os apontamentos entram com situação **Devolvido** (sem projeto ou horário de saída inventados) para ajuste em **Minhas Horas** ou **Revisão de Horas**, mantendo o alerta atualizado com a referência do apontamento e backup reversível por lote que preserva edições posteriores. Itens sem projeto na origem ou eventos sem duração permanecem listados para lançamento manual.
 
 ## Erros comuns
 - Registro indisponível ou sem permissão: confira o workspace, o escopo e a capacidade específica; não tente contornar por URL.

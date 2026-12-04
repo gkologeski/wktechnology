@@ -18742,6 +18742,103 @@ export type Database = {
         }
         Relationships: []
       }
+      jibble_force_return_backup: {
+        Row: {
+          action: string
+          batch_id: string
+          created_at: string
+          entity_type: string
+          entry_before: Json | null
+          entry_revision_after: number | null
+          external_id: string
+          id: string
+          issues_before: NonNullable<Json>
+          item_summary: NonNullable<Json>
+          link_before: Json | null
+          link_id: string | null
+          reason_code: string | null
+          restored_at: string | null
+          run_id: string | null
+          segment: number
+          skip_reason: string | null
+          staging_id: string
+          staging_reason_detail_before: string | null
+          staging_status_before: string
+          time_entry_id: string | null
+          undo_note: string | null
+          undo_status: string | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          batch_id: string
+          created_at?: string
+          entity_type: string
+          entry_before?: Json | null
+          entry_revision_after?: number | null
+          external_id: string
+          id?: string
+          issues_before?: NonNullable<Json>
+          item_summary?: NonNullable<Json>
+          link_before?: Json | null
+          link_id?: string | null
+          reason_code?: string | null
+          restored_at?: string | null
+          run_id?: string | null
+          segment?: number
+          skip_reason?: string | null
+          staging_id: string
+          staging_reason_detail_before?: string | null
+          staging_status_before: string
+          time_entry_id?: string | null
+          undo_note?: string | null
+          undo_status?: string | null
+          workspace_id: string
+        }
+        Update: {
+          action?: string
+          batch_id?: string
+          created_at?: string
+          entity_type?: string
+          entry_before?: Json | null
+          entry_revision_after?: number | null
+          external_id?: string
+          id?: string
+          issues_before?: NonNullable<Json>
+          item_summary?: NonNullable<Json>
+          link_before?: Json | null
+          link_id?: string | null
+          reason_code?: string | null
+          restored_at?: string | null
+          run_id?: string | null
+          segment?: number
+          skip_reason?: string | null
+          staging_id?: string
+          staging_reason_detail_before?: string | null
+          staging_status_before?: string
+          time_entry_id?: string | null
+          undo_note?: string | null
+          undo_status?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "jibble_force_return_backup_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "time_import_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "jibble_force_return_backup_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       jibble_source_files: {
         Row: {
           bytes: number | null
@@ -43399,6 +43496,20 @@ export type Database = {
         Returns: boolean
       }
       iso8601_duration_seconds: { Args: { p: string }; Returns: number }
+      jibble_force_return_apply: {
+        Args: {
+          p_actor?: string
+          p_batch_id?: string
+          p_confirmed_since?: string
+          p_limit?: number
+          p_workspace: string
+        }
+        Returns: Json
+      }
+      jibble_force_return_undo: {
+        Args: { p_actor?: string; p_batch_id: string; p_limit?: number }
+        Returns: Json
+      }
       jibble_import_file_authorize: {
         Args: { p_run: string; p_source: string; p_workspace: string }
         Returns: undefined
