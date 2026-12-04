@@ -12746,9 +12746,9 @@
     {
       "id": "whatsapp-cloud-database-types",
       "kind": "presentation",
-      "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; 0527 adds type declarations for private service_role-only Clockify backup/force/undo objects; 0528 adds type declarations for private service_role-only Jibble backup/force-return/undo objects; 0529 adds type declarations for reconciliation suggestion alias RPCs (project_link_suggestion_aliases and p_allow_alias on project_link_suggestions_decide); declarations do not grant EXECUTE or bypass RLS.",
+      "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; 0527 adds type declarations for private service_role-only Clockify backup/force/undo objects; 0528 adds type declarations for private service_role-only Jibble backup/force-return/undo objects; 0529 adds type declarations for reconciliation suggestion alias RPCs (project_link_suggestion_aliases and p_allow_alias on project_link_suggestions_decide); 0531–0534 add type declarations for private service_role-only workspace_member_merge_backup/apply/undo objects and helper workspace_member_merge_row_only; declarations do not grant EXECUTE or bypass RLS.",
       "files": {
-        "src/integrations/supabase/types.ts": "f79006bedd6aecc53b3585485531b2640be39d6f955c9080aa7ab469fccd1fe2"
+        "src/integrations/supabase/types.ts": "11e1521f3fc32956f9582d6d16b581a5fca00e5827474522a79164d4233b96ae"
       }
     },
     {
@@ -36739,6 +36739,99 @@
       },
       "files": {
         "drizzle/migrations/0528_jibble_force_return_and_backup.sql": "3a7f2493106b4cf6ea6c2dc8aa9ef256e86fc924254a4940cfc9c1b4ac91e096"
+      }
+    },
+    {
+      "id": "workspace-member-merge-service-exception",
+      "kind": "service",
+      "resources": [
+        "system.members",
+        "techpeople.member_links"
+      ],
+      "actions": [
+        "manage"
+      ],
+      "scopes": [
+        "service"
+      ],
+      "permission_keys": [],
+      "rationale": "Authorized one-off operational consolidation on 04/12/2026 for duplicate workspace_members accounts in WK workspace: creates private service_role-only backup table workspace_member_merge_backup (RLS enabled, zero anon/authenticated grants or policies) and service_role-only SECURITY DEFINER RPCs workspace_member_merge_apply and workspace_member_merge_undo (plus follow-up ACL/cast/transfer refinements 0532–0534). Helper workspace_member_merge_row_only always returns false for authenticated/anon and only permits user_id-only reassignment inside the active transaction-local flag app.workspace_member_merge (reset to off before return and on exception). Active secondary accounts, governed hiring engagements, measured/payable time entries, cross-workspace records and active-account-to-terminated-person transfers without explicit flag remain blocked.",
+      "controls": [
+        {
+          "file": "drizzle/migrations/0531_workspace_member_merge_and_backup.sql",
+          "symbol": "workspace_member_merge_apply"
+        },
+        {
+          "file": "drizzle/migrations/0531_workspace_member_merge_and_backup.sql",
+          "symbol": "workspace_member_merge_undo"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0531_workspace_member_merge_and_backup.sql",
+          "symbol": "workspace_member_merge_backup"
+        },
+        {
+          "file": "drizzle/migrations/0531_workspace_member_merge_and_backup.sql",
+          "symbol": "workspace_member_merge_row_only"
+        },
+        {
+          "file": "drizzle/migrations/0531_workspace_member_merge_and_backup.sql",
+          "symbol": "workspace_member_merge_apply"
+        },
+        {
+          "file": "drizzle/migrations/0531_workspace_member_merge_and_backup.sql",
+          "symbol": "workspace_member_merge_undo"
+        },
+        {
+          "file": "drizzle/migrations/0532_workspace_member_merge_origin_fix.sql",
+          "symbol": "public.workspace_member_merge_apply",
+          "sql_surface": "function_acl"
+        },
+        {
+          "file": "drizzle/migrations/0533_workspace_member_merge_undo_cast_fix.sql",
+          "symbol": "public.workspace_member_merge_undo",
+          "sql_surface": "function_acl"
+        },
+        {
+          "file": "drizzle/migrations/0534_workspace_member_merge_undo_active_transfer.sql",
+          "symbol": "public.workspace_member_merge_undo",
+          "sql_surface": "function_acl"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/people/member-person-links-postgres.test.ts",
+          "name": "batches member-link visibility under techerp_api_subject with identical HR and mask rules"
+        },
+        "missing_permission": {
+          "file": "src/lib/people/member-person-links-postgres.test.ts",
+          "name": "rejects a missing member-link permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/people/member-person-links-postgres.test.ts",
+          "name": "rejects an explicit permission deny"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/people/member-person-links-postgres.test.ts",
+          "name": "rejects another workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/people/member-person-links-postgres.test.ts",
+          "name": "rejects an inactive actor"
+        }
+      },
+      "exception": {
+        "mechanism": "service_role-only SECURITY DEFINER RPCs (workspace_member_merge_apply / workspace_member_merge_undo) and private RLS-locked backup table workspace_member_merge_backup.",
+        "boundary": "service_role only; zero anon/authenticated table or EXECUTE grants on merge RPCs; scoped to one workspace with advisory lock; requires active workspace admin actor; rejects active secondaries, distinct linked people, governed engagements, measured/payable entries; turns app.workspace_member_merge off before return and on exception.",
+        "revocation": "REVOKE EXECUTE ON FUNCTION public.workspace_member_merge_apply(uuid, uuid, uuid, uuid, uuid, text, boolean), public.workspace_member_merge_undo(uuid, uuid, text) FROM service_role; or DROP FUNCTION after retention window.",
+        "review_by": "2027-03-04"
+      },
+      "files": {
+        "drizzle/migrations/0531_workspace_member_merge_and_backup.sql": "c108bc48af03fc7c661cfb31826c67d38cd8fb107b7f21faf3ccf75269e81ee9",
+        "drizzle/migrations/0532_workspace_member_merge_origin_fix.sql": "445284a9eb960e0ed55afdf253d45fc0298d9ec74208bf39ba98b2ea40e07ac0",
+        "drizzle/migrations/0533_workspace_member_merge_undo_cast_fix.sql": "39e04144d66d748edb3c8b5d0251735ccfc117620c2606b4f7245fd706711320",
+        "drizzle/migrations/0534_workspace_member_merge_undo_active_transfer.sql": "6813c11b937c6f59e1f99ed5545c68280cd049ce1090942ef5e342cb2e66f808"
       }
     }
   ],

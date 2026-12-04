@@ -3739,6 +3739,13 @@
       "when": 1796390333185,
       "tag": "0533_workspace_member_merge_undo_cast_fix",
       "breakpoints": true
+    },
+    {
+      "idx": 534,
+      "version": "7",
+      "when": 1796390668184,
+      "tag": "0534_workspace_member_merge_undo_active_transfer",
+      "breakpoints": true
     }
   ]
 }
