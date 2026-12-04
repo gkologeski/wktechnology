@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { MemberPersonLink } from "@/lib/people/member-links.functions";
 import {
   filterTeamMembers,
   hasActiveTeamMemberFilters,
+  paginateTeamMembers,
   parseTeamMembersSearch,
+  TEAM_MEMBERS_PAGE_SIZE,
   toTeamMemberFilterState,
   type FilterableTeamMember,
   type TeamMemberFilterState,
@@ -66,121 +67,35 @@ const MEMBERS: FilterableTeamMember[] = [
   },
 ];
 
-const LINKS = new Map<string, MemberPersonLink>([
-  [
-    "u-owner",
-    {
-      memberId: "u-owner",
-      memberName: "Ana Paula",
-      memberStatus: "active",
-      identityKind: "collaborator",
-      exceptionReason: null,
-      revision: 1,
-      person: { id: "p-1", label: "Ana Paula Silva", status: "active", archived: false },
-      linkStatus: "linked",
-    },
-  ],
-  [
-    "u-inactive",
-    {
-      memberId: "u-inactive",
-      memberName: "Bruno Costa",
-      memberStatus: "inactive",
-      identityKind: "technical",
-      exceptionReason: "Conta de integração",
-      revision: 1,
-      person: null,
-      linkStatus: "pending",
-    },
-  ],
-  [
-    "u-pending",
-    {
-      memberId: "u-pending",
-      memberName: "Carla Dias",
-      memberStatus: "active",
-      identityKind: "collaborator",
-      exceptionReason: null,
-      revision: 1,
-      person: null,
-      linkStatus: "pending",
-    },
-  ],
-  [
-    "u-external",
-    {
-      memberId: "u-external",
-      memberName: "Daniel Externo",
-      memberStatus: "active",
-      identityKind: "external",
-      exceptionReason: "Consultor externo",
-      revision: 1,
-      person: null,
-      linkStatus: "pending",
-    },
-  ],
-  [
-    "u-review",
-    {
-      memberId: "u-review",
-      memberName: "Eva Conferir",
-      memberStatus: "active",
-      identityKind: "collaborator",
-      exceptionReason: null,
-      revision: 1,
-      person: null,
-      linkStatus: "ambiguous",
-    },
-  ],
-]);
-
 const BASE: TeamMemberFilterState = {
   query: "",
   role: "all",
-  status: "all",
-  link: "all",
-  kind: "all",
   set: "all",
 };
 
-const run = (patch: Partial<TeamMemberFilterState>, linksAvailable = true) =>
-  filterTeamMembers(MEMBERS, { ...BASE, ...patch }, { linksAvailable, linksByMemberId: LINKS }).map(
-    (m) => m.user_id,
-  );
+const run = (patch: Partial<TeamMemberFilterState>) =>
+  filterTeamMembers(MEMBERS, { ...BASE, ...patch }).map((m) => m.user_id);
 
 describe("member-filters", () => {
+  it("mantém membros inativos ocultos na listagem", () => {
+    expect(run({})).toEqual(["u-owner", "u-pending", "u-external", "u-review"]);
+    expect(run({ query: "bruno" })).toEqual([]);
+  });
+
   it("filtra por busca em nome ou e-mail", () => {
     expect(run({ query: "parceiro.com" })).toEqual(["u-external"]);
-    expect(run({ query: "  bruno " })).toEqual(["u-inactive"]);
+    expect(run({ query: "  eva " })).toEqual(["u-review"]);
   });
 
   it("filtra por papel no workspace", () => {
     expect(run({ role: "admin" })).toEqual(["u-owner"]);
-    expect(run({ role: "manager" })).toEqual(["u-inactive", "u-review"]);
+    expect(run({ role: "manager" })).toEqual(["u-review"]);
     expect(run({ role: "member" })).toEqual(["u-pending", "u-external"]);
-  });
-
-  it("filtra por status de acesso (ativo, inativo e convite pendente)", () => {
-    expect(run({ status: "active" })).toEqual(["u-owner", "u-external", "u-review"]);
-    expect(run({ status: "inactive" })).toEqual(["u-inactive"]);
-    expect(run({ status: "pending" })).toEqual(["u-pending"]);
-  });
-
-  it("filtra por vínculo com pessoa no TechPeople", () => {
-    expect(run({ link: "linked" })).toEqual(["u-owner"]);
-    expect(run({ link: "unlinked" })).toEqual(["u-inactive", "u-pending", "u-external"]);
-    expect(run({ link: "review" })).toEqual(["u-review"]);
-  });
-
-  it("filtra por tipo de identidade sem expor registros restritos", () => {
-    expect(run({ kind: "collaborator" })).toEqual(["u-owner", "u-pending"]);
-    expect(run({ kind: "technical" })).toEqual(["u-inactive"]);
-    expect(run({ kind: "external" })).toEqual(["u-external"]);
   });
 
   it("filtra por perfil de permissões (específico e sem perfil)", () => {
     expect(run({ set: SET_SALES })).toEqual(["u-owner", "u-external"]);
-    expect(run({ set: SET_READONLY })).toEqual(["u-inactive", "u-external"]);
+    expect(run({ set: SET_READONLY })).toEqual(["u-external"]);
     expect(run({ set: "__none__" })).toEqual(["u-pending", "u-review"]);
   });
 
@@ -188,34 +103,25 @@ describe("member-filters", () => {
     expect(
       run({
         role: "member",
-        status: "active",
-        link: "unlinked",
-        kind: "external",
         set: SET_SALES,
       }),
     ).toEqual(["u-external"]);
   });
 
-  it("ignora filtros de vínculo e tipo quando vínculos não puderem ser consultados", () => {
-    expect(run({ link: "linked", kind: "external" }, false)).toEqual([
-      "u-owner",
-      "u-inactive",
-      "u-pending",
-      "u-external",
-      "u-review",
-    ]);
-    expect(hasActiveTeamMemberFilters({ ...BASE, link: "linked", kind: "external" }, false)).toBe(
-      false,
-    );
-    expect(hasActiveTeamMemberFilters({ ...BASE, link: "linked" }, true)).toBe(true);
+  it("indica quando há filtros ativos", () => {
+    expect(hasActiveTeamMemberFilters(BASE)).toBe(false);
+    expect(hasActiveTeamMemberFilters({ ...BASE, query: "  " })).toBe(false);
+    expect(hasActiveTeamMemberFilters({ ...BASE, query: "ana" })).toBe(true);
+    expect(hasActiveTeamMemberFilters({ ...BASE, role: "manager" })).toBe(true);
+    expect(hasActiveTeamMemberFilters({ ...BASE, set: "__none__" })).toBe(true);
   });
 
-  it("valida e sanitiza parâmetros da URL preservando memberLinkUserId", () => {
+  it("valida e sanitiza parâmetros da URL ignorando filtros legados de status/vínculo/tipo", () => {
     const parsed = parseTeamMembersSearch({
       memberLinkUserId: MEMBER_UUID,
       q: "ana",
       role: "admin",
-      status: "pending",
+      status: "inactive",
       link: "review",
       kind: "technical",
       set: SET_SALES,
@@ -224,17 +130,11 @@ describe("member-filters", () => {
       memberLinkUserId: MEMBER_UUID,
       q: "ana",
       role: "admin",
-      status: "pending",
-      link: "review",
-      kind: "technical",
       set: SET_SALES,
     });
     expect(toTeamMemberFilterState(parsed)).toEqual({
       query: "ana",
       role: "admin",
-      status: "pending",
-      link: "review",
-      kind: "technical",
       set: SET_SALES,
     });
 
@@ -242,12 +142,30 @@ describe("member-filters", () => {
       parseTeamMembersSearch({
         memberLinkUserId: "not-a-uuid",
         role: "superadmin",
-        status: "archived",
-        link: "broken",
-        kind: "robot",
         set: "invalid",
       }),
     ).toEqual({});
     expect(parseTeamMembersSearch({ set: "__none__" })).toEqual({ set: "__none__" });
+  });
+
+  it("pagina resultados em blocos de 50 e limita páginas fora do intervalo", () => {
+    expect(TEAM_MEMBERS_PAGE_SIZE).toBe(50);
+    const list = Array.from({ length: 120 }, (_, i) => i + 1);
+
+    const p1 = paginateTeamMembers(list, 1);
+    expect(p1.page).toBe(1);
+    expect(p1.totalPages).toBe(3);
+    expect(p1.start).toBe(1);
+    expect(p1.end).toBe(50);
+    expect(p1.items).toHaveLength(50);
+
+    const p3 = paginateTeamMembers(list, 99);
+    expect(p3.page).toBe(3);
+    expect(p3.start).toBe(101);
+    expect(p3.end).toBe(120);
+    expect(p3.items).toHaveLength(20);
+
+    const empty = paginateTeamMembers([], 2);
+    expect(empty).toEqual({ items: [], page: 1, totalPages: 1, total: 0, start: 0, end: 0 });
   });
 });

@@ -8,7 +8,7 @@ route_pattern: /people/$id
 min_permission: techpeople.member_links.view.workspace
 audience: internal
 sort_order: 12
-version: 5
+version: 6
 is_published: true
 ---
 
@@ -18,7 +18,7 @@ is_published: true
 
 **Quem pode fazer:** Consultar exige **Consultar vínculo entre pessoa e membro** e acesso à Pessoa. Gerenciar exige **Gerenciar vínculo entre pessoa e membro**, administração ativa do workspace, **Gerenciar membros** e edição das Pessoas envolvidas. Negação, acesso somente leitura e restrições de campos permanecem válidos.
 
-**Onde fica:** Configurações > Pessoas & Acesso > Membros > coluna **Pessoa no TechPeople** > **Configurar vínculo**, ou TechPeople > Pessoas > ficha > **Acesso ao TechERP** > **Gerenciar vínculo da conta**.
+**Onde fica:** Configurações > Pessoas & Acesso > Membros > menu de ações (`⋯`) > **Pessoa no TechPeople…**, ou TechPeople > Pessoas > ficha > **Acesso ao TechERP** > **Gerenciar vínculo da conta**.
 
 **Antes de começar:** Confirme o workspace, o membro e a Pessoa; tenha autorização específica para ambos os registros. O cadastro profissional e a conta de acesso são separados: criar uma Pessoa não cria nem ativa uma conta.
 
@@ -29,7 +29,7 @@ As imagens mostram os controles das telas publicadas, com dados pessoais ocultad
 ### 1. Vincular um membro existente
 
 1. Abra **Configurações > Pessoas & Acesso > Membros** e localize o usuário correto.
-2. Na coluna **Pessoa no TechPeople**, clique em **Configurar vínculo**. Confira o vínculo atual antes de alterar; **Indisponível** não significa que ele esteja vazio.
+2. No menu de ações (`⋯`) da linha do usuário, clique em **Pessoa no TechPeople…**. A consulta do vínculo acontece sob demanda ao abrir o painel; confira o vínculo atual antes de alterar (**Indisponível** não significa que ele esteja vazio).
 
 ![Membros: coluna Pessoa no TechPeople e ação Configurar vínculo, com dados pessoais ocultados](/help-media/people/vincular-membro-existente-lista.webp)
 
@@ -41,7 +41,7 @@ As imagens mostram os controles das telas publicadas, com dados pessoais ocultad
 
 ![Diálogo Pessoa e acesso ao TechERP para conferir o membro, selecionar Colaborador e Pessoa e preencher a justificativa](/help-media/people/vincular-membro-existente-formulario.webp)
 
-8. Confira a Pessoa na coluna dos Membros. Abra sua ficha em **TechPeople > Pessoas** e localize **Acesso ao TechERP**; o cartão deve mostrar a mesma conta e seu estado de acesso.
+8. Confira a Pessoa vinculada no painel **Pessoa no TechPeople…** ou abra sua ficha em **TechPeople > Pessoas** e localize **Acesso ao TechERP**; o cartão deve mostrar a mesma conta e seu estado de acesso.
 
 ![Ficha da Pessoa: cartão Acesso ao TechERP com a conta vinculada, estado de acesso e ações de consulta e gerenciamento](/help-media/people/conferir-pessoa-vinculada.webp)
 

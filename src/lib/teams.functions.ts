@@ -18,6 +18,12 @@ import { zHumanPhone } from "@/lib/phone/phone-boundary";
 const TeamRole = z.enum(["admin", "manager", "member"]);
 export type TeamRole = z.infer<typeof TeamRole>;
 
+const ListTeamMembersInput = z
+  .object({
+    status: z.enum(["active", "all"]).optional(),
+  })
+  .optional();
+
 type ActiveWorkspace = { id: string; created_by: string | null };
 
 /** URL canônica de produção do CRM — usada para links de convite por email. */
@@ -164,20 +170,27 @@ async function syncLegacyRole(workspaceId: string, userId: string, role: TeamRol
 /** Lista membros + email (do auth.users via admin) + cargos funcionais. */
 export const listTeamMembers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .inputValidator((input) => ListTeamMembersInput.parse(input))
+  .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { userId } = context;
     const workspace = await resolveActiveWorkspace(userId);
     await assertCanManageWorkspace(workspace.id, userId, context.supabase, "read");
 
-    const { data: members, error: membersErr } = await supabaseAdmin
+    let membersQuery = supabaseAdmin
       .from("workspace_members")
       .select("workspace_id, user_id, role, joined_at, status")
-      .eq("workspace_id", workspace.id)
-      .order("joined_at", { ascending: true });
+      .eq("workspace_id", workspace.id);
+    if (data?.status === "active") {
+      membersQuery = membersQuery.eq("status", "active");
+    }
+    const { data: members, error: membersErr } = await membersQuery.order("joined_at", {
+      ascending: true,
+    });
     if (membersErr) throw new Error(membersErr.message);
 
     const ids = Array.from(new Set((members ?? []).map((m) => m.user_id as string)));
+    if (ids.length === 0) return [];
 
     // Use admin client: profiles RLS only allows reading own row, but the
     // workspace owner needs name/phone of every member to render the list.

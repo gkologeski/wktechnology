@@ -1,5 +1,10 @@
 import { beforeEach, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ from: vi.fn(), access: vi.fn(), scope: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  from: vi.fn(),
+  access: vi.fn(),
+  scope: vi.fn(),
+  eqs: [] as Array<[string, string, unknown]>,
+}));
 vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => {
     const chain = {
@@ -15,6 +20,7 @@ vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { from:
 vi.mock("@/lib/teams/unlinked.server", () => ({ assertWorkspaceAdmin: mocks.access }));
 import {
   inviteTeamMember,
+  listTeamMembers,
   listWorkspaceJobRoles,
   listWorkspacePermissionSets,
 } from "../teams.functions";
@@ -26,11 +32,15 @@ const call = (fn: unknown, data?: unknown) =>
   });
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.eqs.length = 0;
   mocks.access.mockResolvedValue(undefined);
   mocks.from.mockImplementation((table: string) => {
     const query = {
       select: () => query,
-      eq: () => query,
+      eq: (col: string, val: unknown) => {
+        mocks.eqs.push([table, col, val]);
+        return query;
+      },
       limit: () => query,
       in: () => query,
       order: () => query,
@@ -80,4 +90,16 @@ it("keeps invitation creation on the mutation boundary", async () => {
     call(inviteTeamMember, { email: "fixture@example.test", role: "member" }),
   ).rejects.toThrow("Manage denied");
   expect(mocks.access).toHaveBeenCalledWith("workspace", "actor", client, "mutate");
+});
+it("filters workspace_members by status='active' when requested by the members list", async () => {
+  await expect(call(listTeamMembers, { status: "active" })).resolves.toEqual([]);
+  expect(mocks.access).toHaveBeenCalledWith("workspace", "actor", client, "read");
+  expect(mocks.eqs).toContainEqual(["workspace_members", "status", "active"]);
+});
+it("does not query workspace_members when the read boundary is denied on listTeamMembers", async () => {
+  mocks.access.mockRejectedValue(new Error("View denied"));
+  await expect(call(listTeamMembers, { status: "active" })).rejects.toThrow("View denied");
+  expect(mocks.eqs.some(([table, col]) => table === "workspace_members" && col === "status")).toBe(
+    false,
+  );
 });

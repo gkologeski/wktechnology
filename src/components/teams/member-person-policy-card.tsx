@@ -10,10 +10,58 @@ import { Textarea } from "@/components/ui/textarea";
 import { MEMBER_PERSON_MANAGE, setMemberPersonPolicy } from "@/lib/people/member-links.functions";
 import { useMemberPersonContext } from "./member-person-link-dialog";
 
-export function MemberPersonPolicyCard() {
+export function MemberPersonPolicyCard({ embedded = false }: { embedded?: boolean } = {}) {
   const access = useMemberPersonContext({}, true, "policy");
   if (!access.allowed) return null;
   const context = access.current;
+  const body = access.q.isError ? (
+    <div role="alert" className="space-y-2">
+      <p>Não foi possível consultar a regra de vinculação.</p>
+      <Button variant="outline" size="sm" onClick={() => void access.q.refetch()}>
+        Tentar novamente
+      </Button>
+    </div>
+  ) : !context ? (
+    <p role="status" className="text-sm text-muted-foreground">
+      Conferindo regra do workspace…
+    </p>
+  ) : typeof context.policyRequired !== "boolean" ? (
+    <p role="alert">Regra indisponível. Atualize antes de configurar a obrigatoriedade.</p>
+  ) : (
+    <PolicyForm
+      key={`${access.identity}:${context.policyRevision}`}
+      onRefresh={() => void access.q.refetch()}
+      required={context.policyRequired}
+      revision={context.policyRevision}
+      pending={
+        context.links.filter(
+          (row) =>
+            row.memberStatus === "active" &&
+            row.identityKind === "collaborator" &&
+            row.linkStatus !== "linked",
+        ).length
+      }
+      editable={
+        context.canManage &&
+        access.p.can(MEMBER_PERSON_MANAGE) &&
+        access.p.can("system.members.manage.workspace") &&
+        !access.readOnly
+      }
+    />
+  );
+
+  if (embedded) {
+    return (
+      <div className="space-y-2 rounded-md border border-border-subtle bg-surface-1 p-3">
+        <p className="text-xs text-muted-foreground">
+          Regra deste workspace para novos colaboradores e reativações. Membros atuais continuam
+          ativos enquanto os vínculos pendentes são regularizados.
+        </p>
+        {body}
+      </div>
+    );
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -23,41 +71,7 @@ export function MemberPersonPolicyCard() {
           ativos enquanto os vínculos pendentes são regularizados.
         </CardDescription>
       </CardHeader>
-      <CardContent>
-        {access.q.isError ? (
-          <div role="alert" className="space-y-2">
-            <p>Não foi possível consultar a regra de vinculação.</p>
-            <Button variant="outline" size="sm" onClick={() => void access.q.refetch()}>
-              Tentar novamente
-            </Button>
-          </div>
-        ) : !context ? (
-          <p role="status">Conferindo regra do workspace…</p>
-        ) : typeof context.policyRequired !== "boolean" ? (
-          <p role="alert">Regra indisponível. Atualize antes de configurar a obrigatoriedade.</p>
-        ) : (
-          <PolicyForm
-            key={`${access.identity}:${context.policyRevision}`}
-            onRefresh={() => void access.q.refetch()}
-            required={context.policyRequired}
-            revision={context.policyRevision}
-            pending={
-              context.links.filter(
-                (row) =>
-                  row.memberStatus === "active" &&
-                  row.identityKind === "collaborator" &&
-                  row.linkStatus !== "linked",
-              ).length
-            }
-            editable={
-              context.canManage &&
-              access.p.can(MEMBER_PERSON_MANAGE) &&
-              access.p.can("system.members.manage.workspace") &&
-              !access.readOnly
-            }
-          />
-        )}
-      </CardContent>
+      <CardContent>{body}</CardContent>
     </Card>
   );
 }

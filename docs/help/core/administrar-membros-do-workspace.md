@@ -8,7 +8,7 @@ route_pattern: /settings/teams
 min_permission: system.members.view.workspace
 audience: internal
 sort_order: 171
-version: 5
+version: 6
 is_published: true
 ---
 # Administrar membros do workspace
@@ -23,16 +23,17 @@ is_published: true
 
 ## Passo a passo
 1. Abra Configurações > Pessoas & Acesso > Membros.
-2. Use a barra de filtros acima da lista para localizar membros por nome ou e-mail, **papel**, **status de acesso** (Ativo, Inativo ou Convite pendente), **vínculo com pessoa**, **tipo de identidade** e **perfil de permissões**. Os filtros combinados ficam salvos no endereço da página e podem ser limpos em **Limpar filtros**.
-3. Consulte os membros e a coluna **Pessoa no TechPeople**. Com a permissão específica, use **Configurar vínculo** para conferir o cadastro; "indisponível" não significa ausência de vínculo. Se seu acesso não permitir consultar vínculos (ou houver falha na consulta), os filtros de vínculo e tipo de identidade permanecem desabilitados sem ocultar membros.
-4. Revise o usuário antes de convidar, editar ou desativar pelo controle disponível.
-5. Confira os efeitos da confirmação no diálogo de desativação.
+2. A aba **Membros ativos** exibe apenas contas ativas (contas inativas não ficam visíveis nessa listagem), com **Membro desde** em formato de data e paginação de 50 membros por página.
+3. Use a barra de filtros para localizar membros por nome ou e-mail, **papel** e **perfil de permissões**. Os filtros combinados ficam salvos no endereço da página e podem ser limpos em **Limpar filtros**.
+4. No menu de ações (`⋯`) de cada linha, acesse **Editar dados e papel**, **Cargos e perfis**, **Pessoa no TechPeople…**, **Desativar usuário** ou **Remover do workspace**.
+5. Consulte convites ainda não aceitos na aba **Convites pendentes** e a matriz de papéis e contas sem workspace na aba **Papéis e contas**.
+6. Confira os efeitos da confirmação no diálogo de desativação ou remoção antes de concluir.
 
 ## Pessoa vinculada e regra do workspace
 
-Administradores autorizados podem abrir **Configurar vínculo**, selecionar uma Pessoa existente e justificar a alteração. Para criar o cadastro, use o formulário oficial de Pessoas e retorne para conferir o vínculo; o cadastro não vincula nem ativa a conta automaticamente.
+A consulta de vínculo com o TechPeople ocorre sob demanda, apenas ao abrir **Pessoa no TechPeople…** no menu de ações de um membro ou ao preparar um convite. Administradores autorizados podem conferir o cadastro vinculado, selecionar uma Pessoa existente e justificar a alteração. "Indisponível" não significa ausência de vínculo. Para criar o cadastro, use o formulário oficial de Pessoas e retorne para conferir o vínculo; o cadastro não vincula nem ativa a conta automaticamente.
 
-Em **Vínculo obrigatório para colaboradores**, ative a regra deste workspace somente após revisar o motivo. A regra vale para novos colaboradores e reativações. Contas já ativas continuam funcionando e aparecem para regularização; não há associação automática por nome ou e-mail. Usuários externos e contas técnicas exigem classificação explícita e justificativa. Nenhuma permissão de cargo é concedida por essa escolha.
+Dentro do painel **Pessoa e acesso ao TechERP**, expanda **Regra de vinculação do workspace** para consultar ou alterar a obrigatoriedade para novos colaboradores e reativações somente após revisar o motivo. Contas já ativas continuam funcionando e aparecem para regularização; não há associação automática por nome ou e-mail. Usuários externos e contas técnicas exigem classificação explícita e justificativa. Nenhuma permissão de cargo é concedida por essa escolha.
 
 Ao emitir convite, selecione a Pessoa do colaborador ou justifique a exceção. O vínculo é concluído no aceite pelo destinatário correto. Convites antigos sem a informação necessária devem ser revisados e reemitidos quando a regra estiver ativa. Sem as novas permissões, os convites existentes continuam sujeitos à verificação no servidor; uma exigência de vínculo pode impedir o envio.
 

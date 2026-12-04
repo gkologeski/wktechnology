@@ -4,20 +4,15 @@ import {
   MemberPersonLinkDialog,
   MEMBER_KIND_LABELS,
 } from "@/components/teams/member-person-link-dialog";
-import { MemberPersonPolicyCard } from "@/components/teams/member-person-policy-card";
 import {
   MemberInviteIdentityBoundary,
   MemberLegacyAccountsBoundary,
 } from "@/components/teams/member-person-compatibility";
-import {
-  MEMBER_PERSON_MANAGE,
-  MEMBER_PERSON_VIEW,
-  type MemberIdentityKind,
-} from "@/lib/people/member-links.functions";
+import { MEMBER_PERSON_VIEW, type MemberIdentityKind } from "@/lib/people/member-links.functions";
 import { SearchCreateField } from "@/components/ui/search-create-field";
 import { Textarea } from "@/components/ui/textarea";
 import { getPublicAppUrl } from "@/lib/app-url";
-import { formatDateTime } from "@/lib/crm";
+import { formatDateOnly, formatDateTime } from "@/lib/crm";
 // Página /settings/teams — gestão unificada de usuários do workspace.
 // Convite por link (token, tabela workspace_invites) + membros + reassign-on-remove.
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -27,7 +22,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { FilterBar } from "@/components/techhire/ui";
+import { EmptyState, FilterBar, PageHeader, RowSkeleton } from "@/components/techhire/ui";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Can } from "@/lib/access-control/use-permissions";
 import { MEMBERS_MANAGE } from "@/lib/access-control/admin-permission-keys";
 import { Input } from "@/components/ui/input";
@@ -69,6 +65,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import {
   Trash2,
@@ -76,6 +79,7 @@ import {
   ShieldCheck,
   ShieldAlert,
   User as UserIcon,
+  Users,
   Check,
   Mail,
   Crown,
@@ -84,16 +88,17 @@ import {
   Send,
   Copy,
   Link as LinkIcon,
-  UserCheck,
   UserX,
   X,
+  MoreHorizontal,
+  ChevronLeft,
+  ChevronRight,
+  IdCard,
 } from "lucide-react";
-import { setWorkspaceMemberStatus } from "@/lib/integrations/hubspot-owners.functions";
 import {
   listTeamMembers,
   listPendingTeamInvites,
   countAssignedToTeamMember,
-  updateTeamMemberRole,
   updateTeamMember,
   removeTeamMember,
   listWorkspaceJobRoles,
@@ -117,18 +122,30 @@ import { DeactivateMemberDialog } from "@/components/teams/deactivate-member-dia
 import {
   filterTeamMembers,
   hasActiveTeamMemberFilters,
-  MEMBER_LINK_FILTER_OPTIONS,
-  MEMBER_STATUS_FILTER_OPTIONS,
+  paginateTeamMembers,
   parseTeamMembersSearch,
   toTeamMemberFilterState,
-  type MemberKindFilter,
-  type MemberLinkFilter,
   type MemberRoleFilter,
-  type MemberStatusFilter,
   type TeamMembersSearch,
 } from "@/lib/teams/member-filters";
 
 export const Route = createFileRoute("/_authenticated/settings/teams")({
+  head: () => ({
+    meta: [
+      { title: "Membros | TechERP" },
+      {
+        name: "description",
+        content: "Gerencie membros ativos, convites, papéis e permissões do workspace no TechERP.",
+      },
+      { property: "og:title", content: "Membros | TechERP" },
+      {
+        property: "og:description",
+        content: "Gerencie membros ativos, convites, papéis e permissões do workspace no TechERP.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   validateSearch: parseTeamMembersSearch,
   component: UsersPage,
 });
@@ -168,10 +185,13 @@ function initials(name: string, email: string) {
 function UsersPage() {
   const routeSearch = Route.useSearch();
   const navigate = Route.useNavigate();
-  const memberLinks = useMemberPersonContext({}, true, "member-list");
-  const latestIdentity = useRef(memberLinks.identity);
-  latestIdentity.current = memberLinks.identity;
-  const [draftIdentity, setDraftIdentity] = useState(memberLinks.identity);
+  const [activeTab, setActiveTab] = useState<"active" | "invites" | "roles">("active");
+  const [inviteOpen, setInviteOpen] = useState(false);
+  // Vínculo com TechPeople só é consultado sob demanda (ao convidar ou ao abrir o painel de um membro).
+  const invitePolicy = useMemberPersonContext({}, inviteOpen, "invite-policy");
+  const latestIdentity = useRef(invitePolicy.identity);
+  latestIdentity.current = invitePolicy.identity;
+  const [draftIdentity, setDraftIdentity] = useState(invitePolicy.identity);
   const [personLinkTarget, setPersonLinkTarget] = useState<string | null>(
     routeSearch.memberLinkUserId ?? null,
   );
@@ -187,11 +207,7 @@ function UsersPage() {
       });
     }
   };
-  const canManagePersonLinks =
-    !!memberLinks.current?.canManage &&
-    memberLinks.p.can(MEMBER_PERSON_MANAGE) &&
-    memberLinks.p.can("system.members.manage.workspace") &&
-    !memberLinks.readOnly;
+  const canViewPersonLinks = invitePolicy.p.can(MEMBER_PERSON_VIEW);
   const listFn = useServerFn(listTeamMembers);
   const listInvitesFn = useServerFn(listPendingTeamInvites);
   const inviteFn = useServerFn(createWorkspaceInvite);
@@ -199,11 +215,8 @@ function UsersPage() {
   const revokeFn = useServerFn(revokeWorkspaceInvite);
   const bulkRevokeInvalidFn = useServerFn(bulkRevokeInvalidWorkspaceInvites);
   const countAssignedFn = useServerFn(countAssignedToTeamMember);
-  const updateFn = useServerFn(updateTeamMemberRole);
   const updateMemberFn = useServerFn(updateTeamMember);
   const removeFn = useServerFn(removeTeamMember);
-  const setStatusFn = useServerFn(setWorkspaceMemberStatus);
-  const [statusBusy, setStatusBusy] = useState<string | null>(null);
   const [toDeactivate, setToDeactivate] = useState<(typeof rows)[number] | null>(null);
   const listRolesFn = useServerFn(listWorkspaceJobRoles);
   const listSetsFn = useServerFn(listWorkspacePermissionSets);
@@ -217,10 +230,11 @@ function UsersPage() {
   const {
     data: rows = [],
     isLoading: loading,
+    isError: loadError,
     refetch,
   } = useQuery<Row[]>({
-    queryKey: ["settings-teams"],
-    queryFn: () => listFn(),
+    queryKey: ["settings-teams", "active"],
+    queryFn: () => listFn({ data: { status: "active" } }),
   });
 
   const { data: invites = [], refetch: refetchInvites } = useQuery<InviteRow[]>({
@@ -239,15 +253,16 @@ function UsersPage() {
   });
 
   const filters = useMemo(() => toTeamMemberFilterState(routeSearch), [routeSearch]);
+  const [page, setPage] = useState(1);
+  useEffect(() => {
+    setPage(1);
+  }, [filters.query, filters.role, filters.set]);
   const updateSearch = (patch: Partial<TeamMembersSearch>) => {
     void navigate({
       search: (prev) => {
         const next: TeamMembersSearch = { ...prev, ...patch };
         if (!next.q) delete next.q;
         if (!next.role) delete next.role;
-        if (!next.status) delete next.status;
-        if (!next.link) delete next.link;
-        if (!next.kind) delete next.kind;
         if (!next.set) delete next.set;
         if (!next.memberLinkUserId) delete next.memberLinkUserId;
         return next;
@@ -263,7 +278,6 @@ function UsersPage() {
   };
 
   // invite dialog
-  const [inviteOpen, setInviteOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<TeamRole>("member");
   const [invitePermissionSetId, setInvitePermissionSetId] = useState<string>("");
@@ -285,7 +299,7 @@ function UsersPage() {
   const [inviting, setInviting] = useState(false);
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
   useEffect(() => {
-    if (draftIdentity === memberLinks.identity) return;
+    if (draftIdentity === invitePolicy.identity) return;
     setInviteOpen(false);
     setInviteUrl(null);
     setEmail("");
@@ -297,8 +311,8 @@ function UsersPage() {
     setInvitePersonSearch("");
     setInviteReason("");
     setPersonLinkTarget(null);
-    setDraftIdentity(memberLinks.identity);
-  }, [draftIdentity, memberLinks.identity]);
+    setDraftIdentity(invitePolicy.identity);
+  }, [draftIdentity, invitePolicy.identity]);
 
   // remove dialog (with reassign)
   const [toRemove, setToRemove] = useState<Row | null>(null);
@@ -418,39 +432,26 @@ function UsersPage() {
     await Promise.all([refetch(), refetchInvites()]);
   };
 
-  const stats = useMemo(() => {
-    const s = { total: rows.length, admin: 0, manager: 0, member: 0 };
-    for (const r of rows) s[r.role] += 1;
-    return s;
-  }, [rows]);
-
-  const linksAvailable =
-    memberLinks.allowed && !memberLinks.q.isError && Boolean(memberLinks.current);
-  const memberLinkRows = memberLinks.current?.links;
-  const linksByMemberId = useMemo(
-    () => new Map((memberLinkRows ?? []).map((row) => [row.memberId, row])),
-    [memberLinkRows],
+  const activeRows = useMemo(() => rows.filter((r) => r.status === "active"), [rows]);
+  const jobRoleNameById = useMemo(() => new Map(jobRoles.map((j) => [j.id, j.name])), [jobRoles]);
+  const permissionSetNameById = useMemo(
+    () => new Map(permissionSets.map((s) => [s.id, s.name])),
+    [permissionSets],
   );
   const filterablePermissionSets = useMemo(() => {
     const assignedIds = new Set<string>();
-    for (const r of rows) {
+    for (const r of activeRows) {
       for (const id of r.extra_set_ids) assignedIds.add(id);
     }
     return permissionSets.filter((s) => s.module !== "__bundle__" || assignedIds.has(s.id));
-  }, [permissionSets, rows]);
+  }, [permissionSets, activeRows]);
 
   const filtered = useMemo(() => {
-    return filterTeamMembers(rows, filters, { linksAvailable, linksByMemberId });
-  }, [rows, filters, linksAvailable, linksByMemberId]);
+    return filterTeamMembers(activeRows, filters);
+  }, [activeRows, filters]);
 
-  const hasFilters = hasActiveTeamMemberFilters(filters, linksAvailable);
-  const linkFiltersDisabledReason = !memberLinks.allowed
-    ? "Filtros de vínculo e tipo de identidade indisponíveis para seu acesso."
-    : memberLinks.q.isError
-      ? "Não foi possível consultar os vínculos; os filtros de vínculo e tipo foram desabilitados sem ocultar membros."
-      : !memberLinks.current
-        ? "Carregando vínculos para habilitar estes filtros…"
-        : null;
+  const paginated = useMemo(() => paginateTeamMembers(filtered, page), [filtered, page]);
+  const hasFilters = hasActiveTeamMemberFilters(filters);
 
   const setSelectValue =
     filters.set === "all" ||
@@ -459,31 +460,29 @@ function UsersPage() {
       ? filters.set
       : "all";
 
-  const filteredCountLabel = `${filtered.length} de ${rows.length} ${rows.length === 1 ? "membro" : "membros"}`;
-
   // Limite de usuários do plano.
   const ents = useEntitlements();
   const usersInfo = ents.info(ENT.USERS_MAX);
   const usersLimit: number | null = usersInfo.limit;
-  const usersUsed = rows.length;
+  const usersUsed = activeRows.length;
   const atLimit = usersLimit !== null && usersUsed >= usersLimit;
 
   const identityReady =
-    !!memberLinks.current && typeof memberLinks.current.policyRequired === "boolean";
+    !!invitePolicy.current && typeof invitePolicy.current.policyRequired === "boolean";
   const legacyInviteAllowed =
-    memberLinks.sessionReady &&
-    !memberLinks.readOnly &&
-    memberLinks.p.can("system.members.manage.workspace") &&
-    !memberLinks.p.can(MEMBER_PERSON_VIEW);
+    invitePolicy.sessionReady &&
+    !invitePolicy.readOnly &&
+    invitePolicy.p.can("system.members.manage.workspace") &&
+    !invitePolicy.p.can(MEMBER_PERSON_VIEW);
   const inviteIdentityReady =
     legacyInviteAllowed ||
     (identityReady &&
       (inviteKind === "collaborator"
-        ? !memberLinks.current!.policyRequired || !!invitePersonId
+        ? !invitePolicy.current!.policyRequired || !!invitePersonId
         : inviteReason.trim().length >= 10));
   const canInvite =
-    memberLinks.sessionReady &&
-    !memberLinks.readOnly &&
+    invitePolicy.sessionReady &&
+    !invitePolicy.readOnly &&
     !atLimit &&
     email.trim().length > 0 &&
     invitePermissionSetId.length > 0 &&
@@ -491,7 +490,7 @@ function UsersPage() {
 
   const handleInvite = async () => {
     if (!canInvite) return;
-    const openingIdentity = memberLinks.identity;
+    const openingIdentity = invitePolicy.identity;
     setInviting(true);
     try {
       const res = await inviteFn({
@@ -572,34 +571,6 @@ function UsersPage() {
     }
   };
 
-  const handleRole = async (user_id: string, r: TeamRole) => {
-    try {
-      await updateFn({ data: { member_user_id: user_id, role: r } });
-      await refresh();
-      toast.success("Papel atualizado");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Erro");
-    }
-  };
-
-  const toggleStatus = async (r: { user_id: string; status: "active" | "inactive" }) => {
-    const next = r.status === "inactive" ? "active" : "inactive";
-    if (next === "inactive") {
-      setToDeactivate(r as (typeof rows)[number]);
-      return;
-    }
-    setStatusBusy(r.user_id);
-    try {
-      await setStatusFn({ data: { userId: r.user_id, status: next } });
-      await refresh();
-      toast.success(next === "active" ? "Usuário reativado" : "Usuário desativado");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Erro ao alterar situação");
-    } finally {
-      setStatusBusy(null);
-    }
-  };
-
   const handleRemove = async () => {
     if (!toRemove) return;
     setRemoving(true);
@@ -631,23 +602,40 @@ function UsersPage() {
   };
 
   const reassignCandidates = useMemo(
-    () => rows.filter((r) => r.user_id !== toRemove?.user_id),
-    [rows, toRemove],
+    () => activeRows.filter((r) => r.user_id !== toRemove?.user_id),
+    [activeRows, toRemove],
   );
 
+  const activeSummary = loading
+    ? "Carregando membros ativos…"
+    : `${activeRows.length} ${activeRows.length === 1 ? "membro ativo" : "membros ativos"}`;
+
   return (
-    <div className="space-y-4">
-      {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold">Usuários (admin)</h2>
-          <p className="text-sm text-muted-foreground">
-            Convide pessoas por link, defina permissões e gerencie acessos ao workspace.
-          </p>
-        </div>
-        <div className="flex flex-col items-end gap-1.5">
+    <div className="space-y-5">
+      <PageHeader
+        title="Membros"
+        descriptionLive
+        description={
+          <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>{activeSummary}</span>
+            {usersLimit !== null && (
+              <span className={atLimit ? "text-destructive" : "text-muted-foreground"}>
+                · {usersUsed} de {usersLimit} ({PLAN_LABELS[ents.plan]})
+                {atLimit && (
+                  <>
+                    {" · "}
+                    <Link to="/settings/billing" className="underline underline-offset-2">
+                      Fazer upgrade
+                    </Link>
+                  </>
+                )}
+              </span>
+            )}
+          </span>
+        }
+        primaryAction={
           <Dialog
-            open={inviteOpen && draftIdentity === memberLinks.identity}
+            open={inviteOpen && draftIdentity === invitePolicy.identity}
             onOpenChange={(o) => {
               if (!o) closeInviteDialog();
               else setInviteOpen(true);
@@ -660,13 +648,13 @@ function UsersPage() {
                   title={atLimit ? "Limite de usuários do plano atingido" : undefined}
                 >
                   <UserPlus className="h-4 w-4 mr-2" />
-                  Convidar usuário
+                  Convidar membro
                 </Button>
               </DialogTrigger>
             </Can>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Convidar usuário</DialogTitle>
+                <DialogTitle>Convidar membro</DialogTitle>
                 <DialogDescription>
                   Um e-mail com link seguro (válido por 14 dias) será enviado. O usuário completa
                   nome, telefone e senha ao aceitar.
@@ -712,9 +700,9 @@ function UsersPage() {
                       </p>
                     </div>
                     <MemberInviteIdentityBoundary
-                      allowed={memberLinks.allowed}
+                      allowed={invitePolicy.allowed}
                       legacyAllowed={legacyInviteAllowed}
-                      isError={memberLinks.q.isError}
+                      isError={invitePolicy.q.isError}
                       ready={identityReady}
                     >
                       <>
@@ -745,7 +733,7 @@ function UsersPage() {
                           <div className="space-y-1.5">
                             <Label htmlFor="invite-person-link">
                               Pessoa no TechPeople
-                              {memberLinks.current?.policyRequired
+                              {invitePolicy.current?.policyRequired
                                 ? " *"
                                 : " (opcional neste workspace)"}
                             </Label>
@@ -784,7 +772,7 @@ function UsersPage() {
                               }}
                               onRetry={() => void invitePeople.q.refetch()}
                             />
-                            {memberLinks.p.canAny([
+                            {invitePolicy.p.canAny([
                               "techpeople.people.create.workspace",
                               "techpeople.people.create.own",
                             ]) && (
@@ -897,162 +885,41 @@ function UsersPage() {
               )}
             </DialogContent>
           </Dialog>
-          {usersLimit !== null && (
-            <p className={`text-xs ${atLimit ? "text-destructive" : "text-muted-foreground"}`}>
-              {usersUsed} de {usersLimit} usuários ({PLAN_LABELS[ents.plan]}).{" "}
-              {atLimit && (
-                <Link to="/settings/billing" className="underline underline-offset-2">
-                  Fazer upgrade
-                </Link>
-              )}
-            </p>
-          )}
-        </div>
-      </div>
+        }
+      />
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {[
-          { label: "Total", value: stats.total, icon: UserIcon },
-          { label: "Admins", value: stats.admin, icon: ShieldCheck },
-          { label: "Gestores", value: stats.manager, icon: ShieldAlert },
-          { label: "Membros", value: stats.member, icon: UserIcon },
-        ].map((s) => (
-          <Card key={s.label}>
-            <CardContent className="p-4 flex items-center justify-between">
-              <div>
-                <p className="text-xs text-muted-foreground">{s.label}</p>
-                <p className="text-2xl font-semibold">{s.value}</p>
-              </div>
-              <s.icon className="h-5 w-5 text-muted-foreground" />
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {/* Pending invites */}
-      {invites.length > 0 && (
-        <Card>
-          <CardHeader className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 space-y-0">
-            <div>
-              <CardTitle className="text-base flex items-center gap-2">
-                <Clock className="h-4 w-4 text-amber-600" />
-                Convites pendentes ({invites.length})
-              </CardTitle>
-              <CardDescription>
-                Convites por link que ainda não foram aceitos. Expiram em 14 dias após o envio.
-              </CardDescription>
-            </div>
-            {invites.some((i) => !i.permission_set_id) && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={async () => {
-                  if (
-                    !(await confirmDialog(
-                      "Revogar todos os convites pendentes sem conjunto de permissões?",
-                    ))
-                  )
-                    return;
-                  try {
-                    const res = await bulkRevokeInvalidFn();
-                    await refetchInvites();
-                    toast.success(`${res.revoked} convite(s) revogado(s)`);
-                  } catch (e) {
-                    toast.error(e instanceof Error ? e.message : "Erro ao revogar");
-                  }
-                }}
-              >
-                <Trash2 className="h-4 w-4 mr-2" />
-                Revogar pendentes sem permissão
-              </Button>
+      <Tabs
+        value={activeTab}
+        onValueChange={(v) => setActiveTab(v as "active" | "invites" | "roles")}
+        className="space-y-4"
+      >
+        <TabsList>
+          <TabsTrigger value="active" className="gap-2">
+            Membros ativos
+            {!loading && (
+              <Badge variant="secondary" className="h-5 px-1.5 text-[11px]">
+                {activeRows.length}
+              </Badge>
             )}
-          </CardHeader>
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>E-mail</TableHead>
-                  <TableHead>Papel</TableHead>
-                  <TableHead>Permissões</TableHead>
-                  <TableHead>Enviado em</TableHead>
-                  <TableHead>Expira em</TableHead>
-                  <TableHead className="w-[100px]" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {invites.map((i) => {
-                  const hasSet = !!i.permission_set_id;
-                  return (
-                    <TableRow key={i.id}>
-                      <TableCell className="text-sm">{i.email}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline">{TEAM_ROLE_LABELS[i.role]}</Badge>
-                      </TableCell>
-                      <TableCell>
-                        {hasSet ? (
-                          <Badge variant="secondary">{i.permission_set_name ?? "Conjunto"}</Badge>
-                        ) : (
-                          <Badge variant="destructive">Sem permissão — recrie</Badge>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {formatDateTime(i.created_at)}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {formatDateTime(i.expires_at)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleResendInvite(i.id)}
-                            aria-label="Reenviar convite"
-                            title={
-                              hasSet
-                                ? "Reenviar convite"
-                                : "Convite sem permissão — revogue e crie um novo"
-                            }
-                            disabled={!hasSet}
-                          >
-                            <Send className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleRevokeInvite(i.id)}
-                            aria-label="Revogar convite"
-                            title="Revogar convite"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      )}
+          </TabsTrigger>
+          <TabsTrigger value="invites" className="gap-2">
+            Convites pendentes
+            {invites.length > 0 && (
+              <Badge variant="secondary" className="h-5 px-1.5 text-[11px]">
+                {invites.length}
+              </Badge>
+            )}
+          </TabsTrigger>
+          <TabsTrigger value="roles">Papéis e contas</TabsTrigger>
+        </TabsList>
 
-      <MemberPersonPolicyCard />
-      {/* Table */}
-      <Card>
-        <CardHeader className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="text-base">Membros do workspace</CardTitle>
-            <span aria-live="polite" className="text-xs text-muted-foreground">
-              {loading ? "Carregando…" : filteredCountLabel}
-            </span>
-          </div>
+        {/* Active members tab */}
+        <TabsContent value="active" className="space-y-4">
           <FilterBar
             search={{
               value: filters.query,
               onChange: (v) => updateSearch({ q: v || undefined }),
-              placeholder: "Buscar por nome ou e-mail…",
+              placeholder: "Buscar nome ou e-mail…",
             }}
             chips={
               <>
@@ -1072,77 +939,6 @@ function UsersPage() {
                     {(Object.keys(TEAM_ROLE_LABELS) as TeamRole[]).map((k) => (
                       <SelectItem key={k} value={k}>
                         {TEAM_ROLE_LABELS[k]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                <Select
-                  value={filters.status}
-                  onValueChange={(v) =>
-                    updateSearch({
-                      status: v === "all" ? undefined : (v as Exclude<MemberStatusFilter, "all">),
-                    })
-                  }
-                >
-                  <SelectTrigger className="w-[175px]" aria-label="Filtrar por status de acesso">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {MEMBER_STATUS_FILTER_OPTIONS.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                <Select
-                  value={linksAvailable ? filters.link : "all"}
-                  disabled={!linksAvailable}
-                  onValueChange={(v) =>
-                    updateSearch({
-                      link: v === "all" ? undefined : (v as Exclude<MemberLinkFilter, "all">),
-                    })
-                  }
-                >
-                  <SelectTrigger
-                    className="w-[195px]"
-                    aria-label="Filtrar por vínculo com pessoa"
-                    title={linkFiltersDisabledReason ?? undefined}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {MEMBER_LINK_FILTER_OPTIONS.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                <Select
-                  value={linksAvailable ? filters.kind : "all"}
-                  disabled={!linksAvailable}
-                  onValueChange={(v) =>
-                    updateSearch({
-                      kind: v === "all" ? undefined : (v as Exclude<MemberKindFilter, "all">),
-                    })
-                  }
-                >
-                  <SelectTrigger
-                    className="w-[175px]"
-                    aria-label="Filtrar por tipo de identidade"
-                    title={linkFiltersDisabledReason ?? undefined}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Todos os tipos</SelectItem>
-                    {(Object.keys(MEMBER_KIND_LABELS) as MemberIdentityKind[]).map((k) => (
-                      <SelectItem key={k} value={k}>
-                        {MEMBER_KIND_LABELS[k]}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -1179,317 +975,422 @@ function UsersPage() {
               ) : null
             }
           />
-          {(!memberLinks.allowed || memberLinks.q.isError) && linkFiltersDisabledReason && (
-            <p
-              role={memberLinks.q.isError ? "alert" : "status"}
-              className="text-xs text-muted-foreground"
-            >
-              {linkFiltersDisabledReason}
-            </p>
-          )}
-        </CardHeader>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Usuário</TableHead>
-                <TableHead>Pessoa no TechPeople</TableHead>
-                <TableHead>Papel workspace</TableHead>
-                <TableHead>Cargos funcionais</TableHead>
-                <TableHead>Membro desde</TableHead>
-                <TableHead className="w-[60px]" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading && (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center text-sm text-muted-foreground py-8">
-                    Carregando…
-                  </TableCell>
-                </TableRow>
-              )}
-              {!loading && filtered.length === 0 && (
-                <TableRow>
-                  <TableCell
-                    colSpan={6}
-                    className="text-center text-sm text-muted-foreground py-8 space-y-2"
-                  >
-                    <p>
-                      {rows.length > 0 && hasFilters
-                        ? "Nenhum membro corresponde aos filtros."
-                        : "Nenhum usuário encontrado."}
-                    </p>
-                    {rows.length > 0 && hasFilters && (
+
+          <div className="rounded-lg border border-border-subtle bg-surface-2 overflow-hidden">
+            {loadError ? (
+              <div role="alert" className="p-8 text-center space-y-3">
+                <p className="text-sm font-medium">Não foi possível carregar os membros ativos.</p>
+                <p className="text-xs text-muted-foreground">
+                  Verifique sua conexão ou tente novamente em instantes.
+                </p>
+                <Button variant="outline" size="sm" onClick={() => void refetch()}>
+                  Tentar novamente
+                </Button>
+              </div>
+            ) : loading ? (
+              <div className="divide-y divide-border-subtle p-4 space-y-2">
+                {Array.from({ length: 6 }, (_, idx) => (
+                  <RowSkeleton key={idx} />
+                ))}
+              </div>
+            ) : paginated.total === 0 ? (
+              <div className="p-6">
+                <EmptyState
+                  icon={Users}
+                  title={
+                    activeRows.length > 0 && hasFilters
+                      ? "Nenhum membro corresponde aos filtros"
+                      : "Nenhum membro ativo encontrado"
+                  }
+                  description={
+                    activeRows.length > 0 && hasFilters
+                      ? "Ajuste a busca ou limpe os filtros para ver todos os membros ativos."
+                      : "Convide pessoas para começar a colaborar neste workspace."
+                  }
+                  action={
+                    activeRows.length > 0 && hasFilters ? (
                       <Button variant="outline" size="sm" onClick={clearFilters}>
                         <X className="h-3.5 w-3.5 mr-1" />
                         Limpar filtros
                       </Button>
-                    )}
-                  </TableCell>
-                </TableRow>
-              )}
-              {filtered.map((r) => (
-                <TableRow key={r.user_id}>
-                  <TableCell>
-                    <div className="flex items-center gap-3 min-w-0">
-                      <Avatar className="h-8 w-8">
-                        <AvatarFallback className="text-xs">
-                          {initials(r.full_name, r.email)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-medium truncate">
-                            {r.full_name || "(sem nome)"}
-                          </span>
-                          {r.is_owner && (
-                            <Badge variant="secondary" className="gap-1">
-                              <Crown className="h-3 w-3" />
-                              owner
-                            </Badge>
-                          )}
-                          {r.status === "inactive" && (
-                            <Badge variant="outline" className="text-muted-foreground">
-                              Inativo
-                            </Badge>
-                          )}
-                          {r.pending && !r.is_owner && (
-                            <Badge
-                              variant="outline"
-                              className="gap-1 text-amber-600 border-amber-300"
-                            >
-                              <Clock className="h-3 w-3" />
-                              Pendente
-                            </Badge>
-                          )}
-                        </div>
-                        <p className="text-xs text-muted-foreground truncate">{r.email || "—"}</p>
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    {!memberLinks.allowed ? (
-                      <span className="text-xs text-muted-foreground">
-                        Indisponível para seu acesso
-                      </span>
-                    ) : memberLinks.q.isError ? (
-                      <span role="alert" className="text-xs text-muted-foreground">
-                        Não foi possível consultar o vínculo
-                      </span>
-                    ) : !memberLinks.current ? (
-                      <span role="status" className="text-xs text-muted-foreground">
-                        Conferindo…
-                      </span>
-                    ) : (
-                      (() => {
-                        const identity = linksByMemberId.get(r.user_id);
-                        const restricted =
-                          identity?.linkStatus === "unavailable" ||
-                          identity?.linkStatus === "ambiguous";
-                        return (
-                          <div className="space-y-1 text-sm">
-                            {restricted ? (
-                              <span className="text-muted-foreground">
-                                Indisponível para seu acesso ou requer conferência
-                              </span>
-                            ) : identity?.person ? (
-                              <Link
-                                to="/people/$id"
-                                params={{ id: identity.person.id }}
-                                className="text-primary hover:underline"
-                              >
-                                {identity.person.label}
-                              </Link>
-                            ) : identity && identity.identityKind !== "collaborator" ? (
-                              <Badge variant="outline">
-                                {MEMBER_KIND_LABELS[identity.identityKind]}
-                              </Badge>
-                            ) : (
-                              <span className="text-muted-foreground">Vínculo pendente</span>
-                            )}
-                            {canManagePersonLinks && !restricted && identity && (
-                              <Button
-                                variant="link"
-                                size="sm"
-                                className="block h-auto px-0 py-0 text-xs"
-                                onClick={() => setPersonLinkTarget(r.user_id)}
-                              >
-                                Configurar vínculo
-                              </Button>
-                            )}
-                          </div>
-                        );
-                      })()
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {r.is_owner ? (
-                      <Badge className="gap-1">
-                        <ShieldCheck className="h-3 w-3" />
-                        Admin (fixo)
-                      </Badge>
-                    ) : (
-                      <Select
-                        value={r.role}
-                        onValueChange={(v) => handleRole(r.user_id, v as TeamRole)}
-                      >
-                        <SelectTrigger className="w-[160px]">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {(Object.keys(TEAM_ROLE_LABELS) as TeamRole[]).map((k) => {
-                            const Icon = ROLE_ICONS[k];
-                            return (
-                              <SelectItem key={k} value={k}>
-                                <div className="flex items-center gap-2">
-                                  <Icon className="h-4 w-4 text-muted-foreground" />
-                                  <span>{TEAM_ROLE_LABELS[k]}</span>
-                                </div>
-                              </SelectItem>
-                            );
-                          })}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <button
-                      type="button"
-                      onClick={() => openRolesDialog(r)}
-                      className="text-left text-sm text-primary hover:underline underline-offset-2"
-                    >
-                      {r.primary_role_id
-                        ? (jobRoles.find((j) => j.id === r.primary_role_id)?.name ??
-                          "Cargo atribuído")
+                    ) : undefined
+                  }
+                />
+              </div>
+            ) : (
+              <>
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-surface-1 hover:bg-surface-1">
+                      <TableHead>Membro</TableHead>
+                      <TableHead>Papel e situação</TableHead>
+                      <TableHead>Cargo e perfil</TableHead>
+                      <TableHead className="whitespace-nowrap">Membro desde</TableHead>
+                      <TableHead className="w-[52px]">
+                        <span className="sr-only">Ações</span>
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {paginated.items.map((r) => {
+                      const primaryRoleName = r.primary_role_id
+                        ? (jobRoleNameById.get(r.primary_role_id) ?? "Cargo atribuído")
                         : r.role_ids.length > 0
                           ? `${r.role_ids.length} cargo(s)`
-                          : "Nenhum cargo"}
-                    </button>
-                    {r.extra_set_ids.length > 0 && (
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        +{r.extra_set_ids.length} pacote(s)
-                      </p>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {r.created_at ? formatDateTime(r.created_at) : "—"}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => openRolesDialog(r)}
-                        aria-label="Editar cargos"
-                        title="Editar cargos"
-                      >
-                        <ShieldCheck className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => openEdit(r)}
-                        aria-label="Editar usuário"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      {!r.is_owner && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          disabled={statusBusy === r.user_id}
-                          onClick={() => void toggleStatus(r)}
-                          aria-label={
-                            r.status === "inactive" ? "Reativar usuário" : "Desativar usuário"
-                          }
-                          title={r.status === "inactive" ? "Reativar usuário" : "Desativar usuário"}
-                        >
-                          {r.status === "inactive" ? (
-                            <UserCheck className="h-4 w-4" />
-                          ) : (
-                            <UserX className="h-4 w-4" />
-                          )}
-                        </Button>
-                      )}
-                      {!r.is_owner && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => setToRemove(r)}
-                          aria-label="Remover usuário"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+                          : null;
+                      const firstSetName = r.extra_set_ids[0]
+                        ? permissionSetNameById.get(r.extra_set_ids[0])
+                        : null;
+                      const extraSetLabel =
+                        r.extra_set_ids.length === 0
+                          ? null
+                          : r.extra_set_ids.length === 1 && firstSetName
+                            ? firstSetName
+                            : firstSetName
+                              ? `${firstSetName} +${r.extra_set_ids.length - 1}`
+                              : `${r.extra_set_ids.length} perfil(is)`;
+                      const isPendingInvite = r.pending && !r.is_owner;
+                      return (
+                        <TableRow key={r.user_id} className="group">
+                          <TableCell className="py-3.5">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <Avatar className="h-9 w-9 shrink-0">
+                                <AvatarFallback className="text-xs font-medium bg-surface-sunken text-foreground">
+                                  {initials(r.full_name, r.email)}
+                                </AvatarFallback>
+                              </Avatar>
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span className="text-sm font-medium text-foreground truncate">
+                                    {r.full_name || "(sem nome)"}
+                                  </span>
+                                  {r.is_owner && (
+                                    <Badge
+                                      variant="secondary"
+                                      className="gap-1 shrink-0 text-[11px]"
+                                    >
+                                      <Crown className="h-3 w-3" />
+                                      Você
+                                    </Badge>
+                                  )}
+                                </div>
+                                <p className="text-xs text-muted-foreground truncate">
+                                  {r.email || "—"}
+                                </p>
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell className="py-3.5">
+                            <div className="space-y-0.5">
+                              <div className="text-sm font-medium text-foreground">
+                                {TEAM_ROLE_LABELS[r.role]}
+                              </div>
+                              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                <span
+                                  className={`h-1.5 w-1.5 rounded-full shrink-0 ${
+                                    isPendingInvite ? "bg-warning" : "bg-status-open"
+                                  }`}
+                                  aria-hidden="true"
+                                />
+                                <span>{isPendingInvite ? "Convite pendente" : "Ativo"}</span>
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell className="py-3.5">
+                            <button
+                              type="button"
+                              onClick={() => openRolesDialog(r)}
+                              className="text-left group/role focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                            >
+                              <span className="block text-sm text-foreground group-hover/role:text-primary group-hover/role:underline underline-offset-2">
+                                {primaryRoleName ?? "Sem cargo"}
+                              </span>
+                              {extraSetLabel && (
+                                <span className="block text-xs text-muted-foreground truncate max-w-[240px]">
+                                  {extraSetLabel}
+                                </span>
+                              )}
+                            </button>
+                          </TableCell>
+                          <TableCell className="py-3.5 text-sm text-muted-foreground whitespace-nowrap tabular-nums">
+                            {r.created_at ? formatDateOnly(r.created_at) : "—"}
+                          </TableCell>
+                          <TableCell className="py-3.5 text-right">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`Ações para ${r.full_name || r.email || "membro"}`}
+                                >
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-52">
+                                <DropdownMenuItem onSelect={() => openEdit(r)}>
+                                  <Pencil className="mr-2 h-4 w-4" />
+                                  Editar dados e papel
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onSelect={() => openRolesDialog(r)}>
+                                  <ShieldCheck className="mr-2 h-4 w-4" />
+                                  Cargos e perfis
+                                </DropdownMenuItem>
+                                {canViewPersonLinks && (
+                                  <DropdownMenuItem onSelect={() => setPersonLinkTarget(r.user_id)}>
+                                    <IdCard className="mr-2 h-4 w-4" />
+                                    Pessoa no TechPeople…
+                                  </DropdownMenuItem>
+                                )}
+                                {!r.is_owner && (
+                                  <>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem onSelect={() => setToDeactivate(r)}>
+                                      <UserX className="mr-2 h-4 w-4" />
+                                      Desativar usuário
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                      onSelect={() => setToRemove(r)}
+                                      className="text-destructive focus:text-destructive"
+                                    >
+                                      <Trash2 className="mr-2 h-4 w-4" />
+                                      Remover do workspace
+                                    </DropdownMenuItem>
+                                  </>
+                                )}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle bg-surface-1 px-4 py-2.5 text-xs text-muted-foreground">
+                  <span aria-live="polite">
+                    Mostrando {paginated.start}–{paginated.end} de {paginated.total}
+                    {hasFilters && paginated.total !== activeRows.length
+                      ? ` (${activeRows.length} ativos no total)`
+                      : ""}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={paginated.page <= 1}
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5 mr-1" />
+                      Anterior
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={paginated.page >= paginated.totalPages}
+                      onClick={() => setPage((p) => Math.min(paginated.totalPages, p + 1))}
+                    >
+                      Próxima
+                      <ChevronRight className="h-3.5 w-3.5 ml-1" />
+                    </Button>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        </TabsContent>
 
-      {/* Permission matrix */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Matriz de permissões</CardTitle>
-          <CardDescription>O que cada papel pode fazer no workspace.</CardDescription>
-        </CardHeader>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Recurso</TableHead>
-                <TableHead className="text-center w-[120px]">Admin</TableHead>
-                <TableHead className="text-center w-[120px]">Gestor</TableHead>
-                <TableHead className="text-center w-[120px]">Membro</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {ROLE_PERMISSIONS.map((p) => (
-                <TableRow key={p.feature}>
-                  <TableCell className="text-sm">{p.feature}</TableCell>
-                  <TableCell className="text-center">
-                    {p.admin ? (
-                      <Check className="h-4 w-4 mx-auto text-primary" />
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-center">
-                    {p.manager ? (
-                      <Check className="h-4 w-4 mx-auto text-primary" />
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-center">
-                    {p.member ? (
-                      <Check className="h-4 w-4 mx-auto text-primary" />
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+        {/* Pending invites tab */}
+        <TabsContent value="invites" className="space-y-4">
+          {invites.length === 0 ? (
+            <EmptyState
+              icon={Mail}
+              title="Nenhum convite pendente"
+              description="Todos os convites enviados já foram aceitos ou revogados."
+            />
+          ) : (
+            <Card>
+              <CardHeader className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 space-y-0">
+                <div>
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Clock className="h-4 w-4 text-warning" />
+                    Convites pendentes ({invites.length})
+                  </CardTitle>
+                  <CardDescription>
+                    Convites por link que ainda não foram aceitos. Expiram em 14 dias após o envio.
+                  </CardDescription>
+                </div>
+                {invites.some((i) => !i.permission_set_id) && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={async () => {
+                      if (
+                        !(await confirmDialog(
+                          "Revogar todos os convites pendentes sem conjunto de permissões?",
+                        ))
+                      )
+                        return;
+                      try {
+                        const res = await bulkRevokeInvalidFn();
+                        await refetchInvites();
+                        toast.success(`${res.revoked} convite(s) revogado(s)`);
+                      } catch (e) {
+                        toast.error(e instanceof Error ? e.message : "Erro ao revogar");
+                      }
+                    }}
+                  >
+                    <Trash2 className="h-4 w-4 mr-2" />
+                    Revogar pendentes sem permissão
+                  </Button>
+                )}
+              </CardHeader>
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>E-mail</TableHead>
+                      <TableHead>Papel</TableHead>
+                      <TableHead>Permissões</TableHead>
+                      <TableHead>Enviado em</TableHead>
+                      <TableHead>Expira em</TableHead>
+                      <TableHead className="w-[100px]" />
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {invites.map((i) => {
+                      const hasSet = !!i.permission_set_id;
+                      return (
+                        <TableRow key={i.id}>
+                          <TableCell className="text-sm">{i.email}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline">{TEAM_ROLE_LABELS[i.role]}</Badge>
+                          </TableCell>
+                          <TableCell>
+                            {hasSet ? (
+                              <Badge variant="secondary">
+                                {i.permission_set_name ?? "Conjunto"}
+                              </Badge>
+                            ) : (
+                              <Badge variant="destructive">Sem permissão — recrie</Badge>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-sm text-muted-foreground">
+                            {formatDateTime(i.created_at)}
+                          </TableCell>
+                          <TableCell className="text-sm text-muted-foreground">
+                            {formatDateTime(i.expires_at)}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex items-center justify-end gap-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleResendInvite(i.id)}
+                                aria-label="Reenviar convite"
+                                title={
+                                  hasSet
+                                    ? "Reenviar convite"
+                                    : "Convite sem permissão — revogue e crie um novo"
+                                }
+                                disabled={!hasSet}
+                              >
+                                <Send className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleRevokeInvite(i.id)}
+                                aria-label="Revogar convite"
+                                title="Revogar convite"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
 
-      {personLinkTarget && draftIdentity === memberLinks.identity && (
+        {/* Roles & unlinked accounts tab */}
+        <TabsContent value="roles" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Matriz de permissões</CardTitle>
+              <CardDescription>O que cada papel pode fazer no workspace.</CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Recurso</TableHead>
+                    <TableHead className="text-center w-[120px]">Admin</TableHead>
+                    <TableHead className="text-center w-[120px]">Gestor</TableHead>
+                    <TableHead className="text-center w-[120px]">Membro</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {ROLE_PERMISSIONS.map((p) => (
+                    <TableRow key={p.feature}>
+                      <TableCell className="text-sm">{p.feature}</TableCell>
+                      <TableCell className="text-center">
+                        {p.admin ? (
+                          <Check className="h-4 w-4 mx-auto text-primary" />
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        {p.manager ? (
+                          <Check className="h-4 w-4 mx-auto text-primary" />
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        {p.member ? (
+                          <Check className="h-4 w-4 mx-auto text-primary" />
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+
+          {activeTab === "roles" && (
+            <MemberLegacyAccountsBoundary policyRequired={invitePolicy.current?.policyRequired}>
+              <UnlinkedAccountsCard
+                onLinked={() => {
+                  void refetch();
+                  void refetchInvites();
+                }}
+              />
+            </MemberLegacyAccountsBoundary>
+          )}
+        </TabsContent>
+      </Tabs>
+
+      {personLinkTarget && draftIdentity === invitePolicy.identity && (
         <MemberPersonLinkDialog
-          key={`${memberLinks.identity}:${personLinkTarget}`}
+          key={`${invitePolicy.identity}:${personLinkTarget}`}
           open
           memberId={personLinkTarget}
+          showPolicy
           onClose={closePersonLink}
           onSaved={refresh}
         />
       )}
       <DeactivateMemberDialog
         member={toDeactivate}
-        candidates={rows}
+        candidates={activeRows}
         onClose={() => setToDeactivate(null)}
         onDone={refresh}
       />
@@ -1509,11 +1410,11 @@ function UsersPage() {
                 </p>
                 {assignedLoading && <p className="text-muted-foreground">Analisando impacto…</p>}
                 {!assignedLoading && assignedInfo && assignedInfo.total > 0 && (
-                  <div className="rounded-md border bg-amber-50 dark:bg-amber-950/20 p-3 space-y-2">
-                    <p className="text-amber-900 dark:text-amber-100 font-medium">
+                  <div className="rounded-md border border-warning/30 bg-warning/10 p-3 space-y-2">
+                    <p className="text-foreground font-medium">
                       Este usuário é proprietário de {assignedInfo.total} registro(s):
                     </p>
-                    <ul className="text-xs text-amber-900 dark:text-amber-100 space-y-0.5">
+                    <ul className="text-xs text-muted-foreground space-y-0.5">
                       {Object.entries(assignedInfo.counts)
                         .filter(([, v]) => v > 0)
                         .map(([k, v]) => (
@@ -1765,15 +1666,6 @@ function UsersPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      <MemberLegacyAccountsBoundary policyRequired={memberLinks.current?.policyRequired}>
-        <UnlinkedAccountsCard
-          onLinked={() => {
-            refetch();
-            refetchInvites();
-          }}
-        />
-      </MemberLegacyAccountsBoundary>
     </div>
   );
 }

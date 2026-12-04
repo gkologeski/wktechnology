@@ -34,6 +34,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SearchCreateField } from "@/components/ui/search-create-field";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { MemberPersonPolicyCard } from "./member-person-policy-card";
 
 export const MEMBER_KIND_LABELS: Record<MemberIdentityKind, string> = {
   collaborator: "Colaborador",
@@ -88,17 +90,23 @@ export function MemberPersonLinkDialog({
   open,
   memberId,
   personId,
+  showPolicy = false,
   onClose,
   onSaved,
 }: {
   open: boolean;
   memberId?: string;
   personId?: string;
+  showPolicy?: boolean;
   onClose: () => void;
   onSaved?: () => void | Promise<void>;
 }) {
   const access = useMemberPersonContext({ memberId, personId }, open);
+  const [policyExpanded, setPolicyExpanded] = useState(false);
   const key = `${access.identity}:${memberId ?? ""}:${personId ?? ""}`;
+  useEffect(() => {
+    if (!open) setPolicyExpanded(false);
+  }, [open]);
   return (
     <Dialog
       open={open}
@@ -106,7 +114,7 @@ export function MemberPersonLinkDialog({
         if (!value) onClose();
       }}
     >
-      <DialogContent className="max-w-xl">
+      <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Pessoa e acesso ao TechERP</DialogTitle>
           <DialogDescription>
@@ -140,6 +148,26 @@ export function MemberPersonLinkDialog({
             onClose={onClose}
             onSaved={onSaved}
           />
+        )}
+        {showPolicy && access.allowed && (
+          <div className="border-t border-border-subtle pt-3 space-y-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-auto px-0 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+              aria-expanded={policyExpanded}
+              onClick={() => setPolicyExpanded((prev) => !prev)}
+            >
+              {policyExpanded ? (
+                <ChevronDown className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronRight className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              Regra de vinculação do workspace
+            </Button>
+            {policyExpanded && <MemberPersonPolicyCard embedded />}
+          </div>
         )}
       </DialogContent>
     </Dialog>
@@ -321,12 +349,28 @@ function MemberPersonLinkForm({
   return (
     <div className="space-y-4">
       {fixedMember ? (
-        <p className="text-sm">
-          <strong>Conta:</strong>{" "}
-          {link?.memberName ??
-            context.links.find((row) => row.memberId === fixedMember)?.memberName ??
-            "Conferindo…"}
-        </p>
+        <div className="rounded-md border border-border-subtle bg-surface-1 px-3 py-2.5 space-y-1 text-sm">
+          <p>
+            <span className="text-muted-foreground">Conta:</span>{" "}
+            <strong className="font-medium">
+              {link?.memberName ??
+                context.links.find((row) => row.memberId === fixedMember)?.memberName ??
+                "Conferindo…"}
+            </strong>
+          </p>
+          {link?.person && !unavailable && (
+            <p className="text-xs text-muted-foreground">
+              Pessoa vinculada:{" "}
+              <Link
+                to="/people/$id"
+                params={{ id: link.person.id }}
+                className="font-medium text-primary hover:underline underline-offset-2"
+              >
+                {link.person.label}
+              </Link>
+            </p>
+          )}
+        </div>
       ) : (
         <div className="space-y-1.5">
           <Label htmlFor="member-person-account">Membro do workspace</Label>

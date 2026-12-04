@@ -60,6 +60,7 @@ vi.mock("@/lib/people/member-links.functions", () => ({
   MEMBER_PERSON_MANAGE: "techpeople.member_links.manage.workspace",
   getMemberPersonContext: vi.fn(),
   setMemberPersonLink: mocks.save,
+  setMemberPersonPolicy: vi.fn(),
 }));
 
 let root: Root;
@@ -140,7 +141,7 @@ beforeEach(() => {
   mocks.save.mockReset();
   mocks.queries = [];
   mocks.results = Object.fromEntries(
-    ["context", "editor", "person-options", "member-options"].map((scope) => [
+    ["context", "editor", "person-options", "member-options", "policy"].map((scope) => [
       scope,
       {
         data: context(),
@@ -307,4 +308,29 @@ it("clearing the chosen account requires an explicit new selection before saving
   expect(host.textContent).not.toContain(accountName);
   expect(saveButton()?.disabled).toBe(true);
   expect(mocks.save).not.toHaveBeenCalled();
+});
+
+it("keeps workspace linking policy collapsed until expanded when showPolicy is enabled", async () => {
+  await act(async () =>
+    root.render(
+      createElement(MemberPersonLinkDialog, {
+        open: true,
+        memberId: linkedMember,
+        showPolicy: true,
+        onClose: vi.fn(),
+      }),
+    ),
+  );
+
+  expect(mocks.queries.some((query) => query.scope === "policy")).toBe(false);
+  const toggle = [...host.querySelectorAll("button")].find((button) =>
+    button.textContent?.includes("Regra de vinculação do workspace"),
+  );
+  expect(toggle).toBeDefined();
+  expect(toggle?.getAttribute("aria-expanded")).toBe("false");
+
+  await click(toggle!);
+  expect(toggle?.getAttribute("aria-expanded")).toBe("true");
+  expect(mocks.queries.some((query) => query.scope === "policy")).toBe(true);
+  expect(host.textContent).toContain("Exigir Pessoa no TechPeople");
 });
