@@ -4,6 +4,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { isRetriableEndedReason } from "@/lib/prospecting-ended-reason";
+import {
+  classifyVoiceCallOutcome,
+  isDefinitiveVoiceConnectionEnd,
+  voiceOutcomeSummary,
+} from "@/lib/prospecting/calls/voice-call-outcome";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const sb = supabaseAdmin as any;
@@ -33,7 +38,8 @@ async function maybeRequeueAttempt(
     .select("status, max_attempts, retry_interval_minutes")
     .eq("id", row.campaign_id)
     .maybeSingle();
-  if (!c) return false;
+  // A callback may arrive after the user paused a campaign. Never resume it.
+  if (!c || c.status !== "running") return false;
   const maxAttempts = (c.max_attempts as number | undefined) ?? 1;
   const retryMin = (c.retry_interval_minutes as number | undefined) ?? 240;
   const current = row.attempt_number ?? 1;
@@ -62,12 +68,6 @@ async function maybeRequeueAttempt(
     scheduled_at: scheduledAt,
   });
 
-  // Garante que a campanha siga ativa para o cron pegar o próximo tick.
-  await sb
-    .from("prospecting_campaigns")
-    .update({ status: "running" })
-    .eq("id", row.campaign_id)
-    .in("status", ["paused", "done"]);
   return true;
 }
 
@@ -148,56 +148,73 @@ export const Route = createFileRoute("/api/public/hooks/vapi")({
         }
 
         const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+        const isReport = type === "end-of-call-report";
+        const terminalEvent =
+          isReport ||
+          (type === "status-update" &&
+            msg.status === "ended" &&
+            isDefinitiveVoiceConnectionEnd(msg.endedReason ?? call?.endedReason));
+        let allowedStatuses = ACTIVE_ATTEMPT_STATUSES;
+        let classification: ReturnType<typeof classifyVoiceCallOutcome> | undefined;
 
-        if (type === "status-update") {
+        if (type === "status-update" && !terminalEvent) {
           const status = String(msg.status ?? "").toLowerCase();
-          if (typeof msg.endedReason === "string") updates.ended_reason = msg.endedReason;
           const map: Record<string, string> = {
             queued: "queued",
             ringing: "ringing",
             "in-progress": "in_progress",
             forwarding: "in_progress",
-            ended: "completed",
           };
-          if (map[status]) updates.status = map[status];
-          if (status === "ended") {
-            updates.ended_at = new Date().toISOString();
-            const reason = String(msg.endedReason ?? "").toLowerCase();
-            if (reason.includes("no-answer")) updates.status = "no_answer";
-            else if (reason.includes("busy")) updates.status = "busy";
-            else if (reason.includes("failed") || reason.includes("error"))
-              updates.status = "failed";
-          }
-        } else if (type === "end-of-call-report") {
-          updates.status = "completed";
+          // Only the final report can settle a call. Earlier/later progress
+          // events cannot regress a more advanced or already terminal attempt.
+          if (!map[status]) return Response.json({ ok: true, skipped: "awaiting final report" });
+          updates.status = map[status];
+          allowedStatuses =
+            status === "queued"
+              ? ["queued"]
+              : status === "ringing"
+                ? ["queued", "ringing"]
+                : ACTIVE_ATTEMPT_STATUSES;
+        } else if (terminalEvent) {
           updates.ended_at = new Date().toISOString();
           if (typeof msg.durationSeconds === "number")
             updates.duration_seconds = Math.round(msg.durationSeconds);
           if (typeof msg.cost === "number") updates.cost_usd = msg.cost;
-          const artifact = msg.artifact as Record<string, unknown> | undefined;
+          const artifact = isReport
+            ? (msg.artifact as Record<string, unknown> | undefined)
+            : undefined;
           if (artifact) {
             if (typeof artifact.recordingUrl === "string")
               updates.recording_url = artifact.recordingUrl;
             if (typeof artifact.transcript === "string") updates.transcript = artifact.transcript;
           }
-          const analysis = msg.analysis as Record<string, unknown> | undefined;
+          if (isReport && !updates.transcript && typeof msg.transcript === "string")
+            updates.transcript = msg.transcript;
+          const analysis = isReport
+            ? (msg.analysis as Record<string, unknown> | undefined)
+            : undefined;
           if (analysis) {
-            if (typeof analysis.summary === "string") updates.summary = analysis.summary;
             if (typeof analysis.successEvaluation === "string")
               updates.success_evaluation = analysis.successEvaluation;
           }
-          if (typeof msg.endedReason === "string") updates.ended_reason = msg.endedReason;
-
-          const reason = String(msg.endedReason ?? "").toLowerCase();
-          if (reason.includes("no-answer")) updates.status = "no_answer";
-          else if (reason.includes("busy")) updates.status = "busy";
-          else if (reason.includes("failed") || reason.includes("error")) updates.status = "failed";
-        }
+          const endedReason = msg.endedReason ?? call?.endedReason;
+          if (typeof endedReason === "string") updates.ended_reason = endedReason;
+          classification = classifyVoiceCallOutcome({
+            transcript: isReport ? updates.transcript : undefined,
+            messages: isReport ? (artifact?.messages ?? msg.messages) : undefined,
+            analysis: isReport ? analysis : undefined,
+            endedReason,
+          });
+          updates.status = classification.attemptStatus;
+          updates.summary = voiceOutcomeSummary(classification, analysis?.summary);
+          if (!classification.humanSpoke) updates.success_evaluation = "false";
+        } else return Response.json({ ok: true, skipped: "unsupported event" });
 
         const { data: row, error } = await sb
           .from("prospecting_call_attempts")
           .update(updates)
           .eq("vapi_call_id", callId)
+          .in("status", allowedStatuses)
           .select(
             "id, workspace_id, owner_id, campaign_id, lead_id, contact_id, summary, attempt_number",
           )
@@ -206,8 +223,11 @@ export const Route = createFileRoute("/api/public/hooks/vapi")({
           console.error("[vapi-hook]", error);
           return Response.json({ ok: false, error: error.message }, { status: 500 });
         }
+        // Atomic active-status compare-and-set: only the first final report can
+        // create activities, follow-ups or retry effects. No historical rewrite.
+        if (!row) return Response.json({ ok: true, skipped: "unchanged attempt" });
 
-        if (type === "end-of-call-report" && (row?.lead_id || row?.contact_id)) {
+        if (terminalEvent && (row?.lead_id || row?.contact_id)) {
           const { error: actErr } = await sb.from("activities").insert({
             workspace_id: row.workspace_id,
             // Dono = quem iniciou a ligação (o workspace não é usuário: violava a FK).
@@ -227,12 +247,11 @@ export const Route = createFileRoute("/api/public/hooks/vapi")({
           );
         }
 
-        // Re-enfileira se o motivo não indica conversa real (silence, no-answer, error...).
+        // Preserve retries only for explicit connection failures in a running
+        // campaign. Machines, relayed refusals and unknown outcomes never retry.
         let requeued = false;
-        const isFinal =
-          updates.status === "completed" ||
-          ["failed", "no_answer", "busy"].includes(String(updates.status ?? ""));
-        if (isFinal) {
+        const isFinal = terminalEvent;
+        if (isFinal && classification?.outcome === "failed") {
           requeued = await maybeRequeueAttempt(
             row,
             (updates.ended_reason as string | undefined) ?? null,
@@ -240,10 +259,12 @@ export const Route = createFileRoute("/api/public/hooks/vapi")({
         }
         if (isFinal && row?.id) {
           // WhatsApp de apoio (best-effort; nunca derruba o retorno da Vapi).
-          const { sendCallFollowup } = await import("@/lib/prospecting-call-followup.server");
-          await sendCallFollowup(row.id as string).catch((e) =>
-            console.error("[vapi-hook] followup", e),
-          );
+          if (!classification?.declined) {
+            const { sendCallFollowup } = await import("@/lib/prospecting-call-followup.server");
+            await sendCallFollowup(row.id as string).catch((e) =>
+              console.error("[vapi-hook] followup", e),
+            );
+          }
           const { sendMeetingWhatsApp } =
             await import("@/lib/prospecting/calls/voice-booking.server");
           await sendMeetingWhatsApp(row.id as string).catch((e) =>

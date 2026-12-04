@@ -145,10 +145,11 @@ export async function startVapiCall(opts: {
   const leadName = [lead.first_name, lead.last_name].filter(Boolean).join(" ").trim();
   const {
     firstNameOf,
-    VOICE_CONVERSATION_RULES,
-    voiceIdleMessagePlan,
+    buildVoiceConversationPrompt,
+    voiceScreeningAssistantConfig,
+    voiceScreeningTools,
     voiceAnalysisPlan,
-    voiceVoicemailDetection,
+    VOICE_END_CALL_PHRASES,
   } = await import("@/lib/prospecting/calls/voice-conversation-rules");
   const ctx = {
     lead: {
@@ -159,7 +160,8 @@ export async function startVapiCall(opts: {
     },
   };
   const renderedFirst = renderTemplate(script.first_message ?? "", ctx);
-  const renderedPrompt = renderTemplate(script.system_prompt ?? "", ctx) + VOICE_CONVERSATION_RULES;
+  const renderedPrompt =
+    renderTemplate(script.system_prompt ?? "", ctx) + buildVoiceConversationPrompt(renderedFirst);
   const voiceId =
     (script.voice_id as string | null) ?? (cfg?.default_voice_id as string | undefined);
 
@@ -170,23 +172,10 @@ export async function startVapiCall(opts: {
       model: (cfg?.llm_model as string) ?? "gpt-4o-mini",
       messages: [{ role: "system", content: renderedPrompt }],
     },
-    firstMessage: renderedFirst,
-    firstMessageMode: "assistant-speaks-first",
+    ...voiceScreeningAssistantConfig,
     maxDurationSeconds: (cfg?.max_duration_seconds as number) ?? 600,
-    // Let the assistant hang up right after saying goodbye instead of waiting on silence.
-    endCallFunctionEnabled: true,
-    endCallPhrases: [
-      "tenha um ótimo dia",
-      "tenha uma ótima semana",
-      "até mais",
-      "tchau",
-      "até logo",
-    ],
-    // Pergunta "Você ainda está aí?" após 10 s; só encerra depois das tentativas.
-    messagePlan: voiceIdleMessagePlan,
+    endCallPhrases: VOICE_END_CALL_PHRASES,
     analysisPlan: voiceAnalysisPlan,
-    voicemailDetection: voiceVoicemailDetection,
-    silenceTimeoutSeconds: 35,
     // Force Portuguese (Brazil) transcription so the model understands pt-BR audio.
     transcriber: { provider: "deepgram", model: "nova-2", language: "pt-BR" },
   };
@@ -218,14 +207,17 @@ export async function startVapiCall(opts: {
   }
   const { VOICE_BOOKING_PROMPT, voiceBookingTools } =
     await import("@/lib/prospecting/calls/voice-booking");
-  const withTools = (secret: string | undefined): Record<string, unknown> =>
-    bookingEnabled
-      ? {
-          ...(assistant.model as Record<string, unknown>),
-          messages: [{ role: "system", content: renderedPrompt + VOICE_BOOKING_PROMPT }],
-          tools: voiceBookingTools(`${baseUrl}/api/public/hooks/vapi`, secret),
-        }
-      : (assistant.model as Record<string, unknown>);
+  const withTools = (secret: string | undefined): Record<string, unknown> => ({
+    ...(assistant.model as Record<string, unknown>),
+    messages: [
+      { role: "system", content: renderedPrompt + (bookingEnabled ? VOICE_BOOKING_PROMPT : "") },
+    ],
+    // A detecção contextual de caixa postal continua disponível sem agendamento.
+    tools: [
+      ...voiceScreeningTools(),
+      ...(bookingEnabled ? voiceBookingTools(`${baseUrl}/api/public/hooks/vapi`, secret) : []),
+    ],
+  });
 
   // Body actually sent to Vapi (includes the real secret).
   const outgoingAssistant: Record<string, unknown> = {

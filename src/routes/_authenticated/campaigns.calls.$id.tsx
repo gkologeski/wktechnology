@@ -1,6 +1,11 @@
 import { SignatureStatusBadge } from "@/components/contracts/signature-status-indicator";
 import { CallRecordingAudio } from "@/components/voice/call-recording-audio";
 import {
+  callAttemptOutcome,
+  voiceCallOutcomeLabels,
+  voiceVariantStats,
+} from "@/lib/prospecting/calls/voice-call-metrics";
+import {
   selectRecentCalls,
   callStatusView,
   callEndedReasonLabel,
@@ -153,22 +158,7 @@ function CampaignDetailPage() {
   }, [id]);
 
   // Stats per variant — MUST be declared before any early return to keep hook order stable
-  const stats = useMemo(() => {
-    const byVariant: Record<
-      string,
-      { total: number; answered: number; success: number; durations: number[] }
-    > = {};
-    for (const a of attempts) {
-      const key = a.variant_id ?? "none";
-      const s = (byVariant[key] ??= { total: 0, answered: 0, success: 0, durations: [] });
-      s.total += 1;
-      if (a.status === "completed") s.answered += 1;
-      if (a.success_evaluation && a.success_evaluation.toLowerCase().includes("success"))
-        s.success += 1;
-      if (a.duration_seconds) s.durations.push(a.duration_seconds);
-    }
-    return byVariant;
-  }, [attempts]);
+  const stats = useMemo(() => voiceVariantStats(attempts), [attempts]);
   // Chamadas recentes = já discadas (fila em espera fica fora), mais recentes primeiro.
   const recentCalls = useMemo(() => selectRecentCalls(attempts), [attempts]);
 
@@ -850,6 +840,10 @@ function CampaignDetailPage() {
       <Card>
         <CardHeader>
           <CardTitle>Resultados por variante</CardTitle>
+          <p className="text-xs text-muted-foreground">
+            Chamadas carregadas nesta tela. Apenas conversas com evidência de pessoa entram no
+            atendimento humano; triagem, caixa postal e casos sem confirmação ficam fora.
+          </p>
         </CardHeader>
         <CardContent>
           {Object.keys(stats).length === 0 ? (
@@ -860,8 +854,8 @@ function CampaignDetailPage() {
                 <tr>
                   <th className="text-left p-2">Variante</th>
                   <th className="text-right p-2">Chamadas</th>
-                  <th className="text-right p-2">Atendidas</th>
-                  <th className="text-right p-2">Sucesso</th>
+                  <th className="text-right p-2">Conversas humanas</th>
+                  <th className="text-right p-2">Objetivo atingido</th>
                   <th className="text-right p-2">Duração média</th>
                 </tr>
               </thead>
@@ -908,6 +902,7 @@ function CampaignDetailPage() {
             <div className="space-y-3">
               {recentCalls.map((a) => {
                 const view = callStatusView(a.status, a.ended_reason);
+                const outcome = callAttemptOutcome(a);
                 return (
                   <details
                     key={a.id}
@@ -924,6 +919,9 @@ function CampaignDetailPage() {
                   >
                     <summary className="cursor-pointer flex items-center gap-2">
                       <SignatureStatusBadge tone={view.tone}>{view.label}</SignatureStatusBadge>
+                      {outcome && (
+                        <Badge variant="outline">{voiceCallOutcomeLabels[outcome.outcome]}</Badge>
+                      )}
                       <span className="font-medium">{scriptName(a.script_id)}</span>
                       <span className="text-xs text-muted-foreground truncate flex-1">
                         {callEndedReasonLabel(a.ended_reason) ??
@@ -958,6 +956,13 @@ function CampaignDetailPage() {
                         <CallRecordingAudio attemptId={a.id} />
                       )}
                       <div className="grid grid-cols-2 gap-2">
+                        {outcome && (
+                          <div className="col-span-2">
+                            <span className="text-muted-foreground">Resultado do atendimento:</span>{" "}
+                            {voiceCallOutcomeLabels[outcome.outcome]}
+                            {outcome.screeningDetected && " · Passou por triagem automática"}
+                          </div>
+                        )}
                         <div>
                           <span className="text-muted-foreground">Vapi call ID:</span>{" "}
                           <code>{a.vapi_call_id ?? "—"}</code>
@@ -967,7 +972,7 @@ function CampaignDetailPage() {
                           {new Date(a.created_at).toLocaleString()}
                         </div>
                         <div className="col-span-2">
-                          <span className="text-muted-foreground">Ended reason:</span>{" "}
+                          <span className="text-muted-foreground">Motivo do encerramento:</span>{" "}
                           {a.ended_reason ?? "—"}
                         </div>
                         <div className="col-span-2">
@@ -987,6 +992,14 @@ function CampaignDetailPage() {
                         <div>
                           <div className="text-muted-foreground mb-1">Resumo</div>
                           <div className="whitespace-pre-wrap">{a.summary}</div>
+                        </div>
+                      )}
+                      {a.transcript && openCalls.has(a.id) && (
+                        <div>
+                          <div className="text-muted-foreground mb-1">Transcrição</div>
+                          <div className="whitespace-pre-wrap max-h-64 overflow-y-auto">
+                            {a.transcript}
+                          </div>
                         </div>
                       )}
                       <div>
