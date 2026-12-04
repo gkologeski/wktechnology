@@ -85,19 +85,6 @@ describe("encerramento nativo controlado pelo contexto", () => {
     first[0].messages[0].content = "alteração local";
     expect(second[0].messages[0].content).toBe("");
   });
-
-  it("mantém a descrição candidata no nível nativo sem criar função ou servidor", () => {
-    const tool = voiceScreeningTools()[0];
-    expect(tool.description).toContain("actual voicemail");
-    expect(tool.description).toContain("keypad IVR menu");
-    expect(tool.description).toContain("confirmed human goodbye");
-    expect(tool.description).toContain("Do not end screening name/reason requests");
-    expect(tool.description).toContain("human questions");
-    expect(tool.description).toContain("same turn as a WhatsApp preference acknowledgment");
-    expect(tool).not.toHaveProperty("function");
-    expect(tool).not.toHaveProperty("server");
-    expect(tool.messages).toEqual([{ type: "request-start", content: "" }]);
-  });
 });
 
 describe("VOZ-HUMANO-URA", () => {

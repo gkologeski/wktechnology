@@ -79,10 +79,6 @@ export function voiceScreeningTools() {
   return [
     {
       type: "endCall" as const,
-      // Descrição no nível nativo indicada pelo guia; validar preservação no provedor.
-      // https://docs.vapi.ai/tools/hang-up/configuration
-      description:
-        "Ends this call now for actual voicemail, a keypad IVR menu, or a confirmed human goodbye. Do not end screening name/reason requests, transfer holds, human questions, or the same turn as a WhatsApp preference acknowledgment. Invoke the tool; do not speak its name or parameters.",
       // O request-start vazio evita a despedida automática, inclusive após caixa postal.
       // https://docs.vapi.ai/tools/hang-up/configuration#set-the-goodbye-message
       messages: [{ type: "request-start" as const, content: "" }],
