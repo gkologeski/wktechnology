@@ -132,7 +132,12 @@ export const decideReconciliationSuggestions = createServerFn({ method: "POST" }
         ids: z.array(uuid).min(1).max(1000),
         action: z.enum(["confirm", "reject"]),
         note: z.string().max(2000).nullable(),
+        allowAlias: z.boolean().optional(),
       })
+      .refine(
+        (v) => !(v.action === "confirm" && v.allowAlias) || (v.note?.trim().length ?? 0) >= 5,
+        "Informe uma justificativa com pelo menos 5 caracteres para confirmar outra conta da mesma pessoa.",
+      )
       .parse(input),
   )
   .handler(async ({ context, data }) => {

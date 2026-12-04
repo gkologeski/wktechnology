@@ -24,7 +24,8 @@ import {
 } from "@/lib/projects/reconciliation.functions";
 import { PROVIDER_LABEL, type ReconProvider } from "@/lib/projects/reconciliation-labels";
 import { NoteDialog } from "./note-dialog";
-import { BATCH_LABEL, COUNT_LABEL, CRITERION_LABEL, MEMBER_LABEL } from "./recon-links-labels";
+import { BATCH_LABEL, MEMBER_LABEL, formatBatchCounts } from "./recon-links-labels";
+import { ReconSuggestionsSection, type BlockedNoticeItem } from "./recon-suggestions-section";
 
 function toggle(set: Set<string>, id: string, on: boolean) {
   const n = new Set(set);
@@ -33,8 +34,11 @@ function toggle(set: Set<string>, id: string, on: boolean) {
   return n;
 }
 
+type DecisionKind = "confirm" | "confirm_alias" | "reject";
+
 export function ReconLinksTab() {
   const { can } = usePermissions();
+  const canManage = can("techprojects.reconciliation.manage.workspace");
   const qc = useQueryClient();
   const get = useServerFn(getReconciliationLinks);
   const decide = useServerFn(decideReconciliationSuggestions);
@@ -43,19 +47,57 @@ export function ReconLinksTab() {
   const [selSugg, setSelSugg] = useState<Set<string>>(new Set());
   const [selPeople, setSelPeople] = useState<Set<string>>(new Set());
   const [selProjects, setSelProjects] = useState<Set<string>>(new Set());
-  const [decision, setDecision] = useState<"confirm" | "reject" | null>(null);
+  const [decision, setDecision] = useState<DecisionKind | null>(null);
+  const [blockedNotice, setBlockedNotice] = useState<BlockedNoticeItem[]>([]);
   const done = (msg: string) => {
     toast.success(msg);
     void qc.invalidateQueries({ queryKey: ["recon-links"] });
     void qc.invalidateQueries({ queryKey: ["recon-overview"] });
+    void qc.invalidateQueries({ queryKey: ["recon-review-history"] });
   };
   const mDecide = useMutation({
-    mutationFn: (v: { action: "confirm" | "reject"; note: string | null }) =>
+    mutationFn: (v: { action: "confirm" | "reject"; allowAlias?: boolean; note: string | null }) =>
       decide({ data: { ids: [...selSugg], ...v } }),
-    onSuccess: () => {
-      setSelSugg(new Set());
+    onSuccess: (res, vars) => {
+      const blocked = res.blocked ?? [];
+      const byId = new Map((q.data?.suggestions ?? []).map((s) => [s.id, s]));
       setDecision(null);
-      done("Decisão registrada.");
+      if (blocked.length > 0) {
+        setBlockedNotice(
+          blocked.map((b) => {
+            const item = byId.get(b.id);
+            return {
+              id: b.id,
+              subjectName: item?.subjectName ?? "Sem nome",
+              candidateName: item?.candidateName ?? "Sem nome",
+              reason: b.reason,
+            };
+          }),
+        );
+        setSelSugg(new Set(blocked.map((b) => b.id)));
+      } else {
+        setBlockedNotice([]);
+        setSelSugg(new Set());
+      }
+      if (vars.action === "reject") {
+        done(`${res.rejected ?? 0} sugestões recusadas.`);
+        return;
+      }
+      const applied = res.applied ?? res.confirmed ?? 0;
+      const rowsLinked = res.rows_linked ?? 0;
+      if (applied > 0 && blocked.length > 0) {
+        done(
+          `${applied} confirmada(s) (${rowsLinked.toLocaleString("pt-BR")} registros ligados); ${blocked.length} bloqueada(s) por já terem outra conta ligada.`,
+        );
+      } else if (applied === 0 && blocked.length > 0) {
+        toast.warning(
+          `${blocked.length} sugestão(ões) bloqueada(s): a pessoa já está ligada a outra conta. Use "Confirmar como outra conta da mesma pessoa" com justificativa.`,
+        );
+      } else {
+        done(
+          `Decisão registrada (${applied} confirmada(s), ${rowsLinked.toLocaleString("pt-BR")} registros ligados).`,
+        );
+      }
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -74,6 +116,15 @@ export function ReconLinksTab() {
     () => (q.data?.suggestions ?? []).filter((s) => s.status === "suggested"),
     [q.data],
   );
+  const selectedPending = useMemo(
+    () => pending.filter((s) => selSugg.has(s.id)),
+    [pending, selSugg],
+  );
+  const selectedConflictCount = selectedPending.filter((s) => s.subjectOtherPerson !== null).length;
+  const selectedAliasCount = selectedPending.filter(
+    (s) => s.aliasOfUser !== null && s.subjectOtherPerson === null,
+  ).length;
+  const selectedNormalCount = selectedPending.length - selectedAliasCount - selectedConflictCount;
   if (!can("techprojects.reconciliation.view.workspace")) return null;
   if (q.isLoading) return <Skeletons.Card lines={8} />;
   if (q.isError || !q.data)
@@ -107,89 +158,42 @@ export function ReconLinksTab() {
         />
         {d.batches.length > 0 ? (
           <ul className="space-y-0.5 text-xs text-text-secondary">
-            {d.batches.slice(0, 6).map((b) => (
-              <li key={b.id}>
-                {new Date(b.created_at).toLocaleString("pt-BR", {
-                  dateStyle: "short",
-                  timeStyle: "short",
-                })}{" "}
-                · {BATCH_LABEL[b.kind] ?? b.kind} ·{" "}
-                {Object.entries((b.counts ?? {}) as Record<string, unknown>)
-                  .map(([k, v]) => `${Number(v).toLocaleString("pt-BR")} ${COUNT_LABEL[k] ?? k}`)
-                  .join(" · ")}
-              </li>
-            ))}
+            {d.batches.slice(0, 6).map((b) => {
+              const summary = formatBatchCounts((b.counts ?? {}) as Record<string, unknown>);
+              return (
+                <li key={b.id}>
+                  {new Date(b.created_at).toLocaleString("pt-BR", {
+                    dateStyle: "short",
+                    timeStyle: "short",
+                  })}{" "}
+                  · {BATCH_LABEL[b.kind] ?? b.kind}
+                  {summary ? ` · ${summary}` : ""}
+                </li>
+              );
+            })}
           </ul>
         ) : null}
       </section>
 
-      <section className="space-y-3">
-        <SectionHeader
-          title="Sugestões para revisão"
-          description="Mesmo nome ou e-mail repetido nunca vincula sozinho. Escolha um candidato por registro."
-        />
-        {selSugg.size > 0 ? (
-          <div className="flex gap-2" role="region" aria-label="Ações nas sugestões">
-            <Button size="sm" onClick={() => setDecision("confirm")}>
-              Confirmar {selSugg.size}
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => setDecision("reject")}>
-              Recusar {selSugg.size}
-            </Button>
-          </div>
-        ) : null}
-        {pending.length === 0 ? (
-          <EmptyState
-            compact
-            title="Nenhuma sugestão pendente"
-            description="Aplique os vínculos exatos para gerar sugestões."
-          />
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-8" />
-                <TableHead>Tipo</TableHead>
-                <TableHead>Registro</TableHead>
-                <TableHead>Candidato</TableHead>
-                <TableHead>Critério</TableHead>
-                <TableHead>Fonte</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {pending.map((s) => (
-                <TableRow key={s.id}>
-                  <TableCell>
-                    <Checkbox
-                      aria-label={`Selecionar sugestão para ${s.subjectName ?? "registro"}`}
-                      checked={selSugg.has(s.id)}
-                      onCheckedChange={(c) => setSelSugg((x) => toggle(x, s.id, Boolean(c)))}
-                    />
-                  </TableCell>
-                  <TableCell>{s.kind === "person" ? "Pessoa" : "Empresa"}</TableCell>
-                  <TableCell className="max-w-48 truncate">{s.subjectName ?? "Sem nome"}</TableCell>
-                  <TableCell className="max-w-48 truncate">
-                    {s.candidateName ?? "Sem nome"}
-                  </TableCell>
-                  <TableCell>{CRITERION_LABEL[s.criterion] ?? s.criterion}</TableCell>
-                  <TableCell>
-                    {s.provider === "erp"
-                      ? "Cadastro"
-                      : (PROVIDER_LABEL[s.provider as ReconProvider] ?? s.provider)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </section>
+      <ReconSuggestionsSection
+        pending={pending}
+        selected={selSugg}
+        canManage={canManage}
+        selectedNormalCount={selectedNormalCount}
+        selectedAliasCount={selectedAliasCount}
+        selectedConflictCount={selectedConflictCount}
+        blockedNotice={blockedNotice}
+        onToggle={(id, on) => setSelSugg((x) => toggle(x, id, on))}
+        onDismissBlocked={() => setBlockedNotice([])}
+        onDecide={(kind) => setDecision(kind)}
+      />
 
       <section className="space-y-3">
         <SectionHeader
           title="Profissionais dos apontamentos"
           description="Pessoa do cadastro ligada aos apontamentos de cada usuário."
           action={
-            selPeople.size > 0 ? (
+            selPeople.size > 0 && canManage ? (
               <Button
                 size="sm"
                 variant="outline"
@@ -251,7 +255,7 @@ export function ReconLinksTab() {
           title="Projetos e empresas"
           description="Empresa canônica do cliente de cada projeto."
           action={
-            selProjects.size > 0 ? (
+            selProjects.size > 0 && canManage ? (
               <Button
                 size="sm"
                 variant="outline"
@@ -297,15 +301,30 @@ export function ReconLinksTab() {
       <NoteDialog
         open={decision !== null}
         title={
-          decision === "confirm"
-            ? `Confirmar ${selSugg.size} sugestões`
-            : `Recusar ${selSugg.size} sugestões`
+          decision === "confirm_alias"
+            ? `Confirmar como outra conta da mesma pessoa (${selSugg.size})`
+            : decision === "confirm"
+              ? `Confirmar ${selSugg.size} sugestões`
+              : `Recusar ${selSugg.size} sugestões`
         }
-        description="A decisão fica registrada com seu nome. Confirmar liga só os campos de vínculo e pode ser desfeito."
-        requireNote={false}
+        description={
+          decision === "confirm_alias"
+            ? "Liga apenas os apontamentos ainda sem pessoa da conta sugerida, preservando todos os vínculos já existentes nas demais contas. Fica registrado em auditoria com seu nome e pode ser desfeito em Lotes assistidos."
+            : decision === "confirm" && selectedAliasCount > 0
+              ? `As sugestões válidas serão confirmadas. ${selectedAliasCount} sugestão(ões) cuja pessoa já está ligada a outra conta ficarão bloqueadas para confirmação explícita.`
+              : "A decisão fica registrada com seu nome. Confirmar liga só os campos de vínculo e pode ser desfeito."
+        }
+        requireNote={decision === "confirm_alias"}
         busy={mDecide.isPending}
         onCancel={() => setDecision(null)}
-        onConfirm={(note) => decision && mDecide.mutate({ action: decision, note })}
+        onConfirm={(note) => {
+          if (!decision) return;
+          if (decision === "confirm_alias") {
+            mDecide.mutate({ action: "confirm", allowAlias: true, note });
+          } else {
+            mDecide.mutate({ action: decision, allowAlias: false, note });
+          }
+        }}
       />
     </div>
   );

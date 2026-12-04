@@ -11326,8 +11326,91 @@
         "src/components/projects/reconciliation/recon-review-tab.tsx": "71991c8f9a5d31a7cf1a7ee13f1197fc4f083ab3a75e02873425416886c89aa1",
         "src/components/projects/reconciliation/reconciliation-page.tsx": "25da7387addc4932229b40d328440a7bc5b2eb79b7590f7c1cc613e59504702c",
         "src/routes/_authenticated/projects.settings.imports.reconciliation.tsx": "966939ad5c3e5e554d04a0a7f93150c9204a96dff8b2e66383957ca049a03d1d",
-        "src/components/projects/reconciliation/recon-links-tab.tsx": "50478ab8bad328d0bee3bff8155cb02d006482dfd90d0b6a535d850edc241672",
         "drizzle/migrations/0329_hiring_reconciliation_legacy_safety.sql": "5d790d2ea26ac1e2015bd63be2ea858d15288973a59dfbe8e25daddf1a7ed16d"
+      }
+    },
+    {
+      "id": "project-link-suggestions-alias",
+      "kind": "business",
+      "rationale": "Reconciliation suggestion reads and alias confirmations enforce techprojects.reconciliation view/manage via requireWorkPermission, active workspace admin and View-As read-only guard via requireReconAdmin, authenticated RPC execution via workRpc, and database-side work_area_authorize + project_recon_assert_admin with REVOKE FROM PUBLIC/anon.",
+      "resources": [
+        "techprojects.reconciliation"
+      ],
+      "actions": [
+        "view",
+        "manage"
+      ],
+      "scopes": [
+        "workspace"
+      ],
+      "permission_keys": [
+        "techprojects.reconciliation.view.workspace",
+        "techprojects.reconciliation.manage.workspace"
+      ],
+      "controls": [
+        {
+          "file": "src/lib/access-control/work-permission.middleware.ts",
+          "symbol": "requireWorkPermission"
+        },
+        {
+          "file": "src/lib/projects/reconciliation.server.ts",
+          "symbol": "requireReconAdmin"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "workRpc"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "usePermissions"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0529_project_link_suggestions_alias_support.sql",
+          "symbol": "project_link_suggestion_aliases"
+        },
+        {
+          "file": "drizzle/migrations/0529_project_link_suggestions_alias_support.sql",
+          "symbol": "project_link_suggestions_decide"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/projects/reconciliation-links-alias.test.ts",
+          "name": "links alias suggestion when active admin with permission confirms with justification"
+        },
+        "missing_permission": {
+          "file": "src/lib/projects/reconciliation-links-alias.test.ts",
+          "name": "denies suggestion decision when user lacks reconciliation permission key"
+        },
+        "explicit_deny": {
+          "file": "src/lib/projects/reconciliation-links-alias.test.ts",
+          "name": "denies suggestion decision when explicit deny rule applies"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/projects/reconciliation-links-alias.test.ts",
+          "name": "denies suggestion decision for a foreign workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/projects/reconciliation-links-alias.test.ts",
+          "name": "denies suggestion decision for an inactive workspace member"
+        }
+      },
+      "files": {
+        "drizzle/migrations/0529_project_link_suggestions_alias_support.sql": "c0b557e8f2d0af9f938834cc3edc15fb2e0ffaf9052db464819288a6661ef143",
+        "src/lib/projects/reconciliation-links.server.ts": "6d5d472b6994e7dfec688a5093f3de3951364818c0e4ff44887e449d9b8d9124",
+        "src/lib/projects/reconciliation.functions.ts": "8be9fc61178ac99e057e2a109d4618737e9e698d2852b7761506cd2b2caf3d59",
+        "src/components/projects/reconciliation/recon-links-tab.tsx": "3f85ba2c6d3498531d35552b5c8bbb3f0b6f4cb3fe44fe0d3180d9c95ecf8d1e",
+        "src/components/projects/reconciliation/recon-suggestions-section.tsx": "47fb91d0153d63a8c901880470e8c5955b23bfb95c4fc410bbbf9126c038bb6e"
+      }
+    },
+    {
+      "id": "project-link-suggestions-presentation",
+      "kind": "presentation",
+      "rationale": "Pure labels and date/alias/batch formatters; no I/O, actions, queries, mutations or permission decisions.",
+      "files": {
+        "src/components/projects/reconciliation/recon-links-labels.ts": "b79184a5e55a932f72b61c1e4a48668ba0b31e735be17c2d651886c34d14b810"
       }
     },
     {
@@ -12663,9 +12746,9 @@
     {
       "id": "whatsapp-cloud-database-types",
       "kind": "presentation",
-      "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; 0527 adds type declarations for private service_role-only Clockify backup/force/undo objects; 0528 adds type declarations for private service_role-only Jibble backup/force-return/undo objects; declarations do not grant EXECUTE or bypass RLS.",
+      "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; 0527 adds type declarations for private service_role-only Clockify backup/force/undo objects; 0528 adds type declarations for private service_role-only Jibble backup/force-return/undo objects; 0529 adds type declarations for reconciliation suggestion alias RPCs (project_link_suggestion_aliases and p_allow_alias on project_link_suggestions_decide); declarations do not grant EXECUTE or bypass RLS.",
       "files": {
-        "src/integrations/supabase/types.ts": "381d9eaa306f608a9372432e3a643d12e9b43f0383bc7e5c12598cbe7f68250b"
+        "src/integrations/supabase/types.ts": "f79006bedd6aecc53b3585485531b2640be39d6f955c9080aa7ab469fccd1fe2"
       }
     },
     {

@@ -1,6 +1,21 @@
 // Vínculos canônicos da conciliação (server-only). Gravação só por funções do banco
 // que conferem admin ativo e Ver Como; leitura pelo cliente do usuário (RLS).
+import { workRpc } from "@/lib/access-control/work-core.server";
 import { fail, type Db, type ReconCtx } from "./reconciliation.server";
+
+type AliasRpcRow = {
+  suggestion_id: string;
+  subject_unlinked_entries: number | null;
+  subject_other_person_id: string | null;
+  subject_other_person_name: string | null;
+  alias_user_id: string | null;
+  alias_user_name: string | null;
+  alias_member_status: string | null;
+  alias_entries: number | null;
+  alias_min_date: string | null;
+  alias_max_date: string | null;
+  alias_users_count: number | null;
+};
 
 export async function applyExactLinks(supabase: Db, ctx: ReconCtx) {
   const { data, error } = await supabase.rpc("project_links_apply_exact", {
@@ -10,7 +25,32 @@ export async function applyExactLinks(supabase: Db, ctx: ReconCtx) {
   return data as Record<string, number | string>;
 }
 
+export type SuggestionAliasInfo = {
+  userId: string;
+  userName: string | null;
+  memberStatus: string | null;
+  entries: number;
+  minDate: string | null;
+  maxDate: string | null;
+  totalAccounts: number;
+};
+
+export type SuggestionBlockedItem = {
+  id: string;
+  reason: string;
+};
+
+export type DecideSuggestionsResult = {
+  confirmed?: number;
+  applied?: number;
+  rows_linked?: number;
+  rejected?: number;
+  blocked?: SuggestionBlockedItem[];
+  batch_id?: string | null;
+};
+
 export async function loadLinks(supabase: Db, ctx: ReconCtx) {
+  let aliasRows: AliasRpcRow[] = [];
   const [people, sugg, projects, batches] = await Promise.all([
     supabase.rpc("project_link_people_overview", { p_ws: ctx.workspaceId }),
     supabase
@@ -32,8 +72,41 @@ export async function loadLinks(supabase: Db, ctx: ReconCtx) {
       .order("created_at", { ascending: false })
       .limit(20),
   ]);
+  try {
+    aliasRows =
+      (await workRpc<AliasRpcRow[] | null>(supabase, "project_link_suggestion_aliases", {
+        p_ws: ctx.workspaceId,
+      })) ?? [];
+  } catch (e) {
+    fail("Não foi possível carregar os vínculos", e instanceof Error ? e : { message: String(e) });
+  }
   const err = people.error ?? sugg.error ?? projects.error ?? batches.error;
   if (err) fail("Não foi possível carregar os vínculos", err);
+  const aliasBySuggestion = new Map(
+    aliasRows.map((row) => [
+      row.suggestion_id,
+      {
+        unlinkedEntries: Number(row.subject_unlinked_entries ?? 0),
+        subjectOtherPerson: row.subject_other_person_id
+          ? {
+              id: row.subject_other_person_id,
+              name: row.subject_other_person_name ?? null,
+            }
+          : null,
+        aliasOfUser: row.alias_user_id
+          ? ({
+              userId: row.alias_user_id,
+              userName: row.alias_user_name ?? null,
+              memberStatus: row.alias_member_status ?? null,
+              entries: Number(row.alias_entries ?? 0),
+              minDate: row.alias_min_date ?? null,
+              maxDate: row.alias_max_date ?? null,
+              totalAccounts: Number(row.alias_users_count ?? 1),
+            } satisfies SuggestionAliasInfo)
+          : null,
+      },
+    ]),
+  );
   const personIds = new Set<string>();
   const companyIds = new Set<string>();
   for (const s of sugg.data ?? [])
@@ -82,17 +155,23 @@ export async function loadLinks(supabase: Db, ctx: ReconCtx) {
       companyId: p.company_id,
       companyName: p.company_id ? (companyName.get(p.company_id) ?? null) : null,
     })),
-    suggestions: (sugg.data ?? []).map((s) => ({
-      ...s,
-      subjectName:
-        s.kind === "person"
-          ? (userName.get(s.subject_id) ?? null)
-          : (projectName.get(s.subject_id) ?? null),
-      candidateName:
-        s.kind === "person"
-          ? (personName.get(s.candidate_id) ?? null)
-          : (companyName.get(s.candidate_id) ?? null),
-    })),
+    suggestions: (sugg.data ?? []).map((s) => {
+      const meta = s.kind === "person" ? aliasBySuggestion.get(s.id) : undefined;
+      return {
+        ...s,
+        subjectName:
+          s.kind === "person"
+            ? (userName.get(s.subject_id) ?? null)
+            : (projectName.get(s.subject_id) ?? null),
+        candidateName:
+          s.kind === "person"
+            ? (personName.get(s.candidate_id) ?? null)
+            : (companyName.get(s.candidate_id) ?? null),
+        unlinkedEntries: meta?.unlinkedEntries ?? 0,
+        subjectOtherPerson: meta?.subjectOtherPerson ?? null,
+        aliasOfUser: meta?.aliasOfUser ?? null,
+      };
+    }),
     batches: batches.data ?? [],
   };
 }
@@ -100,16 +179,29 @@ export async function loadLinks(supabase: Db, ctx: ReconCtx) {
 export async function decideSuggestions(
   supabase: Db,
   ctx: ReconCtx,
-  input: { ids: string[]; action: "confirm" | "reject"; note: string | null },
-) {
-  const { data, error } = await supabase.rpc("project_link_suggestions_decide", {
-    p_ws: ctx.workspaceId,
-    p_ids: input.ids,
-    p_action: input.action,
-    p_note: input.note ?? "",
-  });
-  if (error) fail("Não foi possível registrar a decisão", error);
-  return data as Record<string, number | string>;
+  input: {
+    ids: string[];
+    action: "confirm" | "reject";
+    note: string | null;
+    allowAlias?: boolean;
+  },
+): Promise<DecideSuggestionsResult> {
+  try {
+    const data = await workRpc<DecideSuggestionsResult | null>(
+      supabase,
+      "project_link_suggestions_decide",
+      {
+        p_ws: ctx.workspaceId,
+        p_ids: input.ids,
+        p_action: input.action,
+        p_note: input.note ?? "",
+        p_allow_alias: Boolean(input.allowAlias),
+      },
+    );
+    return data ?? {};
+  } catch (e) {
+    fail("Não foi possível registrar a decisão", e instanceof Error ? e : { message: String(e) });
+  }
 }
 
 export async function revertLinks(

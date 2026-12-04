@@ -44635,9 +44635,26 @@ export type Database = {
         Args: { batch: string; w: string }
         Returns: Json
       }
+      project_link_suggestion_aliases: {
+        Args: { p_ws: string }
+        Returns: {
+          alias_entries: number
+          alias_max_date: string
+          alias_member_status: string
+          alias_min_date: string
+          alias_user_id: string
+          alias_user_name: string
+          alias_users_count: number
+          subject_other_person_id: string
+          subject_other_person_name: string
+          subject_unlinked_entries: number
+          suggestion_id: string
+        }[]
+      }
       project_link_suggestions_decide: {
         Args: {
           p_action: string
+          p_allow_alias?: boolean
           p_ids: string[]
           p_note: string
           p_ws: string
