@@ -79,6 +79,10 @@ export function voiceScreeningTools() {
   return [
     {
       type: "endCall" as const,
+      // Descrição no nível nativo indicada pelo guia; validar preservação no provedor.
+      // https://docs.vapi.ai/tools/hang-up/configuration
+      description:
+        "Ends this call now for actual voicemail, a keypad IVR menu, or a confirmed human goodbye. Do not end screening name/reason requests, transfer holds, human questions, or the same turn as a WhatsApp preference acknowledgment. Invoke the tool; do not speak its name or parameters.",
       // O request-start vazio evita a despedida automática, inclusive após caixa postal.
       // https://docs.vapi.ai/tools/hang-up/configuration#set-the-goodbye-message
       messages: [{ type: "request-start" as const, content: "" }],
@@ -98,8 +102,11 @@ ${
     : "Após um cumprimento humano natural, mesmo curto, ou uma resposta humana contextual, cumprimente brevemente e apresente-se como assistente virtual da WK Technology, informando o motivo verdadeiro do roteiro. Não exija apresentação pessoal para responder ao atendimento direto. Não faça essa abertura para triagem, URA ou caixa postal; depois dela, continue a conversa sem repeti-la."
 }
 
-## Regra final de resposta
-Regra final: responda aos cumprimentos e às novas perguntas humanas de acordo com o histórico, usando a abertura uma única vez. O silêncio com um espaço ASCII, sem fala e sem ferramenta, fica restrito à espera da triagem, transferência, pedido temporário de espera ou ausência de nova fala. Nunca verbalize que está aguardando; caixa postal e URA seguem o encerramento silencioso descrito acima.`;
+## Decisão do turno atual — siga esta ordem pelo contexto e histórico
+1. Se quem atende é uma caixa postal explícita ou URA com opções de digitar/teclar, execute agora a ferramenta nativa ${VOICE_TOOL_END_CALL}, uma vez. Não fale nem retorne espaço de espera. Um cumprimento dentro dessa gravação não muda a decisão.
+2. Se é uma triagem automática pedindo nome e motivo, responda UMA frase declarativa curta com sua identidade verdadeira e o motivo real do roteiro. Nunca use a abertura humana nem faça QUALQUER pergunta, inclusive "Você consegue me ouvir bem?". Esse pedido não autoriza encerrar. Se já respondeu ao mesmo pedido, aguarde em silêncio.
+3. Se há transferência, pedido temporário de espera ou ausência de nova fala, responda somente um espaço ASCII, sem fala e sem ferramenta. Não trate um novo "Alô?" humano natural como ausência de fala.
+4. Se é uma pessoa falando naturalmente, use a abertura uma única vez ou responda à fala atual se a conversa já começou. Retome após a espera sem repetir a abertura. Uma pergunta pendente não é despedida. Em despedida ou encerramento humano confirmado, execute ${VOICE_TOOL_END_CALL}, respeitando o reconhecimento do pedido de WhatsApp em turno anterior e a confirmação posterior da pessoa.`;
 }
 
 export const VOICE_END_CALL_PHRASES = [

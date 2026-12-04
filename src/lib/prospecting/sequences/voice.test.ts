@@ -7,10 +7,12 @@ import {
   reconcileSequenceVoice,
 } from "./voice.server";
 import type { RuntimeContext } from "./worker.server";
+import { voiceScreeningTools } from "../calls/voice-conversation-rules";
 vi.mock("@/lib/runtime-config.server", () => ({
   publicAppOrigin: () => "https://erp.example.test",
 }));
 const uuid = () => crypto.randomUUID();
+const TEST_PHONE = "+12025550123";
 function fixture(failure?: string) {
   const cfg = {
     sourceKey: uuid(),
@@ -38,7 +40,7 @@ function fixture(failure?: string) {
     },
     definition: newDefinition(),
     person: { entity: "contact", id: uuid() },
-    source: { email: null, phones: ["+5548991104003"] },
+    source: { email: null, phones: [TEST_PHONE] },
     signals: {
       optedOut: false,
       replied: false,
@@ -85,7 +87,7 @@ it("voice allowed actor reserves exact sender and persists receipt before activi
     expect.objectContaining({ redirect: "manual", signal: expect.any(AbortSignal) }),
   );
   const body = JSON.parse(vi.mocked(fetch).mock.calls[0][1]!.body as string);
-  expect(body.customer.number).toBe("+5548991104003");
+  expect(body.customer.number).toBe(TEST_PHONE);
   expect(body.assistant).toMatchObject({
     firstMessageMode: "assistant-waits-for-user",
     silenceTimeoutSeconds: 60,
@@ -94,9 +96,7 @@ it("voice allowed actor reserves exact sender and persists receipt before activi
   expect(body.assistant).not.toHaveProperty("firstMessage");
   expect(body.assistant).not.toHaveProperty("messagePlan");
   expect(body.assistant).not.toHaveProperty("endCallFunctionEnabled");
-  expect(body.assistant.model.tools).toEqual([
-    { type: "endCall", messages: [{ type: "request-start", content: "" }] },
-  ]);
+  expect(body.assistant.model.tools).toEqual(voiceScreeningTools());
   expect(body.metadata.techerpSequenceEffect).toBe(h.effect.id);
   expect(h.rpc.mock.calls.map(([name]) => name)).toEqual([
     "prospecting_sequence_voice_access",

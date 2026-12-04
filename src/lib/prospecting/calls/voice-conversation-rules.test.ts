@@ -85,6 +85,19 @@ describe("encerramento nativo controlado pelo contexto", () => {
     first[0].messages[0].content = "alteração local";
     expect(second[0].messages[0].content).toBe("");
   });
+
+  it("mantém a descrição candidata no nível nativo sem criar função ou servidor", () => {
+    const tool = voiceScreeningTools()[0];
+    expect(tool.description).toContain("actual voicemail");
+    expect(tool.description).toContain("keypad IVR menu");
+    expect(tool.description).toContain("confirmed human goodbye");
+    expect(tool.description).toContain("Do not end screening name/reason requests");
+    expect(tool.description).toContain("human questions");
+    expect(tool.description).toContain("same turn as a WhatsApp preference acknowledgment");
+    expect(tool).not.toHaveProperty("function");
+    expect(tool).not.toHaveProperty("server");
+    expect(tool.messages).toEqual([{ type: "request-start", content: "" }]);
+  });
 });
 
 describe("VOZ-HUMANO-URA", () => {
@@ -157,6 +170,21 @@ describe("VOZ-HUMANO-URA", () => {
     expect(prompt).not.toContain("Exemplos de controle");
     expect(prompt).not.toMatch(/\{\s*"(?:recebido|contexto|texto|ferramentas)"\s*:/);
     expect(prompt).not.toMatch(/"(?:recebido|contexto|texto|ferramentas)"\s*:/);
+  });
+
+  it("prioriza encerramento de máquina e resposta declarativa antes de espera ou abertura humana", () => {
+    const prompt = buildVoiceConversationPrompt("Olá, posso apresentar o motivo?");
+    const openingEnd = prompt.indexOf('Texto da abertura: "Olá, posso apresentar o motivo?"');
+    const decisions = prompt.split("## Decisão do turno atual")[1];
+    expect(prompt.indexOf("## Decisão do turno atual")).toBeGreaterThan(openingEnd);
+    const ordered = [...decisions.matchAll(/^([1-4])\. (.+)$/gm)];
+    expect(ordered.map((match) => match[1])).toEqual(["1", "2", "3", "4"]);
+    expect(ordered[0][2]).toContain(`execute agora a ferramenta nativa ${VOICE_TOOL_END_CALL}`);
+    expect(ordered[0][2]).toContain("Não fale nem retorne espaço de espera");
+    expect(ordered[1][2]).toContain("UMA frase declarativa curta");
+    expect(ordered[1][2]).toContain("Nunca use a abertura humana nem faça QUALQUER pergunta");
+    expect(ordered[2][2]).toContain("somente um espaço ASCII, sem fala e sem ferramenta");
+    expect(ordered[3][2]).toContain("confirmação posterior da pessoa");
   });
 
   it("encerra pela ferramenta real após despedida humana e protege perguntas ou espera", () => {
