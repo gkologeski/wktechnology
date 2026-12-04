@@ -8,7 +8,7 @@ route_pattern: /settings/voice-agent
 min_permission:
 audience: internal
 sort_order: 174
-version: 3
+version: 4
 is_published: true
 ---
 
@@ -37,9 +37,11 @@ A tela apresenta o resultado da consulta ou da ação descrita. Confira a confir
 
 Recurso techsales.prospecting_voice; é recurso de prospecção do TechSales, não provedor global de IA.
 
-O agente escuta antes de iniciar a abertura. Se uma triagem automática pedir nome e motivo da ligação, ele informa o nome configurado, identifica-se como assistente virtual da WK Technology e dá o motivo verdadeiro em uma frase curta. Aguarda o encaminhamento sem apresentar a oferta comercial à triagem. O roteiro começa somente quando uma pessoa entra na conversa.
+O agente escuta antes de iniciar a abertura. Um cumprimento natural, como "Alô?" ou "Oi", sem sinais de triagem, menu ou gravação, inicia o atendimento com a abertura configurada uma única vez. Na conversa, o agente responde às perguntas da pessoa e retoma o diálogo quando ela volta de uma pausa, sem repetir a abertura.
 
-Caixa postal confirmada encerra sem recado; recusa explícita encerra sem insistência. Um menu telefônico não é atendimento humano. Áudio ambíguo ou incompleto exige continuar ouvindo, sem presumir caixa postal ou pessoa.
+Se uma triagem automática pedir nome e motivo da ligação, ele informa o nome configurado, identifica-se como assistente virtual da WK Technology e dá o motivo verdadeiro em uma frase curta. Aguarda o encaminhamento sem apresentar a oferta comercial à triagem. A espera em silêncio fica restrita à triagem, transferência, pausa pedida pela pessoa e ausência de nova fala.
+
+Caixa postal confirmada encerra sem recado; recusa explícita encerra sem insistência. Um menu telefônico não é atendimento humano. Um "Alô" dentro de uma gravação que pede para deixar recado continua sendo caixa postal. Trechos de encaminhamento ambíguos ou incompletos exigem continuar ouvindo, sem presumir caixa postal ou pessoa. Responder a um cumprimento não comprova, por si só, uma conversa humana para as métricas.
 
 O limite de silêncio é de 60 segundos de inatividade, inclusive durante o encaminhamento. Ele não é uma duração total garantida para a triagem. A duração máxima da ligação continua sendo um limite separado. Não há pergunta automática aos 10 segundos. Esse comportamento não garante que o aparelho encaminhe a chamada nem que a pessoa atenda.
 
@@ -51,6 +53,7 @@ Em **Chamadas recentes**, confronte o motivo de término, a transcrição e a gr
 - Se o link ou registro estiver indisponível, retorne à origem para verificar o contexto; não altere tokens para procurar outros registros.
 - Em falha de gravação ou integração, verifique a mensagem antes de repetir. Não compartilhe senha, token ou dados pessoais em chamados.
 - Se a triagem não encaminhar, confira o áudio e a transcrição antes de ajustar o roteiro. Não confunda silêncio ou o fim da chamada com atendimento humano.
+- Se a chamada chegar diretamente ao iPhone, confira a configuração e se o remetente está salvo ou conhecido. A opção "Perguntar Motivo da Ligação" é destinada a números desconhecidos; atender uma chamada conhecida não valida essa triagem. Consulte a [orientação da Apple](https://support.apple.com/pt-br/111106).
 
 ## Relacionados
 

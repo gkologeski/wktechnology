@@ -8,7 +8,7 @@ route_pattern: /campaigns/calls/scripts
 min_permission: techsales.prospecting_scripts.view.workspace
 audience: internal
 sort_order: 409
-version: 7
+version: 8
 is_published: true
 ---
 
@@ -43,11 +43,13 @@ Roteiros em uso são arquivados, não excluídos. Abertura e prompt aceitam vari
 
 ## Regras fixas em toda ligação
 
-A IA sempre chama o cliente só pelo primeiro nome e escuta antes de falar. A mensagem de abertura e a oferta comercial só começam depois de atendimento humano.
+A IA sempre chama o cliente só pelo primeiro nome e escuta antes de falar. Um cumprimento natural, como "Alô?", "Oi" ou "Bom dia", sem sinais de gravação ou atendimento automático, inicia a abertura configurada uma única vez. Depois disso, a IA responde às perguntas da pessoa, inclusive nome ou confirmação de presença, sem repetir a abertura. Se a pessoa pedir uma pausa, a IA aguarda e retoma quando ela voltar a falar.
 
 Se uma triagem automática de iPhone/Android pedir nome e motivo, a IA informa seu nome configurado, identifica-se como assistente virtual da WK Technology e explica o motivo verdadeiro em uma frase curta. Não finge ser pessoa, não inventa relação anterior e não apresenta a oferta comercial à triagem. Após "aguarde" ou aviso de encaminhamento, permanece ouvindo até a pessoa entrar.
 
-Caixa postal confirmada encerra sem deixar recado. Um menu de URA ("digite 1") não é atendimento humano; o agente encerra sem conversar com o menu. Pedidos de nome e motivo ou avisos de encaminhamento da triagem não são caixa postal. Se a fala chegar cortada ou ambígua, a IA continua ouvindo em vez de classificar por uma palavra isolada.
+Caixa postal confirmada encerra sem deixar recado. Um menu de URA ("digite 1") não é atendimento humano; o agente encerra sem conversar com o menu. Pedidos de nome e motivo ou avisos de encaminhamento da triagem não são caixa postal. Trechos cortados ou ambíguos de encaminhamento exigem continuar ouvindo; um cumprimento dentro de uma gravação que pede para deixar mensagem continua sendo caixa postal.
+
+Evite instruções de roteiro que mandem ficar em silêncio até a despedida ou proíbam responder após uma confirmação. A espera silenciosa serve à triagem, à transferência, à pausa pedida pela pessoa e à ausência de nova fala; uma pergunta humana pede uma resposta pertinente.
 
 O encerramento por silêncio ocorre após 60 segundos de inatividade; não há pergunta automática aos 10 segundos. Esse limite não fixa a duração total da triagem e não garante encaminhamento ou atendimento. A duração máxima da ligação é um limite separado.
 

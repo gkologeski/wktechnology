@@ -33,12 +33,14 @@ describe("regras de conversa da voz", () => {
     const openingPosition = prompt.indexOf(JSON.stringify(firstMessage));
     expect(openingPosition).toBeGreaterThan(0);
     expect(prompt.slice(0, openingPosition)).toContain(
-      "Somente depois de confirmar uma pessoa real",
+      "Após um cumprimento humano natural, mesmo curto",
     );
     expect(prompt.slice(0, openingPosition)).toContain(
       "Não o leia para triagem, URA ou caixa postal",
     );
     expect(prompt).toContain("use este texto de abertura uma única vez");
+    expect(prompt).not.toContain("Somente depois de confirmar uma pessoa real");
+    expect(prompt).not.toContain("Na dúvida, permaneça em silêncio");
   });
 
   it("mantém identificação e motivo verdadeiros mesmo sem abertura configurada", () => {
@@ -142,18 +144,63 @@ describe("VOZ-HUMANO-URA", () => {
       .split("\n")
       .filter((line) => line.startsWith('{"recebido":'))
       .map(
-        (line) => JSON.parse(line) as { recebido: string; texto: string; ferramentas: string[] },
+        (line) =>
+          JSON.parse(line) as {
+            recebido: string;
+            contexto: string;
+            texto: string;
+            ferramentas: string[];
+          },
       );
-    expect(examples).toHaveLength(4);
-    for (const example of examples.slice(0, 3)) {
+    const waiting = examples.filter((example) => /triagem|transferência/.test(example.contexto));
+    expect(waiting).toHaveLength(3);
+    for (const example of waiting) {
       expect(example.texto.length).toBe(1);
       expect(example.texto.charCodeAt(0)).toBe(0x20);
       expect(example.ferramentas).toEqual([]);
     }
-    expect(examples[3].texto).toBe("Olá, Joice, posso explicar o motivo?");
     expect(prompt).toContain('Não diga "Aguardando em silêncio"');
     expect(prompt).toContain("Passagem do tempo não é nova fala");
     expect(prompt).toContain("sem fala e sem ferramenta");
+  });
+
+  it("distingue o primeiro Alô dos turnos humanos posteriores e da caixa postal", () => {
+    const opening = 'Bom dia, Joice.\nPosso explicar o motivo "desta ligação"?';
+    const prompt = buildVoiceConversationPrompt(opening);
+    const examples = prompt
+      .split("\n")
+      .filter((line) => line.startsWith('{"recebido":'))
+      .map(
+        (line) =>
+          JSON.parse(line) as {
+            recebido: string;
+            contexto: string;
+            texto: string;
+            ferramentas: string[];
+          },
+      );
+    const firstHello = examples.find(
+      (example) => example.recebido === "Alô?" && example.contexto.includes("atendimento direto"),
+    );
+    expect(firstHello).toMatchObject({ texto: opening, ferramentas: [] });
+
+    const ongoing = examples.filter((example) => example.contexto.includes("conversa humana"));
+    expect(ongoing.map((example) => example.recebido)).toEqual([
+      "Como é seu nome?",
+      "Alô?",
+      "Voltei, pode falar.",
+    ]);
+    for (const example of ongoing) {
+      expect(example.contexto).toContain("abertura já utilizada");
+      expect(example.texto.trim()).not.toBe("");
+      expect(example.texto).not.toBe(opening);
+      expect(example.ferramentas).toEqual([]);
+    }
+    const recordedHello = examples.find((example) =>
+      example.contexto.includes("caixa postal explícita"),
+    );
+    expect(recordedHello?.recebido).toMatch(/^Alô/);
+    expect(recordedHello).toMatchObject({ texto: "", ferramentas: [VOICE_TOOL_END_CALL] });
   });
 
   it("reconhece pedido humano de WhatsApp antes de desligar sem prometer ação não confirmada", () => {
