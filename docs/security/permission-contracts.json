@@ -35789,6 +35789,82 @@
       }
     },
     {
+      "id": "member-person-context-batch-visibility",
+      "kind": "business",
+      "resources": [
+        "techpeople.member_links",
+        "techpeople.people",
+        "system.members"
+      ],
+      "actions": [
+        "view",
+        "manage"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techpeople.member_links.view.workspace",
+        "techpeople.member_links.manage.workspace",
+        "techpeople.people.view.workspace",
+        "techpeople.people.view.own",
+        "system.members.view.workspace",
+        "system.members.manage.workspace"
+      ],
+      "rationale": "04/12/2026 BATCH-VISIBILITY-MEMBERS: member_person_context replaces its per-member visible_person loop with a single batched call to member_person_private.visible_people_by_ids(uuid, uuid[]), owned by the same non-login, non-bypassrls RLS subject (techerp_api_subject), with private ACL (revoked from PUBLIC/anon/authenticated/service_role), hash-pinned shared_field_mask_row verification, workspace-wide HR fast path and per-row hr_record_access fallback. Eliminates statement timeouts (>8s) on the Members page with 158+ linked members while preserving identical authorization, field masking, RLS, error codes and JSON response. No new permission key, GRANT, table/column, public token or write path.",
+      "files": {
+        "drizzle/migrations/0530_member_person_context_batch_visibility.sql": "366e3a196185d7a073eaee7e1bd5c8d30c9778e34e384109b430cbc932848aab"
+      },
+      "controls": [
+        {
+          "file": "src/lib/people/member-links.functions.ts",
+          "symbol": "getMemberPersonContext"
+        },
+        {
+          "file": "src/components/teams/member-person-link-dialog.tsx",
+          "symbol": "useMemberPersonContext"
+        },
+        {
+          "file": "src/lib/access-control/hr-records.server.ts",
+          "symbol": "assertHrRecordAccess"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0530_member_person_context_batch_visibility.sql",
+          "symbol": "member_person_private.visible_people_by_ids"
+        },
+        {
+          "file": "drizzle/migrations/0530_member_person_context_batch_visibility.sql",
+          "symbol": "public.member_person_context"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/people/member-person-links-postgres.test.ts",
+          "name": "batches member-link visibility under techerp_api_subject with identical HR and mask rules"
+        },
+        "missing_permission": {
+          "file": "src/lib/people/member-person-links-postgres.test.ts",
+          "name": "rejects a missing member-link permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/people/member-person-links-postgres.test.ts",
+          "name": "rejects an explicit permission deny"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/people/member-person-links-postgres.test.ts",
+          "name": "rejects another workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/people/member-person-links-postgres.test.ts",
+          "name": "rejects an inactive actor"
+        }
+      }
+    },
+    {
       "id": "people-allocations-public-column-select-grants",
       "kind": "business",
       "resources": [

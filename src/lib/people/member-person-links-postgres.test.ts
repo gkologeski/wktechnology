@@ -316,6 +316,9 @@ beforeAll(async () => {
   await db.unsafe(
     readFileSync("drizzle/migrations/0521_member_person_picker_visible_members_limit.sql", "utf8"),
   );
+  await db.unsafe(
+    readFileSync("drizzle/migrations/0530_member_person_context_batch_visibility.sql", "utf8"),
+  );
   // Keep the prior readers only inside this disposable fixture for equivalence.
   await db.unsafe("GRANT CREATE ON SCHEMA member_person_private TO techerp_api_subject");
   for (const [name, args] of [
@@ -1228,6 +1231,8 @@ it("bounds resolver work for 187 people 250 members and 2905 permission keys", a
     await tx`insert into people(id,workspace_id,owner_id,full_name) select ('60000000-1111-4111-8111-'||lpad(n::text,12,'0'))::uuid,${W},${A},'Pessoa escala '||lpad(n::text,4,'0') from generate_series(1,${187 - initial.people}) n`;
     for (let n = 1; n <= 7 - initial.links; n++)
       await tx`select member_person_private.set_identity(${W},${memberId(n + 16 - initial.active)},${personId(n)},'collaborator',${why},${A},'manual')`;
+    for (let n = 8 - initial.links; n <= 158 - initial.links; n++)
+      await tx`select member_person_private.set_identity(${W},${memberId(n + 16 - initial.active)},${personId(n)},'collaborator',${why},${A},'manual')`;
     await tx`insert into permissions(key) select 'scale.fixture.'||lpad(n::text,5,'0') from generate_series(1,${2905 - initial.keys}) n`;
     await tx.unsafe("SET LOCAL track_functions='all'");
     await login(tx);
@@ -1251,12 +1256,12 @@ it("bounds resolver work for 187 people 250 members and 2905 permission keys", a
     const result = await context(tx, null);
     const contextDurationMs = performance.now() - contextStart;
     expect(result.links).toHaveLength(250);
-    expect(result.links.filter((row: { person: unknown }) => row.person)).toHaveLength(7);
+    expect(result.links.filter((row: { person: unknown }) => row.person)).toHaveLength(158);
     expect(result.people).toHaveLength(187);
     expect(result.members).toHaveLength(200);
     const contextMaskCalls =
       (await trackedCalls(tx, "public.shared_field_mask_row(text,jsonb)")) - contextMaskBefore;
-    expect(contextMaskCalls).toBe(8);
+    expect(contextMaskCalls).toBe(2);
     expect(
       (await trackedCalls(tx, "public.hr_record_access(text,text,uuid)")) - contextFallbackBefore,
     ).toBe(0);
@@ -1304,7 +1309,7 @@ it("bounds resolver work for 187 people 250 members and 2905 permission keys", a
         people: 187,
         members: 250,
         permissionKeys: 2905,
-        linked: 7,
+        linked: 158,
         pickerMaskCalls: 1,
         contextMaskCalls,
         fallbackCalls: 0,
@@ -1341,4 +1346,51 @@ it("lists every member up to 200 and finds an account beyond the initial page", 
       .r;
     expect(found.members).toHaveLength(1);
     expect(found.members[0].label).toBe("Membro limite 0205");
+  }));
+
+it("batches member-link visibility under techerp_api_subject with identical HR and mask rules", async () =>
+  rollback(async (tx) => {
+    const meta = (
+      await tx`select r.rolname owner, p.prosecdef, p.proacl::text[] acl
+        from pg_proc p join pg_roles r on r.oid=p.proowner
+        where p.oid='member_person_private.visible_people_by_ids(uuid,uuid[])'::regprocedure`
+    )[0];
+    expect(meta).toMatchObject({ owner: "techerp_api_subject", prosecdef: true });
+    expect(
+      (
+        await tx`select has_function_privilege('authenticated','member_person_private.visible_people_by_ids(uuid,uuid[])','EXECUTE') r`
+      )[0].r,
+    ).toBe(false);
+    expect(
+      (
+        await tx`select has_function_privilege('anon','member_person_private.visible_people_by_ids(uuid,uuid[])','EXECUTE') r`
+      )[0].r,
+    ).toBe(false);
+    await login(tx);
+    await link(tx);
+    await tx.unsafe("RESET ROLE");
+    await tx`update people set owner_id=${V} where id=${P}`;
+    const role = await viewerRole(tx, [
+      VIEW,
+      "system.members.view.workspace",
+      "techpeople.people.view.own",
+    ]);
+    await login(tx, V);
+    const scoped = await context(tx, null);
+    const byMember = new Map(
+      (
+        scoped.links as { memberId: string; linkStatus: string; person: { id: string } | null }[]
+      ).map((row) => [row.memberId, row]),
+    );
+    expect(byMember.get(T)).toMatchObject({ linkStatus: "linked", person: { id: P } });
+    expect(byMember.get(H)).toMatchObject({ linkStatus: "unavailable", person: null });
+    await tx.unsafe("RESET ROLE");
+    await tx`insert into field_permission_rules(resource,field,mode,workspace_id,role_id) values('techpeople.people','full_name','masked',${W},${role})`;
+    await login(tx, V);
+    const masked = await context(tx, null);
+    const maskedT = (
+      masked.links as { memberId: string; linkStatus: string; person: unknown }[]
+    ).find((row) => row.memberId === T);
+    expect(maskedT).toMatchObject({ linkStatus: "unavailable", person: null });
+    expect(JSON.stringify(masked)).not.toContain("Pessoa disponível");
   }));
