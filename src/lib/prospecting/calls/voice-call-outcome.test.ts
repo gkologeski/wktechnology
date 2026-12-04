@@ -56,6 +56,118 @@ describe("voice call evidence", () => {
       humanSpoke: true,
     });
   });
+  it.each(["messages", "transcript"] as const)(
+    "recognizes the direct human conversation despite unknown/false analysis via %s",
+    (source) => {
+      const turns = [
+        ["Alô?", "Olá, sou a assistente virtual da WK Technology."],
+        ["Consigo ouvir sim.", "Obrigada. Estou ligando para apresentar nossos serviços."],
+        ["Como é seu nome?", "Sou a assistente virtual da WK Technology."],
+        ["Só um minuto por favor.", " "],
+        ["Alô voltei.", "Estou aqui, podemos continuar de onde paramos."],
+        ["Mais alguma coisa?", "Por enquanto era isso, obrigada pela atenção."],
+        ["Era só isso obrigado até logo.", ""],
+      ];
+      const messages = turns.flatMap(([remote, assistant]) => [
+        { role: "user", message: remote },
+        { role: "assistant", message: assistant },
+      ]);
+      const transcript = messages
+        .map((row) => `${row.role === "user" ? "User" : "AI"}: ${row.message}`)
+        .join("\n");
+      const result = classifyVoiceCallOutcome({
+        ...(source === "messages" ? { messages } : { transcript }),
+        analysis: { structuredData: { callOutcome: "unknown", humanSpoke: false } },
+        endedReason: "assistant-ended-call",
+      });
+      expect(result).toEqual({
+        outcome: "human",
+        humanSpoke: true,
+        screeningDetected: false,
+        declined: false,
+        attemptStatus: "completed",
+      });
+      expect(
+        classifyVoiceCallOutcome({
+          transcript,
+          summary: voiceOutcomeSummary(result),
+          savedAuditSummary: true,
+        }),
+      ).toEqual(result);
+    },
+  );
+  it.each([
+    "Consigo ouvir.",
+    "Consigo ouvir sim.",
+    "Eu consigo ouvir.",
+    "Consigo te ouvir sim.",
+    "Consigo ouvir você.",
+    "Estou ouvindo.",
+    "Eu estou ouvindo sim.",
+    "Estou te ouvindo.",
+    "Estou ouvindo você.",
+  ])("recognizes a complete remote hearing confirmation: %s", (utterance) => {
+    expect(
+      call(`User: ${utterance}`, "assistant-ended-call", {
+        structuredData: { callOutcome: "unknown", humanSpoke: false },
+      }),
+    ).toMatchObject({ outcome: "human", humanSpoke: true, attemptStatus: "completed" });
+  });
+  it.each(["desconhecido", "falha"])(
+    "does not let a saved %s audit marker override explicit remote hearing",
+    (label) => {
+      for (const utterance of ["Consigo ouvir sim.", "Estou ouvindo."])
+        expect(
+          classifyVoiceCallOutcome({
+            transcript: `User: ${utterance}`,
+            summary: `[Atendimento: ${label}; humano: não; triagem: não]`,
+            savedAuditSummary: true,
+          }),
+        ).toMatchObject({ outcome: "human", humanSpoke: true, attemptStatus: "completed" });
+    },
+  );
+  it.each([
+    ["A pessoa disse: consigo ouvir sim.", "screening_only"],
+    ["Aqui é a atendente virtual. Estou ouvindo.", "screening_only"],
+    ["Diga seu nome e motivo da ligação. Consigo ouvir sim.", "screening_only"],
+    ["Você acessou a caixa postal. A gravação diz: estou ouvindo.", "voicemail"],
+    ["Consigo ouvir sim. Deixe sua mensagem após o sinal.", "voicemail"],
+    ["Digite um para vendas ou dois para suporte. Estou ouvindo.", "ivr"],
+    ["Consigo ouvir sim. Tecle dois para suporte.", "ivr"],
+  ])("does not credit hearing words inside a machine turn: %s", (utterance, outcome) => {
+    expect(
+      call(`User: ${utterance}`, "assistant-ended-call", {
+        structuredData: { callOutcome: "unknown", humanSpoke: false },
+      }),
+    ).toMatchObject({ outcome, humanSpoke: false, attemptStatus: "no_answer" });
+  });
+  it.each([
+    "AI: Consigo ouvir sim. Estou ouvindo.",
+    "Consigo ouvir sim.",
+    "Estou ouvindo.",
+    "User: Alô?",
+    "User: Sim.",
+    "User: A gravação diz: consigo ouvir sim.",
+    'User: Não afirmei "estou ouvindo".',
+  ])("does not infer a human from unattributed or quoted hearing words: %s", (transcript) => {
+    expect(
+      call(transcript, "assistant-ended-call", {
+        structuredData: { callOutcome: "unknown", humanSpoke: false },
+      }),
+    ).toMatchObject({ outcome: "unknown", humanSpoke: false, attemptStatus: "failed" });
+  });
+  it("does not credit assistant hearing confirmations in structured messages", () => {
+    expect(
+      classifyVoiceCallOutcome({
+        messages: [
+          { role: "assistant", message: "Consigo ouvir sim. Estou ouvindo." },
+          { role: "user", message: "Alô?" },
+          { role: "user", message: "Sim." },
+        ],
+        analysis: { structuredData: { callOutcome: "unknown", humanSpoke: false } },
+      }),
+    ).toMatchObject({ outcome: "unknown", humanSpoke: false });
+  });
   it.each([
     "Meu nome é Bruno. Pode deixar uma mensagem no WhatsApp?",
     "Pode me deixar uma mensagem no WhatsApp, estou em reunião.",
