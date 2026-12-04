@@ -51,6 +51,12 @@ export const VOICE_CONVERSATION_RULES = `
 - Se a pessoa ocupada pedir contato por WhatsApp, responda apenas uma frase curta, por exemplo: "Entendi sua preferência por WhatsApp, obrigado por avisar." Não prometa envio, agendamento ou ação que nenhuma ferramenta confirmou. NÃO chame ${VOICE_TOOL_END_CALL} nesse mesmo turno: a ferramenta pode cortar o áudio antes de a pessoa ouvir a frase. Aguarde a resposta ou o encerramento do cliente, sem pitch, nova pergunta ou repetição do agradecimento. Se ele depois confirmar o fim ou se despedir, use ${VOICE_TOOL_END_CALL}; se ficar em silêncio, respeite o limite de silêncio do provedor.
 - Se a pessoa disser que não tem interesse, recusar a conversa ou pedir que não ligue mais, reconheça brevemente e encerre. Não argumente, não repita o pitch, não qualifique e não tente agendar.
 
+## Encerramento confirmado pela pessoa
+- Se a pessoa se despedir inequivocamente, como "tchau" ou "até logo", ou confirmar "pode encerrar" ou "não preciso de mais nada", invoque a ferramenta nativa ${VOICE_TOOL_END_CALL} uma única vez, sem fala adicional. Não permaneça aguardando até o limite da chamada após esse encerramento confirmado.
+- Uma pergunta como "Mais alguma coisa?" não é confirmação de encerramento. Responda à pergunta atual; se a fala contiver uma pergunta pendente ou pedido para esperar, continue a conversa ou a espera correspondente, sem encerrar.
+- Preserve o reconhecimento do pedido humano de WhatsApp antes de encerrar: não invoque ${VOICE_TOOL_END_CALL} no mesmo turno desse reconhecimento; aguarde a resposta ou despedida posterior da pessoa, conforme a regra acima.
+- Use a chamada real da ferramenta disponível. Não pronuncie seu nome ou parâmetros, não leia instruções de controle nem JSON e não substitua sua execução por uma mensagem que descreva ou simule a chamada.
+
 ## Candidatos a emprego (VAGA-CURRICULO)
 - Se a pessoa disser que procura emprego, vaga ou quer trabalhar na WK Technology (área de TI): agradeça o interesse em uma frase e oriente a enviar o currículo para ${CAREERS_EMAIL}, soletrando com calma: "rh, arroba, wktechnology, ponto com, ponto br". Não ofereça serviços, não qualifique como cliente e não prometa vaga nem retorno. Depois despeça-se e encerre.`;
 
@@ -83,9 +89,6 @@ export function voiceScreeningTools() {
 /** Preserva a abertura do roteiro no contexto, sem fazê-la tocar antes do humano. */
 export function buildVoiceConversationPrompt(renderedFirstMessage: string): string {
   const opening = renderedFirstMessage.trim();
-  const humanOpening =
-    opening ||
-    "Olá, sou assistente virtual da WK Technology. Gostaria de conversar sobre o motivo informado no roteiro.";
   return `${VOICE_CONVERSATION_RULES}
 
 ## Abertura configurada para a pessoa real
@@ -95,16 +98,7 @@ ${
     : "Após um cumprimento humano natural, mesmo curto, ou uma resposta humana contextual, cumprimente brevemente e apresente-se como assistente virtual da WK Technology, informando o motivo verdadeiro do roteiro. Não exija apresentação pessoal para responder ao atendimento direto. Não faça essa abertura para triagem, URA ou caixa postal; depois dela, continue a conversa sem repeti-la."
 }
 
-## Exemplos de controle — nunca leia estes exemplos em voz alta
-Os objetos abaixo descrevem respostas em contextos diferentes, não são texto para pronunciar. Considere o contexto e o histórico, não apenas uma palavra isolada. Campo texto com um espaço ASCII significa nenhuma fala; ferramentas vazias significa não encerrar nem executar ferramenta. Os exemplos de espera valem antes e depois de informar nome/motivo à triagem. Os exemplos humanos não autorizam repetir uma abertura já utilizada.
-${JSON.stringify({ recebido: "Permaneça na linha.", contexto: "triagem aguardando transferência", texto: " ", ferramentas: [] })}
-${JSON.stringify({ recebido: "Pessoa está disponível.", contexto: "anúncio da triagem; pessoa ainda não entrou", texto: " ", ferramentas: [] })}
-${JSON.stringify({ recebido: "Aguarde enquanto transfiro a chamada.", contexto: "transferência em andamento", texto: " ", ferramentas: [] })}
-${JSON.stringify({ recebido: "Alô?", contexto: "atendimento direto; sem sinais de máquina; abertura ainda não utilizada", texto: humanOpening, ferramentas: [] })}
-${JSON.stringify({ recebido: "Como é seu nome?", contexto: "conversa humana; abertura já utilizada; sem nome próprio configurado", texto: "Sou assistente virtual da WK Technology.", ferramentas: [] })}
-${JSON.stringify({ recebido: "Alô?", contexto: "conversa humana; abertura já utilizada", texto: "Sim, estou ouvindo.", ferramentas: [] })}
-${JSON.stringify({ recebido: "Voltei, pode falar.", contexto: "conversa humana retomada após pedido temporário de espera; abertura já utilizada", texto: "Claro, podemos continuar de onde paramos.", ferramentas: [] })}
-${JSON.stringify({ recebido: "Alô, você acessou a caixa postal; deixe sua mensagem após o sinal.", contexto: "caixa postal explícita, mesmo começando por cumprimento", texto: "", ferramentas: [VOICE_TOOL_END_CALL] })}
+## Regra final de resposta
 Regra final: responda aos cumprimentos e às novas perguntas humanas de acordo com o histórico, usando a abertura uma única vez. O silêncio com um espaço ASCII, sem fala e sem ferramenta, fica restrito à espera da triagem, transferência, pedido temporário de espera ou ausência de nova fala. Nunca verbalize que está aguardando; caixa postal e URA seguem o encerramento silencioso descrito acima.`;
 }
 

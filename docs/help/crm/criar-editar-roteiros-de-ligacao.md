@@ -51,6 +51,8 @@ Caixa postal confirmada encerra sem deixar recado. Um menu de URA ("digite 1") n
 
 Evite instruções de roteiro que mandem ficar em silêncio até a despedida ou proíbam responder após uma confirmação. A espera silenciosa serve à triagem, à transferência, à pausa pedida pela pessoa e à ausência de nova fala; uma pergunta humana pede uma resposta pertinente.
 
+A despedida clara ou a confirmação de encerramento pela pessoa finaliza a ligação. Uma pergunta como "Mais alguma coisa?" não encerra sozinha; o agente deve respondê-la. No pedido de contato por WhatsApp, a frase de reconhecimento é ouvida antes do encerramento, sem prometer um envio que não tenha sido confirmado.
+
 O encerramento por silêncio ocorre após 60 segundos de inatividade; não há pergunta automática aos 10 segundos. Esse limite não fixa a duração total da triagem e não garante encaminhamento ou atendimento. A duração máxima da ligação é um limite separado.
 
 Se a pessoa recusar a conversa ou pedir para não ligar, a IA encerra sem insistência. Se pedir "só 1 minuto" ou "rapidinho", a IA aguarda em silêncio. Se disser que está ocupada ou não pode falar agora, a IA pergunta brevemente se prefere outro horário, sem apresentar a proposta.

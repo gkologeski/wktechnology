@@ -140,67 +140,35 @@ describe("VOZ-HUMANO-URA", () => {
 
   it("em espera retorna só o espaço ASCII documentado, sem rubricas nem ferramentas", () => {
     const prompt = buildVoiceConversationPrompt("Olá, Joice, posso explicar o motivo?");
-    const examples = prompt
-      .split("\n")
-      .filter((line) => line.startsWith('{"recebido":'))
-      .map(
-        (line) =>
-          JSON.parse(line) as {
-            recebido: string;
-            contexto: string;
-            texto: string;
-            ferramentas: string[];
-          },
-      );
-    const waiting = examples.filter((example) => /triagem|transferência/.test(example.contexto));
-    expect(waiting).toHaveLength(3);
-    for (const example of waiting) {
-      expect(example.texto.length).toBe(1);
-      expect(example.texto.charCodeAt(0)).toBe(0x20);
-      expect(example.ferramentas).toEqual([]);
-    }
+    expect(prompt).toContain('UM espaço ASCII (U+0020), como " "');
+    expect(prompt).toContain("somente durante espera da triagem");
+    expect(prompt).toContain("Ela não é uma resposta para um cumprimento humano contextual");
     expect(prompt).toContain('Não diga "Aguardando em silêncio"');
     expect(prompt).toContain("Passagem do tempo não é nova fala");
     expect(prompt).toContain("sem fala e sem ferramenta");
   });
 
-  it("distingue o primeiro Alô dos turnos humanos posteriores e da caixa postal", () => {
+  it("preserva a abertura sem serializar objetos de controle no prompt falado", () => {
     const opening = 'Bom dia, Joice.\nPosso explicar o motivo "desta ligação"?';
     const prompt = buildVoiceConversationPrompt(opening);
-    const examples = prompt
-      .split("\n")
-      .filter((line) => line.startsWith('{"recebido":'))
-      .map(
-        (line) =>
-          JSON.parse(line) as {
-            recebido: string;
-            contexto: string;
-            texto: string;
-            ferramentas: string[];
-          },
-      );
-    const firstHello = examples.find(
-      (example) => example.recebido === "Alô?" && example.contexto.includes("atendimento direto"),
-    );
-    expect(firstHello).toMatchObject({ texto: opening, ferramentas: [] });
+    const renderedOpening = prompt.split("Texto da abertura: ")[1].split("\n")[0];
+    expect(JSON.parse(renderedOpening)).toBe(opening);
+    expect(prompt.match(/Texto da abertura:/g)).toHaveLength(1);
+    expect(prompt).not.toContain("Exemplos de controle");
+    expect(prompt).not.toMatch(/\{\s*"(?:recebido|contexto|texto|ferramentas)"\s*:/);
+    expect(prompt).not.toMatch(/"(?:recebido|contexto|texto|ferramentas)"\s*:/);
+  });
 
-    const ongoing = examples.filter((example) => example.contexto.includes("conversa humana"));
-    expect(ongoing.map((example) => example.recebido)).toEqual([
-      "Como é seu nome?",
-      "Alô?",
-      "Voltei, pode falar.",
-    ]);
-    for (const example of ongoing) {
-      expect(example.contexto).toContain("abertura já utilizada");
-      expect(example.texto.trim()).not.toBe("");
-      expect(example.texto).not.toBe(opening);
-      expect(example.ferramentas).toEqual([]);
-    }
-    const recordedHello = examples.find((example) =>
-      example.contexto.includes("caixa postal explícita"),
+  it("encerra pela ferramenta real após despedida humana e protege perguntas ou espera", () => {
+    const closing = ruleSection("Encerramento confirmado pela pessoa");
+    expect(closing).toContain(`invoque a ferramenta nativa ${voiceScreeningTools()[0].type}`);
+    expect(closing).toContain("uma única vez, sem fala adicional");
+    expect(closing).toContain('"Mais alguma coisa?" não é confirmação de encerramento');
+    expect(closing).toContain("pergunta pendente ou pedido para esperar");
+    expect(closing).toContain("não substitua sua execução por uma mensagem");
+    expect(closing).toContain(
+      `não invoque ${VOICE_TOOL_END_CALL} no mesmo turno desse reconhecimento`,
     );
-    expect(recordedHello?.recebido).toMatch(/^Alô/);
-    expect(recordedHello).toMatchObject({ texto: "", ferramentas: [VOICE_TOOL_END_CALL] });
   });
 
   it("reconhece pedido humano de WhatsApp antes de desligar sem prometer ação não confirmada", () => {

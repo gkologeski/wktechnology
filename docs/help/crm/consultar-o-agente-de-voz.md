@@ -43,6 +43,8 @@ Se uma triagem automática pedir nome e motivo da ligação, ele informa o nome 
 
 Caixa postal confirmada encerra sem recado; recusa explícita encerra sem insistência. Um menu telefônico não é atendimento humano. Um "Alô" dentro de uma gravação que pede para deixar recado continua sendo caixa postal. Trechos de encaminhamento ambíguos ou incompletos exigem continuar ouvindo, sem presumir caixa postal ou pessoa. Responder a um cumprimento não comprova, por si só, uma conversa humana para as métricas.
 
+Quando a pessoa se despede ou confirma que pode encerrar, o agente finaliza a ligação. Uma pergunta como "Mais alguma coisa?" pede uma resposta; um pedido de espera mantém a ligação aberta dentro dos limites configurados.
+
 O limite de silêncio é de 60 segundos de inatividade, inclusive durante o encaminhamento. Ele não é uma duração total garantida para a triagem. A duração máxima da ligação continua sendo um limite separado. Não há pergunta automática aos 10 segundos. Esse comportamento não garante que o aparelho encaminhe a chamada nem que a pessoa atenda.
 
 Em **Chamadas recentes**, confronte o motivo de término, a transcrição e a gravação disponíveis. **Concluída** (`completed`) não prova atendimento humano nem sucesso comercial.
