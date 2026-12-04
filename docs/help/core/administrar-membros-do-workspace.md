@@ -8,7 +8,7 @@ route_pattern: /settings/teams
 min_permission: system.members.view.workspace
 audience: internal
 sort_order: 171
-version: 4
+version: 5
 is_published: true
 ---
 # Administrar membros do workspace
@@ -23,9 +23,10 @@ is_published: true
 
 ## Passo a passo
 1. Abra Configurações > Pessoas & Acesso > Membros.
-2. Consulte os membros e a coluna **Pessoa no TechPeople**. Com a permissão específica, use **Configurar vínculo** para conferir o cadastro; "indisponível" não significa ausência de vínculo.
-3. Revise o usuário antes de convidar, editar ou desativar pelo controle disponível.
-4. Confira os efeitos da confirmação no diálogo de desativação.
+2. Use a barra de filtros acima da lista para localizar membros por nome ou e-mail, **papel**, **status de acesso** (Ativo, Inativo ou Convite pendente), **vínculo com pessoa**, **tipo de identidade** e **perfil de permissões**. Os filtros combinados ficam salvos no endereço da página e podem ser limpos em **Limpar filtros**.
+3. Consulte os membros e a coluna **Pessoa no TechPeople**. Com a permissão específica, use **Configurar vínculo** para conferir o cadastro; "indisponível" não significa ausência de vínculo. Se seu acesso não permitir consultar vínculos (ou houver falha na consulta), os filtros de vínculo e tipo de identidade permanecem desabilitados sem ocultar membros.
+4. Revise o usuário antes de convidar, editar ou desativar pelo controle disponível.
+5. Confira os efeitos da confirmação no diálogo de desativação.
 
 ## Pessoa vinculada e regra do workspace
 

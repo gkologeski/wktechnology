@@ -195,6 +195,14 @@
       }
     },
     {
+      "id": "teams-member-filters-pure",
+      "kind": "presentation",
+      "rationale": "Pure client-side filter and URL search-param parsing helpers for /settings/teams over rows already authorized by listTeamMembers and getMemberPersonContext. No database client, fetch, server function, route, credential, UI action or authorization boundary; link/kind filters are ignored whenever linksAvailable is false.",
+      "files": {
+        "src/lib/teams/member-filters.ts": "4a15e2bd0e4262c971a1ebe1d5a56a92781f1fb35dd2c1eaa178fc04bed8d268"
+      }
+    },
+    {
       "id": "gmail-token-free-checkpoint-orchestration",
       "kind": "presentation",
       "rationale": "Token-free dependency-injected collection and retry helpers. No database client, fetch, server function, route, credential, UI action or authorization; actual I/O and canonical grants belong to callers and queue RPCs. Unit tests cover paginated IDs, cutoff, history expiration and retry preservation.",
@@ -35352,7 +35360,7 @@
         "src/lib/people/people.functions.ts": "d5f8e78e12641468a11b7ba8f64f46f2bb8f09acf9950c341099b5175be6a453",
         "src/lib/teams/unlinked.functions.ts": "9c6538cac95f4a9bff9938f3defc37a3c9a7dd6d359546fd56617937ab9b1ab8",
         "src/routes/_authenticated/people.index.tsx": "e6abb4995aba7ef343ef0d933406a9263a89dd59421ff9b1bb4b4c71f865dc60",
-        "src/routes/_authenticated/settings.teams.tsx": "52f480bfbc9887a320786a0d4b11245007dc271dbeb3cc99f826c58b008e2408",
+        "src/routes/_authenticated/settings.teams.tsx": "fd5b5194a8780e302b4451d56658be23afe4059cb10049e84c381c4d368532e8",
         "drizzle/migrations/0516_workspace_member_people_links.sql": "389652e36ffd0e2db7b963cf808b2b9c4038e27fc00cae896f09f89a61f8e48b",
         "src/components/people/member-person-link-card.tsx": "10c9daca69755585836ada5af9e1588cb2230496a28403c9a89e8c9ac5410899",
         "src/components/teams/member-person-link-dialog.tsx": "4f92291653ab2f5b3aca0752b10f68aa6173cde2edbd0bc69a542436e133150a",

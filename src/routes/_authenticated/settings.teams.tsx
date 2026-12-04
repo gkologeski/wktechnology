@@ -27,6 +27,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { FilterBar } from "@/components/techhire/ui";
 import { Can } from "@/lib/access-control/use-permissions";
 import { MEMBERS_MANAGE } from "@/lib/access-control/admin-permission-keys";
 import { Input } from "@/components/ui/input";
@@ -72,7 +73,6 @@ import { toast } from "sonner";
 import {
   Trash2,
   UserPlus,
-  Search,
   ShieldCheck,
   ShieldAlert,
   User as UserIcon,
@@ -86,6 +86,7 @@ import {
   Link as LinkIcon,
   UserCheck,
   UserX,
+  X,
 } from "lucide-react";
 import { setWorkspaceMemberStatus } from "@/lib/integrations/hubspot-owners.functions";
 import {
@@ -113,17 +114,22 @@ import { ENT, PLAN_LABELS } from "@/lib/entitlements";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { UnlinkedAccountsCard } from "@/components/teams/unlinked-accounts-card";
 import { DeactivateMemberDialog } from "@/components/teams/deactivate-member-dialog";
+import {
+  filterTeamMembers,
+  hasActiveTeamMemberFilters,
+  MEMBER_LINK_FILTER_OPTIONS,
+  MEMBER_STATUS_FILTER_OPTIONS,
+  parseTeamMembersSearch,
+  toTeamMemberFilterState,
+  type MemberKindFilter,
+  type MemberLinkFilter,
+  type MemberRoleFilter,
+  type MemberStatusFilter,
+  type TeamMembersSearch,
+} from "@/lib/teams/member-filters";
 
 export const Route = createFileRoute("/_authenticated/settings/teams")({
-  validateSearch: (search: Record<string, unknown>): { memberLinkUserId?: string } => ({
-    memberLinkUserId:
-      typeof search.memberLinkUserId === "string" &&
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-        search.memberLinkUserId,
-      )
-        ? search.memberLinkUserId
-        : undefined,
-  }),
+  validateSearch: parseTeamMembersSearch,
   component: UsersPage,
 });
 
@@ -174,7 +180,12 @@ function UsersPage() {
   }, [routeSearch.memberLinkUserId]);
   const closePersonLink = () => {
     setPersonLinkTarget(null);
-    if (routeSearch.memberLinkUserId) void navigate({ search: {} });
+    if (routeSearch.memberLinkUserId) {
+      void navigate({
+        search: (prev) => ({ ...prev, memberLinkUserId: undefined }),
+        replace: true,
+      });
+    }
   };
   const canManagePersonLinks =
     !!memberLinks.current?.canManage &&
@@ -227,8 +238,29 @@ function UsersPage() {
     queryFn: () => listSetsFn(),
   });
 
-  const [query, setQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState<"all" | TeamRole>("all");
+  const filters = useMemo(() => toTeamMemberFilterState(routeSearch), [routeSearch]);
+  const updateSearch = (patch: Partial<TeamMembersSearch>) => {
+    void navigate({
+      search: (prev) => {
+        const next: TeamMembersSearch = { ...prev, ...patch };
+        if (!next.q) delete next.q;
+        if (!next.role) delete next.role;
+        if (!next.status) delete next.status;
+        if (!next.link) delete next.link;
+        if (!next.kind) delete next.kind;
+        if (!next.set) delete next.set;
+        if (!next.memberLinkUserId) delete next.memberLinkUserId;
+        return next;
+      },
+      replace: true,
+    });
+  };
+  const clearFilters = () => {
+    void navigate({
+      search: (prev) => (prev.memberLinkUserId ? { memberLinkUserId: prev.memberLinkUserId } : {}),
+      replace: true,
+    });
+  };
 
   // invite dialog
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -392,16 +424,42 @@ function UsersPage() {
     return s;
   }, [rows]);
 
+  const linksAvailable =
+    memberLinks.allowed && !memberLinks.q.isError && Boolean(memberLinks.current);
+  const memberLinkRows = memberLinks.current?.links;
+  const linksByMemberId = useMemo(
+    () => new Map((memberLinkRows ?? []).map((row) => [row.memberId, row])),
+    [memberLinkRows],
+  );
+  const filterablePermissionSets = useMemo(() => {
+    const assignedIds = new Set<string>();
+    for (const r of rows) {
+      for (const id of r.extra_set_ids) assignedIds.add(id);
+    }
+    return permissionSets.filter((s) => s.module !== "__bundle__" || assignedIds.has(s.id));
+  }, [permissionSets, rows]);
+
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return rows.filter((r) => {
-      if (roleFilter !== "all" && r.role !== roleFilter) return false;
-      if (!q) return true;
-      return (
-        (r.full_name || "").toLowerCase().includes(q) || (r.email || "").toLowerCase().includes(q)
-      );
-    });
-  }, [rows, query, roleFilter]);
+    return filterTeamMembers(rows, filters, { linksAvailable, linksByMemberId });
+  }, [rows, filters, linksAvailable, linksByMemberId]);
+
+  const hasFilters = hasActiveTeamMemberFilters(filters, linksAvailable);
+  const linkFiltersDisabledReason = !memberLinks.allowed
+    ? "Filtros de vínculo e tipo de identidade indisponíveis para seu acesso."
+    : memberLinks.q.isError
+      ? "Não foi possível consultar os vínculos; os filtros de vínculo e tipo foram desabilitados sem ocultar membros."
+      : !memberLinks.current
+        ? "Carregando vínculos para habilitar estes filtros…"
+        : null;
+
+  const setSelectValue =
+    filters.set === "all" ||
+    filters.set === "__none__" ||
+    filterablePermissionSets.some((s) => s.id === filters.set)
+      ? filters.set
+      : "all";
+
+  const filteredCountLabel = `${filtered.length} de ${rows.length} ${rows.length === 1 ? "membro" : "membros"}`;
 
   // Limite de usuários do plano.
   const ents = useEntitlements();
@@ -979,32 +1037,152 @@ function UsersPage() {
       <MemberPersonPolicyCard />
       {/* Table */}
       <Card>
-        <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 space-y-0">
-          <CardTitle className="text-base">Membros do workspace</CardTitle>
-          <div className="flex items-center gap-2">
-            <div className="relative">
-              <Search className="h-4 w-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder="Buscar por nome ou e-mail…"
-                className="pl-8 w-[240px]"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </div>
-            <Select value={roleFilter} onValueChange={(v) => setRoleFilter(v as "all" | TeamRole)}>
-              <SelectTrigger className="w-[140px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todos os papéis</SelectItem>
-                {(Object.keys(TEAM_ROLE_LABELS) as TeamRole[]).map((k) => (
-                  <SelectItem key={k} value={k}>
-                    {TEAM_ROLE_LABELS[k]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+        <CardHeader className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle className="text-base">Membros do workspace</CardTitle>
+            <span aria-live="polite" className="text-xs text-muted-foreground">
+              {loading ? "Carregando…" : filteredCountLabel}
+            </span>
           </div>
+          <FilterBar
+            search={{
+              value: filters.query,
+              onChange: (v) => updateSearch({ q: v || undefined }),
+              placeholder: "Buscar por nome ou e-mail…",
+            }}
+            chips={
+              <>
+                <Select
+                  value={filters.role}
+                  onValueChange={(v) =>
+                    updateSearch({
+                      role: v === "all" ? undefined : (v as Exclude<MemberRoleFilter, "all">),
+                    })
+                  }
+                >
+                  <SelectTrigger className="w-[155px]" aria-label="Filtrar por papel">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todos os papéis</SelectItem>
+                    {(Object.keys(TEAM_ROLE_LABELS) as TeamRole[]).map((k) => (
+                      <SelectItem key={k} value={k}>
+                        {TEAM_ROLE_LABELS[k]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Select
+                  value={filters.status}
+                  onValueChange={(v) =>
+                    updateSearch({
+                      status: v === "all" ? undefined : (v as Exclude<MemberStatusFilter, "all">),
+                    })
+                  }
+                >
+                  <SelectTrigger className="w-[175px]" aria-label="Filtrar por status de acesso">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {MEMBER_STATUS_FILTER_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Select
+                  value={linksAvailable ? filters.link : "all"}
+                  disabled={!linksAvailable}
+                  onValueChange={(v) =>
+                    updateSearch({
+                      link: v === "all" ? undefined : (v as Exclude<MemberLinkFilter, "all">),
+                    })
+                  }
+                >
+                  <SelectTrigger
+                    className="w-[195px]"
+                    aria-label="Filtrar por vínculo com pessoa"
+                    title={linkFiltersDisabledReason ?? undefined}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {MEMBER_LINK_FILTER_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Select
+                  value={linksAvailable ? filters.kind : "all"}
+                  disabled={!linksAvailable}
+                  onValueChange={(v) =>
+                    updateSearch({
+                      kind: v === "all" ? undefined : (v as Exclude<MemberKindFilter, "all">),
+                    })
+                  }
+                >
+                  <SelectTrigger
+                    className="w-[175px]"
+                    aria-label="Filtrar por tipo de identidade"
+                    title={linkFiltersDisabledReason ?? undefined}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todos os tipos</SelectItem>
+                    {(Object.keys(MEMBER_KIND_LABELS) as MemberIdentityKind[]).map((k) => (
+                      <SelectItem key={k} value={k}>
+                        {MEMBER_KIND_LABELS[k]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Select
+                  value={setSelectValue}
+                  onValueChange={(v) => updateSearch({ set: v === "all" ? undefined : v })}
+                >
+                  <SelectTrigger
+                    className="w-[205px]"
+                    aria-label="Filtrar por perfil de permissões"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-72">
+                    <SelectItem value="all">Todos os perfis</SelectItem>
+                    <SelectItem value="__none__">Sem perfil</SelectItem>
+                    {filterablePermissionSets.map((s) => (
+                      <SelectItem key={s.id} value={s.id}>
+                        {s.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </>
+            }
+            actions={
+              hasFilters ? (
+                <Button variant="ghost" size="sm" onClick={clearFilters}>
+                  <X className="h-3.5 w-3.5 mr-1" />
+                  Limpar filtros
+                </Button>
+              ) : null
+            }
+          />
+          {(!memberLinks.allowed || memberLinks.q.isError) && linkFiltersDisabledReason && (
+            <p
+              role={memberLinks.q.isError ? "alert" : "status"}
+              className="text-xs text-muted-foreground"
+            >
+              {linkFiltersDisabledReason}
+            </p>
+          )}
         </CardHeader>
         <CardContent className="p-0">
           <Table>
@@ -1028,8 +1206,21 @@ function UsersPage() {
               )}
               {!loading && filtered.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center text-sm text-muted-foreground py-8">
-                    Nenhum usuário encontrado.
+                  <TableCell
+                    colSpan={6}
+                    className="text-center text-sm text-muted-foreground py-8 space-y-2"
+                  >
+                    <p>
+                      {rows.length > 0 && hasFilters
+                        ? "Nenhum membro corresponde aos filtros."
+                        : "Nenhum usuário encontrado."}
+                    </p>
+                    {rows.length > 0 && hasFilters && (
+                      <Button variant="outline" size="sm" onClick={clearFilters}>
+                        <X className="h-3.5 w-3.5 mr-1" />
+                        Limpar filtros
+                      </Button>
+                    )}
                   </TableCell>
                 </TableRow>
               )}
@@ -1087,9 +1278,7 @@ function UsersPage() {
                       </span>
                     ) : (
                       (() => {
-                        const identity = memberLinks.current.links.find(
-                          (row) => row.memberId === r.user_id,
-                        );
+                        const identity = linksByMemberId.get(r.user_id);
                         const restricted =
                           identity?.linkStatus === "unavailable" ||
                           identity?.linkStatus === "ambiguous";
