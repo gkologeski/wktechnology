@@ -1,9 +1,11 @@
+import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/access-control/use-permissions";
 import { toast } from "sonner";
 // Rentabilidade de projeto ou contrato: receitas separadas por situação (nunca somadas), custo estimado
 // (horas × tarifa vigente na data + custo mensal alocado) separado do custo real lançado no Financeiro,
 // cobertura e margem só quando a cobertura permite. Valores vêm prontos do banco, conforme a permissão.
 import { useState } from "react";
+import { initialBillingPeriod, type BillingPeriod } from "@/lib/projects/billing-period";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Download, Info } from "lucide-react";
@@ -24,12 +26,6 @@ import { getProfitability, exportProfitability } from "@/lib/projects/billing.fu
 import { formatMoney, formatPct, toCsv } from "@/lib/projects/billing.shared";
 import { formatSeconds } from "@/lib/projects/time-entry.shared";
 
-function currentMonth(offset = 0) {
-  const d = new Date();
-  const x = new Date(d.getFullYear(), d.getMonth() + offset, 1, 12);
-  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}`;
-}
-
 function download(name: string, csv: string) {
   const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
@@ -44,18 +40,26 @@ export function ProfitabilityPanel({
   projectId,
   contractId,
   defaultCurrency = "BRL",
+  period,
 }: {
   projectId?: string;
   contractId?: string;
   defaultCurrency?: string;
+  period?: BillingPeriod;
 }) {
   const fn = useServerFn(getProfitability);
   const exportFn = useServerFn(exportProfitability);
   const permissions = usePermissions();
+  const { user } = useAuth();
   const canExport = permissions.can("techprojects.profitability.export.workspace");
-  const [fromMonth, setFromMonth] = useState(() => currentMonth(-2));
-  const [toMonth, setToMonth] = useState(() => currentMonth(0));
-  const [currency, setCurrency] = useState(defaultCurrency);
+  const [localFrom, setFromMonth] = useState(() => initialBillingPeriod().fromMonth);
+  const [localTo, setToMonth] = useState(() => initialBillingPeriod().toMonth);
+  const [localCurrency, setCurrency] = useState(defaultCurrency);
+  const { fromMonth, toMonth, currency } = period ?? {
+    fromMonth: localFrom,
+    toMonth: localTo,
+    currency: localCurrency,
+  };
   const valid =
     /^\d{4}-\d{2}$/.test(fromMonth) &&
     /^\d{4}-\d{2}$/.test(toMonth) &&
@@ -64,6 +68,9 @@ export function ProfitabilityPanel({
   const q = useQuery({
     queryKey: [
       "profitability",
+      user?.id,
+      permissions.workspaceId,
+      [...permissions.permissions].sort().join("|"),
       projectId ?? null,
       contractId ?? null,
       fromMonth,
@@ -132,35 +139,37 @@ export function ProfitabilityPanel({
           </Button>
         }
       />
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="grid gap-1">
-          <Label htmlFor="pf-from">De</Label>
-          <Input
-            id="pf-from"
-            type="month"
-            value={fromMonth}
-            onChange={(e) => setFromMonth(e.target.value)}
-          />
+      {!period && (
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="grid gap-1">
+            <Label htmlFor="pf-from">De</Label>
+            <Input
+              id="pf-from"
+              type="month"
+              value={fromMonth}
+              onChange={(e) => setFromMonth(e.target.value)}
+            />
+          </div>
+          <div className="grid gap-1">
+            <Label htmlFor="pf-to">Até</Label>
+            <Input
+              id="pf-to"
+              type="month"
+              value={toMonth}
+              onChange={(e) => setToMonth(e.target.value)}
+            />
+          </div>
+          <div className="grid w-24 gap-1">
+            <Label htmlFor="pf-cur">Moeda</Label>
+            <Input
+              id="pf-cur"
+              value={currency}
+              maxLength={3}
+              onChange={(e) => setCurrency(e.target.value.toUpperCase())}
+            />
+          </div>
         </div>
-        <div className="grid gap-1">
-          <Label htmlFor="pf-to">Até</Label>
-          <Input
-            id="pf-to"
-            type="month"
-            value={toMonth}
-            onChange={(e) => setToMonth(e.target.value)}
-          />
-        </div>
-        <div className="grid w-24 gap-1">
-          <Label htmlFor="pf-cur">Moeda</Label>
-          <Input
-            id="pf-cur"
-            value={currency}
-            maxLength={3}
-            onChange={(e) => setCurrency(e.target.value.toUpperCase())}
-          />
-        </div>
-      </div>
+      )}
 
       {q.isLoading ? (
         <RowSkeleton />

@@ -17,7 +17,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 
-type Props = { projectId?: string; dealId?: string };
+import {
+  initialBillingPeriod,
+  billingPeriodDates,
+  type BillingPeriod,
+} from "@/lib/projects/billing-period";
+
+type Props = { projectId?: string; dealId?: string; period?: BillingPeriod };
 export function PurchaseProfitabilityPanel(props: Props) {
   const { user } = useAuth();
   const p = usePermissions();
@@ -41,16 +47,19 @@ export function PurchaseProfitabilityPanel(props: Props) {
   return <PurchaseProfitabilityBody key={identity} {...props} identity={identity} />;
 }
 
-function PurchaseProfitabilityBody({ projectId, dealId, identity }: Props & { identity: string }) {
+function PurchaseProfitabilityBody({
+  projectId,
+  dealId,
+  period,
+  identity,
+}: Props & { identity: string }) {
   const id = useId();
-  const today = new Date();
-  const [from, setFrom] = useState<string | null>(
-    `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-01`,
-  );
-  const [to, setTo] = useState<string | null>(
-    `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`,
-  );
-  const [currency, setCurrency] = useState("BRL");
+  const initial = billingPeriodDates(initialBillingPeriod());
+  const [localFrom, setFrom] = useState<string | null>(initial.from);
+  const [localTo, setTo] = useState<string | null>(initial.to);
+  const [localCurrency, setCurrency] = useState("BRL");
+  const { from, to } = period ? billingPeriodDates(period) : { from: localFrom, to: localTo };
+  const currency = period?.currency ?? localCurrency;
   const get = useServerFn(getPurchaseProfitability);
   const input = purchaseProfitabilityInput.safeParse({ projectId, dealId, from, to, currency });
   const q = useQuery({
@@ -78,25 +87,27 @@ function PurchaseProfitabilityBody({ projectId, dealId, identity }: Props & { id
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div className="space-y-1">
-            <Label htmlFor={`${id}-from`}>De</Label>
-            <IsoDatePicker id={`${id}-from`} value={from} onChange={setFrom} />
+        {!period && (
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="space-y-1">
+              <Label htmlFor={`${id}-from`}>De</Label>
+              <IsoDatePicker id={`${id}-from`} value={from} onChange={setFrom} />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor={`${id}-to`}>Até</Label>
+              <IsoDatePicker id={`${id}-to`} value={to} onChange={setTo} />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor={`${id}-currency`}>Moeda</Label>
+              <Input
+                id={`${id}-currency`}
+                value={currency}
+                maxLength={3}
+                onChange={(e) => setCurrency(e.target.value.toUpperCase())}
+              />
+            </div>
           </div>
-          <div className="space-y-1">
-            <Label htmlFor={`${id}-to`}>Até</Label>
-            <IsoDatePicker id={`${id}-to`} value={to} onChange={setTo} />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor={`${id}-currency`}>Moeda</Label>
-            <Input
-              id={`${id}-currency`}
-              value={currency}
-              maxLength={3}
-              onChange={(e) => setCurrency(e.target.value.toUpperCase())}
-            />
-          </div>
-        </div>
+        )}
         {!input.success ? (
           <p role="status" className="text-sm">
             Informe moeda e período válido de até 366 dias.

@@ -21,6 +21,7 @@ vi.mock("@/lib/access-control/work-permission.middleware", () => ({
 vi.mock("@/lib/active-workspace.server", () => ({ resolveActiveWorkspace: async () => ws }));
 vi.mock("@/lib/access-control/enforce.server", () => ({ assertAnyPermission: vi.fn() }));
 import {
+  listProjects,
   listAllProjectTasks,
   listAllProjectTaskIds,
   listTimeEntries,
@@ -36,9 +37,11 @@ function fixture(denied = false, records: Array<{ id: string }> = []) {
   const db = {
     rpc: vi.fn(async (name: string) => ({
       data:
-        name === "work_time_context"
-          ? { time_grants: denied ? {} : { "view.workspace": true } }
-          : ws,
+        name === "work_cost_projection"
+          ? []
+          : name === "work_time_context"
+            ? { time_grants: denied ? {} : { "view.workspace": true } }
+            : ws,
       error:
         denied && name !== "work_time_context" ? { code: "42501", message: "Sem permissão" } : null,
     })),
@@ -143,4 +146,26 @@ it("time history can reach entries beyond the old 500-row boundary", async () =>
   expect(rows).toHaveLength(101);
   expect(rows[0].id).toBe("500");
   expect(rows[100].id).toBe("600");
+});
+
+it("project company filter receives the canonical company without requiring a contract and reads every page", async () => {
+  const h = fixture(
+    false,
+    Array.from({ length: 1201 }, (_, i) => ({ id: String(i) })),
+  );
+  h.q.ilike = vi.fn(() => h.q);
+  const rows = await (listProjects as any)({ data: { all: true }, context: h.context });
+  expect(rows).toHaveLength(1201);
+  expect(h.q.range.mock.calls).toEqual([
+    [0, 499],
+    [500, 999],
+    [1000, 1499],
+  ]);
+  expect(h.q.eq).toHaveBeenCalledWith("workspace_id", ws);
+  expect(h.q.select.mock.calls[0][0]).toContain("companies:company_id(id, name)");
+});
+it("project list refuses a denied reader before enumerating company options", async () => {
+  const h = fixture(true);
+  expect(await (listProjects as any)({ data: { all: true }, context: h.context })).toEqual([]);
+  expect(h.db.from).not.toHaveBeenCalled();
 });

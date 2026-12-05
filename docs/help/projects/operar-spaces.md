@@ -8,7 +8,7 @@ route_pattern: /projects/spaces
 min_permission: techprojects.spaces.view.team
 audience: internal
 sort_order: 170
-version: 2
+version: 3
 is_published: true
 ---
 # Organizar espaços, pastas e listas
@@ -44,3 +44,9 @@ Espaço, pasta e lista são recursos distintos com permissões próprias. A posi
 - [Erros comuns](/ajuda/projects/erros-comuns)
 
 ![Tela: Organizar espaços, pastas e listas](/help-media/projects/operar-spaces.webp)
+
+## Completar o projeto de uma lista
+
+Ao criar uma lista, o projeto é opcional. Depois de salvar, a lista sem projeto mostra **Vincular projeto** em Espaços e na própria ficha. Busque um projeto autorizado ou conclua o formulário oficial **Criar projeto**, confira e confirme o vínculo. Cancelar mantém os registros originais.
+
+A ação exige leitura e atualização da lista no seu escopo e leitura do projeto no mesmo workspace. Só uma lista sem projeto e sem tarefas pode receber esse vínculo; tarefas existentes não são movidas. Um projeto já vinculado, mas indisponível ao seu perfil, é identificado como indisponível e não pode ser trocado por esta ação. Novas tarefas usam o projeto da lista.

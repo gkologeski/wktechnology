@@ -61,25 +61,35 @@ export const listProjects = createServerFn({ method: "POST" })
         contractId: z.string().uuid().optional(),
         serviceId: z.string().uuid().optional(),
         search: z.string().optional(),
+        all: z.boolean().optional(),
       })
       .parse(input ?? {}),
   )
   .handler(async ({ data, context }) => {
-    const { supabase } = context;
+    const { supabase, userId } = context;
     if (!(await workCanRead(supabase, "techprojects.projects"))) return [];
-    let q = workCostTable(supabase, "projects")
-      .select(
-        "*, contracts(id, number, title, counterparty_company_id, companies:counterparty_company_id(id, name)), services(id, name)",
-      )
-      .order("created_at", { ascending: false })
-      .limit(300);
-    if (data.status) q = q.eq("status", data.status);
-    if (data.contractId) q = q.eq("contract_id", data.contractId);
-    if (data.serviceId) q = q.eq("service_id", data.serviceId);
-    if (data.search?.trim()) q = q.ilike("name", `%${data.search.trim()}%`);
-    const { data: rows, error } = await q;
-    if (error) throw error;
-    return rows ?? [];
+    const workspaceId = await resolveActiveWorkspace(userId);
+    const pageSize = data.all ? 500 : 300;
+    const rows: any[] = [];
+    for (let offset = 0; ; offset += pageSize) {
+      let q = workCostTable(supabase, "projects")
+        .select(
+          "*, companies:company_id(id, name), contracts(id, number, title, counterparty_company_id, companies:counterparty_company_id(id, name)), services(id, name)",
+        )
+        .eq("workspace_id", workspaceId)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      if (data.status) q = q.eq("status", data.status);
+      if (data.contractId) q = q.eq("contract_id", data.contractId);
+      if (data.serviceId) q = q.eq("service_id", data.serviceId);
+      if (data.search?.trim()) q = q.ilike("name", `%${data.search.trim()}%`);
+      const result = await q;
+      if (result.error) throw result.error;
+      rows.push(...(result.data ?? []));
+      if (rows.length > 50_000) throw Error("Refine a busca para até 50.000 projetos.");
+      if (!data.all || (result.data?.length ?? 0) < pageSize) return rows;
+    }
   });
 
 export const listProjectIds = createServerFn({ method: "POST" })

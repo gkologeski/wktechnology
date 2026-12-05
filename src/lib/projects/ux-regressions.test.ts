@@ -153,3 +153,32 @@ it("keeps a civil deadline on its registered calendar day in Brazil", async () =
     vi.unstubAllEnvs();
   }
 });
+
+it("opens every calendar task for a crowded day and routes the fourth task to its existing detail action", async () => {
+  const tasks = Array.from({ length: 6 }, (_, i) => ({
+    id: String(i),
+    title: `Tarefa ${i + 1}`,
+    due_at: "2026-12-17",
+    estimated_hours: null,
+    priority: "normal" as const,
+    custom_status_id: null,
+  }));
+  const onOpen = vi.fn();
+  await act(async () => root.render(createElement(CalendarView, { tasks, onOpen })));
+  expect(host.textContent).not.toContain("Tarefa 4");
+  await act(async () =>
+    (
+      host.querySelector('[aria-label="Ver todas as 6 tarefas de 17/12/2026"]') as HTMLButtonElement
+    ).click(),
+  );
+  const dialog = document.querySelector('[role="dialog"]')!;
+  expect(dialog.textContent).toContain("17/12/2026");
+  expect(dialog.textContent).toContain("Tarefa 6");
+  await act(async () =>
+    Array.from(dialog.querySelectorAll("button"))
+      .find((b) => b.textContent === "Tarefa 4")!
+      .click(),
+  );
+  expect(onOpen).toHaveBeenCalledExactlyOnceWith(tasks[3]);
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+});

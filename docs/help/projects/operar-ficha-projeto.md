@@ -8,7 +8,7 @@ route_pattern: /projects/$id
 min_permission: techprojects.projects.view.own
 audience: internal
 sort_order: 10
-version: 7
+version: 8
 is_published: true
 ---
 
@@ -81,3 +81,12 @@ Se algum destino deixar de estar disponível, a edição do plano completo fica 
 Na aba Timesheet, use Anterior e Próxima para consultar todo o histórico em páginas de 100 registros. Uma falha de consulta mostra um aviso e Tentar novamente; ela não significa ausência de apontamentos. As datas preservam o dia cadastrado.
 
 Se houver falha, **Tentar novamente** recarrega a página atual do histórico sem duplicar apontamentos.
+
+## Completar contrato e serviço depois da criação
+
+1. Na ficha do projeto, clique em **Completar vínculos**, quando disponível.
+2. Busque e selecione um contrato principal com o mesmo papel do projeto e a mesma empresa canônica. Venda é WK fornecedora; compra é WK contratante.
+3. Opcionalmente, selecione um serviço de origem daquele contrato. Execuções avulsas permanecem na ficha de Serviços, mesmo quando já têm associação posterior com contrato: esse vínculo não autoriza associação operacional ao projeto nem cobrança derivada.
+4. Confira e clique em **Confirmar vínculos**. O sistema registra ator e valores anteriores e posteriores.
+
+A ação exige leitura e atualização do projeto no seu escopo, além da leitura dos registros escolhidos. Ela apenas completa vínculos ausentes; não substitui vínculos existentes, não transfere arquivos, não modifica horas, prazos ou tarifas e não cria medições ou lançamentos financeiros. Se outro usuário mudar os vínculos, recarregue antes de confirmar. O projeto pode continuar sem contrato. Compras de prestadores para uma entrega de venda usam **Rateio de compras**, mantendo separados os documentos e valores do cliente e da prestadora.

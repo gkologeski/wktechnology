@@ -125,6 +125,12 @@ vi.mock("@/components/grid/grid-list-toolbar", () => ({ GridListToolbar: () => n
 vi.mock("@/components/grid/grid-bulk-bar", () => ({ GridBulkBar: () => null }));
 vi.mock("@/components/kanban/kanban-board", () => ({ KanbanBoard: () => null }));
 
+vi.mock("@/lib/projects/reference.functions", () => ({
+  searchProjectReferences: async () => [],
+  regularizeProjectReferences: state.mutation,
+  linkListProject: state.mutation,
+}));
+
 import { Route as TasksRoute } from "@/routes/_authenticated/projects.tasks";
 import { Route as ProjectRoute } from "@/routes/_authenticated/projects.$id";
 type TestRoute = {

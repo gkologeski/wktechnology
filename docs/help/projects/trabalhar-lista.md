@@ -8,7 +8,7 @@ route_pattern: /projects/lists/$id
 min_permission: techprojects.spaces.view.team
 audience: internal
 sort_order: 40
-version: 4
+version: 5
 is_published: true
 ---
 
@@ -59,3 +59,13 @@ Tarefas importadas sem status da lista aparecem na coluna **Sem status da lista*
 ## Consulta e exportação
 
 Datas do calendário, cronograma e carga de trabalho preservam o dia de prazo cadastrado, inclusive no fuso brasileiro.
+
+## Vincular uma lista sem projeto
+
+Na lista ou em **Espaços**, clique em **Vincular projeto**. Busque um projeto autorizado ou, se tiver permissão, abra **Criar projeto** e conclua o cadastro oficial. Confira o projeto e clique em **Confirmar vínculo**. Cancelar não grava o vínculo. É necessário atualizar a lista no seu escopo e ter leitura do projeto.
+
+Somente uma lista sem projeto e sem tarefas pode receber esse vínculo. O sistema não troca o projeto de listas já vinculadas nem move tarefas existentes. Depois de salvar, novas tarefas usam o projeto escolhido.
+
+## Ver todas as tarefas de um dia
+
+Na visão **Calendário**, dias com mais de três tarefas mostram **+N mais**. Clique ou use Tab e Enter nesse botão para abrir a lista completa daquele dia. Escolha qualquer tarefa para abrir sua ficha, inclusive as que não apareciam na célula. Escape fecha a lista e mantém o calendário.
