@@ -601,3 +601,10 @@ Pendências preservadas: C1 (68 sugestões, divergência Clockify 12 pessoas, 40
 - [x] Validação: typecheck aprovado; 11 testes do diálogo + 35 PostgreSQL aprovados; ESLint sem erros (9 avisos preexistentes); Prettier e `git diff --check` aprovados.
 - [x] Playwright autenticado: busca inexistente sem resultados, “Guilherme” com cinco opções, salvar bloqueado sem seleção e diálogo fechado sem gravar; nenhum erro de página.
 - [ ] Gate global mantém sete achados legados fora deste seletor (tipos gerados, sessão de preview e três reparos de tipagem). Publicação não solicitada nem executada.
+
+# TECHPROJECTS-CLICKUP-UX (G, fases aprovadas separadamente)
+
+- [x] Fase 1 — navegação e criação (M): árvore lateral Espaços → Projetos → Listas, menu global “+ Novo” com Alt+N e assistente de projeto com lista/modelo inicial opcional; ações existentes, permissões, RLS, vínculos manuais e rotas preservados. Preparado e testado: typecheck, 62 testes relacionados + 20 testes finais, permissões sem findings, Ajuda 258/258, lint dirigido sem erros (5 avisos legados) e build automático OK.
+- [ ] Fase 1 — validação visual e publicação: Playwright autenticado permanece bloqueado pelo erro preexistente `oj:start-import-protection` (`client-entry.js` 404); nenhuma criação real ou publicação executada. Aplicação editorial da Ajuda no app aguarda a publicação/revisão.
+- [ ] Fase 2 — trabalho com tarefas (M/G): lista unificada/agrupada, edição inline, painel reorganizado e comentários de tarefa com tabela, permissões, auditoria e testes (inclusão de comentários aprovada em 05/12/2026).
+- [ ] Fases 3 e 4 — horas sem atrito e tela do projeto (aguardam aprovação/aprovação de escopo posterior).

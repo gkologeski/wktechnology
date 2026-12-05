@@ -42,12 +42,12 @@ import {
   listSpaceTree,
   createSpace,
   createFolder,
-  createList,
   deleteSpace,
   deleteFolder,
   deleteList,
 } from "@/lib/project-hierarchy.functions";
 import { CreateListFromTemplateButton } from "@/components/projects/list-templates-dialog";
+import { CreateProjectListDialog } from "@/components/projects/create-project-list-dialog";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 
 export const Route = createFileRoute("/_authenticated/projects/spaces")({
@@ -462,93 +462,19 @@ function NewListButton({
   onCreated: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [projectId, setProjectId] = useState<string>("");
-  const create = useServerFn(createList);
-
-  // Carrega projetos para vincular (opcional, mas obrigatório para criar tarefas)
-  const { data: projects = [] } = useQuery({
-    queryKey: ["projects", "picker"],
-    queryFn: async () => {
-      const { listProjects } = await import("@/lib/projects.functions");
-      return await (
-        listProjects as unknown as (a: { data: unknown }) => Promise<{ id: string; name: string }[]>
-      )({ data: {} });
-    },
-    staleTime: 60_000,
-    enabled: open,
-  });
-
-  const m = useMutation({
-    mutationFn: () =>
-      create({
-        data: {
-          spaceId,
-          folderId: folderId ?? null,
-          name,
-          projectId: projectId || null,
-        },
-      }),
-    onSuccess: () => {
-      toast.success("Lista criada");
-      setOpen(false);
-      setName("");
-      setProjectId("");
-      onCreated();
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="ghost" size="sm" className="h-8">
-          <Plus className="h-3.5 w-3.5 mr-1" /> Lista
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Nova lista</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-3">
-          <div>
-            <label className="text-sm font-medium">Nome</label>
-            <Input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Ex.: Backlog Q1"
-            />
-          </div>
-          <div>
-            <label className="text-sm font-medium">Projeto vinculado (opcional)</label>
-            <select
-              value={projectId}
-              onChange={(e) => setProjectId(e.target.value)}
-              className="w-full h-10 rounded-md border bg-background px-3 text-sm"
-            >
-              <option value="">— Sem projeto —</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-            <p className="text-xs text-muted-foreground mt-1">
-              Necessário para criar tarefas. Se deixar vazio, use “Vincular projeto” na lista ou em
-              Espaços depois de salvar.
-            </p>
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => setOpen(false)}>
-            Cancelar
-          </Button>
-          <Button onClick={() => m.mutate()} disabled={!name.trim() || m.isPending}>
-            Criar
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <>
+      <Button variant="ghost" size="sm" className="h-8" onClick={() => setOpen(true)}>
+        <Plus className="h-3.5 w-3.5 mr-1" /> Lista
+      </Button>
+      <CreateProjectListDialog
+        open={open}
+        onOpenChange={setOpen}
+        fixedSpaceId={spaceId}
+        fixedFolderId={folderId ?? null}
+        onCreated={onCreated}
+      />
+    </>
   );
 }
 

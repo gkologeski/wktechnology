@@ -2,6 +2,144 @@
   "schema_version": 1,
   "contracts": [
     {
+      "id": "techprojects-phase1-presentational-helpers",
+      "kind": "presentation",
+      "rationale": "Pure navigation grouping, Alt+N key matching and controlled presentational wizard steps. They perform no server calls, direct data access, authorization decision or business mutation; parent components own all permission checks and canonical actions.",
+      "files": {
+        "src/lib/projects/navigation-tree.ts": "7bb8516eca4c16856df4e27deaed5c7616fd213a1b7a138f14dbc0091808e5ec",
+        "src/lib/projects/quick-create-shortcut.ts": "d43fe129ab74d79a4a93b6b905b89ddbb27fb04eadc1ca74dc21dba6e64f20a9"
+      }
+    },
+    {
+      "id": "techprojects-phase1-navigation-create",
+      "kind": "internal",
+      "resources": [
+        "techprojects.projects",
+        "techprojects.spaces",
+        "techprojects.lists",
+        "techprojects.tasks",
+        "techprojects.list_templates",
+        "techprojects.time_entries"
+      ],
+      "actions": [
+        "view",
+        "create"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techprojects.projects.create.own",
+        "techprojects.projects.create.workspace",
+        "techprojects.spaces.view.own",
+        "techprojects.spaces.view.team",
+        "techprojects.spaces.view.workspace",
+        "techprojects.lists.create.own",
+        "techprojects.lists.create.team",
+        "techprojects.lists.create.workspace",
+        "techprojects.tasks.create.own",
+        "techprojects.tasks.create.team",
+        "techprojects.tasks.create.workspace",
+        "techprojects.list_templates.view.own",
+        "techprojects.list_templates.view.team",
+        "techprojects.list_templates.view.workspace",
+        "techprojects.time_entries.create.own",
+        "techprojects.time_entries.create.team",
+        "techprojects.time_entries.create.workspace"
+      ],
+      "rationale": "Phase 1 adds a permission-filtered navigation tree, Alt+N menu and guided project creation while delegating every read/write to the existing authenticated user/RLS functions. Project creation and optional initial-list creation report outcomes separately; a list failure never retries or removes the created project. Readonly, missing workspace, loading/error and effective deny suppress UI actions; the server remains authoritative. Existing CRM navigation is unchanged and no schema, grant, permission key or automatic deal-to-project behavior is introduced.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "usePermissions"
+        },
+        {
+          "file": "src/lib/view-as-client.ts",
+          "symbol": "readViewAs"
+        },
+        {
+          "file": "src/lib/projects.functions.ts",
+          "symbol": "createProject"
+        },
+        {
+          "file": "src/lib/projects.functions.ts",
+          "symbol": "listProjects"
+        },
+        {
+          "file": "src/lib/project-hierarchy.functions.ts",
+          "symbol": "listSpaceTree"
+        },
+        {
+          "file": "src/lib/project-hierarchy.functions.ts",
+          "symbol": "createList"
+        },
+        {
+          "file": "src/lib/project-hierarchy.functions.ts",
+          "symbol": "createListTask"
+        },
+        {
+          "file": "src/lib/project-list-extras.functions.ts",
+          "symbol": "createListFromTemplate"
+        },
+        {
+          "file": "src/lib/projects/time-tracking.functions.ts",
+          "symbol": "saveTimeEntry"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0218_order3_completion_prepare.sql",
+          "symbol": "work_area_authorize"
+        },
+        {
+          "file": "drizzle/migrations/0218_order3_completion_prepare.sql",
+          "symbol": "project_list_create_checked"
+        },
+        {
+          "file": "drizzle/migrations/0219_order3_completion_activate.sql",
+          "symbol": "project_time_trackable_projects"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/access-control/work-read-gate.test.ts",
+          "name": "work read gate allows an authorized active member to list tasks"
+        },
+        "missing_permission": {
+          "file": "src/lib/access-control/work-read-gate.test.ts",
+          "name": "work read gate denies listing without a view key"
+        },
+        "explicit_deny": {
+          "file": "src/lib/access-control/work-read-gate.test.ts",
+          "name": "work read gate denies listing under explicit deny"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/access-control/work-read-gate.test.ts",
+          "name": "work read gate denies listing for another workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/access-control/work-read-gate.test.ts",
+          "name": "work read gate denies listing for an inactive member"
+        }
+      },
+      "exception": {
+        "mechanism": "Internal authenticated UI only: effective workspace permissions and readonly state select available affordances; unchanged canonical server functions and invoker RPCs perform all data access.",
+        "boundary": "No new data operation, public endpoint, privilege, schema or grant. The pure tree/shortcut helpers contain no data access; all fetched rows were already filtered by the current-user server boundary.",
+        "revocation": "Permission refresh, inactive membership, workspace change, explicit deny or readonly hides/blocks actions; direct calls still fail at the existing server and RLS/RPC checks.",
+        "review_by": "2027-03-05"
+      },
+      "files": {
+        "src/components/quick-create-menu.tsx": "2cdd91907a56fbd89915a71a381b25f4723bb2709372ace40ce4e99b65abab7a",
+        "src/components/projects/create-project-list-dialog.tsx": "94661417208129bf7eeabae218b8d23b613b5ba20e0c71c1e94df8cc3182fbe0",
+        "src/components/projects/create-project-task-dialog.tsx": "57e3c6c6f667a218755da046d5e4e34c4b4090e9a47829c08a1e1da16c4b1b04",
+        "src/components/projects/project-navigation-tree.tsx": "154e8782e67c19c435870a5823715be3f633e0661b9ef1afd7c169e8cc68317d",
+        "src/components/projects/quick-create-project-dialog.tsx": "124ff78aa5f01f5a2729c66bf67856e608ec89979d533a7a11c7e1f7e1ca1cb8",
+        "src/components/projects/quick-create-project-steps.tsx": "0de7f5ebbf5192b5580d9f9e06ee51e1cdb38c37a95de9a416d87f700c11c763"
+      }
+    },
+    {
       "id": "apollo-mobile-5000",
       "kind": "business",
       "resources": [
@@ -17405,7 +17543,7 @@
         "src/components/projects/list-views.tsx": "0052275685dd21722f30011323f25daef63b3d7ae5a24663b67772fc358d2bd5",
         "src/components/projects/offline-time-queue-panel.tsx": "aa7c7ec33e6ffdf47618ecc3c1fcc6081c984704ba4741202ec8c8e00b5d6f66",
         "src/routes/_authenticated/projects.index.tsx": "bfa6f52645717b40c49f86a9f0cddb377ca6ce4af785901f76b64c9ca6350c1e",
-        "src/routes/_authenticated/projects.lists.$id.tsx": "c5cc391ae8ae6d377dfa9b9132c55dc1408834a49880116d50d5f591c0bebbda",
+        "src/routes/_authenticated/projects.lists.$id.tsx": "42917c6a19d20d33e78be7dda5ff8eabe43d175c072e92059e7d426440e8eb1f",
         "src/routes/_authenticated/projects.my-work.tsx": "21c286331e54ae5cd266e1cb24cf6355ecfb7fe385a53e5f7f2b7b6f6318648a",
         "src/routes/_authenticated/projects.timesheet.tsx": "03c3f521b28e1c0d5514b0849d461276b5c24c42fd77cbb46b3d4b16950a8a4a"
       }
@@ -19947,8 +20085,7 @@
       "files": {
         "src/components/record/search-create-record-dialog.tsx": "8bb6a8359093c6aa2357b0c7c549d23468fe28ffe1fe17350ad9dbc6317ade30",
         "src/components/hiring-requests/preparation-reference-field.tsx": "08cb1e4586dcb5fcb704f6144b08df6168721cbc4c950a99a56d12e508f20532",
-        "src/components/contacts/create-contact-dialog.tsx": "7d7c3635ff6c97c445b5f138419b0666a2220c515b93f5fab824e6fee7342d2d",
-        "src/components/projects/quick-create-project-dialog.tsx": "21dcad9c94da7c5657696abc6134756b5a18e3302e8cda92f581a7e29e4cc3bb"
+        "src/components/contacts/create-contact-dialog.tsx": "7d7c3635ff6c97c445b5f138419b0666a2220c515b93f5fab824e6fee7342d2d"
       }
     },
     {
@@ -31615,7 +31752,7 @@
         "src/routes/_authenticated/deals.$id_.technical-scope.tsx": "21a3a1ce77f51a859a7c982a8cd519245760e3fe8dcaea9360bfc2a921d44d05",
         "src/routes/_authenticated/technical-scope.tsx": "207b919ee0c4441137af2e79ddb958770c2ad168eba6271fa95c69ca80c499e7",
         "drizzle/migrations/0493_deal_technical_scope_requests.sql": "1f963406585b7c0fe85276233fdc70df09965fe5d9deaf170e89a393c34f873b",
-        "src/components/app-sidebar.tsx": "d00bdaa55ee34d1e20c4af365919cbcf4ca9c6338d460c8ab3d69c27eae6edf5"
+        "src/components/app-sidebar.tsx": "58a20aa76800fd29b252553c94cc9afd94972eed25c43af30635a6c0f6192029"
       }
     },
     {
@@ -37201,7 +37338,7 @@
         "drizzle/migrations/0536_project_reference_regularization.sql": "d8b31ba1ddeccd125bc11a05264bb0daa8fa75c936ec07bc2cc986c70b8e9c9b",
         "src/lib/projects/reference.functions.ts": "2d1efbddb49ed0d1275a21a1bbb54cc49a71db8cad9ff900ffdda3704d2312bf",
         "src/components/projects/reference-link-dialog.tsx": "343bfcac3865b3bab48130623d8e78b7e6d6527c56b53b6a407588f482302672",
-        "src/routes/_authenticated/projects.spaces.tsx": "0591c1561146e0a5d748fefc59ee35db118fc96405e51b1ea6f3a98d1f767dc3",
+        "src/routes/_authenticated/projects.spaces.tsx": "d084bf52a79ed896b408a554fa443118e3381b46dd90278ed4bbf2c17b1b3403",
         "src/components/projects/billing/profitability-panel.tsx": "2dc466ad98e0f3a71e46eca21e0a86e09720561b8b858b2b9a3fba499cea3a44",
         "src/components/projects/project-reference-picker.tsx": "b779e97dcd60ceef5c816d110026675cdb62e961a98297208c0eb86bd1eb97bf",
         "src/lib/access-control/use-work-capabilities.ts": "c90d15ef3f5da0c390f08f5fb80c03b2e7b04881907cee8658f3789cae299000",

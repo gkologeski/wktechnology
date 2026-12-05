@@ -39,6 +39,7 @@ import { PROJECTS_SIDEBAR_GROUPS } from "@/lib/menu-config-projects";
 import { FINANCE_SIDEBAR_GROUPS } from "@/lib/menu-config-finance";
 import { PEOPLE_SIDEBAR_GROUPS } from "@/lib/menu-config-people";
 import { CORE_SIDEBAR_GROUPS, shouldInjectCoreGroups } from "@/lib/menu-config-core";
+import { ProjectNavigationTree } from "@/components/projects/project-navigation-tree";
 
 import { useActiveModule } from "@/lib/modules/active-module";
 import { useActiveModuleDefinition } from "@/lib/modules/active-module-definition";
@@ -334,6 +335,10 @@ export function AppSidebar() {
                     })}
                   </SidebarMenu>
                 </div>
+                {effectiveModuleId === "projects" &&
+                  group.label === "Projetos" &&
+                  !collapsed &&
+                  !query && <ProjectNavigationTree />}
               </section>
             ))
           )}

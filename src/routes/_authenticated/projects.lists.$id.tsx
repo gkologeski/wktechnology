@@ -48,11 +48,11 @@ import {
   getList,
   createStatus,
   deleteStatus,
-  createListTask,
   moveTaskStatus,
   deleteListTask,
 } from "@/lib/project-hierarchy.functions";
 import { TaskDetailsSheet } from "@/components/projects/task-details-sheet";
+import { CreateProjectTaskDialog } from "@/components/projects/create-project-task-dialog";
 import { CalendarView, TimelineView, WorkloadView } from "@/components/projects/list-views";
 import { CustomFieldsManagerButton } from "@/components/projects/custom-fields-manager";
 import { SaveAsTemplateButton } from "@/components/projects/list-templates-dialog";
@@ -559,92 +559,19 @@ function NewTaskButton({
   onCreated: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState("");
-  const [priority, setPriority] = useState<Task["priority"]>("normal");
-  const defaultStatus = statuses.find((s) => s.is_default) ?? statuses[0];
-  const [statusId, setStatusId] = useState<string>(defaultStatus?.id ?? "");
-  const create = useServerFn(createListTask);
-  const m = useMutation({
-    mutationFn: () =>
-      create({
-        data: {
-          listId,
-          title,
-          priority,
-          customStatusId: statusId || null,
-        },
-      }),
-    onSuccess: () => {
-      toast.success("Tarefa criada");
-      setOpen(false);
-      setTitle("");
-      onCreated();
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(v) => {
-        setOpen(v);
-        if (v && defaultStatus) setStatusId(defaultStatus.id);
-      }}
-    >
-      <DialogTrigger asChild>
-        <Button size="sm" disabled={disabled}>
-          <Plus className="h-4 w-4 mr-2" /> Nova tarefa
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Nova tarefa</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-3">
-          <div>
-            <label className="text-sm font-medium">Título</label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-sm font-medium">Status</label>
-              <select
-                value={statusId}
-                onChange={(e) => setStatusId(e.target.value)}
-                className="w-full h-10 rounded-md border bg-background px-3 text-sm"
-              >
-                {statuses.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="text-sm font-medium">Prioridade</label>
-              <select
-                value={priority}
-                onChange={(e) => setPriority(e.target.value as Task["priority"])}
-                className="w-full h-10 rounded-md border bg-background px-3 text-sm"
-              >
-                {(Object.keys(PRIORITY_LABEL) as Task["priority"][]).map((p) => (
-                  <option key={p} value={p}>
-                    {PRIORITY_LABEL[p]}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => setOpen(false)}>
-            Cancelar
-          </Button>
-          <Button onClick={() => m.mutate()} disabled={!title.trim() || m.isPending}>
-            Criar
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <>
+      <Button size="sm" disabled={disabled} onClick={() => setOpen(true)}>
+        <Plus className="h-4 w-4 mr-2" /> Nova tarefa
+      </Button>
+      <CreateProjectTaskDialog
+        open={open}
+        onOpenChange={setOpen}
+        fixedListId={listId}
+        fixedStatuses={statuses}
+        onCreated={onCreated}
+      />
+    </>
   );
 }
 

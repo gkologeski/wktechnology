@@ -8,7 +8,7 @@ route_pattern: /projects
 min_permission: techprojects.projects.view.own
 audience: internal
 sort_order: 30
-version: 5
+version: 6
 is_published: true
 ---
 
@@ -25,8 +25,9 @@ is_published: true
 ## Passo a passo
 
 1. Abra Projetos > Projetos e busque pelo nome ou filtre o status. Confira os resultados antes de selecionar registros.
-2. Abra a criação de projeto, informe Nome e, quando necessário, Descrição, Prazo e Horas planejadas. Salve e aguarde a confirmação.
-3. Abra o projeto para consultar tarefas, marcos, timesheet e membros. Use a seleção da grade apenas depois de revisar os filtros e o escopo da ação.
+2. Clique em **Novo projeto** na listagem ou em **+ Novo > Projeto** no cabeçalho do TechProjects. O atalho **Alt+N** abre o mesmo menu, que também oferece Tarefa, Lista e Horas conforme as permissões efetivas.
+3. No assistente, informe Nome e, quando necessário, Descrição, Prazo e Horas planejadas. Em Organização, escolha se quer criar uma lista inicial; selecione espaço, nome e, quando disponível, modelo. Revise antes de confirmar.
+4. Abra o projeto para consultar tarefas, marcos, timesheet e membros. Use a seleção da grade apenas depois de revisar os filtros e o escopo da ação.
 
 ## Resultado esperado
 
@@ -34,7 +35,9 @@ O projeto criado aparece na listagem disponível ao seu usuário e pode ser aber
 
 ## Regras e limites
 
-O nome é obrigatório. Criar projeto exige capacidade de criação; consultar não autoriza editar nem excluir. A grade usa filtros e seleção; a seleção não altera as permissões de cada registro.
+O nome é obrigatório. Criar projeto exige capacidade de criação; consultar não autoriza editar nem excluir. A lista inicial exige também leitura de Espaços e criação de Listas; modelos dependem da leitura correspondente. Se o projeto for criado e a lista inicial falhar, o aviso separa os dois resultados e o projeto é preservado. A grade usa filtros e seleção; a seleção não altera as permissões de cada registro.
+
+No menu lateral, a árvore **Espaços e projetos** expande espaços e projetos para abrir listas já vinculadas. Listas sem projeto visível continuam acessíveis, sem inferir vínculo. A árvore só aparece para quem tem leitura de Espaços; falha de leitura mostra nova tentativa e não altera dados.
 
 ## Erros comuns
 
