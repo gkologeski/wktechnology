@@ -1,3 +1,11 @@
+# PROJETOS-ESPACOS-UNIFICACAO (G, estimativa 8–11 h)
+
+- [x] Fase 1 — Estrutura e regularização no banco: migration `0539_project_space_unification.sql` aplicada (`projects.space_id` e `folder_id` opcional com GRANT por coluna preservando `planned_cost`, espaço padrão "Sem espaço", lista "Geral" + regularização das 15.864 tarefas soltas com backup reversível no lote `8ebcc373-b13f-4405-8342-4dd0dee25316`, 1 lista sem projeto preservada, gatilhos de integridade/sincronização e importação ClickUp atualizada).
+- [x] Fase 2 — Navegação única: árvore lateral e `/projects/spaces` em Espaço → Projeto → Listas (Pastas opcionais recolhidas em `<details>`), `/projects` com filtro URL e coluna de espaço, menu unificado sob "Projetos", wizard "Novo projeto" exigindo espaço, "Nova lista" e modelos exigindo projeto, breadcrumb Espaço → Projeto → Lista e ficha do projeto exibindo/movendo espaço.
+- [x] Fase 3 — Permissões e importações: leitura da árvore via `workCanRead` por recurso sem vazar projetos, `deny` prevalecendo, 5 cenários de teste em `space-tree-access.test.ts` (permitido, sem chave, deny, outro workspace, inativo) e ClickUp gravando espaço no projeto.
+- [x] Fase 4 — Ajuda atualizada (4 artigos + catálogo 459 artigos, `help:coverage` 259/259), contratos de permissão (`permissions:check` 0 achados), ESLint (0 erros), 57 testes aprovados, compilação automática OK, Playwright autenticado desktop e mobile 390×844 (0 erros de página, 0 HTTP ≥ 400, 0 px overflow) e commit local preparado sem publicar.
+- [ ] Publicação do código e publicação editorial dos 4 artigos da Ajuda no app publicado aguardam autorização explícita do usuário.
+
 # ALOCACOES-COLUNAS-PUBLICAS (P, 10–15 min)
 
 - [x] Banco: migration 0522 aplicada (`GRANT SELECT` para `authenticated` nas colunas públicas `hiring_engagement_id`, `period_override_reason`, `lifecycle_request_id` e `lifecycle_predecessor_id` de `people_allocations`, e `hiring_legal_entity_id` e `legal_entity_id` de `people`); colunas financeiras/sensíveis (`billable_rate`, `cost_rate`, `cost_hour`, `monthly_cost`, `personal_doc`, dados bancários, PIX e endereço) permanecem sem `SELECT` direto, sem acesso `anon` e com RLS intacta.

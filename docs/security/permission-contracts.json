@@ -4,9 +4,9 @@
     {
       "id": "techprojects-phase1-presentational-helpers",
       "kind": "presentation",
-      "rationale": "Pure navigation grouping, Alt+N key matching and controlled presentational wizard steps. They perform no server calls, direct data access, authorization decision or business mutation; parent components own all permission checks and canonical actions.",
+      "rationale": "Pure navigation grouping, Alt+N key matching and controlled presentational wizard steps. They perform no server calls, direct data access, authorization decision or business mutation; parent components own all permission checks and canonical actions. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access.",
       "files": {
-        "src/lib/projects/navigation-tree.ts": "7bb8516eca4c16856df4e27deaed5c7616fd213a1b7a138f14dbc0091808e5ec",
+        "src/lib/projects/navigation-tree.ts": "5eb47c8ff5fc773f79ceb1029f395627a44efac939ef3c17f4c5a852afdb8de4",
         "src/lib/projects/quick-create-shortcut.ts": "d43fe129ab74d79a4a93b6b905b89ddbb27fb04eadc1ca74dc21dba6e64f20a9"
       }
     },
@@ -49,7 +49,7 @@
         "techprojects.time_entries.create.team",
         "techprojects.time_entries.create.workspace"
       ],
-      "rationale": "Phase 1 adds a permission-filtered navigation tree, Alt+N menu and guided project creation while delegating every read/write to the existing authenticated user/RLS functions. Project creation and optional initial-list creation report outcomes separately; a list failure never retries or removes the created project. Readonly, missing workspace, loading/error and effective deny suppress UI actions; the server remains authoritative. Existing CRM navigation is unchanged and no schema, grant, permission key or automatic deal-to-project behavior is introduced.",
+      "rationale": "Phase 1 adds a permission-filtered navigation tree, Alt+N menu and guided project creation while delegating every read/write to the existing authenticated user/RLS functions. Project creation and optional initial-list creation report outcomes separately; a list failure never retries or removes the created project. Readonly, missing workspace, loading/error and effective deny suppress UI actions; the server remains authoritative. Existing CRM navigation is unchanged and no schema, grant, permission key or automatic deal-to-project behavior is introduced. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access.",
       "controls": [
         {
           "file": "src/lib/access-control/use-permissions.tsx",
@@ -132,11 +132,11 @@
       },
       "files": {
         "src/components/quick-create-menu.tsx": "2cdd91907a56fbd89915a71a381b25f4723bb2709372ace40ce4e99b65abab7a",
-        "src/components/projects/create-project-list-dialog.tsx": "94661417208129bf7eeabae218b8d23b613b5ba20e0c71c1e94df8cc3182fbe0",
+        "src/components/projects/create-project-list-dialog.tsx": "7fc2ba2fade0fd4e87b9d7a9d945a993046c3e4784844369f4cbb1dd31555646",
         "src/components/projects/create-project-task-dialog.tsx": "83ffec8ceb0c2172b8946f4b4e2dda14c4cd0fcacebd86e92ea52178a88f8cfb",
-        "src/components/projects/project-navigation-tree.tsx": "154e8782e67c19c435870a5823715be3f633e0661b9ef1afd7c169e8cc68317d",
-        "src/components/projects/quick-create-project-dialog.tsx": "124ff78aa5f01f5a2729c66bf67856e608ec89979d533a7a11c7e1f7e1ca1cb8",
-        "src/components/projects/quick-create-project-steps.tsx": "0de7f5ebbf5192b5580d9f9e06ee51e1cdb38c37a95de9a416d87f700c11c763"
+        "src/components/projects/project-navigation-tree.tsx": "eacfc2327fb438766481f520a267acd02f63dc48c681689857428b85495d1391",
+        "src/components/projects/quick-create-project-dialog.tsx": "63304fd1fdb4d094d75583802fc27b0b160a57638dbd75b48d141b1c2ab041aa",
+        "src/components/projects/quick-create-project-steps.tsx": "d55011bc9be4092606699c86ff3c81bae77382eadef3541e5a506875cfc1ae93"
       }
     },
     {
@@ -5471,11 +5471,11 @@
       "actions": [],
       "scopes": [],
       "permission_keys": [],
-      "rationale": "Pure ClickUp organization rules (no data access) and menu/hub links to the ClickUp importer. Visibility of the links follows techprojects.clickup_import.view; the screen and every server function enforce the projects-clickup-import contract. | TechProjects final UX: reorganized existing screens, inline task actions and persistent timer; all existing server/RLS/record/time gates preserved, no role grants or automatic project creation.",
+      "rationale": "Pure ClickUp organization rules (no data access) and menu/hub links to the ClickUp importer. Visibility of the links follows techprojects.clickup_import.view; the screen and every server function enforce the projects-clickup-import contract. | TechProjects final UX: reorganized existing screens, inline task actions and persistent timer; all existing server/RLS/record/time gates preserved, no role grants or automatic project creation. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access.",
       "files": {
         "src/lib/integrations/clickup/clickup-plan.ts": "6e3b9aa11d1238dd48f9be68c3f9561b62541d2175915075b79050d928182636",
         "src/components/projects/clockify-import/projects-imports-hub.tsx": "650b57ae18f28b7d3bcd36c5da144d32915f6b23764c93e546d519f2bff63a56",
-        "src/lib/menu-config-projects.ts": "00e6728bd260f89cbf23d9e6a919297aa0d3613f2096c1f75f76535cd2d8e39e",
+        "src/lib/menu-config-projects.ts": "a89c1ffe1d5d0e87a172a5bf60e1615398735ff5db7ca90959efa4381110a2f8",
         "src/lib/access-control/hr-menu-access.ts": "d3c5cb3e66cbeaeb0ddc921656b7448e6c986bb40f498ff42ee1bfe2fdadfd47"
       }
     },
@@ -5521,7 +5521,7 @@
         "techsales.deals.view.team",
         "techsales.deals.view.workspace"
       ],
-      "rationale": "Task rows and kanban cards open the task details panel (also via ?taskId=). The panel only shows tasks already returned by the RLS-filtered lists and edits title/status/assignee/due/hours/description through the existing updateTask server function, which re-checks the role keys and the record via assertWorkRecord -> work_record_access. The UI disables fields from per-record capabilities (useWorkCapabilities/useWorkRecordCapability). Other areas of the project page (milestones, members, hours, billing) are unchanged and keep their own server checks. The task list and the project board load in pages (per-status board columns with 'Carregar mais'); every row still comes from the RLS-filtered server functions of the projects-core-functions contract. P9 reviewed: four proven project events, actual DATE/status metadata, canonical task/milestone destinations, and fresh user/workspace/RLS reads. Existing business actions, legacy notifications, eight P8 events and provider restrictions are preserved; no automatic activation or publication. | P14 adds private internal purchase-to-project allocation revisions with explicit basis-point shares and optional relative project-deal splits. No hours, prices, margins, public origins, signed bodies, financial entries or payments are copied or changed. Operational references require current scoped source contract/project reads and actual restrictive caller RLS. Economic percentages, remainder and financial history require the dedicated view key; editing additionally requires its manage key, contract update, active selected-workspace membership, deny/read-only checks and visibility of every current/new target. Hidden targets redact the plan and never become a false empty list or partial replacement. Writes serialize per purchase, compare expected revision, retain immutable history and stable request-UUID fingerprint, and recapture the current graph. Changed canonical links mark old plans for review. Partial totals<=10000 preserve an explicit undistributed balance; no automatic100% or hours-based inference. Child percentages are relative to their project and only refer to currently visible canonical project/purchase-sale deals. The private receipt builder may reuse the current operation target/graph decision only when the newly locked head ID and both stored/current graph hashes match its internal proof; no public parameter or API EXECUTE exposes that path. Public reads and idempotent replays revalidate the current graph. Legacy purchase-sale edits retain ordinary contract-update authority but gain actual RLS/CNPJ/currency/role checks, serialization and referenced-child unlink protection, including raw table writes. Minimal link projections omit prices and unreadable deal IDs. No automatic grants, historical regularization, external document sharing or production test records. | TechProjects final UX: reorganized existing screens, inline task actions and persistent timer; all existing server/RLS/record/time gates preserved, no role grants or automatic project creation.",
+      "rationale": "Task rows and kanban cards open the task details panel (also via ?taskId=). The panel only shows tasks already returned by the RLS-filtered lists and edits title/status/assignee/due/hours/description through the existing updateTask server function, which re-checks the role keys and the record via assertWorkRecord -> work_record_access. The UI disables fields from per-record capabilities (useWorkCapabilities/useWorkRecordCapability). Other areas of the project page (milestones, members, hours, billing) are unchanged and keep their own server checks. The task list and the project board load in pages (per-status board columns with 'Carregar mais'); every row still comes from the RLS-filtered server functions of the projects-core-functions contract. P9 reviewed: four proven project events, actual DATE/status metadata, canonical task/milestone destinations, and fresh user/workspace/RLS reads. Existing business actions, legacy notifications, eight P8 events and provider restrictions are preserved; no automatic activation or publication. | P14 adds private internal purchase-to-project allocation revisions with explicit basis-point shares and optional relative project-deal splits. No hours, prices, margins, public origins, signed bodies, financial entries or payments are copied or changed. Operational references require current scoped source contract/project reads and actual restrictive caller RLS. Economic percentages, remainder and financial history require the dedicated view key; editing additionally requires its manage key, contract update, active selected-workspace membership, deny/read-only checks and visibility of every current/new target. Hidden targets redact the plan and never become a false empty list or partial replacement. Writes serialize per purchase, compare expected revision, retain immutable history and stable request-UUID fingerprint, and recapture the current graph. Changed canonical links mark old plans for review. Partial totals<=10000 preserve an explicit undistributed balance; no automatic100% or hours-based inference. Child percentages are relative to their project and only refer to currently visible canonical project/purchase-sale deals. The private receipt builder may reuse the current operation target/graph decision only when the newly locked head ID and both stored/current graph hashes match its internal proof; no public parameter or API EXECUTE exposes that path. Public reads and idempotent replays revalidate the current graph. Legacy purchase-sale edits retain ordinary contract-update authority but gain actual RLS/CNPJ/currency/role checks, serialization and referenced-child unlink protection, including raw table writes. Minimal link projections omit prices and unreadable deal IDs. No automatic grants, historical regularization, external document sharing or production test records. | TechProjects final UX: reorganized existing screens, inline task actions and persistent timer; all existing server/RLS/record/time gates preserved, no role grants or automatic project creation. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access.",
       "controls": [
         {
           "file": "src/lib/access-control/use-work-capabilities.ts",
@@ -5796,7 +5796,7 @@
         "src/components/projects/task-core-fields.tsx": "703861e19c166ca1c61d8e4de2c9972610da0ef5aad7f2d7992d3579c0cd77e2",
         "src/components/projects/task-details-sheet.tsx": "87ba9e368d098e514c8351fbd3a7c8a0d67a6d58e8f7527b878a06f622f4c674",
         "src/routes/_authenticated/projects.tasks.tsx": "afb4207d42e5d59c35908bc78a992f6d16fec47b602475b982f29a5de29006bb",
-        "src/routes/_authenticated/projects.$id.tsx": "1a488bae97416cfc841991e16b834acff17ec1f9003f2e25ac5154c48e1b91a8"
+        "src/routes/_authenticated/projects.$id.tsx": "046778c539972bd9baf91099fe98c8e8ce3a8f44b363444f1737ac9e1bfb264f"
       }
     },
     {
@@ -5885,7 +5885,7 @@
         "techprojects.projects.export.workspace",
         "techprojects.tasks.export.workspace"
       ],
-      "rationale": "Existing TechProjects server functions. Reads of projects/tasks first pass workCanRead (work_area_authorize view: active member of the active workspace, effective key, deny wins) and return empty when denied; RLS work_view/work_context_access still filters every row by workspace and scope. Time-entry reads/writes check work_time_context grants (workTimeCan/assertWorkTimeCan) before work_time_* RLS; deletes use deleteByIdGuarded so an RLS-denied delete fails; capabilities come from project_time_capabilities via workRpc. Writes re-check role keys (assertAnyPermission) and records (assertWorkRecord -> work_record_access); milestones, members and profitability use requireWorkPermission. This delivery adds the read gate, optional offset/limit/status paging to listTasks/listAllProjectTasks (same client, same RLS) and read indexes on project_tasks (0270-0272: no policy, grant or data change). P9 reviewed: four proven project events, actual DATE/status metadata, canonical task/milestone destinations, and fresh user/workspace/RLS reads. Existing business actions, legacy notifications, eight P8 events and provider restrictions are preserved; no automatic activation or publication. P1: civil dates, bounded stable timesheet paging, validated server-side task filters before paging and identical selection, export guarded by existing export action and same caller/workspace/RLS with explicit nonfinancial projection. No grants or business data changes.",
+      "rationale": "Existing TechProjects server functions. Reads of projects/tasks first pass workCanRead (work_area_authorize view: active member of the active workspace, effective key, deny wins) and return empty when denied; RLS work_view/work_context_access still filters every row by workspace and scope. Time-entry reads/writes check work_time_context grants (workTimeCan/assertWorkTimeCan) before work_time_* RLS; deletes use deleteByIdGuarded so an RLS-denied delete fails; capabilities come from project_time_capabilities via workRpc. Writes re-check role keys (assertAnyPermission) and records (assertWorkRecord -> work_record_access); milestones, members and profitability use requireWorkPermission. This delivery adds the read gate, optional offset/limit/status paging to listTasks/listAllProjectTasks (same client, same RLS) and read indexes on project_tasks (0270-0272: no policy, grant or data change). P9 reviewed: four proven project events, actual DATE/status metadata, canonical task/milestone destinations, and fresh user/workspace/RLS reads. Existing business actions, legacy notifications, eight P8 events and provider restrictions are preserved; no automatic activation or publication. P1: civil dates, bounded stable timesheet paging, validated server-side task filters before paging and identical selection, export guarded by existing export action and same caller/workspace/RLS with explicit nonfinancial projection. No grants or business data changes. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access.",
       "controls": [
         {
           "file": "src/lib/access-control/work-read-gate.server.ts",
@@ -6061,7 +6061,7 @@
         }
       },
       "files": {
-        "src/lib/projects.functions.ts": "8638f6f69a5b7ba5d94a71ac1e15e1925f9839994e84e4e86d0524b222939e5e",
+        "src/lib/projects.functions.ts": "4ca947364d8bfb1dec1152cd49c24f1320f4936cc02e7f72f57c0a6f05521b5f",
         "drizzle/migrations/0270_project_tasks_list_order_idx.sql": "07d21d3555ea051bcffed01768b5f553d1f232f48707c8e6a99508d4de2c7dba",
         "drizzle/migrations/0271_project_tasks_project_status_sort_idx.sql": "d322f1f7ccbff70366e149140c915a18e1a16a36476157f127913a38c63edbae",
         "drizzle/migrations/0272_project_tasks_status_partial_idx.sql": "a92803906adba67c20581284aea6d40e5f32de147660f119635ea0a00f1fa24f",
@@ -12895,9 +12895,9 @@
     {
       "id": "whatsapp-cloud-database-types",
       "kind": "presentation",
-      "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; 0527 adds type declarations for private service_role-only Clockify backup/force/undo objects; 0528 adds type declarations for private service_role-only Jibble backup/force-return/undo objects; 0529 adds type declarations for reconciliation suggestion alias RPCs (project_link_suggestion_aliases and p_allow_alias on project_link_suggestions_decide); 0531–0534 add type declarations for private service_role-only workspace_member_merge_backup/apply/undo objects and helper workspace_member_merge_row_only; declarations do not grant EXECUTE or bypass RLS. Includes generated project_reference_events row types and the two scoped TechProjects reference RPC signatures from 0536. Regeneration after 0538 adds only project_task_comments declarations and its scoped comment-removal RPC signature; declarations do not grant EXECUTE or bypass RLS. This remains a type-only schema declaration, with no execution, authority or data access.",
+      "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; 0527 adds type declarations for private service_role-only Clockify backup/force/undo objects; 0528 adds type declarations for private service_role-only Jibble backup/force-return/undo objects; 0529 adds type declarations for reconciliation suggestion alias RPCs (project_link_suggestion_aliases and p_allow_alias on project_link_suggestions_decide); 0531–0534 add type declarations for private service_role-only workspace_member_merge_backup/apply/undo objects and helper workspace_member_merge_row_only; declarations do not grant EXECUTE or bypass RLS. Includes generated project_reference_events row types and the two scoped TechProjects reference RPC signatures from 0536. Regeneration after 0538 adds only project_task_comments declarations and its scoped comment-removal RPC signature; declarations do not grant EXECUTE or bypass RLS. This remains a type-only schema declaration, with no execution, authority or data access. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access.",
       "files": {
-        "src/integrations/supabase/types.ts": "9d0a57337cf0f28d6e0e0809a95f58f2fe1c7e6745ac7c37571ec37257482bd9"
+        "src/integrations/supabase/types.ts": "75c183aac6a788544a36c43bf86dda367154c40aa3d6c8238d399228bbc920a9"
       }
     },
     {
@@ -17415,7 +17415,7 @@
         "techprojects.time_entries.delete.workspace",
         "techprojects.profitability.view.workspace"
       ],
-      "rationale": "UX fixes using existing user/RLS reads and per-record capabilities: keep orphaned tasks visible without changing links, correct calendar, never guess capacity, label recorded progress, own task pagination and complete weekly/day time aggregates via existing project_timesheet_overview. Pending approval queue explicitly spans all periods; summary date range separate. No timer activation, new grants, SQL, scope expansion or silent data repair. Screen mounts also check effective menu-equivalent view/approval keys before queries; loading/error/inaccessible workspace deny by default. Existing server/RPC authorization remains mandatory. | TechProjects final UX: reorganized existing screens, inline task actions and persistent timer; all existing server/RLS/record/time gates preserved, no role grants or automatic project creation.",
+      "rationale": "UX fixes using existing user/RLS reads and per-record capabilities: keep orphaned tasks visible without changing links, correct calendar, never guess capacity, label recorded progress, own task pagination and complete weekly/day time aggregates via existing project_timesheet_overview. Pending approval queue explicitly spans all periods; summary date range separate. No timer activation, new grants, SQL, scope expansion or silent data repair. Screen mounts also check effective menu-equivalent view/approval keys before queries; loading/error/inaccessible workspace deny by default. Existing server/RPC authorization remains mandatory. | TechProjects final UX: reorganized existing screens, inline task actions and persistent timer; all existing server/RLS/record/time gates preserved, no role grants or automatic project creation. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access.",
       "controls": [
         {
           "file": "src/lib/access-control/work-read-gate.server.ts",
@@ -17570,8 +17570,8 @@
         "src/components/projects/hours-review-panel.tsx": "ff6256403a32943a776b93c959c4bf3a231d704ef7ddf44d2ad503ca0e70d71a",
         "src/components/projects/list-views.tsx": "0052275685dd21722f30011323f25daef63b3d7ae5a24663b67772fc358d2bd5",
         "src/components/projects/offline-time-queue-panel.tsx": "aa7c7ec33e6ffdf47618ecc3c1fcc6081c984704ba4741202ec8c8e00b5d6f66",
-        "src/routes/_authenticated/projects.index.tsx": "bfa6f52645717b40c49f86a9f0cddb377ca6ce4af785901f76b64c9ca6350c1e",
-        "src/routes/_authenticated/projects.lists.$id.tsx": "a0457e12a38989a665e1f532f6c46602f18c97ca4243b14f39176cc63b53098a",
+        "src/routes/_authenticated/projects.index.tsx": "0a6592786f7618736787dfb8eedf225fb9d77d8a108cf228afc5e4482ccac1a3",
+        "src/routes/_authenticated/projects.lists.$id.tsx": "b51adc6d818d24c4e955751488adcc091103cea5f8ac13b0697768ef2807cfe0",
         "src/routes/_authenticated/projects.my-work.tsx": "21c286331e54ae5cd266e1cb24cf6355ecfb7fe385a53e5f7f2b7b6f6318648a",
         "src/routes/_authenticated/projects.timesheet.tsx": "d1e28bb2e2c98302982e85f2c68ce6c2684f7f778c10e21cd594233c64126f76"
       }
@@ -24633,7 +24633,7 @@
         "team",
         "workspace"
       ],
-      "rationale": "P9 adds four opt-in TechProjects occurrences to the existing Workflow queue, private occurrence proofs and delivery ledger. Start is a real planning-to-active transition. DATE deadlines follow America/Sao_Paulo; overdue crossings before publication are excluded. A persistent source/deadline cursor prevents daily, version or A-to-B-to-A repetition. Current executor and recipient source permissions, active membership, tenant, parent relation and custom task completion are revalidated. Milestone links use a current same-workspace parent and protected central context. Project costs are removed from new generic/named snapshots before private hashing, projected out of privileged trigger/association reads and forbidden in generic project actions; other module values remain. The shared user-client cost adapter delegates to the unchanged canonical work_cost_projection RPC, preserving financial access checks and error results. No automatic rule/channel, role grant, task, time, billing, real provider message or production publication. P10 reviewed: six canonical TechHire/TechPeople selectors, source-scoped read-only access, minimal HR event snapshots, current approval-stage eligibility, exact fresh authorized navigation and preserved legacy notifications. No production application or automatic activation.",
+      "rationale": "P9 adds four opt-in TechProjects occurrences to the existing Workflow queue, private occurrence proofs and delivery ledger. Start is a real planning-to-active transition. DATE deadlines follow America/Sao_Paulo; overdue crossings before publication are excluded. A persistent source/deadline cursor prevents daily, version or A-to-B-to-A repetition. Current executor and recipient source permissions, active membership, tenant, parent relation and custom task completion are revalidated. Milestone links use a current same-workspace parent and protected central context. Project costs are removed from new generic/named snapshots before private hashing, projected out of privileged trigger/association reads and forbidden in generic project actions; other module values remain. The shared user-client cost adapter delegates to the unchanged canonical work_cost_projection RPC, preserving financial access checks and error results. No automatic rule/channel, role grant, task, time, billing, real provider message or production publication. P10 reviewed: six canonical TechHire/TechPeople selectors, source-scoped read-only access, minimal HR event snapshots, current approval-stage eligibility, exact fresh authorized navigation and preserved legacy notifications. No production application or automatic activation. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access.",
       "exception": {
         "mechanism": "Minting and URL derivation are private SQL delegation. Scheduler and proof-check APIs require the existing service-role boundary with null auth.uid. Private emitter, cursor/proof tables, task-state helper and milestone URL helper are not executable/readable by authenticated users or service clients. Internal hydration runs after canonical executor/source/association authorization in workflowSourceAllowed; sanitizeWorkflowSnapshot restricts fields and does not grant privileges. loadWorkCostProjection delegates to the SQL financial permission boundary using the authenticated user client; it neither queries raw costs nor impersonates a service client. Interactive rule and preference APIs keep their existing actor, active workspace and canonical row gates.",
         "boundary": "Only the four registered project keys and exact projects/project_tasks/project_milestones source entities extend the eight P8 keys. Public event columns and payloads cannot establish a proof. Parent relations are same-workspace and custom task state uses its canonical category and list binding. Overdue marker -1 is private, never a public offset. The helper formats only relative paths and does not grant access. P10 extends this existing boundary with six exact TechHire/TechPeople keys and three read-only source entities under their canonical RLS. Restricted preparation approval targets only the current named approver and reuses the original notice; no generic mutation, broad recipient fallback or collective channel is authorized.",
@@ -24952,7 +24952,7 @@
       },
       "files": {
         "drizzle/migrations/0398_notification_projects.sql": "44a6f04a1e2cd6aa9d800ee5d083c73da8eee11c1e40cf0e78c08909bde016d5",
-        "src/lib/access-control/work-cost-projection.ts": "9ae74d87106c3e324451132ce3c3029927677ce45d3151f57a0c52f3dd2d7521",
+        "src/lib/access-control/work-cost-projection.ts": "405e34f33850c1f249b6f19fb57072e30fca45fe4962e086c0b6b62a003206e4",
         "src/lib/workflows/hydrate-associations.server.ts": "d58a6164142ff32fbc508be4afef09d6226e65be87a93d72f4b7ed8728f5f58b"
       }
     },
@@ -37315,7 +37315,7 @@
         "techservice.services.view.team",
         "techservice.services.view.workspace"
       ],
-      "rationale": "P2 explicit missing-reference regularization and orphan-list linking use existing per-record update/view authority, active workspace/membership and deny precedence. Invoker RPCs preserve RLS and column ACLs, verify sale/purchase role, canonical company and contract/service consistency, reject stale/established links, serialize list/task structure, and append an immutable actor audit. No backfill, role grants, financial posting, automatic project creation, document changes or supplier/customer commercial disclosure. Existing Spaces actions retain WorkAction and their canonical user/RLS server functions. Project grid reads every authorized page with canonical company; local filtered selection uses exactly the displayed complete dataset. Financial defaults share full calendar months and retain profitability and separate purchase/finance permissions. Server reference options are constrained to an editable parent, target view permission and current-workspace RLS; project creation reuses the official form and rereads the real ID. Contract selection is an existing-source context, not creation/approval. Record capability caches additionally bind actor and view-as identity, preventing own-record UI actions from surviving a user or read-only session change; server/RLS checks are unchanged. Forward migration 0537 lets the normal runner apply the already-versioned 0536 without duplicate CREATE statements, reasserting only its four existing private-function ACLs. It grants no new authority and is exercised after 0536 in the real PostgreSQL fixture; generated type metadata does not change runtime behavior.",
+      "rationale": "P2 explicit missing-reference regularization and orphan-list linking use existing per-record update/view authority, active workspace/membership and deny precedence. Invoker RPCs preserve RLS and column ACLs, verify sale/purchase role, canonical company and contract/service consistency, reject stale/established links, serialize list/task structure, and append an immutable actor audit. No backfill, role grants, financial posting, automatic project creation, document changes or supplier/customer commercial disclosure. Existing Spaces actions retain WorkAction and their canonical user/RLS server functions. Project grid reads every authorized page with canonical company; local filtered selection uses exactly the displayed complete dataset. Financial defaults share full calendar months and retain profitability and separate purchase/finance permissions. Server reference options are constrained to an editable parent, target view permission and current-workspace RLS; project creation reuses the official form and rereads the real ID. Contract selection is an existing-source context, not creation/approval. Record capability caches additionally bind actor and view-as identity, preventing own-record UI actions from surviving a user or read-only session change; server/RLS checks are unchanged. Forward migration 0537 lets the normal runner apply the already-versioned 0536 without duplicate CREATE statements, reasserting only its four existing private-function ACLs. It grants no new authority and is exercised after 0536 in the real PostgreSQL fixture; generated type metadata does not change runtime behavior. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access.",
       "controls": [
         {
           "file": "src/lib/access-control/work-permission.middleware.ts",
@@ -37430,7 +37430,7 @@
         "drizzle/migrations/0536_project_reference_regularization.sql": "d8b31ba1ddeccd125bc11a05264bb0daa8fa75c936ec07bc2cc986c70b8e9c9b",
         "src/lib/projects/reference.functions.ts": "2d1efbddb49ed0d1275a21a1bbb54cc49a71db8cad9ff900ffdda3704d2312bf",
         "src/components/projects/reference-link-dialog.tsx": "343bfcac3865b3bab48130623d8e78b7e6d6527c56b53b6a407588f482302672",
-        "src/routes/_authenticated/projects.spaces.tsx": "d084bf52a79ed896b408a554fa443118e3381b46dd90278ed4bbf2c17b1b3403",
+        "src/routes/_authenticated/projects.spaces.tsx": "7047a9cfc7bc0be6322645890255f05e3df3e8669382b94e2129d5e0bf4c924f",
         "src/components/projects/billing/profitability-panel.tsx": "2dc466ad98e0f3a71e46eca21e0a86e09720561b8b858b2b9a3fba499cea3a44",
         "src/components/projects/project-reference-picker.tsx": "b779e97dcd60ceef5c816d110026675cdb62e961a98297208c0eb86bd1eb97bf",
         "src/lib/access-control/use-work-capabilities.ts": "c90d15ef3f5da0c390f08f5fb80c03b2e7b04881907cee8658f3789cae299000",
@@ -37501,7 +37501,7 @@
         "techprojects.time_entries.update.own",
         "techprojects.time_entries.delete.own"
       ],
-      "rationale": "Phase 2 reorganizes the existing task panel into Details, Subtasks, Checklist, Hours and Activity without changing existing field, checklist, dependency, approval or import behavior. Subtasks reuse createListTask and must share the visible parent's list and project. Multiple assignees require task assign/update authority and active workspace membership; the first id is the canonical primary and clearing all also clears assignee_id. Hours reuse listTimeEntries and saveTimeEntry with user/RLS and existing workflow. New task comments have explicit permissions, no automatic role grants, invoker server functions, active-workspace checks and RLS. Comment visibility/create follows task visibility and assignee scopes; update/delete is limited to the author with own permission or a workspace moderator. Authenticated users have no direct DELETE; soft deletion preserves audit through a checked RPC. Missing keys, explicit deny, foreign workspace, inactive membership and readonly are denied by the server and database. | TechProjects final UX: reorganized existing screens, inline task actions and persistent timer; all existing server/RLS/record/time gates preserved, no role grants or automatic project creation.",
+      "rationale": "Phase 2 reorganizes the existing task panel into Details, Subtasks, Checklist, Hours and Activity without changing existing field, checklist, dependency, approval or import behavior. Subtasks reuse createListTask and must share the visible parent's list and project. Multiple assignees require task assign/update authority and active workspace membership; the first id is the canonical primary and clearing all also clears assignee_id. Hours reuse listTimeEntries and saveTimeEntry with user/RLS and existing workflow. New task comments have explicit permissions, no automatic role grants, invoker server functions, active-workspace checks and RLS. Comment visibility/create follows task visibility and assignee scopes; update/delete is limited to the author with own permission or a workspace moderator. Authenticated users have no direct DELETE; soft deletion preserves audit through a checked RPC. Missing keys, explicit deny, foreign workspace, inactive membership and readonly are denied by the server and database. | TechProjects final UX: reorganized existing screens, inline task actions and persistent timer; all existing server/RLS/record/time gates preserved, no role grants or automatic project creation. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access.",
       "controls": [
         {
           "file": "src/lib/access-control/work-permission.middleware.ts",
@@ -37554,6 +37554,10 @@
         {
           "file": "src/lib/access-control/work-read-gate.server.ts",
           "symbol": "assertWorkTimeCan"
+        },
+        {
+          "file": "src/lib/access-control/work-read-gate.server.ts",
+          "symbol": "workCanRead"
         }
       ],
       "database": [
@@ -37610,7 +37614,7 @@
         "src/components/projects/task-comments-section.tsx": "b6396d51f5c780ac785bf2a9e50f41b5d90a11054150510fb21dd7a9874fe265",
         "src/components/projects/task-hours-section.tsx": "904e74a54bbddc4f1469b12266356e33cf633158c75fc280f7e0be744e810342",
         "src/components/projects/task-subtasks-section.tsx": "a9a76b5c416b1937fe0702e846129bc3ca315025967da23c34fc30ca1102f19a",
-        "src/lib/project-hierarchy.functions.ts": "ee8db48e8608aa471d3849ebdf3e2fde3b81a7caf88814c76cabaf9f372198da",
+        "src/lib/project-hierarchy.functions.ts": "c98ef0164947e854ff9bff62e2e467fc558b5ee43c9225e41cd775447eeb260b",
         "src/lib/project-task-comments.functions.ts": "b1dc6069c6d8a636b64ccbd89bdf0f497cd6a0ab57c9c93daceffcf5bd454583",
         "src/lib/project-tasks-advanced.functions.ts": "a956b136f34a64e7b6c2c2853b05ed10c65e650978dd50ddcf4c3fc3d52f0c02",
         "src/lib/projects/time-tracking.functions.ts": "f1e0a5441bf5e721887c8eb4eeca7a6376a4311f9d97d1dc18f92e8e4525c171"
@@ -37757,7 +37761,7 @@
         "techprojects.timesheet.view.team",
         "techprojects.timesheet.view.workspace"
       ],
-      "rationale": "TechProjects final UX reuses canonical authenticated actions: inline create/update/delete/assign/status, single persistent user/workspace timer with draft-only stop, unified hours panels and embedded project delivery/governance/finance. Server authorization, active membership, deny, RLS, closing and billing remain unchanged; no grants, automatic project creation or business-data backfill. New project list read denies via workCanRead before scoped workspace/project RLS query.",
+      "rationale": "TechProjects final UX reuses canonical authenticated actions: inline create/update/delete/assign/status, single persistent user/workspace timer with draft-only stop, unified hours panels and embedded project delivery/governance/finance. Server authorization, active membership, deny, RLS, closing and billing remain unchanged; no grants, automatic project creation or business-data backfill. New project list read denies via workCanRead before scoped workspace/project RLS query. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access.",
       "controls": [
         {
           "file": "src/lib/access-control/work-read-gate.server.ts",
@@ -37948,7 +37952,7 @@
         "src/components/projects/project-delivery-content.tsx": "3b6898753bc8c0a0517f44caf6446aea16d83f359fdceb4d0fdd40779cee2227",
         "src/components/projects/project-finance-content.tsx": "d53b1c7c0f37c5081c4bb089e4b0e6580a59fecae7e32df51c1f147f75445d59",
         "src/components/projects/project-governance-content.tsx": "57fe7784be45109222fa798e8fb156bad269c0bb1c7331cb75cd988267699c37",
-        "src/components/projects/project-lists-section.tsx": "59465258c01b08e2bcc9afff27381137da46c646864014c9414448beddcd9fd0",
+        "src/components/projects/project-lists-section.tsx": "39a56210abf50b679a6e5384a965c0d02c71a3da495dce6c8796a22286f60c2d",
         "src/components/projects/task-timer-button.tsx": "48c83869f7ad7616755f525fdc5542dedf26714233ffd0ac8abdbbb0a73eddd2",
         "src/components/projects/timesheet-page.tsx": "0590471e1b3fab456371422238ce05d487f9f3305b8dc170c9cce3d0b5274538",
         "src/components/timer-widget.tsx": "99fa3995348c8f0fc1a02c50e2d4479aafaeef3a04f5394cbe562f527599db84",
@@ -37969,6 +37973,150 @@
       "rationale": "Pure view preference key and estimate parsing; no reads, writes, UI events or authorization.",
       "files": {
         "src/lib/projects/list-experience.ts": "a439a73aa388dc401309ac78f39afcc722fdc987448b3cfa78ee15f60f7f4b80"
+      }
+    },
+    {
+      "id": "techprojects-space-unification",
+      "kind": "business",
+      "resources": [
+        "techprojects.projects",
+        "techprojects.spaces",
+        "techprojects.folders",
+        "techprojects.lists",
+        "techprojects.list_templates",
+        "techprojects.custom_fields",
+        "techprojects.tasks"
+      ],
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "manage"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techprojects.projects.view.own",
+        "techprojects.projects.view.team",
+        "techprojects.projects.view.workspace",
+        "techprojects.projects.create.own",
+        "techprojects.projects.create.workspace",
+        "techprojects.projects.update.own",
+        "techprojects.projects.update.team",
+        "techprojects.projects.update.workspace",
+        "techprojects.spaces.view.own",
+        "techprojects.spaces.view.team",
+        "techprojects.spaces.view.workspace",
+        "techprojects.folders.view.own",
+        "techprojects.folders.view.team",
+        "techprojects.folders.view.workspace",
+        "techprojects.lists.view.own",
+        "techprojects.lists.view.team",
+        "techprojects.lists.view.workspace",
+        "techprojects.lists.create.own",
+        "techprojects.lists.create.team",
+        "techprojects.lists.create.workspace",
+        "techprojects.list_templates.view.own",
+        "techprojects.list_templates.view.team",
+        "techprojects.list_templates.view.workspace",
+        "techprojects.list_templates.manage.workspace",
+        "techprojects.custom_fields.view.workspace",
+        "techprojects.custom_fields.manage.workspace",
+        "techprojects.tasks.update.own",
+        "techprojects.tasks.update.team",
+        "techprojects.tasks.update.workspace"
+      ],
+      "rationale": "Migration 0539 adds projects.space_id and optional projects.folder_id with explicit column-level SELECT grant (preserving planned_cost revocation), reversible admin-only backup table project_task_list_regularization_backup with RLS and undo RPC restricted to active workspace admins/service_role, triggers enforcing same-workspace space membership and syncing project lists when moving spaces, required project_id on new lists in project_list_create_checked, space alignment in project_list_link_project, and ClickUp space assignment. Viewing a space never grants extra access to projects; RLS on projects and project_spaces remains unchanged and listSpaceTree checks each resource through workCanRead.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/work-permission.middleware.ts",
+          "symbol": "requireWorkPermission"
+        },
+        {
+          "file": "src/lib/access-control/work-read-gate.server.ts",
+          "symbol": "workCanRead"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "workRpc"
+        },
+        {
+          "file": "src/lib/db/delete-guarded.ts",
+          "symbol": "deleteByIdGuarded"
+        },
+        {
+          "file": "src/components/work-action.tsx",
+          "symbol": "WorkAction"
+        },
+        {
+          "file": "src/lib/projects.functions.ts",
+          "symbol": "listProjects"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0539_project_space_unification.sql",
+          "symbol": "project_task_list_regularization_backup"
+        },
+        {
+          "file": "drizzle/migrations/0539_project_space_unification.sql",
+          "symbol": "ptlr_backup_admin_select"
+        },
+        {
+          "file": "drizzle/migrations/0539_project_space_unification.sql",
+          "symbol": "project_task_list_regularization_undo"
+        },
+        {
+          "file": "drizzle/migrations/0539_project_space_unification.sql",
+          "symbol": "projects_space_guard"
+        },
+        {
+          "file": "drizzle/migrations/0539_project_space_unification.sql",
+          "symbol": "projects_space_sync_lists"
+        },
+        {
+          "file": "drizzle/migrations/0539_project_space_unification.sql",
+          "symbol": "project_list_create_checked"
+        },
+        {
+          "file": "drizzle/migrations/0539_project_space_unification.sql",
+          "symbol": "project_list_link_project"
+        },
+        {
+          "file": "drizzle/migrations/0539_project_space_unification.sql",
+          "symbol": "clickup_import_apply_step"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/projects/space-tree-access.test.ts",
+          "name": "listSpaceTree allows active authorized user and scopes every resource to active workspace"
+        },
+        "missing_permission": {
+          "file": "src/lib/projects/space-tree-access.test.ts",
+          "name": "listSpaceTree denies user without space or project key before querying"
+        },
+        "explicit_deny": {
+          "file": "src/lib/projects/space-tree-access.test.ts",
+          "name": "listSpaceTree denies explicit deny before querying"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/projects/space-tree-access.test.ts",
+          "name": "listSpaceTree denies foreign workspace before querying"
+        },
+        "inactive_member": {
+          "file": "src/lib/projects/space-tree-access.test.ts",
+          "name": "listSpaceTree denies inactive member before querying"
+        }
+      },
+      "files": {
+        "drizzle/migrations/0539_project_space_unification.sql": "c0cde2d400bc39327328c700c2a7f91519f9db2be3a1f2b8d87efdf045abfdd4",
+        "src/components/projects/list-templates-dialog.tsx": "322cd8868aad5ac078087a21f646b051532b587c773bbdd3cf657742e0f01a38",
+        "src/lib/project-list-extras.functions.ts": "4734a208f6592372cea7572f6e91b4d051f4787d3e478a34c5a3ead205e55244"
       }
     }
   ],

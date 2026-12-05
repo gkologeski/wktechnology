@@ -59,6 +59,7 @@ export const listProjects = createServerFn({ method: "POST" })
     z
       .object({
         status: projectStatusEnum.optional(),
+        spaceId: z.string().uuid().optional(),
         contractId: z.string().uuid().optional(),
         serviceId: z.string().uuid().optional(),
         search: z.string().optional(),
@@ -75,13 +76,14 @@ export const listProjects = createServerFn({ method: "POST" })
     for (let offset = 0; ; offset += pageSize) {
       let q = workCostTable(supabase, "projects")
         .select(
-          "*, companies:company_id(id, name), contracts(id, number, title, counterparty_company_id, companies:counterparty_company_id(id, name)), services(id, name)",
+          "*, project_spaces:space_id(id, name, color), companies:company_id(id, name), contracts(id, number, title, counterparty_company_id, companies:counterparty_company_id(id, name)), services(id, name)",
         )
         .eq("workspace_id", workspaceId)
         .order("created_at", { ascending: false })
         .order("id", { ascending: true })
         .range(offset, offset + pageSize - 1);
       if (data.status) q = q.eq("status", data.status);
+      if (data.spaceId) q = q.eq("space_id", data.spaceId);
       if (data.contractId) q = q.eq("contract_id", data.contractId);
       if (data.serviceId) q = q.eq("service_id", data.serviceId);
       if (data.search?.trim()) q = q.ilike("name", `%${data.search.trim()}%`);
@@ -125,7 +127,7 @@ export const getProject = createServerFn({ method: "POST" })
     if (!(await workCanRead(supabase, "techprojects.projects"))) return null;
     const { data: row, error } = await workCostTable(supabase, "projects")
       .select(
-        "*, contracts(id, number, title, currency, counterparty_company_id), services(id, name, currency)",
+        "*, project_spaces:space_id(id, name, color), project_folders:folder_id(id, name), contracts(id, number, title, currency, counterparty_company_id), services(id, name, currency)",
       )
       .eq("id", data.id)
       .maybeSingle();
@@ -135,6 +137,8 @@ export const getProject = createServerFn({ method: "POST" })
 
 const createProjectInput = z.object({
   name: z.string().min(1),
+  spaceId: z.string().uuid(),
+  folderId: z.string().uuid().nullable().optional(),
   description: z.string().nullable().optional(),
   contractId: z.string().uuid().nullable().optional(),
   serviceId: z.string().uuid().nullable().optional(),
@@ -182,6 +186,8 @@ export const createProject = createServerFn({ method: "POST" })
       .insert({
         workspace_id: workspaceId,
         owner_id: userId,
+        space_id: data.spaceId,
+        folder_id: data.folderId ?? null,
         name: data.name,
         description: data.description ?? null,
         contract_id: contractId,
@@ -212,6 +218,8 @@ export const updateProject = createServerFn({ method: "POST" })
             name: z.string().min(1).optional(),
             description: z.string().nullable().optional(),
             status: projectStatusEnum.optional(),
+            space_id: z.string().uuid().optional(),
+            folder_id: z.string().uuid().nullable().optional(),
             starts_at: z.string().nullable().optional(),
             due_at: z.string().nullable().optional(),
             planned_hours: z.number().nonnegative().nullable().optional(),
@@ -296,6 +304,7 @@ export const createTask = createServerFn({ method: "POST" })
     z
       .object({
         projectId: z.string().uuid(),
+        listId: z.string().uuid().nullable().optional(),
         title: z.string().min(1),
         description: z.string().nullable().optional(),
         milestoneId: z.string().uuid().nullable().optional(),
@@ -314,11 +323,27 @@ export const createTask = createServerFn({ method: "POST" })
       "techprojects.tasks.create.team",
       "techprojects.tasks.create.workspace",
     ]);
+    let resolvedListId = data.listId ?? null;
+    if (!resolvedListId && (await workCanRead(supabase, "techprojects.lists"))) {
+      const { data: lists } = await supabase
+        .from("project_lists")
+        .select("id, name")
+        .eq("workspace_id", workspaceId)
+        .eq("project_id", data.projectId)
+        .is("archived_at", null)
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true })
+        .limit(20);
+      const preferred =
+        (lists ?? []).find((item) => item.name.trim().toLowerCase() === "geral") ?? lists?.[0];
+      resolvedListId = preferred?.id ?? null;
+    }
     const { data: row, error } = await supabase
       .from("project_tasks")
       .insert({
         workspace_id: workspaceId,
         project_id: data.projectId,
+        list_id: resolvedListId,
         title: data.title,
         description: data.description ?? null,
         milestone_id: data.milestoneId ?? null,

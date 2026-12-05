@@ -158,9 +158,9 @@ export const createListFromTemplate = createServerFn({ method: "POST" })
       .object({
         templateId: z.string().uuid(),
         name: z.string().min(1),
-        spaceId: z.string().uuid(),
+        spaceId: z.string().uuid().optional(),
         folderId: z.string().uuid().nullable().optional(),
-        projectId: z.string().uuid().nullable().optional(),
+        projectId: z.string().uuid(),
       })
       .parse(input),
   )

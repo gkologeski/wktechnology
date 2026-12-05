@@ -31,17 +31,19 @@ export function CreateProjectListDialog({
   onOpenChange,
   fixedSpaceId,
   fixedFolderId,
+  fixedProjectId,
   onCreated,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   fixedSpaceId?: string;
   fixedFolderId?: string | null;
+  fixedProjectId?: string;
   onCreated?: (listId: string) => void;
 }) {
   const [name, setName] = useState("");
-  const [destination, setDestination] = useState("");
-  const [projectId, setProjectId] = useState("");
+  const [folderId, setFolderId] = useState("");
+  const [projectId, setProjectId] = useState(fixedProjectId ?? "");
   const createFn = useServerFn(createList);
   const treeFn = useServerFn(listSpaceTree);
   const projectsFn = useServerFn(listProjects);
@@ -61,55 +63,71 @@ export function CreateProjectListDialog({
   const treeQuery = useQuery({
     queryKey: ["project-space-tree", permissions.workspaceId, "create-list"],
     queryFn: () => treeFn({ data: {} as never }),
-    enabled: open && !fixedSpaceId && allowed,
+    enabled: open && allowed,
   });
   const projectsQuery = useQuery({
     queryKey: ["projects", permissions.workspaceId, "picker"],
-    queryFn: () => projectsFn({ data: {} }),
-    enabled: open && allowed,
+    queryFn: () => projectsFn({ data: { all: true } }),
+    enabled: open && allowed && !fixedProjectId,
     staleTime: 60_000,
   });
 
   useEffect(() => {
     if (!open) {
       setName("");
-      setDestination("");
-      setProjectId("");
+      setFolderId("");
+      setProjectId(fixedProjectId ?? "");
+    } else if (fixedProjectId) {
+      setProjectId(fixedProjectId);
     }
-  }, [open]);
+  }, [open, fixedProjectId]);
 
-  const destinationOptions = useMemo(() => {
-    const spaces = treeQuery.data?.spaces ?? [];
-    const folders = treeQuery.data?.folders ?? [];
-    return spaces.flatMap((space) => [
-      {
-        value: `space:${space.id}`,
-        label: space.name,
-        spaceId: space.id,
-        folderId: null as string | null,
-      },
-      ...folders
-        .filter((folder) => folder.space_id === space.id)
-        .map((folder) => ({
-          value: `folder:${folder.id}`,
-          label: `${space.name} / ${folder.name}`,
-          spaceId: space.id,
-          folderId: folder.id as string | null,
-        })),
-    ]);
-  }, [treeQuery.data]);
+  const availableProjects = useMemo(() => {
+    const fromList = (projectsQuery.data ?? []) as Array<{
+      id: string;
+      name: string;
+      space_id?: string | null;
+      project_spaces?: { id: string; name: string } | null;
+    }>;
+    const fromTree = (treeQuery.data?.projects ?? []).map((p) => ({
+      id: p.id,
+      name: p.name,
+      space_id: p.space_id,
+      project_spaces: (treeQuery.data?.spaces ?? []).find((s) => s.id === p.space_id) ?? null,
+    }));
+    const merged = fromList.length > 0 ? fromList : fromTree;
+    const filtered = fixedSpaceId
+      ? merged.filter((project) => project.space_id === fixedSpaceId)
+      : merged;
+    return [...filtered].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  }, [projectsQuery.data, treeQuery.data, fixedSpaceId]);
+
+  const selectedProjectId = fixedProjectId ?? projectId;
+  const selectedProject = useMemo(() => {
+    const match =
+      availableProjects.find((p) => p.id === selectedProjectId) ??
+      (treeQuery.data?.projects ?? []).find((p) => p.id === selectedProjectId);
+    return match ?? null;
+  }, [availableProjects, treeQuery.data, selectedProjectId]);
+  const resolvedSpaceId = fixedSpaceId ?? selectedProject?.space_id ?? undefined;
+  const resolvedSpaceName = useMemo(() => {
+    if (!resolvedSpaceId) return null;
+    return (treeQuery.data?.spaces ?? []).find((s) => s.id === resolvedSpaceId)?.name ?? null;
+  }, [treeQuery.data, resolvedSpaceId]);
+  const availableFolders = useMemo(() => {
+    if (!resolvedSpaceId || fixedFolderId !== undefined) return [];
+    return (treeQuery.data?.folders ?? []).filter((f) => f.space_id === resolvedSpaceId);
+  }, [treeQuery.data, resolvedSpaceId, fixedFolderId]);
 
   const mutation = useMutation({
     mutationFn: async () => {
-      const selected = destinationOptions.find((option) => option.value === destination);
-      const spaceId = fixedSpaceId ?? selected?.spaceId;
-      if (!spaceId) throw new Error("Escolha o espaço da lista.");
+      if (!selectedProjectId) throw new Error("Escolha o projeto da lista.");
       return createFn({
         data: {
-          spaceId,
-          folderId: fixedSpaceId ? (fixedFolderId ?? null) : (selected?.folderId ?? null),
+          ...(resolvedSpaceId ? { spaceId: resolvedSpaceId } : {}),
+          folderId: fixedFolderId !== undefined ? fixedFolderId : folderId || null,
           name: name.trim(),
-          projectId: projectId || null,
+          projectId: selectedProjectId,
         },
       });
     },
@@ -117,19 +135,20 @@ export function CreateProjectListDialog({
       toast.success("Lista criada");
       onOpenChange(false);
       void qc.invalidateQueries({ queryKey: ["project-space-tree"] });
+      void qc.invalidateQueries({ queryKey: ["project-lists"] });
       onCreated?.(row.id);
     },
     onError: (error: Error) => toast.error(error.message),
   });
 
-  const invalidDestination = !fixedSpaceId && !destination;
+  const invalidProject = !selectedProjectId;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Nova lista</DialogTitle>
           <DialogDescription>
-            Organize as tarefas em um espaço e, se desejar, vincule um projeto.
+            Toda lista pertence a um projeto e herda automaticamente o espaço dele.
           </DialogDescription>
         </DialogHeader>
         {!allowed ? (
@@ -138,39 +157,52 @@ export function CreateProjectListDialog({
           </p>
         ) : (
           <div className="grid gap-4">
-            {!fixedSpaceId && (
+            {!fixedProjectId && (
               <div className="grid gap-2">
-                <Label htmlFor="new-list-destination">Espaço ou pasta</Label>
-                <Select value={destination} onValueChange={setDestination}>
-                  <SelectTrigger id="new-list-destination" aria-label="Espaço ou pasta">
+                <Label htmlFor="new-list-project">Projeto</Label>
+                <Select
+                  value={projectId}
+                  onValueChange={(value) => {
+                    setProjectId(value);
+                    setFolderId("");
+                  }}
+                >
+                  <SelectTrigger id="new-list-project" aria-label="Projeto da lista">
                     <SelectValue
                       placeholder={
-                        treeQuery.isLoading ? "Carregando espaços…" : "Selecione o destino"
+                        projectsQuery.isLoading ? "Carregando projetos…" : "Selecione o projeto"
                       }
                     />
                   </SelectTrigger>
                   <SelectContent>
-                    {destinationOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
+                    {availableProjects.map((project) => (
+                      <SelectItem key={project.id} value={project.id}>
+                        {project.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                {treeQuery.isError && (
+                {projectsQuery.isError && (
                   <p className="text-xs text-destructive" role="alert">
-                    Não foi possível carregar os espaços. Reabra a janela para tentar novamente.
+                    Não foi possível carregar os projetos. Reabra a janela para tentar novamente.
                   </p>
                 )}
-                {!treeQuery.isLoading && !treeQuery.isError && destinationOptions.length === 0 && (
-                  <p className="text-xs text-muted-foreground">
-                    Nenhum espaço disponível. Crie um espaço antes de criar a lista.
-                  </p>
-                )}
+                {!projectsQuery.isLoading &&
+                  !projectsQuery.isError &&
+                  availableProjects.length === 0 && (
+                    <p className="text-xs text-muted-foreground">
+                      Nenhum projeto disponível. Crie um projeto antes de criar a lista.
+                    </p>
+                  )}
               </div>
             )}
+            {resolvedSpaceName && (
+              <p className="rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+                Espaço do projeto: <strong className="text-foreground">{resolvedSpaceName}</strong>
+              </p>
+            )}
             <div className="grid gap-2">
-              <Label htmlFor="new-list-name">Nome</Label>
+              <Label htmlFor="new-list-name">Nome da lista</Label>
               <Input
                 id="new-list-name"
                 value={name}
@@ -179,28 +211,27 @@ export function CreateProjectListDialog({
                 autoFocus
               />
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="new-list-project">Projeto vinculado (opcional)</Label>
-              <Select
-                value={projectId || "__none"}
-                onValueChange={(value) => setProjectId(value === "__none" ? "" : value)}
-              >
-                <SelectTrigger id="new-list-project" aria-label="Projeto vinculado">
-                  <SelectValue placeholder="Sem projeto" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__none">Sem projeto</SelectItem>
-                  {(projectsQuery.data ?? []).map((project) => (
-                    <SelectItem key={project.id} value={project.id}>
-                      {project.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-muted-foreground">
-                O projeto é necessário para criar tarefas; você também pode vinculá-lo depois.
-              </p>
-            </div>
+            {availableFolders.length > 0 && (
+              <div className="grid gap-2">
+                <Label htmlFor="new-list-folder">Pasta (opcional)</Label>
+                <Select
+                  value={folderId || "__none"}
+                  onValueChange={(value) => setFolderId(value === "__none" ? "" : value)}
+                >
+                  <SelectTrigger id="new-list-folder" aria-label="Pasta opcional">
+                    <SelectValue placeholder="Sem pasta" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none">Sem pasta</SelectItem>
+                    {availableFolders.map((folder) => (
+                      <SelectItem key={folder.id} value={folder.id}>
+                        {folder.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
           </div>
         )}
         <DialogFooter>
@@ -208,7 +239,7 @@ export function CreateProjectListDialog({
             Cancelar
           </Button>
           <Button
-            disabled={!allowed || !name.trim() || invalidDestination || mutation.isPending}
+            disabled={!allowed || !name.trim() || invalidProject || mutation.isPending}
             onClick={() => mutation.mutate()}
           >
             {mutation.isPending ? "Criando…" : "Criar lista"}

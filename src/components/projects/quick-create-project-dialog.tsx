@@ -33,6 +33,7 @@ type Props = {
   serviceId?: string;
   onCreated?: (id: string) => void;
   initialName?: string;
+  initialSpaceId?: string;
 };
 
 const steps = [
@@ -48,6 +49,7 @@ export function QuickCreateProjectDialog({
   serviceId,
   onCreated,
   initialName = "",
+  initialSpaceId = "",
 }: Props) {
   const create = useServerFn(createProject);
   const createInitialList = useServerFn(createList);
@@ -62,8 +64,8 @@ export function QuickCreateProjectDialog({
   const [dueAt, setDueAt] = useState("");
   const [plannedHours, setPlannedHours] = useState("");
   const [withInitialList, setWithInitialList] = useState(true);
-  const [spaceId, setSpaceId] = useState("");
-  const [listName, setListName] = useState("Tarefas");
+  const [spaceId, setSpaceId] = useState(initialSpaceId);
+  const [listName, setListName] = useState("Geral");
   const [templateId, setTemplateId] = useState("__blank");
   const [saving, setSaving] = useState(false);
   const p = usePermissions();
@@ -73,13 +75,15 @@ export function QuickCreateProjectDialog({
     !!p.workspaceId &&
     !readViewAs()?.readOnly &&
     p.canAny(["techprojects.projects.create.own", "techprojects.projects.create.workspace"]);
-  const canOrganize =
+  const canViewSpaces =
     allowed &&
     p.canAny([
       "techprojects.spaces.view.own",
       "techprojects.spaces.view.team",
       "techprojects.spaces.view.workspace",
-    ]) &&
+    ]);
+  const canOrganize =
+    canViewSpaces &&
     p.canAny([
       "techprojects.lists.create.own",
       "techprojects.lists.create.team",
@@ -96,7 +100,7 @@ export function QuickCreateProjectDialog({
   const treeQuery = useQuery({
     queryKey: ["project-space-tree", p.workspaceId, "project-wizard"],
     queryFn: () => treeFn({ data: {} as never }),
-    enabled: open && canOrganize,
+    enabled: open && canViewSpaces,
     staleTime: 60_000,
   });
   const templatesQuery = useQuery({
@@ -116,23 +120,28 @@ export function QuickCreateProjectDialog({
     setDueAt("");
     setPlannedHours("");
     setWithInitialList(true);
-    setSpaceId("");
-    setListName("Tarefas");
+    setSpaceId(initialSpaceId);
+    setListName("Geral");
     setTemplateId("__blank");
-  }, [open, initialName]);
+  }, [open, initialName, initialSpaceId]);
 
   useEffect(() => {
     if (!spaceId && spaces.length === 1) setSpaceId(spaces[0]!.id);
   }, [spaceId, spaces]);
 
-  const organizationInvalid = canOrganize && withInitialList && (!spaceId || !listName.trim());
+  const basicsInvalid = !name.trim() || !spaceId;
+  const organizationInvalid = canOrganize && withInitialList && !listName.trim();
   const next = () => {
     if (step === 1 && !name.trim()) {
       toast.error("Informe o nome do projeto");
       return;
     }
+    if (step === 1 && !spaceId) {
+      toast.error("Escolha o espaço do projeto");
+      return;
+    }
     if (step === 2 && organizationInvalid) {
-      toast.error("Escolha o espaço e informe o nome da lista inicial");
+      toast.error("Informe o nome da lista inicial");
       return;
     }
     setStep((current) => Math.min(3, current + 1));
@@ -143,12 +152,13 @@ export function QuickCreateProjectDialog({
       toast.error("Sem permissão para criar projetos.");
       return;
     }
-    if (!name.trim() || organizationInvalid) return;
+    if (basicsInvalid || organizationInvalid) return;
     setSaving(true);
     try {
       const row = await create({
         data: {
           name: name.trim(),
+          spaceId,
           description: description.trim() || null,
           contractId: contractId ?? null,
           serviceId: serviceId ?? null,
@@ -184,6 +194,7 @@ export function QuickCreateProjectDialog({
       onOpenChange(false);
       void qc.invalidateQueries({ queryKey: ["projects"] });
       void qc.invalidateQueries({ queryKey: ["project-space-tree"] });
+      void qc.invalidateQueries({ queryKey: ["project-lists"] });
       onCreated?.(projectId);
       if (!onCreated) navigate({ to: "/projects/$id", params: { id: projectId } });
     } catch (error) {
@@ -236,6 +247,11 @@ export function QuickCreateProjectDialog({
             <ProjectBasicsStep
               name={name}
               setName={setName}
+              spaceId={spaceId}
+              setSpaceId={setSpaceId}
+              spaces={spaces}
+              treeLoading={treeQuery.isLoading}
+              treeError={treeQuery.isError}
               description={description}
               setDescription={setDescription}
               dueAt={dueAt}
@@ -250,11 +266,7 @@ export function QuickCreateProjectDialog({
               canOrganize={canOrganize}
               withInitialList={withInitialList}
               setWithInitialList={setWithInitialList}
-              spaceId={spaceId}
-              setSpaceId={setSpaceId}
-              spaces={spaces}
-              treeLoading={treeQuery.isLoading}
-              treeError={treeQuery.isError}
+              spaceName={selectedSpace?.name}
               listName={listName}
               setListName={setListName}
               canViewTemplates={canViewTemplates}
@@ -288,11 +300,11 @@ export function QuickCreateProjectDialog({
             {step === 1 ? "Cancelar" : "Voltar"}
           </Button>
           {step < 3 ? (
-            <Button onClick={next} disabled={step === 1 && !name.trim()}>
+            <Button onClick={next} disabled={step === 1 && basicsInvalid}>
               Continuar <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           ) : (
-            <Button onClick={submit} disabled={saving || !name.trim() || organizationInvalid}>
+            <Button onClick={submit} disabled={saving || basicsInvalid || organizationInvalid}>
               {saving ? "Criando…" : "Criar projeto"}
             </Button>
           )}

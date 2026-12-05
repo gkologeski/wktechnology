@@ -69,6 +69,7 @@ import {
   removeMember,
   getProjectFinancials,
 } from "@/lib/projects.functions";
+import { listSpaces } from "@/lib/project-hierarchy.functions";
 import { formatCurrency, formatDateOnly } from "@/lib/crm";
 import { getProfitability } from "@/lib/projects/billing.functions";
 import { formatMoney } from "@/lib/projects/billing.shared";
@@ -146,8 +147,20 @@ function ProjectDetailPage({ userId, workspaceId }: { userId: string; workspaceI
   const get = useServerFn(getProject);
   const update = useServerFn(updateProject);
   const fin = useServerFn(getProjectFinancials);
+  const listSpacesFn = useServerFn(listSpaces);
   const access = useWorkCapabilities("techprojects.projects", [id]);
   const permissions = usePermissions();
+  const canViewSpaces = permissions.canAny([
+    "techprojects.spaces.view.own",
+    "techprojects.spaces.view.team",
+    "techprojects.spaces.view.workspace",
+  ]);
+  const { data: spaces = [] } = useQuery({
+    queryKey: ["project-spaces", userId, workspaceId],
+    queryFn: () => listSpacesFn({ data: {} as never }),
+    enabled: Boolean(userId && workspaceId && canViewSpaces),
+    staleTime: 60_000,
+  });
 
   const projectQuery = useQuery({
     queryKey: ["project", id, userId, workspaceId],
@@ -268,6 +281,59 @@ function ProjectDetailPage({ userId, workspaceId }: { userId: string; workspaceI
             Dashboard.
           </p>
           <div className="flex flex-wrap gap-4 pt-2 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-2">
+              <span>Espaço:</span>
+              {access.for(id).can_update && canViewSpaces && spaces.length > 0 ? (
+                <Select
+                  value={p.space_id ?? ""}
+                  onValueChange={async (nextSpaceId) => {
+                    if (!nextSpaceId || nextSpaceId === p.space_id) return;
+                    try {
+                      await update({
+                        data: { id, patch: { space_id: nextSpaceId, folder_id: null } },
+                      });
+                      await Promise.all([
+                        qc.invalidateQueries({ queryKey: ["project", id] }),
+                        qc.invalidateQueries({ queryKey: ["projects"] }),
+                        qc.invalidateQueries({ queryKey: ["project-space-tree"] }),
+                        qc.invalidateQueries({ queryKey: ["project-lists", id] }),
+                      ]);
+                      toast.success("Espaço do projeto atualizado");
+                    } catch (error) {
+                      toast.error(
+                        error instanceof Error
+                          ? error.message
+                          : "Não foi possível mover o projeto.",
+                      );
+                    }
+                  }}
+                >
+                  <SelectTrigger
+                    className="h-7 w-auto min-w-40 text-xs text-foreground"
+                    aria-label="Espaço do projeto"
+                  >
+                    <SelectValue placeholder="Sem espaço" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(spaces as Array<{ id: string; name: string }>).map((space) => (
+                      <SelectItem key={space.id} value={space.id}>
+                        {space.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-foreground">
+                  {p.project_spaces?.color && (
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: p.project_spaces.color }}
+                    />
+                  )}
+                  {p.project_spaces?.name ?? "Sem espaço"}
+                </span>
+              )}
+            </span>
             {p.contracts && (
               <span>
                 Contrato:{" "}

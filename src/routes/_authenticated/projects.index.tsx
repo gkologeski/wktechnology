@@ -11,7 +11,7 @@ import { useClientSort } from "@/lib/grid-client-sort";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Kanban, Plus, Search } from "lucide-react";
+import { Kanban, LayoutGrid, Plus, Search } from "lucide-react";
 
 import { PageHeader } from "@/components/page-header";
 import { Input } from "@/components/ui/input";
@@ -33,6 +33,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { listProjects } from "@/lib/projects.functions";
+import { listSpaces } from "@/lib/project-hierarchy.functions";
 import { formatDateOnly } from "@/lib/crm";
 import { formatCompactDateTime } from "@/lib/format/compact-date";
 import { QuickCreateProjectDialog } from "@/components/projects/quick-create-project-dialog";
@@ -46,17 +47,32 @@ import { usePermissions } from "@/lib/access-control/use-permissions";
 import { KanbanBoard } from "@/components/kanban/kanban-board";
 import { ViewModeToggle } from "@/components/kanban/view-mode-toggle";
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 export const Route = createFileRoute("/_authenticated/projects/")({
-  validateSearch: (search: Record<string, unknown>): { view?: "table" | "kanban" } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { view?: "table" | "kanban"; spaceId?: string } => ({
     view: search.view === "kanban" ? "kanban" : "table",
+    spaceId:
+      typeof search.spaceId === "string" && UUID_RE.test(search.spaceId)
+        ? search.spaceId
+        : undefined,
   }),
   head: () => ({
     meta: [
-      { title: "Projetos" },
+      { title: "Projetos — TechProjects" },
       {
         name: "description",
-        content: "Projetos com marcos billáveis, timesheet e custo × receita.",
+        content: "Projetos organizados por espaço com listas, tarefas, horas e margem.",
       },
+      { property: "og:title", content: "Projetos — TechProjects" },
+      {
+        property: "og:description",
+        content: "Projetos organizados por espaço com listas, tarefas, horas e margem.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: () => (
@@ -92,18 +108,38 @@ const KANBAN_TONE: Record<string, string> = {
 
 function ProjectsPage() {
   const list = useServerFn(listProjects);
+  const listSpacesFn = useServerFn(listSpaces);
   const { user } = useAuth();
   const meId = user?.id ?? null;
-  const { workspaceId } = usePermissions();
+  const { workspaceId, canAny } = usePermissions();
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [openCreate, setOpenCreate] = useState(false);
   const { assignee, setAssignee, filterRows } = useAssigneeFilter();
-  const view = Route.useSearch().view ?? "table";
+  const routeSearch = Route.useSearch();
+  const view = routeSearch.view ?? "table";
+  const spaceId = routeSearch.spaceId ?? "all";
   const navigate = Route.useNavigate();
   const setView = (v: "table" | "kanban") =>
     void navigate({ to: ".", search: (prev) => ({ ...prev, view: v }) });
+  const setSpaceId = (next: string) =>
+    void navigate({
+      to: ".",
+      search: (prev) => ({ ...prev, spaceId: next === "all" ? undefined : next }),
+    });
+  const canViewSpaces = canAny([
+    "techprojects.spaces.view.own",
+    "techprojects.spaces.view.team",
+    "techprojects.spaces.view.workspace",
+  ]);
+
+  const { data: spaces = [] } = useQuery({
+    queryKey: ["project-spaces", meId, workspaceId],
+    queryFn: () => listSpacesFn({ data: {} as never }),
+    enabled: Boolean(meId && workspaceId && canViewSpaces),
+    staleTime: 60_000,
+  });
 
   const {
     data: allRows = [],
@@ -111,11 +147,12 @@ function ProjectsPage() {
     isError,
     refetch,
   } = useQuery({
-    queryKey: ["projects", meId, workspaceId, { status, search }],
+    queryKey: ["projects", meId, workspaceId, { status, spaceId, search }],
     queryFn: () =>
       list({
         data: {
           status: status === "all" ? undefined : (status as any),
+          spaceId: spaceId === "all" ? undefined : spaceId,
           search: search || undefined,
           all: true,
         },
@@ -133,6 +170,13 @@ function ProjectsPage() {
         type: "multi",
         get: (p) => p.status,
         options: Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label })),
+      },
+      {
+        key: "space",
+        label: "Espaço",
+        type: "multi",
+        searchable: true,
+        get: (p) => p.project_spaces?.name ?? "Sem espaço",
       },
       {
         key: "contract",
@@ -168,6 +212,7 @@ function ProjectsPage() {
     setSort: setGridSort,
   } = useClientSort(gridFilters.filtered, {
     name: (p: any) => p.name,
+    space: (p: any) => p.project_spaces?.name ?? "",
     contract: (p: any) => p.contracts?.number ?? p.contracts?.title,
     status: (p: any) => STATUS_LABEL[p.status] ?? p.status,
     progress: (p: any) => Number(p.progress ?? 0),
@@ -175,7 +220,6 @@ function ProjectsPage() {
   });
 
   // Seleção múltipla / ações em massa (padrão de grids).
-  const { canAny } = usePermissions();
   const exportFn = useServerFn(exportProjectRows);
   const canExport = canAny(["techprojects.projects.export.workspace"]);
   const loadExportRows = async (ids: string[]) => {
@@ -193,6 +237,7 @@ function ProjectsPage() {
     workspaceId,
     search,
     status,
+    spaceId,
     assignee,
     gridFilters.state,
   ]);
@@ -211,18 +256,27 @@ function ProjectsPage() {
         count={rows.length}
         countLabel={rows.length === 1 ? "projeto" : "projetos"}
         actions={
-          <Button
-            disabled={
-              !canAny([
-                "techprojects.projects.create.own",
-                "techprojects.projects.create.workspace",
-              ])
-            }
-            onClick={() => setOpenCreate(true)}
-            size="sm"
-          >
-            <Plus className="h-4 w-4 mr-2" /> Novo projeto
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {canViewSpaces && (
+              <Button variant="outline" size="sm" asChild>
+                <Link to="/projects/spaces">
+                  <LayoutGrid className="h-4 w-4 mr-2" /> Gerenciar espaços
+                </Link>
+              </Button>
+            )}
+            <Button
+              disabled={
+                !canAny([
+                  "techprojects.projects.create.own",
+                  "techprojects.projects.create.workspace",
+                ])
+              }
+              onClick={() => setOpenCreate(true)}
+              size="sm"
+            >
+              <Plus className="h-4 w-4 mr-2" /> Novo projeto
+            </Button>
+          </div>
         }
       />
 
@@ -257,6 +311,21 @@ function ProjectsPage() {
             ))}
           </SelectContent>
         </Select>
+        {canViewSpaces && (
+          <Select value={spaceId} onValueChange={setSpaceId}>
+            <SelectTrigger className="w-52" aria-label="Filtrar por espaço">
+              <SelectValue placeholder="Espaço" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos os espaços</SelectItem>
+              {(spaces as Array<{ id: string; name: string }>).map((space) => (
+                <SelectItem key={space.id} value={space.id}>
+                  {space.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
         <AssigneeFilter value={assignee} onChange={setAssignee} />
         <ViewModeToggle value={view} onChange={setView} />
       </div>
@@ -348,6 +417,19 @@ function ProjectsPage() {
                 >
                   {p.name}
                 </Link>
+                {p.project_spaces && (
+                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full bg-muted-foreground"
+                      style={
+                        p.project_spaces.color
+                          ? { backgroundColor: p.project_spaces.color }
+                          : undefined
+                      }
+                    />
+                    <span className="truncate">{p.project_spaces.name}</span>
+                  </p>
+                )}
                 {p.contracts && (
                   <p className="text-xs text-muted-foreground">
                     {p.contracts.number ?? p.contracts.title}
@@ -395,6 +477,7 @@ function ProjectsPage() {
                   filename="projetos"
                   labels={{
                     name: "Nome",
+                    space: "Espaço",
                     contract: "Contrato",
                     status: "Status",
                     progress: "Progresso informado",
@@ -423,6 +506,12 @@ function ProjectsPage() {
                         active={sort?.key === "name"}
                         dir={sort?.dir}
                         onSort={() => toggle("name")}
+                      />
+                      <SortableTableHead
+                        label="Espaço"
+                        active={sort?.key === "space"}
+                        dir={sort?.dir}
+                        onSort={() => toggle("space")}
                       />
                       <SortableTableHead
                         label="Contrato"
@@ -457,7 +546,7 @@ function ProjectsPage() {
                     {rows.length === 0 && (
                       <TableRow>
                         <TableCell
-                          colSpan={8}
+                          colSpan={9}
                           className="py-10 text-center text-sm text-muted-foreground"
                         >
                           Nenhum projeto com estes filtros.
@@ -481,6 +570,23 @@ function ProjectsPage() {
                           >
                             {p.name}
                           </Link>
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          {p.project_spaces ? (
+                            <span className="inline-flex items-center gap-1.5">
+                              <span
+                                className="h-2 w-2 shrink-0 rounded-full bg-muted-foreground"
+                                style={
+                                  p.project_spaces.color
+                                    ? { backgroundColor: p.project_spaces.color }
+                                    : undefined
+                                }
+                              />
+                              <span className="truncate max-w-44">{p.project_spaces.name}</span>
+                            </span>
+                          ) : (
+                            "—"
+                          )}
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
                           {p.contracts ? (
@@ -522,6 +628,7 @@ function ProjectsPage() {
       <QuickCreateProjectDialog
         open={openCreate}
         onOpenChange={setOpenCreate}
+        initialSpaceId={spaceId === "all" ? "" : spaceId}
         onCreated={() => qc.invalidateQueries({ queryKey: ["projects"] })}
       />
     </div>

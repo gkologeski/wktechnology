@@ -1,5 +1,8 @@
 import { requireWorkPermission } from "@/lib/access-control/work-permission.middleware";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { workRpc } from "@/lib/access-control/work-core.server";
+import { workCostTable } from "@/lib/access-control/work-cost-projection";
+import { workCanRead } from "@/lib/access-control/work-read-gate.server";
 import type { Database } from "@/integrations/supabase/types";
 // Sprint C - Fase 4.2 parte 1
 // Hierarquia ClickUp para TechProjects: Espaço → Pasta → Lista → Tarefa (+ Subtarefa).
@@ -141,35 +144,70 @@ export const deleteFolder = createServerFn({ method: "POST" })
 
 // ============ LISTS ============
 export const listSpaceTree = createServerFn({ method: "POST" })
-  .middleware([requireWorkPermission("techprojects.spaces", "view")])
+  .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { supabase } = context;
-    const [spacesRes, foldersRes, listsRes] = await Promise.all([
-      supabase
-        .from("project_spaces")
-        .select("*")
-        .is("archived_at", null)
-        .order("sort_order")
-        .order("created_at"),
-      supabase
-        .from("project_folders")
-        .select("*")
-        .is("archived_at", null)
-        .order("sort_order")
-        .order("created_at"),
-      supabase
-        .from("project_lists")
-        .select("*, projects(id, name)")
-        .is("archived_at", null)
-        .order("sort_order")
-        .order("created_at"),
+    const { supabase, userId } = context;
+    const [canSpaces, canProjects, canFolders, canLists] = await Promise.all([
+      workCanRead(supabase, "techprojects.spaces"),
+      workCanRead(supabase, "techprojects.projects"),
+      workCanRead(supabase, "techprojects.folders"),
+      workCanRead(supabase, "techprojects.lists"),
+    ]);
+    if (!canSpaces && !canProjects) {
+      return { spaces: [], folders: [], projects: [], lists: [] };
+    }
+    const workspaceId = await resolveActiveWorkspace(userId);
+    const [spacesRes, foldersRes, projectsRes, listsRes] = await Promise.all([
+      canSpaces
+        ? supabase
+            .from("project_spaces")
+            .select("*")
+            .eq("workspace_id", workspaceId)
+            .is("archived_at", null)
+            .order("sort_order")
+            .order("created_at")
+        : Promise.resolve({ data: [], error: null }),
+      canSpaces && canFolders
+        ? supabase
+            .from("project_folders")
+            .select("*")
+            .eq("workspace_id", workspaceId)
+            .is("archived_at", null)
+            .order("sort_order")
+            .order("created_at")
+        : Promise.resolve({ data: [], error: null }),
+      canProjects
+        ? workCostTable(supabase, "projects")
+            .select("id, name, status, space_id, folder_id")
+            .eq("workspace_id", workspaceId)
+            .order("name", { ascending: true })
+            .limit(2000)
+        : Promise.resolve({ data: [], error: null }),
+      canLists
+        ? supabase
+            .from("project_lists")
+            .select("*, projects(id, name)")
+            .eq("workspace_id", workspaceId)
+            .is("archived_at", null)
+            .order("sort_order")
+            .order("created_at")
+            .limit(2000)
+        : Promise.resolve({ data: [], error: null }),
     ]);
     if (spacesRes.error) throw spacesRes.error;
     if (foldersRes.error) throw foldersRes.error;
+    if (projectsRes.error) throw projectsRes.error;
     if (listsRes.error) throw listsRes.error;
     return {
       spaces: spacesRes.data ?? [],
       folders: foldersRes.data ?? [],
+      projects: (projectsRes.data ?? []) as Array<{
+        id: string;
+        name: string;
+        status: string;
+        space_id: string | null;
+        folder_id: string | null;
+      }>,
       lists: listsRes.data ?? [],
     };
   });
@@ -179,9 +217,9 @@ export const createList = createServerFn({ method: "POST" })
   .inputValidator((input) =>
     z
       .object({
-        spaceId: z.string().uuid(),
+        spaceId: z.string().uuid().optional(),
         folderId: z.string().uuid().nullable().optional(),
-        projectId: z.string().uuid().nullable().optional(),
+        projectId: z.string().uuid(),
         name: z.string().min(1),
         color: z.string().nullable().optional(),
         icon: z.string().nullable().optional(),

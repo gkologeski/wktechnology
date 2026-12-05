@@ -206,11 +206,34 @@ function ListDetailPage() {
       <div className="p-6 space-y-5">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Button asChild variant="ghost" size="sm" className="h-7 -ml-2">
-            <Link to="/projects/spaces">
-              <ArrowLeft className="h-4 w-4 mr-1" /> Espaços
+            <Link to="/projects">
+              <ArrowLeft className="h-4 w-4 mr-1" /> Projetos
             </Link>
           </Button>
-          {list.project_spaces && <span>/ {list.project_spaces.name}</span>}
+          {list.project_spaces && (
+            <>
+              <span>/</span>
+              <Link
+                to="/projects"
+                search={{ spaceId: list.project_spaces.id }}
+                className="hover:text-foreground hover:underline"
+              >
+                {list.project_spaces.name}
+              </Link>
+            </>
+          )}
+          {list.projects && (
+            <>
+              <span>/</span>
+              <Link
+                to="/projects/$id"
+                params={{ id: list.projects.id }}
+                className="hover:text-foreground hover:underline"
+              >
+                {list.projects.name}
+              </Link>
+            </>
+          )}
           {list.project_folders && <span>/ {list.project_folders.name}</span>}
         </div>
 

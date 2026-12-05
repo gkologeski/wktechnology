@@ -8,7 +8,7 @@ route_pattern: /projects/$id
 min_permission: techprojects.projects.view.own
 audience: internal
 sort_order: 10
-version: 10
+version: 11
 is_published: true
 ---
 
@@ -24,8 +24,8 @@ is_published: true
 
 ## Passo a passo
 
-1. Abra um projeto na listagem e confira sua origem e os indicadores.
-2. Na aba Tarefas, consulte as colunas e abra uma tarefa; para criar, informe título e prazo quando aplicável. O painel da tarefa tem Detalhes, Subtarefas, Checklist, Horas e Atividade, com múltiplos responsáveis, comentários permitidos e opção de tela cheia.
+1. Abra um projeto na listagem ou na árvore lateral e confira seu **Espaço**, origem e indicadores. Com permissão de edição no projeto e leitura de espaços, use o seletor **Espaço** no cabeçalho da ficha para mover o projeto (suas listas acompanham automaticamente).
+2. Na aba **Listas e tarefas**, abra uma lista existente, crie uma nova lista vinculada ao projeto (**+ Nova lista**) ou consulte o quadro de tarefas. O painel da tarefa tem Detalhes, Subtarefas, Checklist, Horas e Atividade, com múltiplos responsáveis, comentários permitidos e opção de tela cheia.
 3. Na aba Marcos, consulte ou cadastre nome e prazo; valores dependem da permissão correspondente.
 4. Use Timesheet para consultar ou registrar data, horas e descrição conforme acesso. Em Membros, selecione usuário e papel; tarifas só aparecem quando autorizadas.
 5. Abra as telas de acompanhamento de entrega, horas e aprovação ou financeiro quando precisar dessas operações específicas.

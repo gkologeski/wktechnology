@@ -8,7 +8,7 @@ route_pattern:
 min_permission: 
 audience: internal
 sort_order: 320
-version: 4
+version: 5
 is_published: true
 ---
 
@@ -26,8 +26,7 @@ A tabela reproduz o contrato estático do menu, não certifica autorização de 
 | --------------------------- | ------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Dashboard                   | `/projects/dashboard`                       | sem need       | `techprojects.projects.view.own`, `techprojects.projects.view.team`, `techprojects.projects.view.workspace`, `techprojects.tasks.view.own`, `techprojects.tasks.view.team`, `techprojects.tasks.view.workspace` |
 | My Work                     | `/projects/my-work`                         | sem need       | `techprojects.my_work.view.own`, `techprojects.my_work.view.team`, `techprojects.my_work.view.workspace`                                                                                                        |
-| Espaços                     | `/projects/spaces`                          | manager        | `techprojects.spaces.view.team`, `techprojects.spaces.view.workspace`                                                                                                                                           |
-| Projetos                    | `/projects`                                 | manager        | `techprojects.projects.view.own`, `techprojects.projects.view.team`, `techprojects.projects.view.workspace`                                                                                                     |
+| Projetos                    | `/projects` (e gestão `/projects/spaces`)   | manager        | `techprojects.projects.view.own`, `techprojects.projects.view.team`, `techprojects.projects.view.workspace` (Espaços exige `techprojects.spaces.view.*`)                                                        |
 | Tarefas                     | `/projects/tasks`                           | sem need       | `techprojects.tasks.view.own`, `techprojects.tasks.view.team`, `techprojects.tasks.view.workspace`                                                                                                              |
 | Minhas Horas                | `/projects/my-hours`                        | sem need       | `techprojects.time_entries.view.own`, `techprojects.time_entries.view.workspace`                                                                                                                                |
 | Revisão de Horas            | `/projects/hours-review`                    | manager        | `techprojects.time_entries.approve.workspace`, `techprojects.timesheet.approve.workspace`, `techprojects.time_entries.view.own`                                                                                 |
@@ -42,6 +41,7 @@ A tabela reproduz o contrato estático do menu, não certifica autorização de 
 ## Ações e dados sensíveis
 
 - Projetos, tarefas, espaços, pastas, listas, marcos e membros têm capacidades por recurso e registro. Criar, atualizar e excluir não decorrem de view.
+- Ver um espaço na árvore ou em `/projects/spaces` mostra somente os projetos autorizados pela política de `techprojects.projects.view.*`; o espaço nunca concede acesso extra a projetos, e `deny`, outro workspace e membro inativo continuam prevalecendo.
 - Comentários de tarefa usam `techprojects.task_comments.view/create.own|team|workspace`, seguindo a visibilidade e os responsáveis da tarefa. Editar e excluir exigem `update/delete.own` para o próprio comentário ou `update/delete.workspace` para moderar outros. Nenhuma dessas chaves é concedida automaticamente a cargos; deny, membership inativa, outro workspace e modo somente leitura continuam bloqueando. A exclusão é lógica e preserva a auditoria.
 - Múltiplos responsáveis exigem capacidade de atribuição e edição da tarefa. Todos precisam ser membros ativos do workspace; o primeiro é o principal e remover todos limpa também `assignee_id`. Subtarefas usam a permissão de criação e devem permanecer na mesma lista e projeto da tarefa principal.
 - Status, campos personalizados e templates de lista exigem gestão dos recursos correspondentes.

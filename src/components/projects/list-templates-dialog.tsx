@@ -8,8 +8,16 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -24,6 +32,7 @@ import {
   deleteTemplate,
   createListFromTemplate,
 } from "@/lib/project-list-extras.functions";
+import { listProjects } from "@/lib/projects.functions";
 
 // Botão "Salvar como template" para o header da lista.
 export function SaveAsTemplateButton({ listId, listName }: { listId: string; listName: string }) {
@@ -105,8 +114,10 @@ export function CreateListFromTemplateButton({
 }) {
   const [open, setOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedProjectId, setSelectedProjectId] = useState<string>(projectId ?? "");
   const [name, setName] = useState("");
   const listFn = useServerFn(listTemplates);
+  const projectsFn = useServerFn(listProjects);
   const createFn = useServerFn(createListFromTemplate);
   const deleteFn = useServerFn(deleteTemplate);
   const qc = useQueryClient();
@@ -116,6 +127,12 @@ export function CreateListFromTemplateButton({
     queryFn: () => listFn({}),
     enabled: open,
   });
+  const { data: spaceProjects = [], isLoading: loadingProjects } = useQuery({
+    queryKey: ["projects", "by-space", spaceId],
+    queryFn: () => projectsFn({ data: { spaceId, all: true } }),
+    enabled: open && !projectId,
+  });
+  const resolvedProjectId = projectId ?? selectedProjectId;
 
   const createM = useMutation({
     mutationFn: () =>
@@ -125,7 +142,7 @@ export function CreateListFromTemplateButton({
           name: name.trim(),
           spaceId,
           folderId: folderId ?? null,
-          projectId: projectId ?? null,
+          projectId: resolvedProjectId,
         },
       }),
     onSuccess: (list: any) => {
@@ -133,6 +150,9 @@ export function CreateListFromTemplateButton({
       setOpen(false);
       setName("");
       setSelectedId(null);
+      setSelectedProjectId(projectId ?? "");
+      void qc.invalidateQueries({ queryKey: ["project-space-tree"] });
+      void qc.invalidateQueries({ queryKey: ["project-lists"] });
       onCreated?.(list.id);
     },
     onError: (e: Error) => toast.error(e.message),
@@ -159,6 +179,25 @@ export function CreateListFromTemplateButton({
           <DialogTitle>Criar lista a partir de template</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
+          {!projectId && (
+            <div className="grid gap-1.5">
+              <Label htmlFor="template-list-project">Projeto</Label>
+              <Select value={selectedProjectId} onValueChange={setSelectedProjectId}>
+                <SelectTrigger id="template-list-project" aria-label="Projeto da lista">
+                  <SelectValue
+                    placeholder={loadingProjects ? "Carregando projetos…" : "Selecione o projeto"}
+                  />
+                </SelectTrigger>
+                <SelectContent>
+                  {(spaceProjects as Array<{ id: string; name: string }>).map((project) => (
+                    <SelectItem key={project.id} value={project.id}>
+                      {project.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <div>
             <label className="text-sm font-medium">Escolha um template</label>
             {isLoading ? (
@@ -222,7 +261,7 @@ export function CreateListFromTemplateButton({
           </Button>
           <Button
             onClick={() => createM.mutate()}
-            disabled={!selectedId || !name.trim() || createM.isPending}
+            disabled={!selectedId || !resolvedProjectId || !name.trim() || createM.isPending}
           >
             Criar lista
           </Button>

@@ -27281,6 +27281,72 @@ export type Database = {
           },
         ]
       }
+      project_task_list_regularization_backup: {
+        Row: {
+          assigned_list_id: string
+          created_at: string
+          created_list: boolean
+          id: string
+          previous_list_id: string | null
+          project_id: string
+          run_id: string
+          task_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_list_id: string
+          created_at?: string
+          created_list?: boolean
+          id?: string
+          previous_list_id?: string | null
+          project_id: string
+          run_id: string
+          task_id: string
+          workspace_id: string
+        }
+        Update: {
+          assigned_list_id?: string
+          created_at?: string
+          created_list?: boolean
+          id?: string
+          previous_list_id?: string | null
+          project_id?: string
+          run_id?: string
+          task_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_task_list_regularization_backup_assigned_list_id_fkey"
+            columns: ["assigned_list_id"]
+            isOneToOne: false
+            referencedRelation: "project_lists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_task_list_regularization_backup_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_task_list_regularization_backup_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "project_tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_task_list_regularization_backup_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       project_task_statuses: {
         Row: {
           category: string
@@ -28342,6 +28408,7 @@ export type Database = {
           delivery_template_version_id: string | null
           description: string | null
           due_at: string | null
+          folder_id: string | null
           id: string
           legal_entity_id: string | null
           metadata: NonNullable<Json>
@@ -28355,6 +28422,7 @@ export type Database = {
           service_id: string | null
           signature_gate_governed: boolean
           source_line_item_id: string | null
+          space_id: string | null
           starts_at: string | null
           status: Database["public"]["Enums"]["project_status"]
           updated_at: string
@@ -28375,6 +28443,7 @@ export type Database = {
           delivery_template_version_id?: string | null
           description?: string | null
           due_at?: string | null
+          folder_id?: string | null
           id?: string
           legal_entity_id?: string | null
           metadata?: NonNullable<Json>
@@ -28388,6 +28457,7 @@ export type Database = {
           service_id?: string | null
           signature_gate_governed?: boolean
           source_line_item_id?: string | null
+          space_id?: string | null
           starts_at?: string | null
           status?: Database["public"]["Enums"]["project_status"]
           updated_at?: string
@@ -28407,6 +28477,7 @@ export type Database = {
           delivery_template_version_id?: string | null
           description?: string | null
           due_at?: string | null
+          folder_id?: string | null
           id?: string
           legal_entity_id?: string | null
           metadata?: NonNullable<Json>
@@ -28420,6 +28491,7 @@ export type Database = {
           service_id?: string | null
           signature_gate_governed?: boolean
           source_line_item_id?: string | null
+          space_id?: string | null
           starts_at?: string | null
           status?: Database["public"]["Enums"]["project_status"]
           updated_at?: string
@@ -28476,6 +28548,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "projects_folder_id_fkey"
+            columns: ["folder_id"]
+            isOneToOne: false
+            referencedRelation: "project_folders"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "projects_legal_entity_id_fkey"
             columns: ["legal_entity_id"]
             isOneToOne: false
@@ -28501,6 +28580,13 @@ export type Database = {
             columns: ["source_line_item_id"]
             isOneToOne: false
             referencedRelation: "shared_fields_deal_line_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "projects_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "project_spaces"
             referencedColumns: ["id"]
           },
           {
@@ -45364,6 +45450,10 @@ export type Database = {
       project_task_comment_remove: {
         Args: { p_comment: string }
         Returns: boolean
+      }
+      project_task_list_regularization_undo: {
+        Args: { p_run_id: string }
+        Returns: Json
       }
       project_time_approver_revoke: {
         Args: { p_id: string; p_reason: string }

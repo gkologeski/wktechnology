@@ -3,7 +3,6 @@
 import {
   Kanban,
   ListTodo,
-  LayoutGrid,
   Clock,
   Coins,
   Sparkles,
@@ -46,13 +45,6 @@ export const PROJECTS_SIDEBAR_GROUPS: SidebarGroup[] = [
           "techprojects.my_work.view.team",
           "techprojects.my_work.view.workspace",
         ],
-      },
-      {
-        title: "Espaços",
-        url: "/projects/spaces",
-        need: "manager",
-        icon: LayoutGrid,
-        permissionAny: ["techprojects.spaces.view.team", "techprojects.spaces.view.workspace"],
       },
       {
         title: "Projetos",

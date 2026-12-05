@@ -26,6 +26,11 @@ type TemplateOption = { id: string; name: string };
 export function ProjectBasicsStep({
   name,
   setName,
+  spaceId,
+  setSpaceId,
+  spaces,
+  treeLoading,
+  treeError,
   description,
   setDescription,
   dueAt,
@@ -36,6 +41,11 @@ export function ProjectBasicsStep({
 }: {
   name: string;
   setName: (value: string) => void;
+  spaceId: string;
+  setSpaceId: (value: string) => void;
+  spaces: SpaceOption[];
+  treeLoading: boolean;
+  treeError: boolean;
   description: string;
   setDescription: (value: string) => void;
   dueAt: string;
@@ -56,6 +66,31 @@ export function ProjectBasicsStep({
           placeholder="Ex.: Implantação do cliente"
           autoFocus
         />
+      </div>
+      <div className="grid gap-2">
+        <Label htmlFor="project-space">Espaço</Label>
+        <Select value={spaceId} onValueChange={setSpaceId}>
+          <SelectTrigger id="project-space" aria-label="Espaço do projeto">
+            <SelectValue placeholder={treeLoading ? "Carregando espaços…" : "Selecione o espaço"} />
+          </SelectTrigger>
+          <SelectContent>
+            {spaces.map((space) => (
+              <SelectItem key={space.id} value={space.id}>
+                {space.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {!treeLoading && !treeError && spaces.length === 0 && (
+          <p className="text-xs text-muted-foreground">
+            Nenhum espaço disponível neste workspace. Crie um espaço antes de criar o projeto.
+          </p>
+        )}
+        {treeError && (
+          <p className="text-xs text-destructive" role="alert">
+            Não foi possível carregar os espaços. Reabra a janela para tentar novamente.
+          </p>
+        )}
       </div>
       <div className="grid gap-2">
         <Label htmlFor="project-description">Descrição (opcional)</Label>
@@ -102,11 +137,7 @@ export function ProjectOrganizationStep({
   canOrganize,
   withInitialList,
   setWithInitialList,
-  spaceId,
-  setSpaceId,
-  spaces,
-  treeLoading,
-  treeError,
+  spaceName,
   listName,
   setListName,
   canViewTemplates,
@@ -117,11 +148,7 @@ export function ProjectOrganizationStep({
   canOrganize: boolean;
   withInitialList: boolean;
   setWithInitialList: (value: boolean) => void;
-  spaceId: string;
-  setSpaceId: (value: string) => void;
-  spaces: SpaceOption[];
-  treeLoading: boolean;
-  treeError: boolean;
+  spaceName?: string;
   listName: string;
   setListName: (value: string) => void;
   canViewTemplates: boolean;
@@ -162,33 +189,12 @@ export function ProjectOrganizationStep({
       </div>
       {withInitialList && (
         <>
-          <div className="grid gap-2">
-            <Label htmlFor="project-space">Espaço</Label>
-            <Select value={spaceId} onValueChange={setSpaceId}>
-              <SelectTrigger id="project-space" aria-label="Espaço do projeto">
-                <SelectValue
-                  placeholder={treeLoading ? "Carregando espaços…" : "Selecione o espaço"}
-                />
-              </SelectTrigger>
-              <SelectContent>
-                {spaces.map((space) => (
-                  <SelectItem key={space.id} value={space.id}>
-                    {space.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {!treeLoading && !treeError && spaces.length === 0 && (
-              <p className="text-xs text-muted-foreground">
-                Nenhum espaço visível. Desative a lista inicial e organize o projeto depois.
-              </p>
-            )}
-            {treeError && (
-              <p className="text-xs text-destructive" role="alert">
-                Não foi possível carregar os espaços. Você pode criar o projeto sem a lista inicial.
-              </p>
-            )}
-          </div>
+          {spaceName && (
+            <p className="rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+              A lista inicial será criada no espaço{" "}
+              <strong className="text-foreground">{spaceName}</strong>.
+            </p>
+          )}
           <div className="grid gap-2">
             <Label htmlFor="project-list-name">Nome da lista</Label>
             <Input
@@ -266,6 +272,10 @@ export function ProjectReviewStep({
           </div>
         </div>
         <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+          <div className="col-span-2">
+            <dt className="text-xs text-muted-foreground">Espaço</dt>
+            <dd>{spaceName ?? "Não selecionado"}</dd>
+          </div>
           <div>
             <dt className="text-xs text-muted-foreground">Prazo</dt>
             <dd>{formattedDueAt}</dd>

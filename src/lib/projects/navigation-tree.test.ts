@@ -80,3 +80,27 @@ it("não mistura listas de outro espaço", () => {
   expect(tree[0]?.projects[0]?.id).toBe("project-b");
   expect(tree[1]?.projects).toEqual([]);
 });
+
+it("inclui projetos diretos do espaço mesmo sem listas e associa suas listas sem duplicar", () => {
+  const tree = buildProjectNavigationTree(
+    spaces,
+    [
+      {
+        id: "list-geral",
+        name: "Geral",
+        space_id: "space-a",
+        folder_id: null,
+        project_id: "project-1",
+        projects: { id: "project-1", name: "Alpha" },
+      },
+    ],
+    [
+      { id: "project-2", name: "Beta", space_id: "space-a", status: "active" },
+      { id: "project-1", name: "Alpha", space_id: "space-a", status: "planning" },
+    ],
+  );
+
+  expect(tree[1]?.projects.map((p) => p.name)).toEqual(["Alpha", "Beta"]);
+  expect(tree[1]?.projects[0]?.lists.map((l) => l.name)).toEqual(["Geral"]);
+  expect(tree[1]?.projects[1]?.lists).toEqual([]);
+});

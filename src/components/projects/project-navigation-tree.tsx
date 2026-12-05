@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/access-control/use-permissions";
@@ -19,6 +20,7 @@ import { listSpaceTree } from "@/lib/project-hierarchy.functions";
 import {
   buildProjectNavigationTree,
   type ProjectNavigationList,
+  type ProjectNavigationProjectInput,
   type ProjectNavigationSpace,
 } from "@/lib/projects/navigation-tree";
 
@@ -26,7 +28,17 @@ export function ProjectNavigationTree() {
   const treeFn = useServerFn(listSpaceTree);
   const { user } = useAuth();
   const { workspaceId, canAny, isLoading: permissionsLoading, isError } = usePermissions();
-  const canView = canAny(["techprojects.spaces.view.team", "techprojects.spaces.view.workspace"]);
+  const canViewSpaces = canAny([
+    "techprojects.spaces.view.own",
+    "techprojects.spaces.view.team",
+    "techprojects.spaces.view.workspace",
+  ]);
+  const canViewProjects = canAny([
+    "techprojects.projects.view.own",
+    "techprojects.projects.view.team",
+    "techprojects.projects.view.workspace",
+  ]);
+  const canView = canViewSpaces || canViewProjects;
   const query = useQuery({
     queryKey: ["project-space-tree", user?.id, workspaceId, "sidebar"],
     queryFn: () => treeFn({ data: {} as never }),
@@ -38,6 +50,7 @@ export function ProjectNavigationTree() {
       buildProjectNavigationTree(
         (query.data?.spaces ?? []) as ProjectNavigationSpace[],
         (query.data?.lists ?? []) as ProjectNavigationList[],
+        (query.data?.projects ?? []) as ProjectNavigationProjectInput[],
       ),
     [query.data],
   );
@@ -54,6 +67,14 @@ export function ProjectNavigationTree() {
         <h3 className="flex-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
           Espaços e projetos
         </h3>
+        {canViewSpaces && (
+          <Link
+            to="/projects/spaces"
+            className="text-[10px] font-medium text-muted-foreground hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+          >
+            Gerenciar
+          </Link>
+        )}
         {query.isFetching && !query.isLoading && (
           <RefreshCw
             className="h-3 w-3 animate-spin text-muted-foreground"
@@ -100,7 +121,12 @@ export function ProjectNavigationTree() {
 
 function SpaceBranch({ space }: { space: ReturnType<typeof buildProjectNavigationTree>[number] }) {
   const [open, setOpen] = useState(false);
+  const [filter, setFilter] = useState("");
   const total = space.projects.length + space.unlinkedLists.length;
+  const needle = filter.trim().toLowerCase();
+  const visibleProjects = needle
+    ? space.projects.filter((project) => project.name.toLowerCase().includes(needle))
+    : space.projects;
   return (
     <div>
       <button
@@ -124,14 +150,28 @@ function SpaceBranch({ space }: { space: ReturnType<typeof buildProjectNavigatio
       </button>
       {open && (
         <div className="ml-3.5 border-l border-border/60 pl-2">
-          {space.projects.map((project) => (
+          {space.projects.length > 15 && (
+            <div className="py-1 pr-1">
+              <Input
+                value={filter}
+                onChange={(event) => setFilter(event.target.value)}
+                placeholder="Filtrar projetos…"
+                aria-label={`Filtrar projetos em ${space.name}`}
+                className="h-7 text-xs"
+              />
+            </div>
+          )}
+          {visibleProjects.map((project) => (
             <ProjectBranch key={project.id} project={project} />
           ))}
+          {needle && visibleProjects.length === 0 && (
+            <p className="px-2 py-1.5 text-xs text-muted-foreground">Nenhum projeto encontrado.</p>
+          )}
           {space.unlinkedLists.map((list) => (
             <ListLink key={list.id} list={list} unlinked />
           ))}
           {total === 0 && (
-            <p className="px-2 py-1.5 text-xs text-muted-foreground">Espaço sem listas.</p>
+            <p className="px-2 py-1.5 text-xs text-muted-foreground">Espaço sem projetos.</p>
           )}
         </div>
       )}
@@ -145,18 +185,23 @@ function ProjectBranch({
   project: ReturnType<typeof buildProjectNavigationTree>[number]["projects"][number];
 }) {
   const [open, setOpen] = useState(false);
+  const hasLists = project.lists.length > 0;
   return (
     <div>
       <div className="flex items-center rounded-lg hover:bg-muted/50">
-        <button
-          type="button"
-          className="grid h-7 w-6 shrink-0 place-items-center text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-expanded={open}
-          aria-label={`${open ? "Recolher" : "Expandir"} listas de ${project.name}`}
-          onClick={() => setOpen((value) => !value)}
-        >
-          {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-        </button>
+        {hasLists ? (
+          <button
+            type="button"
+            className="grid h-7 w-6 shrink-0 place-items-center text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-expanded={open}
+            aria-label={`${open ? "Recolher" : "Expandir"} listas de ${project.name}`}
+            onClick={() => setOpen((value) => !value)}
+          >
+            {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+          </button>
+        ) : (
+          <span className="h-7 w-6 shrink-0" aria-hidden="true" />
+        )}
         <FolderKanban className="mr-1.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
         <Link
           to="/projects/$id"
@@ -166,7 +211,7 @@ function ProjectBranch({
           {project.name}
         </Link>
       </div>
-      {open && (
+      {open && hasLists && (
         <div className="ml-5 border-l border-border/60 pl-2">
           {project.lists.map((list) => (
             <ListLink key={list.id} list={list} />
