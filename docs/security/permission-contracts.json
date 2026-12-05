@@ -12757,9 +12757,9 @@
     {
       "id": "whatsapp-cloud-database-types",
       "kind": "presentation",
-      "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; 0527 adds type declarations for private service_role-only Clockify backup/force/undo objects; 0528 adds type declarations for private service_role-only Jibble backup/force-return/undo objects; 0529 adds type declarations for reconciliation suggestion alias RPCs (project_link_suggestion_aliases and p_allow_alias on project_link_suggestions_decide); 0531–0534 add type declarations for private service_role-only workspace_member_merge_backup/apply/undo objects and helper workspace_member_merge_row_only; declarations do not grant EXECUTE or bypass RLS.",
+      "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; 0527 adds type declarations for private service_role-only Clockify backup/force/undo objects; 0528 adds type declarations for private service_role-only Jibble backup/force-return/undo objects; 0529 adds type declarations for reconciliation suggestion alias RPCs (project_link_suggestion_aliases and p_allow_alias on project_link_suggestions_decide); 0531–0534 add type declarations for private service_role-only workspace_member_merge_backup/apply/undo objects and helper workspace_member_merge_row_only; declarations do not grant EXECUTE or bypass RLS. Includes generated project_reference_events row types and the two scoped TechProjects reference RPC signatures from 0536. This remains a type-only schema declaration, with no execution, authority or data access.",
       "files": {
-        "src/integrations/supabase/types.ts": "11e1521f3fc32956f9582d6d16b581a5fca00e5827474522a79164d4233b96ae"
+        "src/integrations/supabase/types.ts": "c0357f0724a71566e26e806c73eedd2d48aaef0314e7f0f71b95516747a4ff7e"
       }
     },
     {
@@ -37086,7 +37086,7 @@
         "techservice.services.view.team",
         "techservice.services.view.workspace"
       ],
-      "rationale": "P2 explicit missing-reference regularization and orphan-list linking use existing per-record update/view authority, active workspace/membership and deny precedence. Invoker RPCs preserve RLS and column ACLs, verify sale/purchase role, canonical company and contract/service consistency, reject stale/established links, serialize list/task structure, and append an immutable actor audit. No backfill, role grants, financial posting, automatic project creation, document changes or supplier/customer commercial disclosure. Existing Spaces actions retain WorkAction and their canonical user/RLS server functions. Project grid reads every authorized page with canonical company; local filtered selection uses exactly the displayed complete dataset. Financial defaults share full calendar months and retain profitability and separate purchase/finance permissions. Server reference options are constrained to an editable parent, target view permission and current-workspace RLS; project creation reuses the official form and rereads the real ID. Contract selection is an existing-source context, not creation/approval. Record capability caches additionally bind actor and view-as identity, preventing own-record UI actions from surviving a user or read-only session change; server/RLS checks are unchanged.",
+      "rationale": "P2 explicit missing-reference regularization and orphan-list linking use existing per-record update/view authority, active workspace/membership and deny precedence. Invoker RPCs preserve RLS and column ACLs, verify sale/purchase role, canonical company and contract/service consistency, reject stale/established links, serialize list/task structure, and append an immutable actor audit. No backfill, role grants, financial posting, automatic project creation, document changes or supplier/customer commercial disclosure. Existing Spaces actions retain WorkAction and their canonical user/RLS server functions. Project grid reads every authorized page with canonical company; local filtered selection uses exactly the displayed complete dataset. Financial defaults share full calendar months and retain profitability and separate purchase/finance permissions. Server reference options are constrained to an editable parent, target view permission and current-workspace RLS; project creation reuses the official form and rereads the real ID. Contract selection is an existing-source context, not creation/approval. Record capability caches additionally bind actor and view-as identity, preventing own-record UI actions from surviving a user or read-only session change; server/RLS checks are unchanged. Forward migration 0537 lets the normal runner apply the already-versioned 0536 without duplicate CREATE statements, reasserting only its four existing private-function ACLs. It grants no new authority and is exercised after 0536 in the real PostgreSQL fixture; generated type metadata does not change runtime behavior.",
       "controls": [
         {
           "file": "src/lib/access-control/work-permission.middleware.ts",
@@ -37153,6 +37153,26 @@
         {
           "file": "drizzle/migrations/0536_project_reference_regularization.sql",
           "symbol": "project_reference_audit"
+        },
+        {
+          "file": "drizzle/migrations/0537_project_reference_private_trigger_acl.sql",
+          "symbol": "public.project_reference_audit",
+          "sql_surface": "function_acl"
+        },
+        {
+          "file": "drizzle/migrations/0537_project_reference_private_trigger_acl.sql",
+          "symbol": "public.project_reference_guard",
+          "sql_surface": "function_acl"
+        },
+        {
+          "file": "drizzle/migrations/0537_project_reference_private_trigger_acl.sql",
+          "symbol": "public.project_list_reference_guard",
+          "sql_surface": "function_acl"
+        },
+        {
+          "file": "drizzle/migrations/0537_project_reference_private_trigger_acl.sql",
+          "symbol": "public.project_task_list_reference_guard",
+          "sql_surface": "function_acl"
         }
       ],
       "tests": {
@@ -37184,7 +37204,8 @@
         "src/routes/_authenticated/projects.spaces.tsx": "0591c1561146e0a5d748fefc59ee35db118fc96405e51b1ea6f3a98d1f767dc3",
         "src/components/projects/billing/profitability-panel.tsx": "2dc466ad98e0f3a71e46eca21e0a86e09720561b8b858b2b9a3fba499cea3a44",
         "src/components/projects/project-reference-picker.tsx": "b779e97dcd60ceef5c816d110026675cdb62e961a98297208c0eb86bd1eb97bf",
-        "src/lib/access-control/use-work-capabilities.ts": "c90d15ef3f5da0c390f08f5fb80c03b2e7b04881907cee8658f3789cae299000"
+        "src/lib/access-control/use-work-capabilities.ts": "c90d15ef3f5da0c390f08f5fb80c03b2e7b04881907cee8658f3789cae299000",
+        "drizzle/migrations/0537_project_reference_private_trigger_acl.sql": "8e6de1affbdc221bfd3a6cbe00c07253669bf1ce2756c461d99a000be44f9dce"
       }
     },
     {
