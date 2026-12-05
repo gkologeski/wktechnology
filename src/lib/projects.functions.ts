@@ -601,11 +601,13 @@ export const listTimeEntries = createServerFn({ method: "POST" })
       .parse(input ?? {}),
   )
   .handler(async ({ data, context }) => {
-    const { supabase } = context;
+    const { supabase, userId } = context;
     if (!(await workTimeCan(supabase, "view"))) return [];
+    const workspaceId = await resolveActiveWorkspace(userId);
     let q = supabase
       .from("project_time_entries")
-      .select("*, project_tasks(id, title), projects(id, name)")
+      .select("id,workspace_id,project_id,user_id,entry_date,description,billable,hours")
+      .eq("workspace_id", workspaceId)
       .order("entry_date", { ascending: false })
       .order("id", { ascending: true })
       .range(data.offset ?? 0, (data.offset ?? 0) + (data.limit ?? 500) - 1);

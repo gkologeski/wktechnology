@@ -107,6 +107,11 @@ it("time history reads a stable bounded page without editing the source", async 
   expect(h.q.range).toHaveBeenCalledWith(500, 600);
   expect(h.q.order).toHaveBeenCalledWith("id", { ascending: true });
   expect(h.q.eq).toHaveBeenCalledWith("project_id", ws);
+  expect(h.q.eq).toHaveBeenCalledWith("workspace_id", ws);
+  expect(h.q.select).toHaveBeenCalledExactlyOnceWith(
+    "id,workspace_id,project_id,user_id,entry_date,description,billable,hours",
+  );
+  expect(h.q.select.mock.calls[0][0]).not.toMatch(/\*|metadata|raw|projects\(|project_tasks\(/);
   expect(h.db.from).toHaveBeenCalledExactlyOnceWith("project_time_entries");
 });
 it("time history stays unavailable without time read permission", async () => {
