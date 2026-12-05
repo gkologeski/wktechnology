@@ -618,3 +618,11 @@ Pendências preservadas: C1 (68 sugestões, divergência Clockify 12 pessoas, 40
 - [ ] Fase 3 — cronômetro global persistente e área unificada de Horas, preservando rotas e regras.
 - [ ] Fase 4 — ficha do projeto com abas Visão geral, Listas e tarefas, Horas, Entrega, Financeiro e Vínculos.
 - [ ] Entrega — Ajuda, contratos de acesso, regressões, gravações isoladas no navegador, revisão e commit; sem publicação.
+
+## Validação final solicitada em 05/12/2026 (M, previsão 30–60 min)
+
+- [x] Gravações reais pelo navegador em conta/workspace QA exclusivos: projeto e lista inicial, tarefa, edição de título/status/prioridade/estimativa, preferência Tabela, cronômetro persistente, pausa/retomada/finalização e leitura dos dois apontamentos após recarregar.
+- [x] Conferência visual desktop e 390×844, sete abas da ficha e ausência de erros de página no fluxo final; evidências e limites em `docs/qa/techprojects-isolated-writes-2026-12-05.md`.
+- [x] Limpeza do workspace temporário, todos os seus registros, papéis, memberships e perfis das duas contas QA; consulta de catálogo confirmou zero linhas restantes em todas as tabelas públicas com `workspace_id`.
+- [x] Regressões direcionadas (23 testes), permissões sem findings, Ajuda 259/259 e compilação automática OK; lint dirigido sem erros (dois avisos de tamanho). Desempenho integral não certificado: `perf:check` não encontrou `.verification/build.json`.
+- [ ] Publicação e correções de limitações preexistentes fora desta validação dependem de pedido específico; não publicar nesta entrega.
