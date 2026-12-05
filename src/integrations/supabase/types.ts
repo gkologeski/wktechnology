@@ -26982,6 +26982,48 @@ export type Database = {
           },
         ]
       }
+      project_reference_events: {
+        Row: {
+          actor_id: string
+          after_links: NonNullable<Json>
+          before_links: NonNullable<Json>
+          created_at: string
+          id: string
+          record_id: string
+          resource: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          after_links: NonNullable<Json>
+          before_links: NonNullable<Json>
+          created_at?: string
+          id?: string
+          record_id: string
+          resource: string
+          workspace_id: string
+        }
+        Update: {
+          actor_id?: string
+          after_links?: NonNullable<Json>
+          before_links?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          record_id?: string
+          resource?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_reference_events_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       project_risk_rule_versions: {
         Row: {
           created_at: string
@@ -44744,6 +44786,10 @@ export type Database = {
         Args: { p_data: Json; p_template?: string }
         Returns: Json
       }
+      project_list_link_project: {
+        Args: { p_list: string; p_project: string }
+        Returns: string
+      }
       project_list_runtime_references: {
         Args: { p_list?: string; p_task?: string }
         Returns: Json
@@ -45230,6 +45276,16 @@ export type Database = {
         Returns: Json
       }
       project_reconciliation_refresh: { Args: { p_ws: string }; Returns: Json }
+      project_regularize_references: {
+        Args: {
+          p_contract: string
+          p_expected_contract: string
+          p_expected_service: string
+          p_project: string
+          p_service: string
+        }
+        Returns: string
+      }
       project_risk_rules_get: { Args: { p_project?: string }; Returns: Json }
       project_risk_rules_save: {
         Args: { p_note: string; p_project: string; p_rules: Json }
