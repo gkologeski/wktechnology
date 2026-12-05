@@ -71,6 +71,7 @@ export type KanbanBoardProps<T extends { id: string }> = {
   /** Guarda de RBAC na UI para exclusão em massa. */
   canDelete?: boolean;
   csvEnabled?: boolean;
+  loadExportRows?: (ids: string[]) => Promise<Record<string, unknown>[]>;
   staticFieldsOnly?: boolean;
   /** Rótulo para cada card na seleção (acessibilidade). */
   cardLabel?: (row: T) => string;
@@ -103,6 +104,7 @@ export function KanbanBoard<T extends { id: string }>({
   activityEntity,
   canDelete = false,
   csvEnabled = true,
+  loadExportRows,
   staticFieldsOnly = false,
   cardLabel,
   bulkEditFields,
@@ -313,6 +315,7 @@ export function KanbanBoard<T extends { id: string }>({
           canDelete={canDelete && (!canDeleteRecord || selection.ids.every(canDeleteRecord))}
           bulkEditFields={bulkEditFields}
           csvEnabled={csvEnabled}
+          loadExportRows={loadExportRows}
           staticFieldsOnly={staticFieldsOnly}
           onClear={selection.clear}
           onDone={invalidate}

@@ -1,3 +1,5 @@
+import { taskFiltersSchema } from "@/lib/projects/task-query";
+import { exportProjectTaskRows } from "@/lib/projects.functions";
 import { useWorkCapabilities } from "@/lib/access-control/use-work-capabilities";
 import { WorkScreenAccess } from "@/components/work-access";
 // TechProjects — listagem cross-project de `project_tasks`.
@@ -6,10 +8,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { GridListToolbar } from "@/components/grid/grid-list-toolbar";
 import { GridListShell } from "@/components/grid/grid-list-shell";
 import { useGridFilters } from "@/hooks/use-grid-filters";
-import type { GridFilterField } from "@/lib/grid-filters";
+import type { GridFilterState, GridFilterField } from "@/lib/grid-filters";
 import { SortableTableHead } from "@/components/grid/sortable-table-head";
 import { useClientSort } from "@/lib/grid-client-sort";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ListTodo, Search } from "lucide-react";
@@ -40,6 +42,7 @@ import {
   getProjectTaskById,
   listAllProjectTaskIds,
   listAllProjectTasks,
+  listProjects,
 } from "@/lib/projects.functions";
 import { useGridSelection } from "@/components/grid/use-grid-selection";
 import { GridBulkBar } from "@/components/grid/grid-bulk-bar";
@@ -116,6 +119,11 @@ const PAGE_SIZE = 100;
 function ProjectTasksPage({ userId, workspaceId }: { userId: string; workspaceId: string }) {
   const qc = useQueryClient();
   const listTasksFn = useServerFn(listAllProjectTasks);
+  const listProjectsFn = useServerFn(listProjects);
+  const { data: projectOptions = [] } = useQuery({
+    queryKey: ["task-filter-projects", workspaceId, userId],
+    queryFn: () => listProjectsFn({ data: {} }),
+  });
   const listTaskIdsFn = useServerFn(listAllProjectTaskIds);
   const getTaskFn = useServerFn(getProjectTaskById);
   const [search, setSearch] = useState("");
@@ -124,13 +132,17 @@ function ProjectTasksPage({ userId, workspaceId }: { userId: string; workspaceId
   const projectId: string = "all";
   const [owner, setOwner] = useState<OwnerFilter>("all");
   const [page, setPage] = useState(0);
+  const [filterState, setFilterState] = useState<GridFilterState>({});
+  useEffect(() => {
+    setPage(0);
+  }, [filterState]);
 
   const tasksKey = [
     "project_tasks",
     userId,
     workspaceId,
     "all",
-    { status, projectId, owner, search, page },
+    { status, projectId, owner, search, page, filterState },
   ] as const;
   const {
     data: pageRows = [],
@@ -143,10 +155,11 @@ function ProjectTasksPage({ userId, workspaceId }: { userId: string; workspaceId
     queryKey: tasksKey,
     // Uma nova tentativa só: com o banco lento, o aviso de erro aparece antes.
     retry: 1,
-    placeholderData: (prev) => prev,
+
     queryFn: () =>
       listTasksFn({
         data: {
+          filters: taskFiltersSchema.parse(filterState),
           status: status === "all" ? undefined : status,
           projectId: projectId === "all" ? undefined : projectId,
           mineOnly: owner === "mine" ? true : undefined,
@@ -160,19 +173,39 @@ function ProjectTasksPage({ userId, workspaceId }: { userId: string; workspaceId
   const hasNext = pageRows.length > PAGE_SIZE;
   const rows = hasNext ? pageRows.slice(0, PAGE_SIZE) : pageRows;
 
+  const filterScope = JSON.stringify({ filterState, owner, search });
+  const filterScopeRef = useRef(filterScope);
+  filterScopeRef.current = filterScope;
+
   // Seleção múltipla / ações em massa (padrão de grids — Fase 4).
   const { canAny } = usePermissions();
+  const exportFn = useServerFn(exportProjectTaskRows);
+  const canExport = canAny(["techprojects.tasks.export.workspace"]);
+  const loadExportRows = async (ids: string[]) => {
+    const all: Record<string, unknown>[] = [];
+    for (let i = 0; i < ids.length; i += 500)
+      all.push(...(await exportFn({ data: { ids: ids.slice(i, i + 500) } })));
+    return all;
+  };
   const selection = useGridSelection(rows as Array<(typeof rows)[number] & { id: string }>, {
-    loadAllIds: () =>
-      listTaskIdsFn({
+    loadAllIds: async () => {
+      const scope = filterScope;
+      const ids = await listTaskIdsFn({
         data: {
+          filters: taskFiltersSchema.parse(filterState),
           status: status === "all" ? undefined : status,
           projectId: projectId === "all" ? undefined : projectId,
           mineOnly: owner === "mine" ? true : undefined,
           search: search || undefined,
         },
-      }),
+      });
+      if (scope !== filterScopeRef.current)
+        throw new Error("Os filtros mudaram. Selecione novamente os registros.");
+      return ids;
+    },
   });
+  const clearSelection = selection.clear;
+  useEffect(() => clearSelection(), [filterState, owner, search, clearSelection]);
   const canUpdate = canAny([
     "techprojects.tasks.update.workspace",
     "techprojects.tasks.update.team",
@@ -183,7 +216,7 @@ function ProjectTasksPage({ userId, workspaceId }: { userId: string; workspaceId
     "techprojects.tasks.delete.own",
   ]);
 
-  // Painel lateral padronizado (filtros no cliente sobre as tarefas carregadas).
+  // Painel controlado: os mesmos filtros são executados no servidor antes da página.
   const gridFilters = useGridFilters(
     "project_tasks",
     rows as any[],
@@ -191,6 +224,7 @@ function ProjectTasksPage({ userId, workspaceId }: { userId: string; workspaceId
       {
         key: "project",
         label: "Projeto",
+        options: projectOptions.map((p) => ({ value: p.id, label: p.name })),
         type: "multi",
         searchable: true,
         get: (t) => t.project_id,
@@ -218,6 +252,7 @@ function ProjectTasksPage({ userId, workspaceId }: { userId: string; workspaceId
       { key: "owner", label: "Responsável", type: "owner", get: (t) => t.assignee_id },
       { key: "due", label: "Prazo entre", type: "date", get: (t) => t.due_at },
     ] as GridFilterField<any>[],
+    { state: filterState, setState: setFilterState, server: true },
   );
 
   const { view = "table", taskId } = Route.useSearch();
@@ -341,8 +376,27 @@ function ProjectTasksPage({ userId, workspaceId }: { userId: string; workspaceId
         <ViewModeToggle value={view} onChange={setView} />
       </div>
 
+      {(view === "kanban" || isError || (!isLoading && rows.length === 0)) && (
+        <GridListToolbar
+          canExport={canExport}
+          loadExportRows={async () => {
+            const ids = sortGrid.sorted.map((row) => row.id);
+            return (ids.length
+              ? await loadExportRows(ids)
+              : []) as unknown as typeof sortGrid.sorted;
+          }}
+          filters={gridFilters}
+          grid={sortGrid}
+          filename="tarefas-projetos"
+          labels={{ title: "Título", status: "Status", hours: "Horas est.", due: "Prazo" }}
+          search={false}
+        />
+      )}
+
       {view === "table" && selection.hasSelection && (
         <GridBulkBar
+          csvEnabled={canExport}
+          loadExportRows={loadExportRows}
           table="project_tasks"
           ids={selection.ids}
           rows={selection.selectedRows}
@@ -381,6 +435,9 @@ function ProjectTasksPage({ userId, workspaceId }: { userId: string; workspaceId
         <div className="rounded-lg border bg-card">{errorState}</div>
       ) : view === "kanban" ? (
         <KanbanBoard
+          key={filterScope}
+          csvEnabled={canExport}
+          loadExportRows={loadExportRows}
           rows={gridFilters.filtered as Array<(typeof rows)[number] & { id: string }>}
           canUpdateRecord={(id) => workAccess.for(id).can_update}
           canDeleteRecord={(id) => workAccess.for(id).can_delete}
@@ -457,6 +514,13 @@ function ProjectTasksPage({ userId, workspaceId }: { userId: string; workspaceId
           ) : (
             <GridListShell filters={gridFilters}>
               <GridListToolbar
+                canExport={canExport}
+                loadExportRows={async () => {
+                  const ids = sortGrid.sorted.map((row) => row.id);
+                  return (ids.length
+                    ? await loadExportRows(ids)
+                    : []) as unknown as typeof sortGrid.sorted;
+                }}
                 filters={gridFilters}
                 grid={sortGrid}
                 filename="tarefas-projetos"

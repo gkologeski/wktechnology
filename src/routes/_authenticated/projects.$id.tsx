@@ -62,7 +62,7 @@ import {
   removeMember,
   getProjectFinancials,
 } from "@/lib/projects.functions";
-import { formatCurrency, formatDateOnly, formatDateTime } from "@/lib/crm";
+import { formatCurrency, formatDateOnly } from "@/lib/crm";
 import { getProfitability } from "@/lib/projects/billing.functions";
 import { formatMoney } from "@/lib/projects/billing.shared";
 import { useWorkspaceMembers } from "@/hooks/use-workspace-members";
@@ -878,18 +878,35 @@ function MilestonesPanel({
 
 function TimesheetPanel({ projectId }: { projectId: string }) {
   const qc = useQueryClient();
+  const { user } = useAuth();
+  const { workspaceId } = usePermissions();
   const list = useServerFn(listTimeEntries);
   const log = useServerFn(logTime);
   const del = useServerFn(deleteTimeEntry);
   const timeRightsFn = useServerFn(getTimeActionCapabilities);
 
-  const { data: entries = [] } = useQuery({
-    queryKey: ["project-time-entries", projectId],
-    queryFn: () => list({ data: { projectId } }),
+  const [page, setPage] = useState(0);
+  const {
+    data: loaded = [],
+    isLoading,
+    isError,
+    refetch,
+    isFetching,
+  } = useQuery({
+    queryKey: ["project-time-entries", projectId, user?.id, workspaceId, page],
+    queryFn: () => list({ data: { projectId, offset: page * 100, limit: 101 } }),
   });
 
+  const hasNext = loaded.length > 100;
+  const entries = loaded.slice(0, 100);
   const { data: timeRights } = useQuery({
-    queryKey: ["time-action-capabilities", projectId, entries.map((e) => e.id)],
+    queryKey: [
+      "time-action-capabilities",
+      projectId,
+      user?.id,
+      workspaceId,
+      entries.map((e) => e.id),
+    ],
     queryFn: () => timeRightsFn({ data: { ids: entries.map((e) => e.id) } }),
   });
   const [date, setDate] = useState(formatIsoDate(new Date()));
@@ -910,7 +927,9 @@ function TimesheetPanel({ projectId }: { projectId: string }) {
       });
       setHours("");
       setDescription("");
-      qc.invalidateQueries({ queryKey: ["project-time-entries", projectId] });
+      qc.invalidateQueries({
+        queryKey: ["project-time-entries", projectId],
+      });
       qc.invalidateQueries({ queryKey: ["project-financials", projectId] });
       toast.success("Horas apontadas");
     } catch (err) {
@@ -960,7 +979,18 @@ function TimesheetPanel({ projectId }: { projectId: string }) {
       </div>
 
       <div className="rounded-lg border bg-card">
-        {entries.length === 0 ? (
+        {isLoading ? (
+          <p role="status" className="p-4">
+            Carregando apontamentos…
+          </p>
+        ) : isError ? (
+          <div role="alert" className="p-4">
+            Não foi possível carregar os apontamentos.
+            <Button variant="outline" onClick={() => void refetch()}>
+              Tentar novamente
+            </Button>
+          </div>
+        ) : entries.length === 0 ? (
           <div className="p-8 text-center text-sm text-muted-foreground">
             Nenhum apontamento ainda.
           </div>
@@ -978,9 +1008,7 @@ function TimesheetPanel({ projectId }: { projectId: string }) {
             <TableBody>
               {(entries as any[]).map((e) => (
                 <TableRow key={e.id}>
-                  <TableCell className="text-xs">
-                    {formatDateTime(e.entry_date).split(" ")[0]}
-                  </TableCell>
+                  <TableCell className="text-xs">{formatDateOnly(e.entry_date)}</TableCell>
                   <TableCell className="text-sm">{e.description ?? "—"}</TableCell>
                   <TableCell>{e.billable ? "Sim" : "Não"}</TableCell>
                   <TableCell className="text-right tabular-nums">
@@ -993,7 +1021,9 @@ function TimesheetPanel({ projectId }: { projectId: string }) {
                       onClick={async () => {
                         if (!(await confirmDialog("Remover apontamento?"))) return;
                         await del({ data: { id: e.id } });
-                        qc.invalidateQueries({ queryKey: ["project-time-entries", projectId] });
+                        qc.invalidateQueries({
+                          queryKey: ["project-time-entries", projectId],
+                        });
                         qc.invalidateQueries({ queryKey: ["project-financials", projectId] });
                       }}
                     >
@@ -1005,6 +1035,25 @@ function TimesheetPanel({ projectId }: { projectId: string }) {
             </TableBody>
           </Table>
         )}
+      </div>
+      <div className="flex items-center justify-end gap-3" aria-label="Paginação de apontamentos">
+        <Button
+          variant="outline"
+          disabled={page === 0 || isFetching}
+          onClick={() => setPage((p) => p - 1)}
+        >
+          Anterior
+        </Button>
+        <span>
+          Página {page + 1} · {entries.length} apontamentos
+        </span>
+        <Button
+          variant="outline"
+          disabled={!hasNext || isFetching}
+          onClick={() => setPage((p) => p + 1)}
+        >
+          Próxima
+        </Button>
       </div>
     </div>
   );

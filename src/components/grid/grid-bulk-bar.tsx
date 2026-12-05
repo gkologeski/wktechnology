@@ -39,6 +39,8 @@ export type GridBulkBarProps<T extends { id: string }> = {
   canUpdate?: boolean;
   canDelete?: boolean;
   csvEnabled?: boolean;
+  /** Authorized reader for protected exports; always rechecks before downloading. */
+  loadExportRows?: (ids: string[]) => Promise<Record<string, unknown>[]>;
   /** Use only the reviewed fixed fields, even if the entity has a dynamic catalog. */
   staticFieldsOnly?: boolean;
   /** Ações extras específicas da tela. */
@@ -61,6 +63,7 @@ export function GridBulkBar<T extends { id: string }>({
   canUpdate = true,
   canDelete = true,
   csvEnabled = true,
+  loadExportRows,
   staticFieldsOnly = false,
   extraActions,
 }: GridBulkBarProps<T>) {
@@ -99,7 +102,11 @@ export function GridBulkBar<T extends { id: string }>({
     try {
       // Quadros paginam os cards (ex.: 100 por etapa) — quando há mais ids
       // selecionados do que linhas carregadas, busca tudo antes de exportar.
-      const data = rows.length >= ids.length ? rows : await fetchAllRows();
+      const data = loadExportRows
+        ? await loadExportRows(ids)
+        : rows.length >= ids.length
+          ? rows
+          : await fetchAllRows();
       if (!data.length) {
         toast.error("Nada para exportar");
         return;

@@ -1,6 +1,7 @@
 // Refinos Sprint E: views alternativas de listas (Calendar, Timeline, Workload).
 import { useMemo, useState } from "react";
 import {
+  parseISO,
   addDays,
   addMonths,
   endOfWeek,
@@ -55,7 +56,7 @@ export function CalendarView({ tasks, onOpen }: { tasks: Task[]; onOpen: (t: Tas
     const map = new Map<string, Task[]>();
     for (const t of tasks) {
       if (!t.due_at) continue;
-      const key = format(new Date(t.due_at), "yyyy-MM-dd");
+      const key = format(parseISO(t.due_at), "yyyy-MM-dd");
       const list = map.get(key) ?? [];
       list.push(t);
       map.set(key, list);
@@ -161,8 +162,8 @@ export function TimelineView({
     let min: Date | null = null;
     let max: Date | null = null;
     for (const t of tasks) {
-      const s = t.start_at ? new Date(t.start_at) : t.due_at ? new Date(t.due_at) : null;
-      const e = t.due_at ? new Date(t.due_at) : s;
+      const s = t.start_at ? parseISO(t.start_at) : t.due_at ? parseISO(t.due_at) : null;
+      const e = t.due_at ? parseISO(t.due_at) : s;
       if (s && (!min || s < min)) min = s;
       if (e && (!max || e > max)) max = e;
     }
@@ -213,8 +214,8 @@ export function TimelineView({
         </div>
         {/* Rows */}
         {withDates.map((t) => {
-          const s = t.start_at ? new Date(t.start_at) : new Date(t.due_at!);
-          const e = t.due_at ? new Date(t.due_at) : s;
+          const s = t.start_at ? parseISO(t.start_at) : parseISO(t.due_at!);
+          const e = t.due_at ? parseISO(t.due_at) : s;
           const startOffset = Math.max(
             0,
             Math.floor((s.getTime() - rangeStart.getTime()) / 86400000),
@@ -279,7 +280,7 @@ export function WorkloadView({ tasks }: { tasks: Task[] }) {
     const map = new Map<string, { hours: number; tasks: Task[] }>();
     for (const t of tasks) {
       if (!t.due_at) continue;
-      const due = new Date(t.due_at);
+      const due = parseISO(t.due_at);
       if (!isWithinInterval(due, { start: weekStart, end: weekEnd })) continue;
       const assignees =
         t.assignee_ids && t.assignee_ids.length > 0

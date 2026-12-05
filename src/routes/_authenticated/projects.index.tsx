@@ -1,3 +1,4 @@
+import { exportProjectRows } from "@/lib/projects.functions";
 import { useWorkCapabilities } from "@/lib/access-control/use-work-capabilities";
 import { WorkScreenAccess } from "@/components/work-access";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -32,7 +33,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { listProjectIds, listProjects } from "@/lib/projects.functions";
-import { formatDateTime } from "@/lib/crm";
+import { formatDateOnly } from "@/lib/crm";
 import { formatCompactDateTime } from "@/lib/format/compact-date";
 import { QuickCreateProjectDialog } from "@/components/projects/quick-create-project-dialog";
 import {
@@ -99,6 +100,7 @@ function ProjectsPage() {
   const list = useServerFn(listProjects);
   const listIds = useServerFn(listProjectIds);
   const meId = useCurrentUserId();
+  const { workspaceId } = usePermissions();
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
@@ -110,7 +112,7 @@ function ProjectsPage() {
     void navigate({ to: ".", search: (prev) => ({ ...prev, view: v }) });
 
   const { data: allRows = [], isLoading } = useQuery({
-    queryKey: ["projects", { status, search }],
+    queryKey: ["projects", meId, workspaceId, { status, search }],
     queryFn: () =>
       list({
         data: {
@@ -172,6 +174,14 @@ function ProjectsPage() {
 
   // Seleção múltipla / ações em massa (padrão de grids).
   const { canAny } = usePermissions();
+  const exportFn = useServerFn(exportProjectRows);
+  const canExport = canAny(["techprojects.projects.export.workspace"]);
+  const loadExportRows = async (ids: string[]) => {
+    const all: Record<string, unknown>[] = [];
+    for (let i = 0; i < ids.length; i += 500)
+      all.push(...(await exportFn({ data: { ids: ids.slice(i, i + 500) } })));
+    return all;
+  };
   const selection = useGridSelection(rows as Array<{ id: string }>, {
     loadAllIds: () =>
       listIds({
@@ -246,6 +256,8 @@ function ProjectsPage() {
 
       {view === "table" && selection.hasSelection && (
         <GridBulkBar
+          csvEnabled={canExport}
+          loadExportRows={loadExportRows}
           table="projects"
           ids={selection.ids}
           rows={selection.selectedRows}
@@ -283,6 +295,8 @@ function ProjectsPage() {
 
       {view === "kanban" ? (
         <KanbanBoard
+          csvEnabled={canExport}
+          loadExportRows={loadExportRows}
           rows={rows as Array<{ id: string }>}
           canUpdateRecord={(id) => workAccess.for(id).can_update}
           canDeleteRecord={(id) => workAccess.for(id).can_delete}
@@ -360,6 +374,13 @@ function ProjectsPage() {
             <>
               <GridListShell filters={gridFilters}>
                 <GridListToolbar
+                  canExport={canExport}
+                  loadExportRows={async () => {
+                    const ids = sortGrid.sorted.map((row) => row.id);
+                    return (ids.length
+                      ? await loadExportRows(ids)
+                      : []) as unknown as typeof sortGrid.sorted;
+                  }}
                   filters={gridFilters}
                   sort={sort}
                   setSort={setGridSort}
@@ -476,7 +497,7 @@ function ProjectsPage() {
                           {p.progress ?? 0}%
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
-                          {p.due_at ? formatDateTime(p.due_at).split(" ")[0] : "—"}
+                          {p.due_at ? formatDateOnly(p.due_at) : "—"}
                         </TableCell>
                         <TableCell>
                           <AssigneeCell assignedTo={p.assigned_to} />

@@ -8,7 +8,7 @@ route_pattern: /projects/$id
 min_permission: techprojects.projects.view.own
 audience: internal
 sort_order: 10
-version: 5
+version: 6
 is_published: true
 ---
 
@@ -75,3 +75,7 @@ Percentuais, saldo e histórico só aparecem com acesso específico ao rateio in
 Se algum destino deixar de estar disponível, a edição do plano completo fica bloqueada. Falha de consulta é exibida com nova tentativa, não como ausência de vínculos. Mudança de origem ou de vínculos pede revisão; nenhuma distribuição é completada pelas horas vendidas.
 
 [Veja o passo a passo de projetos e rateio](/ajuda/contracts/definir-projetos-rateio).
+
+## Consulta e exportação
+
+Na aba Timesheet, use Anterior e Próxima para consultar todo o histórico em páginas de 100 registros. Uma falha de consulta mostra um aviso e Tentar novamente; ela não significa ausência de apontamentos. As datas preservam o dia cadastrado.
