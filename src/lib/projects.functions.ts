@@ -1,3 +1,5 @@
+import { readProjectExport } from "@/lib/projects/export.server";
+import { taskFiltersSchema, type TaskFilters } from "@/lib/projects/task-query";
 import { workCostTable } from "@/lib/access-control/work-cost-projection";
 import { requireWorkPermission } from "@/lib/access-control/work-permission.middleware";
 import { assertWorkRecord, workRpc } from "@/lib/access-control/work-core.server";
@@ -15,6 +17,32 @@ import {
   workCanRead,
   workTimeCan,
 } from "@/lib/access-control/work-read-gate.server";
+
+// Query builder only; callers must authenticate and run the work read gate/RLS.
+function applyTaskFilters<Q>(query: Q, filters?: TaskFilters): Q {
+  let q: any = query;
+  for (const [field, column] of [
+    ["project", "project_id"],
+    ["status", "status"],
+    ["priority", "priority"],
+  ] as const) {
+    const values = filters?.[field]?.values;
+    if (values?.length === 1) q = q.eq(column, values[0]);
+    else if (values?.length)
+      q =
+        field === "status"
+          ? q.or(values.map((value) => `status.eq.${value}`).join(","))
+          : q.in(column, values);
+  }
+  const owner = filters?.owner;
+  if (owner?.ownerIds.length && owner.includeUnassigned)
+    q = q.or(`assignee_id.in.(${owner.ownerIds.join(",")}),assignee_id.is.null`);
+  else if (owner?.ownerIds.length) q = q.in("assignee_id", owner.ownerIds);
+  else if (owner?.includeUnassigned) q = q.is("assignee_id", null);
+  if (filters?.due?.from) q = q.gte("due_at", filters.due.from);
+  if (filters?.due?.to) q = q.lte("due_at", filters.due.to);
+  return q;
+}
 
 const projectStatusEnum = z.enum(["planning", "active", "on_hold", "done", "cancelled"]);
 const taskStatusEnum = z.enum(["todo", "doing", "review", "done"]);
@@ -375,6 +403,7 @@ export const listAllProjectTasks = createServerFn({ method: "POST" })
   .inputValidator((input) =>
     z
       .object({
+        filters: taskFiltersSchema.optional(),
         status: taskStatusEnum.optional(),
         projectId: z.string().uuid().optional(),
         assigneeId: z.string().uuid().optional(),
@@ -389,15 +418,18 @@ export const listAllProjectTasks = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     if (!(await workCanRead(supabase, "techprojects.tasks"))) return [];
+    const workspaceId = await resolveActiveWorkspace(userId);
     const offset = data.offset ?? 0;
     const limit = data.limit ?? 500;
     let q = supabase
       .from("project_tasks")
       .select("*, projects(id, name, status)")
+      .eq("workspace_id", workspaceId)
       .order("due_at", { ascending: true, nullsFirst: false })
       .order("created_at", { ascending: false })
       .order("id", { ascending: true })
       .range(offset, offset + limit - 1);
+    q = applyTaskFilters(q, data.filters);
     if (data.status) q = q.eq("status", data.status);
     if (data.projectId) q = q.eq("project_id", data.projectId);
     if (data.assigneeId) q = q.eq("assignee_id", data.assigneeId);
@@ -413,6 +445,7 @@ export const listAllProjectTaskIds = createServerFn({ method: "POST" })
   .inputValidator((input) =>
     z
       .object({
+        filters: taskFiltersSchema.optional(),
         status: taskStatusEnum.optional(),
         projectId: z.string().uuid().optional(),
         assigneeId: z.string().uuid().optional(),
@@ -424,15 +457,25 @@ export const listAllProjectTaskIds = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     if (!(await workCanRead(supabase, "techprojects.tasks"))) return [];
-    let q = supabase.from("project_tasks").select("id").order("id");
+    const workspaceId = await resolveActiveWorkspace(userId);
+    let q = supabase.from("project_tasks").select("id").eq("workspace_id", workspaceId).order("id");
+    q = applyTaskFilters(q, data.filters);
     if (data.status) q = q.eq("status", data.status);
     if (data.projectId) q = q.eq("project_id", data.projectId);
     if (data.assigneeId) q = q.eq("assignee_id", data.assigneeId);
     if (data.mineOnly) q = q.eq("assignee_id", userId);
     if (data.search?.trim()) q = q.ilike("title", `%${data.search.trim()}%`);
-    const { data: rows, error } = await q.limit(50_001);
-    if (error) throw error;
-    return (rows ?? []).map((row) => row.id);
+    const ids: string[] = [];
+    for (let offset = 0; ids.length < 50_001; offset += 500) {
+      const { data: rows, error } = await q.range(
+        offset,
+        offset + Math.min(500, 50_001 - ids.length) - 1,
+      );
+      if (error) throw error;
+      ids.push(...(rows ?? []).map((row) => row.id));
+      if ((rows?.length ?? 0) < 500) break;
+    }
+    return ids;
   });
 
 // ============= MILESTONES =============
@@ -549,6 +592,8 @@ export const listTimeEntries = createServerFn({ method: "POST" })
     z
       .object({
         projectId: z.string().uuid().optional(),
+        offset: z.number().int().min(0).optional(),
+        limit: z.number().int().min(1).max(501).optional(),
         userId: z.string().uuid().optional(),
         from: z.string().optional(),
         to: z.string().optional(),
@@ -562,7 +607,8 @@ export const listTimeEntries = createServerFn({ method: "POST" })
       .from("project_time_entries")
       .select("*, project_tasks(id, title), projects(id, name)")
       .order("entry_date", { ascending: false })
-      .limit(500);
+      .order("id", { ascending: true })
+      .range(data.offset ?? 0, (data.offset ?? 0) + (data.limit ?? 500) - 1);
     if (data.projectId) q = q.eq("project_id", data.projectId);
     if (data.userId) q = q.eq("user_id", data.userId);
     if (data.from) q = q.gte("entry_date", data.from);
@@ -757,3 +803,13 @@ export const getTimeActionCapabilities = createServerFn({ method: "POST" })
       { p_ids: data.ids },
     );
   });
+
+// Export uses the real caller, active workspace and existing record RLS. No cost projection.
+export const exportProjectRows = createServerFn({ method: "POST" })
+  .middleware([requireWorkPermission("techprojects.projects", "export")])
+  .inputValidator((i) => z.object({ ids: z.array(z.string().uuid()).min(1).max(500) }).parse(i))
+  .handler(async ({ data, context }) => readProjectExport(context.supabase, "projects", data.ids));
+export const exportProjectTaskRows = createServerFn({ method: "POST" })
+  .middleware([requireWorkPermission("techprojects.tasks", "export")])
+  .inputValidator((i) => z.object({ ids: z.array(z.string().uuid()).min(1).max(500) }).parse(i))
+  .handler(async ({ data, context }) => readProjectExport(context.supabase, "tasks", data.ids));

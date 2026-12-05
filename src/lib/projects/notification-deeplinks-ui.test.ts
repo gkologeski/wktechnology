@@ -20,6 +20,7 @@ const state = vi.hoisted(() => ({
   list: vi.fn(),
   project: vi.fn(),
   milestones: vi.fn(),
+  time: vi.fn(),
   mutation: vi.fn(),
 }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
@@ -70,12 +71,14 @@ vi.mock("@/lib/projects.functions", () => ({
   getProjectTaskById: (input: unknown) => state.task(input),
   listAllProjectTasks: (input: unknown) => state.list(input),
   listAllProjectTaskIds: async () => [],
+  listProjects: async () => [],
+  exportProjectTaskRows: async () => [],
   getProject: (input: unknown) => state.project(input),
   listMilestones: (input: unknown) => state.milestones(input),
   listTasks: async () => [],
-  listTimeEntries: async () => [],
+  listTimeEntries: (input: unknown) => state.time(input),
   listMembers: async () => [],
-  getTimeActionCapabilities: async () => ({}),
+  getTimeActionCapabilities: async () => ({ rows: [] }),
   getProjectFinancials: async () => ({}),
   updateProject: state.mutation,
   createTask: state.mutation,
@@ -110,7 +113,7 @@ vi.mock("@/components/projects/task-core-fields", () => ({
   },
 }));
 vi.mock("@/components/grid/use-grid-selection", () => ({
-  useGridSelection: () => ({ hasSelection: false, isSelected: () => false }),
+  useGridSelection: () => ({ hasSelection: false, isSelected: () => false, clear: () => {} }),
 }));
 vi.mock("@/hooks/use-grid-filters", () => ({
   useGridFilters: (_: unknown, rows: unknown[]) => ({ filtered: rows }),
@@ -175,6 +178,7 @@ beforeEach(() => {
     .mockReset()
     .mockResolvedValue({ id: P, name: "Projeto demonstrativo", status: "active" });
   state.milestones.mockReset().mockResolvedValue([milestone]);
+  state.time.mockReset().mockResolvedValue([]);
   state.mutation.mockReset();
   host = document.createElement("div");
   document.body.appendChild(host);
@@ -363,5 +367,55 @@ it("preserves an unsaved milestone dialog through background revalidation while 
   expect(host.querySelector("[inert][hidden]")).not.toBeNull();
   expect(document.querySelector('[role="dialog"]')).toBeNull();
   expect(host.textContent).toContain("Não foi possível conferir o projeto");
+  expect(state.mutation).not.toHaveBeenCalled();
+});
+
+it("pages the real Timesheet beyond 500 entries and preserves complete DATE labels", async () => {
+  const entries = Array.from({ length: 650 }, (_, index) => ({
+    id: `entry-${index}`,
+    entry_date: "2026-12-15",
+    description: `Apontamento ${index}`,
+    hours: 1,
+    billable: false,
+  }));
+  state.time.mockImplementation(({ data }: any) =>
+    Promise.resolve(entries.slice(data.offset, data.offset + data.limit)),
+  );
+  direct(project, projectPath, `/projects/${P}?tab=timesheet`);
+  await render(project);
+  expect(host.textContent).toContain("15/12/2026");
+  expect(host.querySelectorAll("tbody tr")).toHaveLength(100);
+  for (let n = 0; n < 5; n++) {
+    await act(async () =>
+      [...host.querySelectorAll("button")].find((b) => b.textContent === "Próxima")!.click(),
+    );
+    await render(project);
+  }
+  expect(host.textContent).toContain("Página 6");
+  expect(host.textContent).toContain("Apontamento 500");
+  expect(state.time).toHaveBeenLastCalledWith({ data: { projectId: P, offset: 500, limit: 101 } });
+  expect(state.mutation).not.toHaveBeenCalled();
+});
+it("shows a Timesheet read failure as an error instead of an empty history", async () => {
+  state.time.mockRejectedValue(Error("Read failed"));
+  direct(project, projectPath, `/projects/${P}?tab=timesheet`);
+  await render(project);
+  expect(host.querySelector('[role="alert"]')?.textContent).toContain(
+    "Não foi possível carregar os apontamentos",
+  );
+  expect(host.textContent).not.toContain("Nenhum apontamento ainda");
+  expect(state.mutation).not.toHaveBeenCalled();
+});
+it("does not reuse cached Timesheet entries across workspace changes", async () => {
+  state.time.mockResolvedValue([
+    { id: "time-a", entry_date: "2026-12-15", description: "Private history A", hours: 1 },
+  ]);
+  direct(project, projectPath, `/projects/${P}?tab=timesheet`);
+  await render(project);
+  expect(host.textContent).toContain("Private history A");
+  state.workspaceId = "eeeeeeee-1111-4111-8111-111111111111";
+  state.time.mockResolvedValue([]);
+  await render(project);
+  expect(host.textContent).not.toContain("Private history A");
   expect(state.mutation).not.toHaveBeenCalled();
 });

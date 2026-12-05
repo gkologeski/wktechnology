@@ -127,3 +127,29 @@ it("does not mount hours queries for an effectively inactive member", async () =
   const m = await screen(false, null);
   expect(m).not.toHaveBeenCalled();
 });
+it("keeps a civil deadline on its registered calendar day in Brazil", async () => {
+  vi.stubEnv("TZ", "America/Sao_Paulo");
+  try {
+    await act(async () =>
+      root.render(
+        createElement(CalendarView, {
+          tasks: [
+            {
+              id: "civil",
+              title: "Prazo civil",
+              due_at: "2026-12-17",
+              estimated_hours: 1,
+              priority: "normal",
+              custom_status_id: null,
+            },
+          ],
+          onOpen: vi.fn(),
+        }),
+      ),
+    );
+    const task = host.querySelector('[title="Prazo civil"]')!;
+    expect(task.parentElement!.parentElement!.firstElementChild!.textContent).toBe("17");
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import {
   applyGridFilters,
   type GridFilterField,
@@ -23,10 +23,20 @@ export function useGridFilters<T>(
   entity: string,
   rows: readonly T[],
   fields: GridFilterField<T>[],
+  controlled?: {
+    state: GridFilterState;
+    setState: Dispatch<SetStateAction<GridFilterState>>;
+    server?: boolean;
+  },
 ): GridFiltersController<T> {
-  const [state, setState] = useState<GridFilterState>({});
+  const [localState, setLocalState] = useState<GridFilterState>({});
+  const state = controlled?.state ?? localState;
+  const setState = controlled?.setState ?? setLocalState;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const filtered = useMemo(() => applyGridFilters(rows, fields, state), [rows, state]);
+  const filtered = useMemo(
+    () => (controlled?.server ? [...rows] : applyGridFilters(rows, fields, state)),
+    [rows, state, controlled?.server],
+  );
   const setField = (key: string, v: GridFilterValue | undefined) =>
     setState((prev) => {
       const next = { ...prev };

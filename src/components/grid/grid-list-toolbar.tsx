@@ -20,6 +20,8 @@ type Props<T, K extends string> = {
   /** Caller supplies the effective export action; legacy consumers are audited separately. */
   canExport?: boolean;
   beforeExport?: () => Promise<unknown>;
+  /** Reload with current permissions before exporting; avoids stale cached fields. */
+  loadExportRows?: () => Promise<T[]>;
   searchPlaceholder?: string;
   /** Valor exportado diferente do usado para ordenar (ex.: rótulo de prioridade). */
   exportValue?: Partial<Record<K, SortAccessor<T>>>;
@@ -37,6 +39,7 @@ export function GridListToolbar<T, K extends string>({
   search = true,
   canExport = true,
   beforeExport,
+  loadExportRows,
   searchPlaceholder = "Buscar nesta lista…",
   exportValue,
   filters,
@@ -47,13 +50,15 @@ export function GridListToolbar<T, K extends string>({
   const keys = Object.keys(labels) as K[];
   const onExport = async (format: "csv" | "json" | "xlsx") => {
     if (!canExport) return;
+    let rows = grid.sorted;
     try {
       await beforeExport?.();
+      if (loadExportRows) rows = await loadExportRows();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Exportação não autorizada");
       return;
     }
-    return exportRows(grid.sorted, {
+    return exportRows(rows, {
       filename,
       format,
       columns: keys.map((k) => ({

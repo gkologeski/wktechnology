@@ -8,7 +8,7 @@ route_pattern: /projects/tasks
 min_permission: techprojects.tasks.view.own
 audience: internal
 sort_order: 180
-version: 3
+version: 4
 is_published: true
 ---
 
@@ -58,3 +58,7 @@ Um link `/projects/tasks?taskId=…` consulta a tarefa exata com sua sessão e w
 O evento **Tarefa de projeto atrasada**, configurado em Central de notificações > Regras > TechProjects, considera tarefa aberta com prazo vencido no dia civil seguinte em São Paulo, com projeto em Planejamento, Ativo ou Em espera. Somente vencimentos após a publicação da regra entram; não é lembrete diário. [Veja os controles da central](/ajuda/core/usar-central-de-notificacoes).
 
 O prazo da tarefa é um dia de calendário, sem campo de hora. A seleção no calendário preserva o dia informado, inclusive no fuso de São Paulo.
+
+## Consulta e exportação
+
+Os filtros de projeto, situação, prioridade, responsável e prazo são aplicados antes da paginação. Selecionar a página considera as tarefas exibidas; selecionar todos usa os mesmos filtros em todas as páginas. Ao mudar filtros, a seleção é limpa. Exportar exige permissão própria e acesso atual aos registros.
