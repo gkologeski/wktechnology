@@ -1,35 +1,68 @@
-# Avaliação e melhorias — Projetos (TechProjects)
+# TechProjects mais próximo do ClickUp — análise e plano de UX/UI
 
-## Diagnóstico (dados reais do workspace WK e código atual)
+## O que já existe (conferido no código)
+- Estrutura Espaços → Projetos → Listas → Tarefas, com telas próprias para cada nível.
+- Tarefas em tabela e quadro (kanban); listas com abas Quadro e Calendário.
+- Detalhe da tarefa em painel lateral com checklist, dependências e etiquetas.
+- Criação rápida de projeto, lançamento rápido de horas, Minhas Horas (dia, semana, calendário), copiar semana, Timesheet, Revisão de Horas e fechamento de período.
+- Meu trabalho, Dashboard, campos personalizados, modelos de lista, vínculos com TechSales/TechContracts e importadores ClickUp/Clockify/Jibble.
 
-Dados: 182 projetos; 152 com empresa, **0 com contrato**, **0 com serviço**, só 2 com prazo, 21 ativos.
+Tudo isso é preservado; o plano muda a forma de usar, não as regras.
 
-Funcionalidades e integração
-- Lista tem filtro "Empresa", mas ele lê a empresa do contrato. Como nenhum projeto tem contrato, o filtro e a coluna ficam vazios, embora 152 projetos tenham empresa própria. É um defeito real.
-- Integração com o TechContracts existe (link para o contrato, card de projetos na ficha do contrato), mas na prática não é usada: nenhum projeto está ligado a um contrato.
-- Integração com o TechSales: ficha mostra a origem (negócio/empresa); a criação automática por negócio ganho foi desativada (regra atual), só fica o vínculo manual. Não há atalho na ficha do projeto para "Vincular negócio/contrato".
-- O texto da tela vazia ainda diz "Crie a partir de um contrato/serviço", sem caminho correspondente na criação.
+## O que deixa a experiência confusa hoje
+- Muitos pontos de entrada separados (Espaços, Projetos, Tarefas, Meu trabalho, Minhas Horas, Timesheet, Revisão) sem uma árvore única de navegação.
+- Criar tarefa ou lançar horas exige abrir telas/diálogos diferentes conforme o lugar.
+- A tela do projeto concentra muito conteúdo numa página longa; horas, entrega e financeiro ficam em páginas à parte.
+- Visualizações diferentes por tela (Tarefas tem tabela/kanban; Listas tem quadro/calendário) e sem lista agrupada por status como no ClickUp.
 
-UX/UI
-- Lista mostra "Carregando…" em texto, em vez do esqueleto padrão; sem estado de erro (falha aparece como "nenhum projeto").
-- Cores de status fixas (verde/âmbar/azul/rosa) fora dos tokens do design system; badge não usa o StatusBadge oficial.
-- Card do quadro mostra prazo como data e hora; quase nenhum projeto tem prazo, então "sem prazo" domina.
-- Ficha tem 4 abas (Tarefas, Marcos, Timesheet, Membros) mais páginas separadas de Horas, Entrega e Financeiro: navegação dividida.
+## Lacunas em relação ao ClickUp (a confirmar item a item na fase 0)
+- Árvore lateral Espaço › Projeto › Lista expansível, com favoritos.
+- Botão global "+ Novo" (tarefa, projeto, lista, horas) e atalho de teclado.
+- Criação inline de tarefa direto na lista/quadro ("+ Adicionar tarefa" em cada grupo).
+- Visualização Lista agrupada por status, com edição inline de responsável, prazo, prioridade e estimativa.
+- Cronômetro global fixo no topo (iniciar/pausar a partir de qualquer tarefa), gerando apontamento em rascunho.
+- Tarefa com subtarefas, comentários e histórico visíveis no mesmo painel; abrir em tela cheia.
+- Assistente de novo projeto: modelo, espaço, cliente/contrato, equipe e listas iniciais em um só fluxo.
+- Seletor de visualização único (Lista, Quadro, Calendário, Tabela) com visualização salva por usuário.
 
-## Proposta (porte M, estimativa 2h–2h30)
+## Entregas propostas (em ordem)
 
-1. Empresa: coluna/filtro usam a empresa do projeto, com o contrato como alternativa.
-2. Estados da lista: esqueleto de carregamento, estado de erro com "Tentar novamente", vazio coerente com a regra (sem citar criação automática).
-3. Status com StatusBadge e tokens semânticos, na lista e no quadro; prazo só com data.
-4. Ficha: ação "Vincular contrato" e "Vincular negócio" (manual, com permissões existentes de atualização) e barra de navegação única ligando Tarefas/Marcos/Horas/Entrega/Financeiro.
-5. Indicador na lista de projetos sem contrato/sem prazo (filtro rápido) para saneamento.
-6. Ajuda atualizada (versão nova), testes da regra de empresa e de permissão do vínculo.
+### Fase 0 — Mockup e confirmação (P, ~1h)
+Conferir as lacunas acima no código real (subtarefas, comentários, cronômetro, múltiplos responsáveis) e produzir mockup visual de: navegação em árvore, tela de lista unificada, painel da tarefa e cronômetro. Nada é construído antes da aprovação do mockup.
+
+### Fase 1 — Navegação e criação (M, 3–4h)
+- Árvore lateral expansível dentro do menu do TechProjects, respeitando permissões atuais.
+- Botão "+ Novo" e atalho, reutilizando os diálogos já existentes de projeto e horas.
+- Assistente de novo projeto sobre o fluxo atual de criação rápida.
+
+### Fase 2 — Trabalho com tarefas (M/G, 4–6h)
+- Tela de lista com seletor único Lista / Quadro / Calendário / Tabela, preferência salva.
+- Visualização Lista agrupada por status, criação e edição inline.
+- Painel da tarefa reorganizado: cabeçalho com status/responsável/prazo, abas Detalhes, Subtarefas, Checklist, Horas e Atividade; opção tela cheia.
+
+### Fase 3 — Horas sem atrito (M, 3–4h)
+- Cronômetro global no topo, iniciado a partir da tarefa, gerando rascunho em Minhas Horas.
+- "Lançar horas" dentro do painel da tarefa já com projeto/tarefa preenchidos.
+- Menu de Horas simplificado em uma área com abas (Minhas horas, Timesheet, Revisão), mantendo as rotas atuais.
+
+### Fase 4 — Tela do projeto (M, 2–3h)
+Cabeçalho fixo com abas Visão geral, Listas, Horas, Entrega, Financeiro e Vínculos (TechSales/TechContracts), reaproveitando as páginas existentes.
+
+Total estimado: porte G, 13–18h, entregue em pacotes por fase, cada um testado e com Ajuda atualizada antes do próximo.
+
+## Regras preservadas
+- Nenhuma alteração de permissões, RLS, aprovação de horas, fechamento de período, faturamento ou importadores.
+- Negócio ganho continua sem criar projeto; vínculo segue manual.
+- Rotas atuais continuam funcionando (links antigos não quebram).
 
 ## Detalhes técnicos
-- `listProjects`: projetar `companies` via `projects.company_id`; `useGridFilters` empresa = `p.company_id ?? p.contracts?.counterparty_company_id`.
-- Vínculo de contrato: `projects.contract_id` via server function existente de update com checagem `techprojects.projects.update.*` e mesmo workspace do contrato; negócio via `deal_delivery_link_core`.
-- Sem mudança de schema; sem alterar RLS.
+- Seletor de visualização via search param (`use-view-mode.ts`), `KanbanBoard` e `ViewModeToggle` existentes.
+- Cronômetro: estado em contexto do layout autenticado, persistido como apontamento rascunho no servidor (não em localStorage) usando as server functions atuais de horas; sem nova tabela se o rascunho atual suportar início sem fim — confirmar na fase 0.
+- Novas ações herdam chaves `techprojects.*` existentes; chave nova só se surgir ação não equivalente, com contrato em `permission-contracts.json`.
+- Cada fase: testes da lógica nova, `verify`, `build`, `permissions:check`, `help:coverage` e artigos em `docs/help/projects/`.
+- Componentes de `@/components/techhire/ui` e tokens de `src/styles.css`; loading/vazio/erro, dark mode e responsivo.
 
-## Fora de escopo / ideias opcionais
-- Vincular em lote os 182 projetos a contratos por empresa (exige revisão humana).
-- Unificar ficha em abas únicas (redesign exige mockup aprovado).
+## Ideias opcionais
+- Gráfico de Gantt/linha do tempo por projeto.
+- Múltiplos responsáveis por tarefa (exige mudança de dados).
+- Automações estilo ClickUp via Workflows existentes.
