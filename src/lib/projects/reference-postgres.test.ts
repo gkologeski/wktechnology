@@ -204,6 +204,9 @@ beforeAll(async () => {
   await db.unsafe(
     readFileSync("drizzle/migrations/0536_project_reference_regularization.sql", "utf8"),
   );
+  await db.unsafe(
+    readFileSync("drizzle/migrations/0537_project_reference_private_trigger_acl.sql", "utf8"),
+  );
   await db`insert into workspaces(id,created_by) values(${W},${O}),(${B},${O})`;
   await db`insert into profiles(id,active_workspace_id) values(${U},${W}),(${O},${W})`;
   await db`insert into workspace_members(workspace_id,user_id) values(${W},${U}),(${B},${U})`;
@@ -445,6 +448,10 @@ it("references SQL denies anonymous RPC execution", async () => {
   const rows =
     await db`select has_function_privilege('anon','project_regularize_references(uuid,uuid,uuid,uuid,uuid)','execute') ok,has_function_privilege('anon','project_list_link_project(uuid,uuid)','execute') list_ok`;
   expect(rows[0]).toEqual({ ok: false, list_ok: false });
+  const internal =
+    await db`select proname,has_function_privilege('anon',oid,'execute') anon_exec,has_function_privilege('authenticated',oid,'execute') auth_exec from pg_proc where pronamespace='public'::regnamespace and proname in('project_reference_audit','project_reference_guard','project_list_reference_guard','project_task_list_reference_guard') order by proname`;
+  expect(internal).toHaveLength(4);
+  expect(internal.every((r) => !r.anon_exec && !r.auth_exec)).toBe(true);
 });
 
 const LEGACY_LIST = "81000000-0000-4000-8000-000000000002",
