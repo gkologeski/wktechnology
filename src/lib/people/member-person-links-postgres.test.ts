@@ -1366,10 +1366,11 @@ it("batches member-link visibility under techerp_api_subject with identical HR a
         await tx`select has_function_privilege('anon','member_person_private.visible_people_by_ids(uuid,uuid[])','EXECUTE') r`
       )[0].r,
     ).toBe(false);
+    // Arrange ownership before authenticating: the caller cannot rewrite an immutable origin.
+    await tx`update people set owner_id=${V} where id=${P}`;
     await login(tx);
     await link(tx);
     await tx.unsafe("RESET ROLE");
-    await tx`update people set owner_id=${V} where id=${P}`;
     const role = await viewerRole(tx, [
       VIEW,
       "system.members.view.workspace",
