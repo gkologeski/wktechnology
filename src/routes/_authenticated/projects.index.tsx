@@ -8,7 +8,7 @@ import { GridListShell } from "@/components/grid/grid-list-shell";
 import { GridListToolbar } from "@/components/grid/grid-list-toolbar";
 import { SortableTableHead } from "@/components/grid/sortable-table-head";
 import { useClientSort } from "@/lib/grid-client-sort";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Kanban, Plus, Search } from "lucide-react";
@@ -32,21 +32,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { listProjectIds, listProjects } from "@/lib/projects.functions";
+import { listProjects } from "@/lib/projects.functions";
 import { formatDateOnly } from "@/lib/crm";
 import { formatCompactDateTime } from "@/lib/format/compact-date";
 import { QuickCreateProjectDialog } from "@/components/projects/quick-create-project-dialog";
-import {
-  ASSIGNEE_ALL,
-  ASSIGNEE_ME,
-  ASSIGNEE_NONE,
-  AssigneeFilter,
-  useAssigneeFilter,
-} from "@/components/entity/assignee-filter";
+import { AssigneeFilter, useAssigneeFilter } from "@/components/entity/assignee-filter";
 import { AssigneeCell } from "@/components/entity/assignee-cell";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useGridSelection } from "@/components/grid/use-grid-selection";
-import { useCurrentUserId } from "@/hooks/use-current-user-id";
+import { useAuth } from "@/lib/auth";
 import { GridBulkBar } from "@/components/grid/grid-bulk-bar";
 import { usePermissions } from "@/lib/access-control/use-permissions";
 import { KanbanBoard } from "@/components/kanban/kanban-board";
@@ -98,8 +92,8 @@ const KANBAN_TONE: Record<string, string> = {
 
 function ProjectsPage() {
   const list = useServerFn(listProjects);
-  const listIds = useServerFn(listProjectIds);
-  const meId = useCurrentUserId();
+  const { user } = useAuth();
+  const meId = user?.id ?? null;
   const { workspaceId } = usePermissions();
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
@@ -111,13 +105,19 @@ function ProjectsPage() {
   const setView = (v: "table" | "kanban") =>
     void navigate({ to: ".", search: (prev) => ({ ...prev, view: v }) });
 
-  const { data: allRows = [], isLoading } = useQuery({
+  const {
+    data: allRows = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ["projects", meId, workspaceId, { status, search }],
     queryFn: () =>
       list({
         data: {
           status: status === "all" ? undefined : (status as any),
           search: search || undefined,
+          all: true,
         },
       }),
   });
@@ -145,8 +145,10 @@ function ProjectsPage() {
         label: "Empresa",
         type: "multi",
         searchable: true,
-        get: (p) => p.contracts?.counterparty_company_id ?? null,
-        optionLabel: (_v, p) => p.contracts?.companies?.name ?? "Empresa",
+        get: (p) => p.company_id ?? p.contracts?.counterparty_company_id ?? null,
+        optionLabel: (_v, p) =>
+          (p.company_id ? p.companies?.name : p.contracts?.companies?.name) ??
+          "Empresa indisponível",
       },
       { key: "owner", label: "Responsável", type: "owner", get: (p) => p.assigned_to },
       { key: "due", label: "Prazo entre", type: "date", get: (p) => p.due_at },
@@ -183,22 +185,19 @@ function ProjectsPage() {
     return all;
   };
   const selection = useGridSelection(rows as Array<{ id: string }>, {
-    loadAllIds: () =>
-      listIds({
-        data: {
-          status: status === "all" ? undefined : (status as keyof typeof STATUS_LABEL),
-          search: search || undefined,
-          assigneeId:
-            assignee === ASSIGNEE_NONE
-              ? null
-              : assignee === ASSIGNEE_ME
-                ? (meId ?? undefined)
-                : assignee === ASSIGNEE_ALL
-                  ? undefined
-                  : assignee,
-        },
-      }),
+    // The grid loads every RLS-visible page first; selection uses exactly its current filters.
+    loadAllIds: async () => rows.map((row) => row.id),
   });
+  const selectionContext = JSON.stringify([
+    meId,
+    workspaceId,
+    search,
+    status,
+    assignee,
+    gridFilters.state,
+  ]);
+  const clearSelection = selection.clear;
+  useEffect(() => clearSelection(), [selectionContext, clearSelection]);
 
   const workAccess = useWorkCapabilities(
     "techprojects.projects",
@@ -227,6 +226,14 @@ function ProjectsPage() {
         }
       />
 
+      {isError && (
+        <div role="alert" className="text-sm text-destructive">
+          Não foi possível carregar todos os projetos.{" "}
+          <Button variant="link" onClick={() => void refetch()}>
+            Tentar novamente
+          </Button>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-64">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />

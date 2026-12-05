@@ -1,3 +1,6 @@
+import { LinkListProjectButton } from "@/components/projects/reference-link-dialog";
+import { usePermissions } from "@/lib/access-control/use-permissions";
+import { useAuth } from "@/lib/auth";
 import { WorkAction, WorkCapabilityScope } from "@/components/work-action";
 import { HrScreenAccess as Order3ScreenAccess } from "@/components/hr-access";
 // Sprint C - Fase 4.2 parte 1
@@ -75,8 +78,11 @@ type ListRow = {
 function SpacesHub() {
   const qc = useQueryClient();
   const tree = useServerFn(listSpaceTree);
+  const { user } = useAuth();
+  const me = user?.id,
+    { workspaceId } = usePermissions();
   const { data, isLoading } = useQuery({
-    queryKey: ["project-space-tree"],
+    queryKey: ["project-space-tree", me, workspaceId],
     queryFn: () => tree({ data: {} as never }),
   });
 
@@ -387,9 +393,10 @@ function ListRowUI({ list, onChanged }: { list: ListRow; onChanged: () => void }
         </Badge>
       ) : (
         <Badge variant="outline" className="text-xs text-amber-600 border-amber-300">
-          Sem projeto
+          {list.project_id ? "Projeto indisponível" : "Sem projeto"}
         </Badge>
       )}
+      {!list.project_id && <LinkListProjectButton listId={list.id} onLinked={onChanged} />}
       <WorkAction resource="techprojects.lists" action="delete" id={list.id}>
         <Button
           variant="ghost"
@@ -527,7 +534,8 @@ function NewListButton({
               ))}
             </select>
             <p className="text-xs text-muted-foreground mt-1">
-              Necessário para criar tarefas. Pode ser vinculado depois.
+              Necessário para criar tarefas. Se deixar vazio, use “Vincular projeto” na lista ou em
+              Espaços depois de salvar.
             </p>
           </div>
         </div>

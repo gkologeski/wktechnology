@@ -8,7 +8,7 @@ route_pattern: /projects/$id/entrega
 min_permission: techprojects.projects.view.own
 audience: internal
 sort_order: 200
-version: 3
+version: 4
 is_published: true
 ---
 # Publicar acompanhamento de entrega
@@ -44,3 +44,7 @@ Farol: Verde, Atenção ou Crítico. Evolução (%): aceita valores de 0 a 100 c
 - [Erros comuns](/ajuda/projects/erros-comuns)
 
 ![Tela: Publicar acompanhamento de entrega](/help-media/projects/operar-projeto-entrega.webp)
+
+## Evolução mostrada na ficha do negócio
+
+O percentual usa o último acompanhamento que informou evolução, inclusive 0%. O farol e a previsão usam seus próprios últimos valores informados. Um acompanhamento sem farol não esconde o percentual mais recente; uma atualização sem percentual não o zera. As mesmas regras de visibilidade continuam aplicadas aos acompanhamentos disponíveis ao usuário.

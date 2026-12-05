@@ -8,7 +8,7 @@ route_pattern: /projects/$id/financeiro
 min_permission: techprojects.projects.view.own
 audience: internal
 sort_order: 210
-version: 2
+version: 3
 is_published: true
 ---
 # Consultar medições e rentabilidade do projeto
@@ -44,3 +44,9 @@ As medições são preparadas no contrato. Medido, aprovado, lançado e recebido
 - [Erros comuns](/ajuda/projects/erros-comuns)
 
 ![Tela: Consultar medições e rentabilidade do projeto](/help-media/projects/operar-projeto-financeiro.webp)
+
+## Comparar o mesmo período
+
+Use **De (competência)**, **Até (competência)** e **Moeda** acima dos dois painéis. Ambos usam o mesmo intervalo de meses completos, inicialmente o mês atual e os dois anteriores. Alterar esses campos atualiza as duas consultas.
+
+Rentabilidade estimada e valores de **Compra, títulos e caixa** representam etapas diferentes. Títulos usam competência; caixa usa a data da baixa; o custo contratado total das compras vinculadas não recebe corte pelo período. Essas bases são indicadas na tela e não devem ser somadas. Falta de cobertura não significa custo zero; custos e compras continuam exigindo suas permissões específicas. Intervalos inválidos são sinalizados, sem gerar valores.

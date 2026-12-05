@@ -8,7 +8,7 @@ route_pattern: /projects
 min_permission: techprojects.projects.view.own
 audience: internal
 sort_order: 30
-version: 4
+version: 5
 is_published: true
 ---
 
@@ -57,3 +57,7 @@ A coluna **Progresso informado** mostra o percentual cadastrado no projeto, não
 ## Consulta e exportação
 
 As datas de prazo exibem dia, mês e ano, preservando o dia cadastrado. Exportar exige a permissão específica de exportação de projetos e reconfirma o acesso aos registros.
+
+## Filtrar por empresa
+
+O filtro **Empresa** usa a empresa canônica do projeto, mesmo sem contrato. Somente quando esse vínculo não existe, usa a empresa do contrato visível. Um vínculo indisponível não revela o nome da empresa. A seleção de todos os filtrados usa o mesmo conjunto da grade. A listagem lê as páginas autorizadas completas; se ultrapassar 50.000 projetos, refine a busca em vez de usar resultados truncados.

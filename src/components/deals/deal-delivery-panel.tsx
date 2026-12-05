@@ -81,10 +81,11 @@ export function DealDeliveryPanel({ dealId }: { dealId: string }) {
         <DealDeliveryPreparation dealId={dealId} />
         {timelines}
         {projects.map((p) => {
-          const latest = p.updates.find((u) => u.health) ?? p.updates[0] ?? null;
+          const latestHealth = p.updates.find((u) => u.health)?.health;
           const expected =
             p.updates.find((u) => u.expected_delivery_date)?.expected_delivery_date ?? p.due_at;
-          const progress = latest?.progress_value ?? p.progress ?? 0;
+          const progress =
+            p.updates.find((u) => u.progress_value != null)?.progress_value ?? p.progress ?? 0;
           return (
             <div key={p.id} className="space-y-3">
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -96,9 +97,9 @@ export function DealDeliveryPanel({ dealId }: { dealId: string }) {
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {latest?.health && (
-                    <Badge variant={HEALTH_VARIANT[latest.health as DeliveryHealth] ?? "outline"}>
-                      {healthLabel(latest.health)}
+                  {latestHealth && (
+                    <Badge variant={HEALTH_VARIANT[latestHealth as DeliveryHealth] ?? "outline"}>
+                      {healthLabel(latestHealth)}
                     </Badge>
                   )}
                   {canWrite && (

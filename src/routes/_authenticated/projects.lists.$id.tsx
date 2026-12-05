@@ -1,3 +1,6 @@
+import { LinkListProjectButton } from "@/components/projects/reference-link-dialog";
+import { usePermissions } from "@/lib/access-control/use-permissions";
+import { useAuth } from "@/lib/auth";
 import { taskStatusGroups } from "@/lib/projects/task-status-groups";
 import { useWorkRecordCapability } from "@/components/work-action";
 import { WorkAction, WorkCapabilityScope } from "@/components/work-action";
@@ -109,8 +112,11 @@ function ListDetailPage() {
   const { id } = Route.useParams();
   const qc = useQueryClient();
   const getListFn = useServerFn(getList);
+  const { user } = useAuth();
+  const me = user?.id,
+    { workspaceId } = usePermissions();
   const { data, isLoading, error } = useQuery({
-    queryKey: ["project-list", id],
+    queryKey: ["project-list", id, me, workspaceId],
     queryFn: () => getListFn({ data: { id } }),
   });
 
@@ -130,6 +136,7 @@ function ListDetailPage() {
 
   const list = data.list as {
     id: string;
+    project_id: string | null;
     name: string;
     color: string | null;
     project_spaces: { id: string; name: string; color: string | null } | null;
@@ -150,7 +157,7 @@ function ListDetailPage() {
 
   const statuses = (data.statuses as Status[]).sort((a, b) => a.sort_order - b.sort_order);
   const tasks = data.tasks as Task[];
-  const hasProject = !!list.projects;
+  const hasProject = !!list.project_id;
 
   return (
     <WorkCapabilityScope resource="techprojects.tasks" ids={data.tasks.map((t) => t.id)}>
@@ -170,7 +177,9 @@ function ListDetailPage() {
           description={
             list.projects
               ? `Vinculada ao projeto ${list.projects.name}`
-              : "Sem projeto vinculado — vincule um projeto para criar tarefas."
+              : list.project_id
+                ? "Projeto vinculado indisponível neste acesso."
+                : "Sem projeto vinculado — vincule um projeto para criar tarefas."
           }
           count={tasks.length}
           countLabel={tasks.length === 1 ? "tarefa" : "tarefas"}
@@ -199,11 +208,8 @@ function ListDetailPage() {
 
         {!hasProject && (
           <div className="rounded-md border border-amber-300 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-300">
-            Vincule esta lista a um projeto (em{" "}
-            <Link to="/projects/spaces" className="underline">
-              Espaços
-            </Link>
-            ) para começar a criar tarefas.
+            <p>Vincule esta lista a um projeto para criar tarefas.</p>
+            <LinkListProjectButton listId={id} onLinked={invalidate} />
           </div>
         )}
 

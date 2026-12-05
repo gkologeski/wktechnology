@@ -1107,6 +1107,58 @@ async function associationContext(tx: Tx, service: string) {
   return (await tx`select service_contract_association_context(${service}) result`)[0].result;
 }
 
+it("preserves standalone execution safeguards while completing only the project contract reference", async () =>
+  associationActor(async (tx) => {
+    const { service } = await create(tx, { deal_id: ASSOCIATION_DEAL });
+    await associate(tx, service.id);
+    await tx.unsafe("RESET ROLE");
+    await tx.unsafe(`
+      ALTER TABLE projects ADD COLUMN owner_id uuid,ADD COLUMN assigned_to uuid,ADD COLUMN role contract_role,ADD COLUMN company_id uuid;
+      ALTER TABLE project_tasks ADD COLUMN list_id uuid;
+      CREATE TABLE project_lists(id uuid PRIMARY KEY,workspace_id uuid,project_id uuid);
+      INSERT INTO work_resource_catalog VALUES('techprojects.projects','projects',ARRAY['assigned_to','owner_id'],NULL,NULL,false);
+      ALTER TABLE projects ENABLE ROW LEVEL SECURITY;
+      CREATE POLICY reference_view ON projects FOR SELECT TO authenticated USING(work_record_access('techprojects.projects',id,'view'));
+      CREATE POLICY reference_update ON projects FOR UPDATE TO authenticated USING(work_record_access('techprojects.projects',id,'update')) WITH CHECK(work_record_access('techprojects.projects',id,'update'));
+    `);
+    await tx.unsafe(
+      readFileSync("drizzle/migrations/0536_project_reference_regularization.sql", "utf8"),
+    );
+    const project = randomUUID();
+    await tx`insert into projects(id,workspace_id,owner_id,role,company_id) select ${project},${W},${U},role,counterparty_company_id from contracts where id=${ASSOCIATION_CONTRACT}`;
+    for (const action of ["view", "update"]) {
+      const key = "techprojects.projects." + action + ".workspace";
+      await tx`insert into permissions(key,module,resource,action,scope) values(${key},'techprojects','projects',${action},'workspace') on conflict do nothing`;
+      await tx`insert into job_role_permission_overrides(workspace_id,role_id,permission_key,effect) values(${W},${R},${key},'grant')`;
+    }
+    const before = (
+      await tx`select md5(to_jsonb(s)::text) service_hash,(select md5(to_jsonb(c)::text) from contracts c where c.id=${ASSOCIATION_CONTRACT}) contract_hash from services s where s.id=${service.id}`
+    )[0];
+    await tx.unsafe("SET LOCAL ROLE authenticated");
+    await expect(
+      tx.savepoint(
+        (sp) =>
+          sp`select project_regularize_references(${project},${ASSOCIATION_CONTRACT},${service.id},null,null)`,
+      ),
+    ).rejects.toMatchObject({ code: "23514" });
+    expect((await tx`select contract_id,service_id from projects where id=${project}`)[0]).toEqual({
+      contract_id: null,
+      service_id: null,
+    });
+    expect(await tx`select id from project_reference_events`).toHaveLength(0);
+    await tx`select project_regularize_references(${project},${ASSOCIATION_CONTRACT},null,null,null)`;
+    expect((await tx`select contract_id,service_id from projects where id=${project}`)[0]).toEqual({
+      contract_id: ASSOCIATION_CONTRACT,
+      service_id: null,
+    });
+    await tx.unsafe("RESET ROLE");
+    const after = (
+      await tx`select md5(to_jsonb(s)::text) service_hash,(select md5(to_jsonb(c)::text) from contracts c where c.id=${ASSOCIATION_CONTRACT}) contract_hash from services s where s.id=${service.id}`
+    )[0];
+    expect(after).toEqual(before);
+    expect((await tx`select count(*)::int n from financial_entries`)[0].n).toBe(0);
+  }));
+
 it("Service contract association allows authorized member", async () =>
   associationActor(async (tx) => {
     const { service } = await create(tx, { deal_id: ASSOCIATION_DEAL });

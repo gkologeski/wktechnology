@@ -1,3 +1,5 @@
+import { ProjectReferencesButton } from "@/components/projects/reference-link-dialog";
+import { initialBillingPeriod, billingPeriodDates } from "@/lib/projects/billing-period";
 import { WorkAction, WorkCapabilityScope } from "@/components/work-action";
 import { usePermissions } from "@/lib/access-control/use-permissions";
 import { WorkScreenAccess, WorkRecordAccess } from "@/components/work-access";
@@ -285,6 +287,7 @@ function ProjectDetailPage({ userId, workspaceId }: { userId: string; workspaceI
           </div>
         </div>
 
+        <ProjectReferencesButton project={p} />
         <ProjectOriginCard projectId={id} />
         <ProjectPurchaseAllocationsCard projectId={id} />
 
@@ -1254,18 +1257,30 @@ function ProjectProfitabilityTiles({
   projectId: string;
   currency: string;
 }) {
-  const { can } = usePermissions();
+  const permissions = usePermissions();
+  const { can } = permissions;
+  const { user } = useAuth();
+  const me = user?.id;
   const mayView = can("techprojects.profitability.view.workspace");
   const fn = useServerFn(getProfitability);
-  const now = new Date();
-  const ym = (offset: number) => {
-    const x = new Date(now.getFullYear(), now.getMonth() + offset, 1, 12);
-    return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}`;
-  };
+  const period = initialBillingPeriod(new Date(), currency);
+  const dates = billingPeriodDates(period);
   const q = useQuery({
-    queryKey: ["profitability", projectId, null, ym(-2), ym(0), currency, "tiles"],
+    queryKey: [
+      "profitability",
+      me,
+      permissions.workspaceId,
+      [...permissions.permissions].sort().join("|"),
+      projectId,
+      null,
+      period.fromMonth,
+      period.toMonth,
+      currency,
+      "tiles",
+    ],
     enabled: mayView,
-    queryFn: () => fn({ data: { projectId, fromMonth: ym(-2), toMonth: ym(0), currency } }),
+    queryFn: () =>
+      fn({ data: { projectId, fromMonth: period.fromMonth, toMonth: period.toMonth, currency } }),
     retry: false,
   });
   if (!mayView) return <MetricTile label="Rentabilidade" value="Sem acesso" />;
@@ -1288,7 +1303,11 @@ function ProjectProfitabilityTiles({
               ? "desconhecido"
               : formatMoney(d.cost.estimated, d.currency)
         }
-        hint={d ? `Cobertura de custo: ${d.coverage.cost_pct ?? "n/a"}%` : undefined}
+        hint={
+          d
+            ? `Período: ${formatDateOnly(dates.from)} a ${formatDateOnly(dates.to)} · Cobertura: ${d.coverage.cost_pct ?? "n/a"}%`
+            : undefined
+        }
       />
       <MetricTile
         label="Receita medida aprovada"

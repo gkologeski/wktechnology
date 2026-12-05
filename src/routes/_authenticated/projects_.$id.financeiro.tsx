@@ -1,3 +1,7 @@
+import { useState } from "react";
+import { initialBillingPeriod } from "@/lib/projects/billing-period";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { WorkRecordAccess } from "@/components/work-access";
 import { HrScreenAccess as Order3ScreenAccess } from "@/components/hr-access";
 // Medições e rentabilidade do projeto. Medições são preparadas no contrato; aqui aparecem as que
@@ -36,6 +40,7 @@ export const Route = createFileRoute("/_authenticated/projects_/$id/financeiro")
 
 function ProjectFinancePage() {
   const { id } = Route.useParams();
+  const [period, setPeriod] = useState(initialBillingPeriod);
   return (
     <div className="space-y-5 p-4 sm:p-6">
       <PageHeader
@@ -50,8 +55,44 @@ function ProjectFinancePage() {
         }
       />
       <Order3ScreenAccess resources={["techprojects.profitability"]}>
-        <ProfitabilityPanel projectId={id} />
-        <PurchaseProfitabilityPanel projectId={id} />
+        <div
+          className="flex flex-wrap items-end gap-3"
+          aria-label="Período dos painéis financeiros"
+        >
+          <div className="space-y-1">
+            <Label htmlFor="finance-from">De (competência)</Label>
+            <Input
+              id="finance-from"
+              type="month"
+              value={period.fromMonth}
+              onChange={(e) => setPeriod({ ...period, fromMonth: e.target.value })}
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="finance-to">Até (competência)</Label>
+            <Input
+              id="finance-to"
+              type="month"
+              value={period.toMonth}
+              onChange={(e) => setPeriod({ ...period, toMonth: e.target.value })}
+            />
+          </div>
+          <div className="space-y-1 w-24">
+            <Label htmlFor="finance-currency">Moeda</Label>
+            <Input
+              id="finance-currency"
+              maxLength={3}
+              value={period.currency}
+              onChange={(e) => setPeriod({ ...period, currency: e.target.value.toUpperCase() })}
+            />
+          </div>
+          <p className="text-xs text-muted-foreground w-full">
+            Ambos os painéis usam os meses completos acima. Competência e data da baixa são bases
+            diferentes; o custo contratado total não recebe corte de período.
+          </p>
+        </div>
+        <ProfitabilityPanel projectId={id} period={period} />
+        <PurchaseProfitabilityPanel projectId={id} period={period} />
       </Order3ScreenAccess>
       <Order3ScreenAccess resources={["techprojects.measurements"]}>
         <MeasurementsPanel projectId={id} />

@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { HorizontalScrollRegion } from "@/components/ui/horizontal-scroll-region";
 import { useWorkspaceMembers } from "@/hooks/use-workspace-members";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 type Task = {
   id: string;
@@ -43,6 +44,7 @@ const PRIORITY_TONE: Record<Task["priority"], string> = {
 // ============ CALENDAR VIEW ============
 export function CalendarView({ tasks, onOpen }: { tasks: Task[]; onOpen: (t: Task) => void }) {
   const [cursor, setCursor] = useState(() => startOfMonth(new Date()));
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
 
   const monthStart = startOfMonth(cursor);
   const gridStart = startOfWeek(monthStart, { weekStartsOn: 0 });
@@ -134,13 +136,44 @@ export function CalendarView({ tasks, onOpen }: { tasks: Task[]; onOpen: (t: Tas
                   </button>
                 ))}
                 {items.length > 3 && (
-                  <div className="text-[10px] text-muted-foreground">+{items.length - 3} mais</div>
+                  <button
+                    type="button"
+                    className="text-[10px] text-primary underline underline-offset-2"
+                    aria-label={`Ver todas as ${items.length} tarefas de ${format(day, "dd/MM/yyyy")}`}
+                    onClick={() => setSelectedDay(key)}
+                  >
+                    +{items.length - 3} mais
+                  </button>
                 )}
               </div>
             </div>
           );
         })}
       </div>
+      <Dialog open={selectedDay !== null} onOpenChange={(open) => !open && setSelectedDay(null)}>
+        <DialogContent className="max-h-[85dvh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              Tarefas de {selectedDay && format(parseISO(selectedDay), "dd/MM/yyyy")}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2">
+            {(tasksByDay.get(selectedDay ?? "") ?? []).map((task) => (
+              <Button
+                key={task.id}
+                variant="outline"
+                className="h-auto w-full justify-start whitespace-normal text-left"
+                onClick={() => {
+                  setSelectedDay(null);
+                  onOpen(task);
+                }}
+              >
+                {task.title}
+              </Button>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
