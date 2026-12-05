@@ -9,13 +9,13 @@ export const Route = createFileRoute("/_authenticated/projects/settings/delivery
       {
         name: "description",
         content:
-          "Política do workspace para criar ou vincular o projeto de entrega quando um negócio é ganho.",
+          "Política de entrega de negócios do workspace. Criação automática desativada; vínculos negócio-projeto são manuais.",
       },
       { property: "og:title", content: "Entrega de negócios — TechProjects" },
       {
         property: "og:description",
         content:
-          "Negócio ganho vira projeto em planejamento, sem duplicar e sem reprocessar o histórico.",
+          "Criação automática de projetos em negócios ganhos desativada; vincule negócios a projetos existentes manualmente.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

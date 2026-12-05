@@ -1,12 +1,11 @@
 // Política de entrega de negócios do workspace (somente administrador ativo).
-// Ativar marca o início: só ganhos a partir desse momento entram na fila; nada antigo é reprocessado.
+// A criação automática de projetos em negócios ganhos foi desativada; vínculos são apenas manuais.
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -23,8 +22,8 @@ import {
   Skeletons,
   StatusBadge,
 } from "@/components/techhire/ui";
-import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { useWorkspaceMembers } from "@/hooks/use-workspace-members";
+import { usePermissions } from "@/lib/access-control/use-permissions";
 import { getDeliveryPolicy, saveDeliveryPolicy } from "@/lib/projects/deal-delivery.functions";
 import { formatDateTime } from "@/lib/crm";
 
@@ -51,6 +50,8 @@ const ORIGIN_ROWS: Array<{ key: keyof Origins; label: string; hint: string }> = 
 
 export function DeliveryPolicyPage() {
   const qc = useQueryClient();
+  const { can } = usePermissions();
+  const canManage = can("techprojects.delivery.manage.workspace");
   const get = useServerFn(getDeliveryPolicy);
   const save = useServerFn(saveDeliveryPolicy);
   const members = useWorkspaceMembers();
@@ -69,29 +70,27 @@ export function DeliveryPolicyPage() {
   });
   const [creator, setCreator] = useState<string | null>(null);
   const [owner, setOwner] = useState<string | null>(null);
-  const [reset, setReset] = useState(false);
 
   useEffect(() => {
     const p = q.data?.policy;
     if (!q.data) return;
-    setEnabled(p?.enabled ?? false);
+    setEnabled(false);
     setAllowGroups(p?.allow_groups ?? true);
     setOrigins(p?.origins ?? { user: true, system: true, workflow: true, import: false });
     setCreator(p?.project_creator_id ?? null);
     setOwner(p?.default_operational_owner_id ?? null);
-    setReset(false);
   }, [q.data]);
 
   const m = useMutation({
     mutationFn: () =>
       save({
         data: {
-          enabled,
+          enabled: false,
           allowGroups,
           origins,
           creatorId: creator,
           defaultOwnerId: owner,
-          resetActivation: reset,
+          resetActivation: false,
         },
       }),
     onSuccess: () => {
@@ -111,7 +110,7 @@ export function DeliveryPolicyPage() {
       <PageHeader
         eyebrow="TechProjects · Configurações"
         title="Entrega de negócios"
-        description="Quando um negócio é ganho, o TechProjects cria ou reconhece o projeto de entrega em planejamento. Sem contrato obrigatório, sem ativar equipe, cobrança ou contas."
+        description="A criação automática de projetos em negócios ganhos foi desativada. Vincule negócios a projetos existentes manualmente na ficha do negócio ou pela conciliação."
       />
       {q.isLoading ? (
         <Skeletons.Card />
@@ -143,43 +142,65 @@ export function DeliveryPolicyPage() {
 
           <FormSection
             title="Criação automática"
-            description="Vale para todos os funis: o sistema reconhece o tipo “ganho” da etapa, inclusive etapas personalizadas."
+            description="Desativada para todas as modalidades e funis. Nenhum negócio ganho cria projeto automaticamente."
           >
             <div className="space-y-4">
+              <div
+                role="status"
+                className="space-y-1.5 rounded-md border border-border bg-muted/40 p-3 text-sm"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusBadge status="closed" label="Desativada" />
+                  <span className="font-medium text-foreground">
+                    Projetos não são mais criados automaticamente ao ganhar negócios
+                  </span>
+                </div>
+                <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
+                  <li>
+                    <strong>Outsourcing:</strong> cada negócio pode representar um profissional da
+                    mesma empresa cliente; gerar um projeto por negócio não reflete a operação.
+                  </li>
+                  <li>
+                    <strong>Fábrica de software e consultoria:</strong> complementos de horas
+                    pertencem a um projeto já existente; criar automaticamente gera duplicidade.
+                  </li>
+                  <li>
+                    <strong>Hunting:</strong> a entrega ocorre no TechHire (vagas), sem projeto de
+                    horas no TechProjects.
+                  </li>
+                </ul>
+              </div>
               <label className="flex items-start gap-3">
-                <Switch
-                  checked={enabled}
-                  onCheckedChange={setEnabled}
-                  aria-label="Ativar criação automática"
-                />
-                <span className="text-sm">
+                <Switch checked={false} disabled aria-label="Criação automática desativada" />
+                <span className="text-sm text-muted-foreground">
                   <span className="font-medium">
                     Criar ou vincular o projeto quando o negócio for ganho
                   </span>
-                  <span className="block text-muted-foreground">
-                    {q.data?.policy?.activated_at
-                      ? `Marco de ativação: ${formatDateTime(q.data.policy.activated_at)}. Ganhos anteriores não são reprocessados; use a conciliação do histórico.`
-                      : "Ao ativar, o marco é o momento do salvamento. Ganhos anteriores não são reprocessados."}
+                  <span className="block">
+                    Opção indisponível. Use “Vincular existente” na aba Entrega do negócio ou a{" "}
+                    <Link
+                      to="/projects/settings/imports/reconciliation"
+                      search={{ tab: "deals" }}
+                      className="text-primary hover:underline"
+                    >
+                      conciliação de negócios
+                    </Link>
+                    .
                   </span>
                 </span>
               </label>
-              {enabled && q.data?.policy?.activated_at && (
-                <label className="flex items-center gap-2 text-sm">
-                  <Checkbox checked={reset} onCheckedChange={(v) => setReset(v === true)} />
-                  Reiniciar o marco de ativação agora
-                </label>
-              )}
               <label className="flex items-start gap-3">
                 <Switch
                   checked={allowGroups}
+                  disabled={!canManage}
                   onCheckedChange={setAllowGroups}
                   aria-label="Permitir vários projetos por entrega"
                 />
                 <span className="text-sm">
                   <span className="font-medium">Permitir vários projetos por entrega</span>
                   <span className="block text-muted-foreground">
-                    Padrão: 1 projeto por negócio. Com grupos definidos no negócio, 1 projeto por
-                    grupo; a quantidade do item nunca multiplica projetos.
+                    Vale para vínculos e criação manual: permite associar grupos de itens do negócio
+                    a projetos distintos.
                   </span>
                 </span>
               </label>
@@ -188,19 +209,15 @@ export function DeliveryPolicyPage() {
 
           <FormSection
             title="Origem do ganho"
-            description="Escolha de onde o ganho pode disparar a preparação. Ganhos ignorados ficam registrados como “não aplicada”."
+            description="Bloqueado enquanto a criação automática estiver desativada; nenhuma origem dispara geração de projeto."
           >
             <div className="space-y-3">
               {ORIGIN_ROWS.map((o) => (
                 <label key={o.key} className="flex items-start gap-3">
-                  <Switch
-                    checked={origins[o.key]}
-                    onCheckedChange={(v) => setOrigins((prev) => ({ ...prev, [o.key]: v }))}
-                    aria-label={o.label}
-                  />
-                  <span className="text-sm">
+                  <Switch checked={false} disabled aria-label={o.label} />
+                  <span className="text-sm text-muted-foreground">
                     <span className="font-medium">{o.label}</span>
-                    <span className="block text-muted-foreground">{o.hint}</span>
+                    <span className="block">{o.hint}</span>
                   </span>
                 </label>
               ))}
@@ -285,21 +302,7 @@ export function DeliveryPolicyPage() {
           </FormSection>
 
           <div className="flex justify-end">
-            <Button
-              disabled={m.isPending || (enabled && !creator)}
-              onClick={async () => {
-                if (enabled && !q.data?.policy?.enabled) {
-                  const ok = await confirmDialog({
-                    title: "Ativar a criação automática?",
-                    description:
-                      "A partir de agora, cada negócio ganho gera ou reconhece um projeto em planejamento. Negócios já ganhos não são reprocessados.",
-                    confirmLabel: "Ativar",
-                  });
-                  if (!ok) return;
-                }
-                m.mutate();
-              }}
-            >
+            <Button disabled={!canManage || m.isPending || enabled} onClick={() => m.mutate()}>
               {m.isPending ? "Salvando…" : "Salvar política"}
             </Button>
           </div>

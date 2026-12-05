@@ -1,8 +1,18 @@
 # Entrega do negócio (TechProjects ciclo 2)
 
-Negócio ganho → projeto de entrega em `planning`, criado ou vinculado, sem contrato
-obrigatório, sem ativar equipe, cobrança ou contas. Migração:
-`drizzle/migrations/0172_techprojects_cycle2_deal_delivery.sql`.
+Vínculo entre negócios e projetos do TechProjects (origem principal ou negócio consolidado),
+com auditoria e revisões automáticas quando um negócio vinculado sai de ganho ou muda de empresa.
+Migrações: `0172_techprojects_cycle2_deal_delivery.sql` e
+`0535_retire_auto_project_creation_on_won_deals.sql`.
+
+> **Criação automática desativada (05/12/2026):** negócios ganhos não criam mais projetos
+> automaticamente para nenhuma modalidade:
+> - **Outsourcing:** cada negócio pode ser um profissional da mesma empresa cliente.
+> - **Fábrica de software / consultoria:** complementos de horas pertencem a um projeto já existente.
+> - **Hunting:** entrega ocorre no TechHire (vagas), sem projeto de horas.
+>
+> O vínculo entre negócio e projeto é exclusivamente manual (`deal_delivery_link_core`), na ficha do
+> negócio ou em Conciliação › Negócios.
 
 ## Modelo
 
@@ -27,10 +37,10 @@ um job aberto por negócio. Toda criação/vínculo passa por trava consultiva p
 ```text
 deals UPDATE/INSERT (stage/stage_id/pipeline/deleted_at/company)
   → zz_deal_delivery_transition: tipo real da etapa (pipelines.stages[].type, inclusive personalizada)
-  → entrou em ganho e política ligada → deal_delivery_jobs (origem user|system|workflow|import)
-      ↳ ganho anterior ao marco (insert/import) ou origem desligada → "skipped", nada criado
-  → pg_cron "deal-delivery-jobs" a cada 2 min → deal_delivery_run_jobs → deal_delivery_attempt
-  → deal_delivery_ensure_internal: 1 projeto por negócio (ou por grupo), já existente = reaproveita
+  → entrou em ganho → NÃO enfileira job e NÃO cria projeto (desativado na migração 0535)
+  → deal_delivery_process_job / deal_delivery_workflow_ensure / origens automáticas de deal_delivery_ensure_internal
+      ↳ retornam "skipped" com reason = "auto_creation_retired" (defesa em profundidade)
+  → deal_delivery_policy_save recusa enabled = true
 saiu de ganho → jobs abertos cancelados + revisão se havia projeto (nada é apagado)
 empresa do negócio mudou com projeto ligado → revisão (nenhuma troca automática)
 ```
@@ -67,12 +77,14 @@ Gravações feitas por passos de workflow que mudam a etapa contam como `system`
 - "Criar projeto faltante" explícito, até 25 negócios por vez, com justificativa.
 - Desfazer remove só vínculos intactos; nunca apaga projeto, horas ou contrato.
 
-## Estado no WK (20/10/2026)
+## Estado no WK (05/12/2026)
 
-Política ligada às 17:25 (horário de Brasília) por um administrador, origens tela/API/workflow,
-importação desligada, sem responsável padrão. Agendador `deal-delivery-jobs` ativo no banco
-(não depende de publicação). As telas novas só chegam à versão publicada depois de publicar.
-Antes da ativação: 426 ganhos, 0 com projeto, 0 pares de chave exata.
+Migração `0535_retire_auto_project_creation_on_won_deals.sql` desligou `deal_delivery_policies.enabled`
+(com evento `policy_changed`), cancelou o job `failed` pendente com `auto_creation_retired`,
+removeu o enfileiramento no gatilho `deal_delivery_on_deal_change` e bloqueou reativação e
+execução automática na fila e em workflows. Os 6 projetos já vinculados anteriormente foram
+preservados intactos. Vínculos manuais (`deal_delivery_link_core`) e eventos de revisão seguem
+funcionando normalmente.
 
 ## Provas
 

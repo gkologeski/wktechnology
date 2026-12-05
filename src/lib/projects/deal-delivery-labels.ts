@@ -31,7 +31,7 @@ export const PENDING_LABEL: Record<DeliveryPendingCode, string> = {
   job_pending: "Preparação na fila",
   job_skipped: "Preparação automática não se aplicou a este ganho",
   won_without_project: "Negócio ganho sem projeto",
-  policy_disabled: "Criação automática desligada neste workspace",
+  policy_disabled: "Criação automática desativada — vincule um projeto existente se necessário",
 };
 
 /** Pendências que pedem ação; as demais são informativas. */
@@ -67,6 +67,7 @@ export const SKIP_REASON_LABEL: Record<string, string> = {
   origin_system: "Ganho por API/integração (desligado na política)",
   origin_workflow: "Ganho por workflow (desligado na política)",
   policy_disabled: "Política desligada",
+  auto_creation_retired: "Criação automática em negócios ganhos desativada",
   not_won: "O negócio não está mais ganho",
   deal_deleted: "Negócio excluído",
   deal_left_won: "O negócio saiu de ganho",
@@ -263,7 +264,10 @@ export function deliveryHeadline(
   if (o.job && (o.job.status === "pending" || o.job.status === "running"))
     return { tone: "warning", text: "Preparando a entrega (fila)" };
   if (!o.policy.enabled)
-    return { tone: "warning", text: "Ganho sem projeto: criação automática desligada" };
+    return {
+      tone: "neutral",
+      text: "Criação automática desligada — vincule um projeto existente se necessário",
+    };
   return { tone: "warning", text: "Ganho sem projeto de entrega" };
 }
 

@@ -2,6 +2,7 @@
 // As funções do banco repetem a checagem de administrador, workspace ativo e Ver como.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/integrations/supabase/types";
+import { workRpc } from "@/lib/access-control/work-core.server";
 
 type Db = SupabaseClient<Database>;
 
@@ -13,9 +14,7 @@ function rpcError(error: { message: string } | null): never {
 type AdminCtx = { workspaceId: string };
 
 export async function loadPolicy(supabase: Db, ctx: AdminCtx) {
-  const { data, error } = await supabase.rpc("deal_delivery_policy_get", { p_ws: ctx.workspaceId });
-  if (error) rpcError(error);
-  return data as unknown as PolicyState;
+  return workRpc<PolicyState>(supabase, "deal_delivery_policy_get", { p_ws: ctx.workspaceId });
 }
 
 export type PolicyState = {
@@ -47,17 +46,20 @@ export async function savePolicy(
     resetActivation: boolean;
   },
 ) {
-  const { data, error } = await supabase.rpc("deal_delivery_policy_save", {
+  if (input.enabled) {
+    throw new Error(
+      "A criação automática de projetos em negócios ganhos foi desativada. Vincule projetos manualmente no negócio ou na conciliação.",
+    );
+  }
+  return workRpc<PolicyState>(supabase, "deal_delivery_policy_save", {
     p_ws: ctx.workspaceId,
-    p_enabled: input.enabled,
+    p_enabled: false,
     p_allow_groups: input.allowGroups,
     p_origins: input.origins as unknown as Json,
     p_creator: input.creatorId as string,
     p_default_owner: input.defaultOwnerId as string,
-    p_reset_activation: input.resetActivation,
+    p_reset_activation: false,
   });
-  if (error) rpcError(error);
-  return data as unknown as PolicyState;
 }
 
 export type HistoryRow = {

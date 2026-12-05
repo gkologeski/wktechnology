@@ -1014,9 +1014,9 @@ function StepConfigForm({
     case "ensure_deal_delivery":
       return (
         <p className="text-sm text-muted-foreground">
-          Cria o projeto de entrega em planejamento ou reconhece o projeto já vinculado, conforme a
-          política de entrega do workspace (TechProjects › Configurações › Entrega de negócios). Só
-          age em negócios ganhos e nunca duplica: repetir o fluxo devolve o mesmo projeto.
+          Criação automática de projetos em negócios ganhos foi desativada neste sistema. Este passo
+          permanece apenas por compatibilidade com fluxos antigos e é ignorado na execução (nenhum
+          projeto é criado). Vincule negócios a projetos existentes manualmente.
         </p>
       );
     case "create_person_from_candidate":

@@ -12390,7 +12390,7 @@
         }
       },
       "files": {
-        "src/components/workflows/builder/step-config-panel.tsx": "556e4c8757fd41614ac74af6385b57b10d84fc7fefc05b30f4697066e635c015"
+        "src/components/workflows/builder/step-config-panel.tsx": "9d441692788a282e1bbdca51a418560c1427c2380a00d525a158c859eaeaab86"
       }
     },
     {
@@ -36845,6 +36845,101 @@
         "drizzle/migrations/0532_workspace_member_merge_origin_fix.sql": "445284a9eb960e0ed55afdf253d45fc0298d9ec74208bf39ba98b2ea40e07ac0",
         "drizzle/migrations/0533_workspace_member_merge_undo_cast_fix.sql": "39e04144d66d748edb3c8b5d0251735ccfc117620c2606b4f7245fd706711320",
         "drizzle/migrations/0534_workspace_member_merge_undo_active_transfer.sql": "6813c11b937c6f59e1f99ed5545c68280cd049ce1090942ef5e342cb2e66f808"
+      }
+    },
+    {
+      "id": "deal-delivery-labels-presentation",
+      "kind": "presentation",
+      "rationale": "Pure display labels and headline helper for deal delivery status and skip reasons (adds auto_creation_retired label); no database access, network call, mutation, or authorization logic.",
+      "files": {
+        "src/lib/projects/deal-delivery-labels.ts": "497109bfd8d48621314bd03078b515fb0c5796b46b54b614beebe41dbc26be16"
+      }
+    },
+    {
+      "id": "retire-auto-project-creation-on-won-deals",
+      "kind": "business",
+      "resources": [
+        "techprojects.delivery"
+      ],
+      "actions": [
+        "view",
+        "manage"
+      ],
+      "scopes": [
+        "workspace"
+      ],
+      "permission_keys": [
+        "techprojects.delivery.view.workspace",
+        "techprojects.delivery.manage.workspace"
+      ],
+      "rationale": "Retires automatic project creation when deals move to won across all modalities (Outsourcing, Software Factory/Consulting, Hunting): disables deal_delivery_policies.enabled, cancels pending/failed jobs with auto_creation_retired, removes auto-enqueue from deal_delivery_on_deal_change, makes deal_delivery_process_job/deal_delivery_workflow_ensure and auto origins of deal_delivery_ensure_internal return skipped, rejects enabled=true in both savePolicy and deal_delivery_policy_save, and locks the UI toggle while preserving existing techprojects.delivery view/manage authorization, active workspace/admin checks, manual linking (deal_delivery_link_core), and review events.",
+      "files": {
+        "drizzle/migrations/0535_retire_auto_project_creation_on_won_deals.sql": "ada201686f48e372c21cc083573d54f76578b9c4c3a7814553ba99621821d0f5",
+        "src/components/projects/delivery-policy/delivery-policy-page.tsx": "22a413ee47306825f07b17cf700b3c96216140564e9b871da5887fb130ab1b84",
+        "src/lib/projects/deal-delivery-history.server.ts": "893db52b188e202dd9ca9e0534d54e46d58e7277342bf1b7e682952582cfd849",
+        "src/routes/_authenticated/projects.settings.delivery.tsx": "195bde14520d2f4785df34ffd7c80b4942627116a09b1b2b9302fe2191564956"
+      },
+      "controls": [
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "workRpc"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "usePermissions"
+        },
+        {
+          "file": "src/components/hr-access.tsx",
+          "symbol": "HrScreenAccess"
+        },
+        {
+          "file": "drizzle/migrations/0535_retire_auto_project_creation_on_won_deals.sql",
+          "symbol": "deal_delivery_policy_save"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0535_retire_auto_project_creation_on_won_deals.sql",
+          "symbol": "deal_delivery_policy_save"
+        },
+        {
+          "file": "drizzle/migrations/0535_retire_auto_project_creation_on_won_deals.sql",
+          "symbol": "deal_delivery_on_deal_change"
+        },
+        {
+          "file": "drizzle/migrations/0535_retire_auto_project_creation_on_won_deals.sql",
+          "symbol": "deal_delivery_process_job"
+        },
+        {
+          "file": "drizzle/migrations/0535_retire_auto_project_creation_on_won_deals.sql",
+          "symbol": "deal_delivery_workflow_ensure"
+        },
+        {
+          "file": "drizzle/migrations/0535_retire_auto_project_creation_on_won_deals.sql",
+          "symbol": "deal_delivery_ensure_internal"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/projects/deal-delivery.test.ts",
+          "name": "delivery policy permits an authorized active workspace admin saving with enabled false"
+        },
+        "missing_permission": {
+          "file": "src/lib/projects/deal-delivery.test.ts",
+          "name": "delivery policy rejects a caller missing techprojects.delivery permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/projects/deal-delivery.test.ts",
+          "name": "delivery policy respects explicit deny over granted sets"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/projects/deal-delivery.test.ts",
+          "name": "delivery policy rejects a foreign workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/projects/deal-delivery.test.ts",
+          "name": "delivery policy rejects an inactive workspace member"
+        }
       }
     }
   ],
