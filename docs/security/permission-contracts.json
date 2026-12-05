@@ -197,9 +197,9 @@
     {
       "id": "teams-member-filters-pure",
       "kind": "presentation",
-      "rationale": "Pure client-side active-member filter, pagination, and URL search-param parsing helpers for /settings/teams over rows already authorized by listTeamMembers. No database client, fetch, server function, route, credential, UI action or authorization boundary; inactive members are always excluded.",
+      "rationale": "Pure client-side member filter (active by default, with inactive/all selectable on demand), pagination, and URL search-param parsing helpers for /settings/teams over rows already authorized by listTeamMembers. No database client, fetch, server function, route, credential, UI action or authorization boundary.",
       "files": {
-        "src/lib/teams/member-filters.ts": "5b3e0f669e77baf9b54633f87cd1520baada1b06bf2b1b02dd42b79475e0abe4"
+        "src/lib/teams/member-filters.ts": "d57c26538cd4e8fb6d7f971c294266146725a43fae5b7e6871e2eb762e875c91"
       }
     },
     {
@@ -26582,7 +26582,7 @@
         "src/components/grid/bulk-edit-fields-dialog.tsx": "5314bcdac63d46b917e0fdde7ced479cbe812458de35a8a08845963380244d92",
         "src/lib/db/delete-guarded.ts": "e5ad5ee01728aafd302e6451b8606b4c4d8530c3cfb20c1c73ab6a1bf35a7507",
         "src/lib/platform-admin.functions.ts": "5a7c5705f55ed4cf70c4ab1016c952ce5810326faa1431bed8d4bbd33163a328",
-        "src/lib/teams.functions.ts": "f4d3d7ba363a88e1fcbd578a352dc486a18a0e8fae4052d6971fa77f2cc0fb46",
+        "src/lib/teams.functions.ts": "0771228e181fadef021f587cdfcf6916c6aae4852a297a3ec45953c53dbece03",
         "src/lib/sentiment.functions.ts": "d799e3e52f978552f3ff026872b53622d84dd0423ea200c2de56e0438eacf2c1",
         "src/lib/sentiment/engine.server.ts": "75a5e708b097c796c1d0579ce84a5a73b3bb13fa8490e2f3da691a98aa8b80d5",
         "src/lib/webhooks.functions.ts": "cbd03d003725babff10ee636dbb7226b7137165a14464581a980bf89cff554e8",
@@ -35365,7 +35365,7 @@
         "src/lib/people/people.functions.ts": "d5f8e78e12641468a11b7ba8f64f46f2bb8f09acf9950c341099b5175be6a453",
         "src/lib/teams/unlinked.functions.ts": "9c6538cac95f4a9bff9938f3defc37a3c9a7dd6d359546fd56617937ab9b1ab8",
         "src/routes/_authenticated/people.index.tsx": "e6abb4995aba7ef343ef0d933406a9263a89dd59421ff9b1bb4b4c71f865dc60",
-        "src/routes/_authenticated/settings.teams.tsx": "d9b35cfba93a8528195dde87acab9ceacaadb14d6db55324e4c4c7f6a0a048fb",
+        "src/routes/_authenticated/settings.teams.tsx": "fe1bc594b332670e73134da8e54b2062eaa81208ceee6562aeb9aee4886defa3",
         "drizzle/migrations/0516_workspace_member_people_links.sql": "389652e36ffd0e2db7b963cf808b2b9c4038e27fc00cae896f09f89a61f8e48b",
         "src/components/people/member-person-link-card.tsx": "10c9daca69755585836ada5af9e1588cb2230496a28403c9a89e8c9ac5410899",
         "src/components/teams/member-person-link-dialog.tsx": "19d387799e05fd9a35cc6ee045a6567b714ec0cdc18a924056c07f42ec6ba9ea",

@@ -10,13 +10,15 @@ const mocks = vi.hoisted(() => ({
   listWorkspaceJobRoles: vi.fn(),
   listWorkspacePermissionSets: vi.fn(),
   getMemberPersonContext: vi.fn(),
+  setWorkspaceMemberStatus: vi.fn(),
   navigate: vi.fn(),
+  search: {} as Record<string, unknown>,
 }));
 
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (options: Record<string, unknown>) => ({
     options,
-    useSearch: () => ({}),
+    useSearch: () => mocks.search,
     useNavigate: () => mocks.navigate,
   }),
   Link: ({ children }: { children?: ReactNode }) => createElement("a", null, children),
@@ -61,6 +63,9 @@ vi.mock("@/lib/teams.functions", () => ({
   setMemberJobRoles: vi.fn(),
   TEAM_ROLE_LABELS: { admin: "Admin", manager: "Gestor", member: "Membro" },
 }));
+vi.mock("@/lib/integrations/hubspot-owners.functions", () => ({
+  setWorkspaceMemberStatus: mocks.setWorkspaceMemberStatus,
+}));
 vi.mock("@/lib/workspace-invites.functions", () => ({
   createWorkspaceInvite: vi.fn(),
   resendWorkspaceInvite: vi.fn(),
@@ -102,6 +107,7 @@ describe("settings.teams page", () => {
       },
     );
     vi.clearAllMocks();
+    mocks.search = {};
     mocks.listTeamMembers.mockResolvedValue([
       {
         id: "ws-1:u-active",
@@ -198,5 +204,62 @@ describe("settings.teams page", () => {
     expect(text).not.toMatch(/12\/03\/2025\s+\d{2}:\d{2}/);
     expect(text).not.toContain("GMT");
     expect(text).not.toContain("Conferindo regra do workspace");
+  });
+
+  it("consulta inativos sob demanda quando status=inactive, exibe selo Inativo e mantém vínculos sem consulta automática", async () => {
+    mocks.search = { status: "inactive" };
+    mocks.listTeamMembers.mockResolvedValue([
+      {
+        id: "ws-1:u-inactive",
+        user_id: "u-inactive",
+        full_name: "Bruno Inativo",
+        phone: "",
+        email: "bruno@wktechnology.com.br",
+        role: "member",
+        is_owner: false,
+        pending: false,
+        created_at: "2024-01-10T10:00:00.000Z",
+        status: "inactive",
+        primary_role_id: null,
+        role_ids: [],
+        extra_set_ids: [],
+      },
+    ]);
+
+    const Component = Route.options.component as () => ReactNode;
+    await act(async () => {
+      root.render(createElement(QueryClientProvider, { client: qc }, createElement(Component)));
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+
+    expect(mocks.listTeamMembers).toHaveBeenCalledWith({ data: { status: "inactive" } });
+    expect(mocks.getMemberPersonContext).not.toHaveBeenCalled();
+
+    const text = host.textContent ?? "";
+    expect(text).toContain("1 membro inativo");
+    expect(text).toContain("Bruno Inativo");
+    expect(text).toContain("Inativo");
+    expect(text).not.toContain("Ana Carvalho");
+    expect(text).toContain("10/01/2024");
+  });
+
+  it("exibe estado vazio específico quando não há membros inativos", async () => {
+    mocks.search = { status: "inactive" };
+    mocks.listTeamMembers.mockResolvedValue([]);
+
+    const Component = Route.options.component as () => ReactNode;
+    await act(async () => {
+      root.render(createElement(QueryClientProvider, { client: qc }, createElement(Component)));
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+
+    expect(mocks.listTeamMembers).toHaveBeenCalledWith({ data: { status: "inactive" } });
+    const text = host.textContent ?? "";
+    expect(text).toContain("Nenhum membro inativo");
+    expect(text).toContain("Ver membros ativos");
   });
 });

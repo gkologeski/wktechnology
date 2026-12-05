@@ -18,7 +18,7 @@ import { formatDateOnly, formatDateTime } from "@/lib/crm";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -88,6 +88,7 @@ import {
   Send,
   Copy,
   Link as LinkIcon,
+  UserCheck,
   UserX,
   X,
   MoreHorizontal,
@@ -95,6 +96,7 @@ import {
   ChevronRight,
   IdCard,
 } from "lucide-react";
+import { setWorkspaceMemberStatus } from "@/lib/integrations/hubspot-owners.functions";
 import {
   listTeamMembers,
   listPendingTeamInvites,
@@ -126,6 +128,7 @@ import {
   parseTeamMembersSearch,
   toTeamMemberFilterState,
   type MemberRoleFilter,
+  type MemberStatusFilter,
   type TeamMembersSearch,
 } from "@/lib/teams/member-filters";
 
@@ -185,6 +188,7 @@ function initials(name: string, email: string) {
 function UsersPage() {
   const routeSearch = Route.useSearch();
   const navigate = Route.useNavigate();
+  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<"active" | "invites" | "roles">("active");
   const [inviteOpen, setInviteOpen] = useState(false);
   // Vínculo com TechPeople só é consultado sob demanda (ao convidar ou ao abrir o painel de um membro).
@@ -217,6 +221,8 @@ function UsersPage() {
   const countAssignedFn = useServerFn(countAssignedToTeamMember);
   const updateMemberFn = useServerFn(updateTeamMember);
   const removeFn = useServerFn(removeTeamMember);
+  const setStatusFn = useServerFn(setWorkspaceMemberStatus);
+  const [statusBusy, setStatusBusy] = useState<string | null>(null);
   const [toDeactivate, setToDeactivate] = useState<(typeof rows)[number] | null>(null);
   const listRolesFn = useServerFn(listWorkspaceJobRoles);
   const listSetsFn = useServerFn(listWorkspacePermissionSets);
@@ -227,14 +233,16 @@ function UsersPage() {
   type SetOption = Awaited<ReturnType<typeof listWorkspacePermissionSets>>[number];
   type InviteRow = Awaited<ReturnType<typeof listPendingTeamInvites>>[number];
 
+  const filters = useMemo(() => toTeamMemberFilterState(routeSearch), [routeSearch]);
+
   const {
     data: rows = [],
     isLoading: loading,
     isError: loadError,
     refetch,
   } = useQuery<Row[]>({
-    queryKey: ["settings-teams", "active"],
-    queryFn: () => listFn({ data: { status: "active" } }),
+    queryKey: ["settings-teams", "members", filters.status],
+    queryFn: () => listFn({ data: { status: filters.status } }),
   });
 
   const { data: invites = [], refetch: refetchInvites } = useQuery<InviteRow[]>({
@@ -252,16 +260,16 @@ function UsersPage() {
     queryFn: () => listSetsFn(),
   });
 
-  const filters = useMemo(() => toTeamMemberFilterState(routeSearch), [routeSearch]);
   const [page, setPage] = useState(1);
   useEffect(() => {
     setPage(1);
-  }, [filters.query, filters.role, filters.set]);
+  }, [filters.query, filters.status, filters.role, filters.set]);
   const updateSearch = (patch: Partial<TeamMembersSearch>) => {
     void navigate({
       search: (prev) => {
         const next: TeamMembersSearch = { ...prev, ...patch };
         if (!next.q) delete next.q;
+        if (!next.status) delete next.status;
         if (!next.role) delete next.role;
         if (!next.set) delete next.set;
         if (!next.memberLinkUserId) delete next.memberLinkUserId;
@@ -316,6 +324,11 @@ function UsersPage() {
 
   // remove dialog (with reassign)
   const [toRemove, setToRemove] = useState<Row | null>(null);
+  const { data: activeCandidatesRows } = useQuery<Row[]>({
+    queryKey: ["settings-teams", "members", "active"],
+    queryFn: () => listFn({ data: { status: "active" } }),
+    enabled: !!toRemove && filters.status === "inactive",
+  });
   const [reassignTo, setReassignTo] = useState<string>("__none__");
   const [assignedInfo, setAssignedInfo] = useState<{
     counts: Record<string, number>;
@@ -429,10 +442,50 @@ function UsersPage() {
   };
 
   const refresh = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["settings-teams", "members"] });
     await Promise.all([refetch(), refetchInvites()]);
   };
 
-  const activeRows = useMemo(() => rows.filter((r) => r.status === "active"), [rows]);
+  const handleReactivate = async (r: Row) => {
+    setStatusBusy(r.user_id);
+    try {
+      await setStatusFn({ data: { userId: r.user_id, status: "active" } });
+      await refresh();
+      toast.success("Usuário reativado");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Erro ao reativar usuário");
+    } finally {
+      setStatusBusy(null);
+    }
+  };
+
+  const visibleRows = useMemo(() => {
+    if (filters.status === "active") return rows.filter((r) => r.status === "active");
+    if (filters.status === "inactive") return rows.filter((r) => r.status === "inactive");
+    return rows;
+  }, [rows, filters.status]);
+
+  const activeRows = useMemo(() => {
+    if (filters.status === "inactive") {
+      return (activeCandidatesRows ?? []).filter((r) => r.status === "active");
+    }
+    return rows.filter((r) => r.status === "active");
+  }, [filters.status, activeCandidatesRows, rows]);
+  const cachedActiveRows =
+    filters.status === "inactive"
+      ? queryClient.getQueryData<Row[]>(["settings-teams", "members", "active"])
+      : undefined;
+  const knownActiveCount =
+    filters.status === "inactive"
+      ? cachedActiveRows
+        ? cachedActiveRows.filter((r) => r.status === "active").length
+        : null
+      : activeRows.length;
+  const inactiveCount = useMemo(
+    () => visibleRows.filter((r) => r.status === "inactive").length,
+    [visibleRows],
+  );
+
   const jobRoleNameById = useMemo(() => new Map(jobRoles.map((j) => [j.id, j.name])), [jobRoles]);
   const permissionSetNameById = useMemo(
     () => new Map(permissionSets.map((s) => [s.id, s.name])),
@@ -440,18 +493,20 @@ function UsersPage() {
   );
   const filterablePermissionSets = useMemo(() => {
     const assignedIds = new Set<string>();
-    for (const r of activeRows) {
+    for (const r of visibleRows) {
       for (const id of r.extra_set_ids) assignedIds.add(id);
     }
     return permissionSets.filter((s) => s.module !== "__bundle__" || assignedIds.has(s.id));
-  }, [permissionSets, activeRows]);
+  }, [permissionSets, visibleRows]);
 
   const filtered = useMemo(() => {
-    return filterTeamMembers(activeRows, filters);
-  }, [activeRows, filters]);
+    return filterTeamMembers(visibleRows, filters);
+  }, [visibleRows, filters]);
 
   const paginated = useMemo(() => paginateTeamMembers(filtered, page), [filtered, page]);
   const hasFilters = hasActiveTeamMemberFilters(filters);
+  const hasClientFilters =
+    filters.query.trim().length > 0 || filters.role !== "all" || filters.set !== "all";
 
   const setSelectValue =
     filters.set === "all" ||
@@ -464,8 +519,8 @@ function UsersPage() {
   const ents = useEntitlements();
   const usersInfo = ents.info(ENT.USERS_MAX);
   const usersLimit: number | null = usersInfo.limit;
-  const usersUsed = activeRows.length;
-  const atLimit = usersLimit !== null && usersUsed >= usersLimit;
+  const usersUsed = knownActiveCount;
+  const atLimit = usersLimit !== null && usersUsed !== null && usersUsed >= usersLimit;
 
   const identityReady =
     !!invitePolicy.current && typeof invitePolicy.current.policyRequired === "boolean";
@@ -606,9 +661,17 @@ function UsersPage() {
     [activeRows, toRemove],
   );
 
-  const activeSummary = loading
-    ? "Carregando membros ativos…"
-    : `${activeRows.length} ${activeRows.length === 1 ? "membro ativo" : "membros ativos"}`;
+  const membersSummary = loading
+    ? filters.status === "inactive"
+      ? "Carregando membros inativos…"
+      : filters.status === "all"
+        ? "Carregando membros…"
+        : "Carregando membros ativos…"
+    : filters.status === "inactive"
+      ? `${visibleRows.length} ${visibleRows.length === 1 ? "membro inativo" : "membros inativos"}`
+      : filters.status === "all"
+        ? `${visibleRows.length} ${visibleRows.length === 1 ? "membro" : "membros"} (${activeRows.length} ${activeRows.length === 1 ? "ativo" : "ativos"}, ${inactiveCount} ${inactiveCount === 1 ? "inativo" : "inativos"})`
+        : `${visibleRows.length} ${visibleRows.length === 1 ? "membro ativo" : "membros ativos"}`;
 
   return (
     <div className="space-y-5">
@@ -617,8 +680,8 @@ function UsersPage() {
         descriptionLive
         description={
           <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span>{activeSummary}</span>
-            {usersLimit !== null && (
+            <span>{membersSummary}</span>
+            {usersLimit !== null && usersUsed !== null && (
               <span className={atLimit ? "text-destructive" : "text-muted-foreground"}>
                 · {usersUsed} de {usersLimit} ({PLAN_LABELS[ents.plan]})
                 {atLimit && (
@@ -895,10 +958,10 @@ function UsersPage() {
       >
         <TabsList>
           <TabsTrigger value="active" className="gap-2">
-            Membros ativos
+            Membros
             {!loading && (
               <Badge variant="secondary" className="h-5 px-1.5 text-[11px]">
-                {activeRows.length}
+                {visibleRows.length}
               </Badge>
             )}
           </TabsTrigger>
@@ -923,6 +986,25 @@ function UsersPage() {
             }}
             chips={
               <>
+                <Select
+                  value={filters.status}
+                  onValueChange={(v) =>
+                    updateSearch({
+                      status:
+                        v === "active" ? undefined : (v as Exclude<MemberStatusFilter, "active">),
+                    })
+                  }
+                >
+                  <SelectTrigger className="w-[145px]" aria-label="Mostrar inativos">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">Ativos</SelectItem>
+                    <SelectItem value="inactive">Inativos</SelectItem>
+                    <SelectItem value="all">Todos</SelectItem>
+                  </SelectContent>
+                </Select>
+
                 <Select
                   value={filters.role}
                   onValueChange={(v) =>
@@ -979,7 +1061,13 @@ function UsersPage() {
           <div className="rounded-lg border border-border-subtle bg-surface-2 overflow-hidden">
             {loadError ? (
               <div role="alert" className="p-8 text-center space-y-3">
-                <p className="text-sm font-medium">Não foi possível carregar os membros ativos.</p>
+                <p className="text-sm font-medium">
+                  {filters.status === "inactive"
+                    ? "Não foi possível carregar os membros inativos."
+                    : filters.status === "all"
+                      ? "Não foi possível carregar os membros."
+                      : "Não foi possível carregar os membros ativos."}
+                </p>
                 <p className="text-xs text-muted-foreground">
                   Verifique sua conexão ou tente novamente em instantes.
                 </p>
@@ -998,20 +1086,34 @@ function UsersPage() {
                 <EmptyState
                   icon={Users}
                   title={
-                    activeRows.length > 0 && hasFilters
+                    visibleRows.length > 0 && hasClientFilters
                       ? "Nenhum membro corresponde aos filtros"
-                      : "Nenhum membro ativo encontrado"
+                      : filters.status === "inactive"
+                        ? "Nenhum membro inativo"
+                        : filters.status === "all"
+                          ? "Nenhum membro encontrado"
+                          : "Nenhum membro ativo encontrado"
                   }
                   description={
-                    activeRows.length > 0 && hasFilters
-                      ? "Ajuste a busca ou limpe os filtros para ver todos os membros ativos."
-                      : "Convide pessoas para começar a colaborar neste workspace."
+                    visibleRows.length > 0 && hasClientFilters
+                      ? "Ajuste a busca ou limpe os filtros para ver os membros desta lista."
+                      : filters.status === "inactive"
+                        ? "Contas desativadas aparecem aqui e podem ser reativadas quando necessário."
+                        : "Convide pessoas para começar a colaborar neste workspace."
                   }
                   action={
-                    activeRows.length > 0 && hasFilters ? (
+                    visibleRows.length > 0 && hasClientFilters ? (
                       <Button variant="outline" size="sm" onClick={clearFilters}>
                         <X className="h-3.5 w-3.5 mr-1" />
                         Limpar filtros
+                      </Button>
+                    ) : filters.status === "inactive" ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => updateSearch({ status: undefined })}
+                      >
+                        Ver membros ativos
                       </Button>
                     ) : undefined
                   }
@@ -1050,6 +1152,7 @@ function UsersPage() {
                               ? `${firstSetName} +${r.extra_set_ids.length - 1}`
                               : `${r.extra_set_ids.length} perfil(is)`;
                       const isPendingInvite = r.pending && !r.is_owner;
+                      const isInactive = r.status === "inactive";
                       return (
                         <TableRow key={r.user_id} className="group">
                           <TableCell className="py-3.5">
@@ -1073,6 +1176,14 @@ function UsersPage() {
                                       Você
                                     </Badge>
                                   )}
+                                  {isInactive && (
+                                    <Badge
+                                      variant="outline"
+                                      className="shrink-0 text-[11px] text-muted-foreground"
+                                    >
+                                      Inativo
+                                    </Badge>
+                                  )}
                                 </div>
                                 <p className="text-xs text-muted-foreground truncate">
                                   {r.email || "—"}
@@ -1088,11 +1199,21 @@ function UsersPage() {
                               <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                                 <span
                                   className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-                                    isPendingInvite ? "bg-warning" : "bg-status-open"
+                                    isInactive
+                                      ? "bg-muted-foreground/60"
+                                      : isPendingInvite
+                                        ? "bg-warning"
+                                        : "bg-status-open"
                                   }`}
                                   aria-hidden="true"
                                 />
-                                <span>{isPendingInvite ? "Convite pendente" : "Ativo"}</span>
+                                <span>
+                                  {isInactive
+                                    ? "Inativo"
+                                    : isPendingInvite
+                                      ? "Convite pendente"
+                                      : "Ativo"}
+                                </span>
                               </div>
                             </div>
                           </TableCell>
@@ -1144,10 +1265,20 @@ function UsersPage() {
                                 {!r.is_owner && (
                                   <>
                                     <DropdownMenuSeparator />
-                                    <DropdownMenuItem onSelect={() => setToDeactivate(r)}>
-                                      <UserX className="mr-2 h-4 w-4" />
-                                      Desativar usuário
-                                    </DropdownMenuItem>
+                                    {isInactive ? (
+                                      <DropdownMenuItem
+                                        disabled={statusBusy === r.user_id}
+                                        onSelect={() => void handleReactivate(r)}
+                                      >
+                                        <UserCheck className="mr-2 h-4 w-4" />
+                                        Reativar
+                                      </DropdownMenuItem>
+                                    ) : (
+                                      <DropdownMenuItem onSelect={() => setToDeactivate(r)}>
+                                        <UserX className="mr-2 h-4 w-4" />
+                                        Desativar usuário
+                                      </DropdownMenuItem>
+                                    )}
                                     <DropdownMenuItem
                                       onSelect={() => setToRemove(r)}
                                       className="text-destructive focus:text-destructive"
@@ -1168,8 +1299,12 @@ function UsersPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle bg-surface-1 px-4 py-2.5 text-xs text-muted-foreground">
                   <span aria-live="polite">
                     Mostrando {paginated.start}–{paginated.end} de {paginated.total}
-                    {hasFilters && paginated.total !== activeRows.length
-                      ? ` (${activeRows.length} ativos no total)`
+                    {paginated.total !== visibleRows.length
+                      ? filters.status === "inactive"
+                        ? ` (${visibleRows.length} inativos no total)`
+                        : filters.status === "all"
+                          ? ` (${visibleRows.length} no total)`
+                          : ` (${visibleRows.length} ativos no total)`
                       : ""}
                   </span>
                   <div className="flex items-center gap-1.5">

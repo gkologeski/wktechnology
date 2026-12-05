@@ -20,7 +20,7 @@ export type TeamRole = z.infer<typeof TeamRole>;
 
 const ListTeamMembersInput = z
   .object({
-    status: z.enum(["active", "all"]).optional(),
+    status: z.enum(["active", "inactive", "all"]).optional(),
   })
   .optional();
 
@@ -181,8 +181,8 @@ export const listTeamMembers = createServerFn({ method: "GET" })
       .from("workspace_members")
       .select("workspace_id, user_id, role, joined_at, status")
       .eq("workspace_id", workspace.id);
-    if (data?.status === "active") {
-      membersQuery = membersQuery.eq("status", "active");
+    if (data?.status === "active" || data?.status === "inactive") {
+      membersQuery = membersQuery.eq("status", data.status);
     }
     const { data: members, error: membersErr } = await membersQuery.order("joined_at", {
       ascending: true,

@@ -1,5 +1,6 @@
 import type { TeamRole } from "@/lib/teams.functions";
 
+export type MemberStatusFilter = "active" | "inactive" | "all";
 export type MemberRoleFilter = "all" | TeamRole;
 export type MemberPermissionSetFilter = "all" | "__none__" | string;
 
@@ -8,12 +9,14 @@ export const TEAM_MEMBERS_PAGE_SIZE = 50;
 export interface TeamMembersSearch {
   memberLinkUserId?: string;
   q?: string;
+  status?: Exclude<MemberStatusFilter, "active">;
   role?: TeamRole;
   set?: string;
 }
 
 export interface TeamMemberFilterState {
   query: string;
+  status: MemberStatusFilter;
   role: MemberRoleFilter;
   set: MemberPermissionSetFilter;
 }
@@ -31,6 +34,7 @@ export interface FilterableTeamMember {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VALID_ROLES = new Set<string>(["admin", "manager", "member"]);
+const VALID_NON_DEFAULT_STATUSES = new Set<string>(["inactive", "all"]);
 
 export function parseTeamMembersSearch(search: Record<string, unknown>): TeamMembersSearch {
   const out: TeamMembersSearch = {};
@@ -43,6 +47,11 @@ export function parseTeamMembersSearch(search: Record<string, unknown>): TeamMem
   const rawQ = search["q"];
   if (typeof rawQ === "string" && rawQ.length > 0) {
     out.q = rawQ.slice(0, 120);
+  }
+
+  const rawStatus = search["status"];
+  if (typeof rawStatus === "string" && VALID_NON_DEFAULT_STATUSES.has(rawStatus)) {
+    out.status = rawStatus as Exclude<MemberStatusFilter, "active">;
   }
 
   const rawRole = search["role"];
@@ -61,6 +70,7 @@ export function parseTeamMembersSearch(search: Record<string, unknown>): TeamMem
 export function toTeamMemberFilterState(search: TeamMembersSearch): TeamMemberFilterState {
   return {
     query: search.q ?? "",
+    status: search.status ?? "active",
     role: search.role ?? "all",
     set: search.set ?? "all",
   };
@@ -68,6 +78,7 @@ export function toTeamMemberFilterState(search: TeamMembersSearch): TeamMemberFi
 
 export function hasActiveTeamMemberFilters(filters: TeamMemberFilterState): boolean {
   if (filters.query.trim().length > 0) return true;
+  if (filters.status !== "active") return true;
   if (filters.role !== "all") return true;
   if (filters.set !== "all") return true;
   return false;
@@ -88,7 +99,8 @@ export function filterTeamMembers<T extends FilterableTeamMember>(
 ): T[] {
   const q = filters.query.trim().toLowerCase();
   return members.filter((member) => {
-    if (member.status !== "active") return false;
+    if (filters.status === "active" && member.status !== "active") return false;
+    if (filters.status === "inactive" && member.status !== "inactive") return false;
     if (filters.role !== "all" && member.role !== filters.role) return false;
     if (!matchesPermissionSet(member, filters.set)) return false;
 

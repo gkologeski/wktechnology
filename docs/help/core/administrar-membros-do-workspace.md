@@ -8,7 +8,7 @@ route_pattern: /settings/teams
 min_permission: system.members.view.workspace
 audience: internal
 sort_order: 171
-version: 6
+version: 7
 is_published: true
 ---
 # Administrar membros do workspace
@@ -23,9 +23,9 @@ is_published: true
 
 ## Passo a passo
 1. Abra Configurações > Pessoas & Acesso > Membros.
-2. A aba **Membros ativos** exibe apenas contas ativas (contas inativas não ficam visíveis nessa listagem), com **Membro desde** em formato de data e paginação de 50 membros por página.
-3. Use a barra de filtros para localizar membros por nome ou e-mail, **papel** e **perfil de permissões**. Os filtros combinados ficam salvos no endereço da página e podem ser limpos em **Limpar filtros**.
-4. No menu de ações (`⋯`) de cada linha, acesse **Editar dados e papel**, **Cargos e perfis**, **Pessoa no TechPeople…**, **Desativar usuário** ou **Remover do workspace**.
+2. A aba **Membros** abre exibindo apenas contas ativas, com **Membro desde** em formato de data e paginação de 50 membros por página.
+3. Para consultar contas desativadas sob demanda, use o seletor **Mostrar inativos** (`Ativos`, `Inativos` ou `Todos`) na barra de filtros. Combine com busca por nome ou e-mail, **papel** e **perfil de permissões**. As escolhas ficam salvas no endereço da página (`?status=inactive`) e podem ser limpas em **Limpar filtros**.
+4. No menu de ações (`⋯`) de cada linha, acesse **Editar dados e papel**, **Cargos e perfis**, **Pessoa no TechPeople…**, **Desativar usuário** (em contas ativas), **Reativar** (em contas inativas) ou **Remover do workspace**.
 5. Consulte convites ainda não aceitos na aba **Convites pendentes** e a matriz de papéis e contas sem workspace na aba **Papéis e contas**.
 6. Confira os efeitos da confirmação no diálogo de desativação ou remoção antes de concluir.
 

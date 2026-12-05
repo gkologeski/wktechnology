@@ -69,6 +69,7 @@ const MEMBERS: FilterableTeamMember[] = [
 
 const BASE: TeamMemberFilterState = {
   query: "",
+  status: "active",
   role: "all",
   set: "all",
 };
@@ -77,9 +78,18 @@ const run = (patch: Partial<TeamMemberFilterState>) =>
   filterTeamMembers(MEMBERS, { ...BASE, ...patch }).map((m) => m.user_id);
 
 describe("member-filters", () => {
-  it("mantém membros inativos ocultos na listagem", () => {
+  it("exibe apenas membros ativos por padrão e permite filtrar inativos ou todos sob demanda", () => {
     expect(run({})).toEqual(["u-owner", "u-pending", "u-external", "u-review"]);
     expect(run({ query: "bruno" })).toEqual([]);
+    expect(run({ status: "inactive" })).toEqual(["u-inactive"]);
+    expect(run({ status: "inactive", query: "bruno" })).toEqual(["u-inactive"]);
+    expect(run({ status: "all" })).toEqual([
+      "u-owner",
+      "u-inactive",
+      "u-pending",
+      "u-external",
+      "u-review",
+    ]);
   });
 
   it("filtra por busca em nome ou e-mail", () => {
@@ -112,11 +122,13 @@ describe("member-filters", () => {
     expect(hasActiveTeamMemberFilters(BASE)).toBe(false);
     expect(hasActiveTeamMemberFilters({ ...BASE, query: "  " })).toBe(false);
     expect(hasActiveTeamMemberFilters({ ...BASE, query: "ana" })).toBe(true);
+    expect(hasActiveTeamMemberFilters({ ...BASE, status: "inactive" })).toBe(true);
+    expect(hasActiveTeamMemberFilters({ ...BASE, status: "all" })).toBe(true);
     expect(hasActiveTeamMemberFilters({ ...BASE, role: "manager" })).toBe(true);
     expect(hasActiveTeamMemberFilters({ ...BASE, set: "__none__" })).toBe(true);
   });
 
-  it("valida e sanitiza parâmetros da URL ignorando filtros legados de status/vínculo/tipo", () => {
+  it("valida e sanitiza parâmetros da URL mantendo status válido e ignorando filtros legados de vínculo/tipo", () => {
     const parsed = parseTeamMembersSearch({
       memberLinkUserId: MEMBER_UUID,
       q: "ana",
@@ -129,11 +141,13 @@ describe("member-filters", () => {
     expect(parsed).toEqual({
       memberLinkUserId: MEMBER_UUID,
       q: "ana",
+      status: "inactive",
       role: "admin",
       set: SET_SALES,
     });
     expect(toTeamMemberFilterState(parsed)).toEqual({
       query: "ana",
+      status: "inactive",
       role: "admin",
       set: SET_SALES,
     });
@@ -141,10 +155,13 @@ describe("member-filters", () => {
     expect(
       parseTeamMembersSearch({
         memberLinkUserId: "not-a-uuid",
+        status: "active",
         role: "superadmin",
         set: "invalid",
       }),
     ).toEqual({});
+    expect(parseTeamMembersSearch({ status: "all" })).toEqual({ status: "all" });
+    expect(parseTeamMembersSearch({ status: "pending" })).toEqual({});
     expect(parseTeamMembersSearch({ set: "__none__" })).toEqual({ set: "__none__" });
   });
 

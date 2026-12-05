@@ -96,6 +96,18 @@ it("filters workspace_members by status='active' when requested by the members l
   expect(mocks.access).toHaveBeenCalledWith("workspace", "actor", client, "read");
   expect(mocks.eqs).toContainEqual(["workspace_members", "status", "active"]);
 });
+it("filters workspace_members by status='inactive' when inactive members are requested on demand", async () => {
+  await expect(call(listTeamMembers, { status: "inactive" })).resolves.toEqual([]);
+  expect(mocks.access).toHaveBeenCalledWith("workspace", "actor", client, "read");
+  expect(mocks.eqs).toContainEqual(["workspace_members", "status", "inactive"]);
+});
+it("returns all statuses without filtering by status when status='all' is requested", async () => {
+  await expect(call(listTeamMembers, { status: "all" })).resolves.toEqual([]);
+  expect(mocks.access).toHaveBeenCalledWith("workspace", "actor", client, "read");
+  expect(mocks.eqs.some(([table, col]) => table === "workspace_members" && col === "status")).toBe(
+    false,
+  );
+});
 it("does not query workspace_members when the read boundary is denied on listTeamMembers", async () => {
   mocks.access.mockRejectedValue(new Error("View denied"));
   await expect(call(listTeamMembers, { status: "active" })).rejects.toThrow("View denied");
