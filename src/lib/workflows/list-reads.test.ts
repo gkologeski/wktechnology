@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-start", () => ({
@@ -15,7 +16,6 @@ vi.mock("@/lib/access-control/sales-permission.middleware", () => ({
   requireSalesPermission: vi.fn(),
 }));
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
-vi.mock("@/lib/workflows/engine.server", () => ({ tickWorkflows: vi.fn(), processEvent: vi.fn() }));
 vi.mock("@/lib/workflows/caller-tick.server", () => ({ tickForWorkflowCaller: vi.fn() }));
 vi.mock("@/lib/access-control/admin-gates.server", () => ({
   assertWorkflowsManage: vi.fn(),
@@ -180,4 +180,9 @@ it("workflow view rejects inactive membership", async () => {
   await expect(
     assertSalesAnyArea({ rpc } as unknown as SupabaseClient, "system.workflows", "view"),
   ).rejects.toThrow("inactive membership");
+});
+
+it("keeps the workflow engine out of the client import graph", () => {
+  const source = readFileSync(new URL("../workflows.functions.ts", import.meta.url), "utf8");
+  expect(source).not.toMatch(/^import\s+[^;]+from\s+["']@\/lib\/workflows\/engine\.server["']/m);
 });

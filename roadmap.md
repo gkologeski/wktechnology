@@ -605,6 +605,7 @@ Pendências preservadas: C1 (68 sugestões, divergência Clockify 12 pessoas, 40
 # TECHPROJECTS-CLICKUP-UX (G, fases aprovadas separadamente)
 
 - [x] Fase 1 — navegação e criação (M): árvore lateral Espaços → Projetos → Listas, menu global “+ Novo” com Alt+N e assistente de projeto com lista/modelo inicial opcional; ações existentes, permissões, RLS, vínculos manuais e rotas preservados. Preparado e testado: typecheck, 62 testes relacionados + 20 testes finais, permissões sem findings, Ajuda 258/258, lint dirigido sem erros (5 avisos legados) e build automático OK.
-- [ ] Fase 1 — validação visual e publicação: Playwright autenticado permanece bloqueado pelo erro preexistente `oj:start-import-protection` (`client-entry.js` 404); nenhuma criação real ou publicação executada. Aplicação editorial da Ajuda no app aguarda a publicação/revisão.
+- [x] Fase 1 — validação visual: o bloqueio preexistente `oj:start-import-protection` foi corrigido pela remoção de um import de motor sem uso em `workflows.functions.ts`; Playwright autenticado validou árvore, menu “+ Novo”, Alt+N e assistente até Revisão em desktop e 390×844, sem pageerror/HTTP ≥ 400 e sem criar registros. Build OK, tipos, 12 testes e gate de permissões aprovados; lint sem erros (1 aviso legado de tamanho). Avisos antigos de consulta do chat permanecem fora do escopo.
+- [ ] Fase 1 — publicação e aplicação editorial da Ajuda no app aguardam revisão/autorização do usuário.
 - [ ] Fase 2 — trabalho com tarefas (M/G): lista unificada/agrupada, edição inline, painel reorganizado e comentários de tarefa com tabela, permissões, auditoria e testes (inclusão de comentários aprovada em 05/12/2026).
 - [ ] Fases 3 e 4 — horas sem atrito e tela do projeto (aguardam aprovação/aprovação de escopo posterior).

@@ -10,7 +10,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { Json } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { tickWorkflows, processEvent } from "@/lib/workflows/engine.server";
 import {
   assertWorkflowsManage,
   assertWorkflowsDelete,
@@ -665,6 +664,3 @@ export const decideApproval = createServerFn({ method: "POST" })
       },
     );
   });
-
-// Suprime warning de import não usado quando processEvent futuramente for referenciado.
-void processEvent;
