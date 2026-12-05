@@ -6,8 +6,9 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { resolveActiveWorkspace } from "@/lib/active-workspace.server";
+import { assertWorkTimeCan, workTimeCan } from "@/lib/access-control/work-read-gate.server";
 import { cleanDbError, durationMinutes, findOverlap } from "@/lib/projects/time-entry.shared";
-import type { TrackableProjects } from "@/lib/projects/time-workflow.types";
+import type { TimePolicy, TrackableProjects } from "@/lib/projects/time-workflow.types";
 
 const clock = z
   .string()
@@ -23,6 +24,17 @@ const ENTRY_SELECT =
 export const listTrackableProjects = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    const allowed =
+      (await workTimeCan(context.supabase, "view")) ||
+      (await workTimeCan(context.supabase, "create"));
+    if (!allowed) {
+      return {
+        projects: [],
+        linked: false,
+        personLinked: false,
+        policy: null as TimePolicy | null,
+      };
+    }
     const ws = await resolveActiveWorkspace(context.userId);
     const { data, error } = await context.supabase.rpc("project_time_trackable_projects", {
       p_ws: ws,
@@ -33,7 +45,7 @@ export const listTrackableProjects = createServerFn({ method: "GET" })
       projects: r.projects,
       linked: r.projects.length > 0,
       personLinked: r.person_linked,
-      policy: r.policy,
+      policy: r.policy as TimePolicy | null,
     };
   });
 
@@ -45,6 +57,9 @@ export const listTrackableTasks = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase } = context;
+    const allowed =
+      (await workTimeCan(supabase, "view")) || (await workTimeCan(supabase, "create"));
+    if (!allowed) return { tasks: [] };
     const { workRpc } = await import("@/lib/access-control/work-core.server");
     const rows = await workRpc<Array<{ id: string; title: string; status: string }>>(
       supabase,
@@ -71,6 +86,7 @@ export const listTimeEntries = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
+    if (!(await workTimeCan(supabase, "view"))) return { entries: [] };
     let q = supabase
       .from("project_time_entries")
       .select(ENTRY_SELECT)
@@ -145,6 +161,7 @@ export const saveTimeEntry = createServerFn({ method: "POST" })
   .inputValidator((i: unknown) => saveInput.parse(i))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
+    await assertWorkTimeCan(supabase, data.id ? "update" : "create");
     const workspaceId = await resolveActiveWorkspace(userId);
 
     if (data.mode === "interval") {
@@ -229,6 +246,7 @@ export const duplicateTimeEntry = createServerFn({ method: "POST" })
   .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
+    await assertWorkTimeCan(supabase, "create");
     const { data: src, error } = await supabase
       .from("project_time_entries")
       .select(
@@ -284,6 +302,7 @@ export const removeTimeEntry = createServerFn({ method: "POST" })
   .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
+    await assertWorkTimeCan(supabase, "delete");
     const { data: rows, error } = await supabase
       .from("project_time_entries")
       .delete()

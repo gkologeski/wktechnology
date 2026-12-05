@@ -110,6 +110,15 @@ export function TaskDetailsSheet({
           fullScreen ? "sm:w-[96vw] sm:max-w-[1100px]" : "sm:max-w-2xl",
         )}
         aria-busy={revalidating}
+        onInteractOutside={(event) => {
+          const target = event.target as HTMLElement | null;
+          if (
+            target?.closest('[role="alertdialog"], [role="dialog"]') ||
+            document.querySelector('[role="alertdialog"]')
+          ) {
+            event.preventDefault();
+          }
+        }}
       >
         <SheetHeader className="space-y-3 pr-8 text-left">
           <div className="flex items-start justify-between gap-3">

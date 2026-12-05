@@ -5794,7 +5794,7 @@
       },
       "files": {
         "src/components/projects/task-core-fields.tsx": "703861e19c166ca1c61d8e4de2c9972610da0ef5aad7f2d7992d3579c0cd77e2",
-        "src/components/projects/task-details-sheet.tsx": "851ba9548ddd91408394693125dafed7288a71602018eba26a81ee721c7334ed",
+        "src/components/projects/task-details-sheet.tsx": "2e903f6e012ff8329644e73c0bb92cbbb3a4c35ba06caccdb74795fcc3be8e0c",
         "src/routes/_authenticated/projects.tasks.tsx": "afb4207d42e5d59c35908bc78a992f6d16fec47b602475b982f29a5de29006bb",
         "src/routes/_authenticated/projects.$id.tsx": "ed643c3563c930c516eb3d1092d2377060e0fe610ce7b560ba758d83bbadac47"
       }
@@ -37360,7 +37360,7 @@
       "files": {
         "src/components/projects/task-query-keys.ts": "fd52d0298ea4e58b6e7bf3ecc1401595945d0d87016c06d4c60afd779c9e7f63",
         "src/lib/projects/subtask-parent.ts": "7dc9f6ed0b946668f802af3956925c91a5032336ff6b3306b16cd6f5739b9a89",
-        "src/lib/projects/task-assignees.ts": "e78185a70e61bab8ac90e1e2d42583846ade86bd7aa0064edc677650d767039f"
+        "src/lib/projects/task-assignees.ts": "7e41634fd7180aaf42100d9527474b10f449cc1abb1459d41c6c4ab5cb944ea1"
       }
     },
     {
@@ -37378,7 +37378,7 @@
         "delete",
         "assign"
       ],
-"scopes": [
+      "scopes": [
         "own",
         "team",
         "workspace"
@@ -37405,7 +37405,9 @@
         "techprojects.task_comments.delete.own",
         "techprojects.task_comments.delete.workspace",
         "techprojects.time_entries.view.own",
-        "techprojects.time_entries.create.own"
+        "techprojects.time_entries.create.own",
+        "techprojects.time_entries.update.own",
+        "techprojects.time_entries.delete.own"
       ],
       "rationale": "Phase 2 reorganizes the existing task panel into Details, Subtasks, Checklist, Hours and Activity without changing existing field, checklist, dependency, approval or import behavior. Subtasks reuse createListTask and must share the visible parent's list and project. Multiple assignees require task assign/update authority and active workspace membership; the first id is the canonical primary and clearing all also clears assignee_id. Hours reuse listTimeEntries and saveTimeEntry with user/RLS and existing workflow. New task comments have explicit permissions, no automatic role grants, invoker server functions, active-workspace checks and RLS. Comment visibility/create follows task visibility and assignee scopes; update/delete is limited to the author with own permission or a workspace moderator. Authenticated users have no direct DELETE; soft deletion preserves audit through a checked RPC. Missing keys, explicit deny, foreign workspace, inactive membership and readonly are denied by the server and database.",
       "controls": [
@@ -37452,6 +37454,14 @@
         {
           "file": "src/lib/projects/time-tracking.functions.ts",
           "symbol": "saveTimeEntry"
+        },
+        {
+          "file": "src/lib/access-control/work-read-gate.server.ts",
+          "symbol": "workTimeCan"
+        },
+        {
+          "file": "src/lib/access-control/work-read-gate.server.ts",
+          "symbol": "assertWorkTimeCan"
         }
       ],
       "database": [
@@ -37504,14 +37514,14 @@
       },
       "files": {
         "drizzle/migrations/0538_project_task_comments.sql": "55d293f67c8bc0615f3d0c22bdf7b3605f3e9dd650548c2698e1d61271e4e38a",
-        "src/components/projects/task-assignees-field.tsx": "334319e4a1acfddfae63cd37bfe629f484bb9c9ea4c31318487138afd1e406af",
+        "src/components/projects/task-assignees-field.tsx": "cb86f637762693f0e30d394b6c74ab6f424eb196e539e444743e65f7c6ce2c61",
         "src/components/projects/task-comments-section.tsx": "b6396d51f5c780ac785bf2a9e50f41b5d90a11054150510fb21dd7a9874fe265",
         "src/components/projects/task-hours-section.tsx": "904e74a54bbddc4f1469b12266356e33cf633158c75fc280f7e0be744e810342",
         "src/components/projects/task-subtasks-section.tsx": "a9a76b5c416b1937fe0702e846129bc3ca315025967da23c34fc30ca1102f19a",
         "src/lib/project-hierarchy.functions.ts": "ee8db48e8608aa471d3849ebdf3e2fde3b81a7caf88814c76cabaf9f372198da",
         "src/lib/project-task-comments.functions.ts": "b1dc6069c6d8a636b64ccbd89bdf0f497cd6a0ab57c9c93daceffcf5bd454583",
         "src/lib/project-tasks-advanced.functions.ts": "a956b136f34a64e7b6c2c2853b05ed10c65e650978dd50ddcf4c3fc3d52f0c02",
-        "src/lib/projects/time-tracking.functions.ts": "adb2d0ad0953ea84d22c4696cfef9b128890f02cdb6437fef85c92ed81c9f818"
+        "src/lib/projects/time-tracking.functions.ts": "f1e0a5441bf5e721887c8eb4eeca7a6376a4311f9d97d1dc18f92e8e4525c171"
       }
     }
   ],

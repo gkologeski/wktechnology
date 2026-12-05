@@ -607,9 +607,10 @@ Pendências preservadas: C1 (68 sugestões, divergência Clockify 12 pessoas, 40
 - [x] Fase 1 — navegação e criação (M): árvore lateral Espaços → Projetos → Listas, menu global “+ Novo” com Alt+N e assistente de projeto com lista/modelo inicial opcional; ações existentes, permissões, RLS, vínculos manuais e rotas preservados. Preparado e testado: typecheck, 62 testes relacionados + 20 testes finais, permissões sem findings, Ajuda 258/258, lint dirigido sem erros (5 avisos legados) e build automático OK.
 - [x] Fase 1 — validação visual: o bloqueio preexistente `oj:start-import-protection` foi corrigido pela remoção de um import de motor sem uso em `workflows.functions.ts`; Playwright autenticado validou árvore, menu “+ Novo”, Alt+N e assistente até Revisão em desktop e 390×844, sem pageerror/HTTP ≥ 400 e sem criar registros. Build OK, tipos, 12 testes e gate de permissões aprovados; lint sem erros (1 aviso legado de tamanho). Avisos antigos de consulta do chat permanecem fora do escopo.
 - [ ] Fase 1 — publicação e aplicação editorial da Ajuda no app aguardam revisão/autorização do usuário.
-- [ ] Fase 2 — trabalho com tarefas (G, 4–6h; em andamento): painel completo com subtarefas, múltiplos responsáveis e comentários, preservando funcionalidades (escopo confirmado em 05/12/2026).
+- [x] Fase 2 — trabalho com tarefas (G, 4–6h; preparada, aplicada no banco, testada e validada sem publicação): painel completo com subtarefas, múltiplos responsáveis, horas da tarefa e comentários, preservando funcionalidades (escopo confirmado em 05/12/2026).
   - [x] Auditar modelo, ações, RLS, três entradas do painel e Ajuda; subtarefas/múltiplos responsáveis já têm modelo e ações, comentários não existem.
-  - [ ] Criar comentários com permissões próprias, RLS e exclusão auditável; reforçar vínculo de subtarefas e sincronia dos responsáveis.
-  - [ ] Reorganizar painel em Detalhes, Subtarefas, Checklist, Horas e Atividade, com tela cheia e estados completos.
-  - [ ] Atualizar Ajuda/catálogo/contratos, testes e validar com Playwright sem publicação.
+  - [x] Criar comentários com permissões próprias (migration 0538 aplicada), RLS e exclusão lógica auditável; reforçar vínculo de subtarefas, sincronia dos responsáveis e fronteira `workTimeCan`/`assertWorkTimeCan` em `time-tracking.functions.ts`.
+  - [x] Reorganizar painel em Detalhes, Subtarefas, Checklist, Horas e Atividade, com tela cheia, correção de interação ao confirmar exclusão no painel e estados completos.
+  - [x] Atualizar Ajuda/catálogo (258/258), contratos de permissões (`permissions:check` 0 findings), testes unitários e validar gravações ponta a ponta via Playwright em conta e workspace temporários isolados (limpos após validação), sem publicação.
+- [ ] Fase 2 — publicação e aplicação editorial da Ajuda no app aguardam revisão/autorização do usuário.
 - [ ] Fases 3 e 4 — horas sem atrito e tela do projeto (aguardam aprovação/aprovação de escopo posterior).
