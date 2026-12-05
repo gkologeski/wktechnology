@@ -8,7 +8,7 @@ route_pattern: /projects/$id
 min_permission: techprojects.projects.view.own
 audience: internal
 sort_order: 10
-version: 6
+version: 7
 is_published: true
 ---
 
@@ -79,3 +79,5 @@ Se algum destino deixar de estar disponível, a edição do plano completo fica 
 ## Consulta e exportação
 
 Na aba Timesheet, use Anterior e Próxima para consultar todo o histórico em páginas de 100 registros. Uma falha de consulta mostra um aviso e Tentar novamente; ela não significa ausência de apontamentos. As datas preservam o dia cadastrado.
+
+Se houver falha, **Tentar novamente** recarrega a página atual do histórico sem duplicar apontamentos.
