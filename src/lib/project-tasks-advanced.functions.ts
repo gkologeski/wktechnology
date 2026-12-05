@@ -5,6 +5,11 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { resolveActiveWorkspace } from "@/lib/active-workspace.server";
 import { deleteByIdGuarded } from "@/lib/db/delete-guarded";
+import {
+  assertActiveAssignees,
+  buildAssigneePatch,
+  normalizeAssigneeIds,
+} from "@/lib/projects/task-assignees";
 
 const depTypeEnum = z.enum([
   "finish_to_start",
@@ -201,18 +206,46 @@ export const updateTaskAssignees = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
-    const { supabase } = context;
-    const ids = Array.from(new Set(data.assigneeIds));
-    const patch: { assignee_ids: string[]; assignee_id?: string | null } = { assignee_ids: ids };
-    if (ids.length > 0) patch.assignee_id = ids[0]!;
+    const { supabase, userId } = context;
+    const ids = normalizeAssigneeIds(data.assigneeIds);
+    if (ids.length > 0) {
+      const workspaceId = await resolveActiveWorkspace(userId);
+      const { data: members, error: membersError } = await supabase
+        .from("workspace_members")
+        .select("user_id")
+        .eq("workspace_id", workspaceId)
+        .eq("status", "active")
+        .in("user_id", ids);
+      if (membersError) throw membersError;
+      const activeIds = new Set((members ?? []).map((member) => member.user_id));
+      assertActiveAssignees(ids, activeIds);
+    }
     const { data: row, error } = await supabase
       .from("project_tasks")
-      .update(patch)
+      .update(buildAssigneePatch(ids))
       .eq("id", data.taskId)
       .select("id, assignee_ids, assignee_id")
       .single();
     if (error) throw error;
     return row;
+  });
+
+export const listTaskSubtasks = createServerFn({ method: "POST" })
+  .middleware([requireWorkPermission("techprojects.tasks", "view")])
+  .inputValidator((input) => z.object({ taskId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: rows, error } = await context.supabase
+      .from("project_tasks")
+      .select(
+        "id, title, status, priority, due_at, estimated_hours, assignee_id, assignee_ids, parent_task_id, project_id, list_id, custom_status_id, sort_order, created_at",
+      )
+      .eq("parent_task_id", data.taskId)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(200);
+    if (error) throw error;
+    return rows ?? [];
   });
 
 // Lista tags únicas usadas no workspace (para autocomplete).

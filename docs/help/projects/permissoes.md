@@ -8,7 +8,7 @@ route_pattern:
 min_permission: 
 audience: internal
 sort_order: 320
-version: 3
+version: 4
 is_published: true
 ---
 
@@ -42,6 +42,8 @@ A tabela reproduz o contrato estático do menu, não certifica autorização de 
 ## Ações e dados sensíveis
 
 - Projetos, tarefas, espaços, pastas, listas, marcos e membros têm capacidades por recurso e registro. Criar, atualizar e excluir não decorrem de view.
+- Comentários de tarefa usam `techprojects.task_comments.view/create.own|team|workspace`, seguindo a visibilidade e os responsáveis da tarefa. Editar e excluir exigem `update/delete.own` para o próprio comentário ou `update/delete.workspace` para moderar outros. Nenhuma dessas chaves é concedida automaticamente a cargos; deny, membership inativa, outro workspace e modo somente leitura continuam bloqueando. A exclusão é lógica e preserva a auditoria.
+- Múltiplos responsáveis exigem capacidade de atribuição e edição da tarefa. Todos precisam ser membros ativos do workspace; o primeiro é o principal e remover todos limpa também `assignee_id`. Subtarefas usam a permissão de criação e devem permanecer na mesma lista e projeto da tarefa principal.
 - Status, campos personalizados e templates de lista exigem gestão dos recursos correspondentes.
 - Horas: consultar, apontar, enviar, aprovar, registrar aceite e fechar/reabrir competência são operações distintas. A fila exige elegibilidade de decisão; não presuma autoaprovação.
 - Acompanhamento macro usa project_updates para criar, atualizar e excluir.

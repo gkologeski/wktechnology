@@ -133,7 +133,7 @@
       "files": {
         "src/components/quick-create-menu.tsx": "2cdd91907a56fbd89915a71a381b25f4723bb2709372ace40ce4e99b65abab7a",
         "src/components/projects/create-project-list-dialog.tsx": "94661417208129bf7eeabae218b8d23b613b5ba20e0c71c1e94df8cc3182fbe0",
-        "src/components/projects/create-project-task-dialog.tsx": "57e3c6c6f667a218755da046d5e4e34c4b4090e9a47829c08a1e1da16c4b1b04",
+        "src/components/projects/create-project-task-dialog.tsx": "83ffec8ceb0c2172b8946f4b4e2dda14c4cd0fcacebd86e92ea52178a88f8cfb",
         "src/components/projects/project-navigation-tree.tsx": "154e8782e67c19c435870a5823715be3f633e0661b9ef1afd7c169e8cc68317d",
         "src/components/projects/quick-create-project-dialog.tsx": "124ff78aa5f01f5a2729c66bf67856e608ec89979d533a7a11c7e1f7e1ca1cb8",
         "src/components/projects/quick-create-project-steps.tsx": "0de7f5ebbf5192b5580d9f9e06ee51e1cdb38c37a95de9a416d87f700c11c763"
@@ -5793,8 +5793,8 @@
         }
       },
       "files": {
-        "src/components/projects/task-core-fields.tsx": "33e75d42e8ac20d6c8c744aecf9646677c3e744e56982c00cfd30a9496fc9f3f",
-        "src/components/projects/task-details-sheet.tsx": "2f29838c1c26eb579afa4bbd4ebaf6ae8087fafb6677cfcb1b816c66d22ad45e",
+        "src/components/projects/task-core-fields.tsx": "703861e19c166ca1c61d8e4de2c9972610da0ef5aad7f2d7992d3579c0cd77e2",
+        "src/components/projects/task-details-sheet.tsx": "851ba9548ddd91408394693125dafed7288a71602018eba26a81ee721c7334ed",
         "src/routes/_authenticated/projects.tasks.tsx": "afb4207d42e5d59c35908bc78a992f6d16fec47b602475b982f29a5de29006bb",
         "src/routes/_authenticated/projects.$id.tsx": "ed643c3563c930c516eb3d1092d2377060e0fe610ce7b560ba758d83bbadac47"
       }
@@ -6061,7 +6061,7 @@
         }
       },
       "files": {
-        "src/lib/projects.functions.ts": "0f95bbbdfe4c74f4b48d93470a6506ff8df464c5eb8cfb17e056993eb33c08e3",
+        "src/lib/projects.functions.ts": "8638f6f69a5b7ba5d94a71ac1e15e1925f9839994e84e4e86d0524b222939e5e",
         "drizzle/migrations/0270_project_tasks_list_order_idx.sql": "07d21d3555ea051bcffed01768b5f553d1f232f48707c8e6a99508d4de2c7dba",
         "drizzle/migrations/0271_project_tasks_project_status_sort_idx.sql": "d322f1f7ccbff70366e149140c915a18e1a16a36476157f127913a38c63edbae",
         "drizzle/migrations/0272_project_tasks_status_partial_idx.sql": "a92803906adba67c20581284aea6d40e5f32de147660f119635ea0a00f1fa24f",
@@ -12895,9 +12895,9 @@
     {
       "id": "whatsapp-cloud-database-types",
       "kind": "presentation",
-      "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; 0527 adds type declarations for private service_role-only Clockify backup/force/undo objects; 0528 adds type declarations for private service_role-only Jibble backup/force-return/undo objects; 0529 adds type declarations for reconciliation suggestion alias RPCs (project_link_suggestion_aliases and p_allow_alias on project_link_suggestions_decide); 0531–0534 add type declarations for private service_role-only workspace_member_merge_backup/apply/undo objects and helper workspace_member_merge_row_only; declarations do not grant EXECUTE or bypass RLS. Includes generated project_reference_events row types and the two scoped TechProjects reference RPC signatures from 0536. This remains a type-only schema declaration, with no execution, authority or data access.",
+      "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; 0527 adds type declarations for private service_role-only Clockify backup/force/undo objects; 0528 adds type declarations for private service_role-only Jibble backup/force-return/undo objects; 0529 adds type declarations for reconciliation suggestion alias RPCs (project_link_suggestion_aliases and p_allow_alias on project_link_suggestions_decide); 0531–0534 add type declarations for private service_role-only workspace_member_merge_backup/apply/undo objects and helper workspace_member_merge_row_only; declarations do not grant EXECUTE or bypass RLS. Includes generated project_reference_events row types and the two scoped TechProjects reference RPC signatures from 0536. Regeneration after 0538 adds only project_task_comments declarations and its scoped comment-removal RPC signature; declarations do not grant EXECUTE or bypass RLS. This remains a type-only schema declaration, with no execution, authority or data access.",
       "files": {
-        "src/integrations/supabase/types.ts": "c0357f0724a71566e26e806c73eedd2d48aaef0314e7f0f71b95516747a4ff7e"
+        "src/integrations/supabase/types.ts": "9d0a57337cf0f28d6e0e0809a95f58f2fe1c7e6745ac7c37571ec37257482bd9"
       }
     },
     {
@@ -37351,6 +37351,167 @@
       "rationale": "Pure local calendar-month defaults and date-only conversion. No IO, access, financial data or mutations; callers retain all server/RLS financial gates.",
       "files": {
         "src/lib/projects/billing-period.ts": "2f1637537513317a5660f88c5abc944c9fd968a1e7cc53a05b4119d962ead019"
+      }
+    },
+    {
+      "id": "techprojects-phase2-pure-helpers",
+      "kind": "presentation",
+      "rationale": "Pure query-key list, subtask parent/list equality guard and assignee normalization/validation helpers. They perform no IO, data access, route handling or authorization decision; canonical server functions and database policies remain authoritative.",
+      "files": {
+        "src/components/projects/task-query-keys.ts": "fd52d0298ea4e58b6e7bf3ecc1401595945d0d87016c06d4c60afd779c9e7f63",
+        "src/lib/projects/subtask-parent.ts": "7dc9f6ed0b946668f802af3956925c91a5032336ff6b3306b16cd6f5739b9a89",
+        "src/lib/projects/task-assignees.ts": "e78185a70e61bab8ac90e1e2d42583846ade86bd7aa0064edc677650d767039f"
+      }
+    },
+    {
+      "id": "techprojects-phase2-task-collaboration",
+      "kind": "business",
+      "resources": [
+        "techprojects.tasks",
+        "techprojects.task_comments",
+        "techprojects.time_entries"
+      ],
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete",
+        "assign"
+      ],
+"scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techprojects.tasks.view.own",
+        "techprojects.tasks.view.team",
+        "techprojects.tasks.view.workspace",
+        "techprojects.tasks.create.own",
+        "techprojects.tasks.create.team",
+        "techprojects.tasks.create.workspace",
+        "techprojects.tasks.update.own",
+        "techprojects.tasks.update.team",
+        "techprojects.tasks.update.workspace",
+        "techprojects.tasks.assign.workspace",
+        "techprojects.task_comments.view.own",
+        "techprojects.task_comments.view.team",
+        "techprojects.task_comments.view.workspace",
+        "techprojects.task_comments.create.own",
+        "techprojects.task_comments.create.team",
+        "techprojects.task_comments.create.workspace",
+        "techprojects.task_comments.update.own",
+        "techprojects.task_comments.update.workspace",
+        "techprojects.task_comments.delete.own",
+        "techprojects.task_comments.delete.workspace",
+        "techprojects.time_entries.view.own",
+        "techprojects.time_entries.create.own"
+      ],
+      "rationale": "Phase 2 reorganizes the existing task panel into Details, Subtasks, Checklist, Hours and Activity without changing existing field, checklist, dependency, approval or import behavior. Subtasks reuse createListTask and must share the visible parent's list and project. Multiple assignees require task assign/update authority and active workspace membership; the first id is the canonical primary and clearing all also clears assignee_id. Hours reuse listTimeEntries and saveTimeEntry with user/RLS and existing workflow. New task comments have explicit permissions, no automatic role grants, invoker server functions, active-workspace checks and RLS. Comment visibility/create follows task visibility and assignee scopes; update/delete is limited to the author with own permission or a workspace moderator. Authenticated users have no direct DELETE; soft deletion preserves audit through a checked RPC. Missing keys, explicit deny, foreign workspace, inactive membership and readonly are denied by the server and database.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/work-permission.middleware.ts",
+          "symbol": "requireWorkPermission"
+        },
+        {
+          "file": "src/integrations/supabase/auth-middleware.ts",
+          "symbol": "requireSupabaseAuth"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "usePermissions"
+        },
+        {
+          "file": "src/components/work-action.tsx",
+          "symbol": "useWorkRecordCapability"
+        },
+        {
+          "file": "src/lib/view-as-client.ts",
+          "symbol": "readViewAs"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "assertWorkRecord"
+        },
+        {
+          "file": "drizzle/migrations/0538_project_task_comments.sql",
+          "symbol": "project_task_comment_access"
+        },
+        {
+          "file": "drizzle/migrations/0538_project_task_comments.sql",
+          "symbol": "project_task_comment_remove"
+        },
+        {
+          "file": "src/lib/project-hierarchy.functions.ts",
+          "symbol": "createListTask"
+        },
+        {
+          "file": "src/lib/project-tasks-advanced.functions.ts",
+          "symbol": "updateTaskAssignees"
+        },
+        {
+          "file": "src/lib/projects/time-tracking.functions.ts",
+          "symbol": "saveTimeEntry"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0538_project_task_comments.sql",
+          "symbol": "project_task_comments"
+        },
+        {
+          "file": "drizzle/migrations/0538_project_task_comments.sql",
+          "symbol": "project_task_comments_select"
+        },
+        {
+          "file": "drizzle/migrations/0538_project_task_comments.sql",
+          "symbol": "project_task_comments_insert"
+        },
+        {
+          "file": "drizzle/migrations/0538_project_task_comments.sql",
+          "symbol": "project_task_comments_update"
+        },
+        {
+          "file": "drizzle/migrations/0218_order3_completion_prepare.sql",
+          "symbol": "work_area_authorize"
+        },
+        {
+          "file": "drizzle/migrations/0277_work_view_workspace_fast_path.sql",
+          "symbol": "work_view"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/project-task-comments.test.ts",
+          "name": "task comment create permits an authorized active actor"
+        },
+        "missing_permission": {
+          "file": "src/lib/project-task-comments.test.ts",
+          "name": "task comment create rejects missing permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/project-task-comments.test.ts",
+          "name": "task comment create rejects explicit deny"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/project-task-comments.test.ts",
+          "name": "task comment create rejects a foreign workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/project-task-comments.test.ts",
+          "name": "task comment create rejects inactive membership"
+        }
+      },
+      "files": {
+        "drizzle/migrations/0538_project_task_comments.sql": "55d293f67c8bc0615f3d0c22bdf7b3605f3e9dd650548c2698e1d61271e4e38a",
+        "src/components/projects/task-assignees-field.tsx": "334319e4a1acfddfae63cd37bfe629f484bb9c9ea4c31318487138afd1e406af",
+        "src/components/projects/task-comments-section.tsx": "b6396d51f5c780ac785bf2a9e50f41b5d90a11054150510fb21dd7a9874fe265",
+        "src/components/projects/task-hours-section.tsx": "904e74a54bbddc4f1469b12266356e33cf633158c75fc280f7e0be744e810342",
+        "src/components/projects/task-subtasks-section.tsx": "a9a76b5c416b1937fe0702e846129bc3ca315025967da23c34fc30ca1102f19a",
+        "src/lib/project-hierarchy.functions.ts": "ee8db48e8608aa471d3849ebdf3e2fde3b81a7caf88814c76cabaf9f372198da",
+        "src/lib/project-task-comments.functions.ts": "b1dc6069c6d8a636b64ccbd89bdf0f497cd6a0ab57c9c93daceffcf5bd454583",
+        "src/lib/project-tasks-advanced.functions.ts": "a956b136f34a64e7b6c2c2853b05ed10c65e650978dd50ddcf4c3fc3d52f0c02",
+        "src/lib/projects/time-tracking.functions.ts": "adb2d0ad0953ea84d22c4696cfef9b128890f02cdb6437fef85c92ed81c9f818"
       }
     }
   ],

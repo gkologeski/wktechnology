@@ -9,6 +9,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { resolveActiveWorkspace } from "@/lib/active-workspace.server";
 import { deleteByIdGuarded } from "@/lib/db/delete-guarded";
+import { assertSubtaskParent } from "@/lib/projects/subtask-parent";
 
 const categoryEnum = z.enum(["todo", "doing", "done"]);
 const priorityEnum = z.enum(["low", "normal", "high", "urgent"]);
@@ -385,6 +386,16 @@ export const createListTask = createServerFn({ method: "POST" })
       throw new Error(
         "Esta lista ainda não está vinculada a um projeto. Vincule um projeto à lista para criar tarefas.",
       );
+    }
+
+    if (data.parentTaskId) {
+      const { data: parent, error: parentError } = await supabase
+        .from("project_tasks")
+        .select("id, list_id, project_id")
+        .eq("id", data.parentTaskId)
+        .maybeSingle();
+      if (parentError) throw parentError;
+      assertSubtaskParent(parent, { listId: data.listId, projectId: list.project_id });
     }
 
     // status default se não veio

@@ -8,7 +8,7 @@ route_pattern: /projects/lists/$id
 min_permission: techprojects.spaces.view.team
 audience: internal
 sort_order: 40
-version: 5
+version: 6
 is_published: true
 ---
 
@@ -69,3 +69,15 @@ Somente uma lista sem projeto e sem tarefas pode receber esse vínculo. O sistem
 ## Ver todas as tarefas de um dia
 
 Na visão **Calendário**, dias com mais de três tarefas mostram **+N mais**. Clique ou use Tab e Enter nesse botão para abrir a lista completa daquele dia. Escolha qualquer tarefa para abrir sua ficha, inclusive as que não apareciam na célula. Escape fecha a lista e mantém o calendário.
+
+## Painel completo da tarefa
+
+A tarefa abre em um painel com **Detalhes**, **Subtarefas**, **Checklist**, **Horas** e **Atividade**. O botão de tela cheia amplia o painel sem mudar a rota nem salvar alterações.
+
+- **Detalhes:** edite título, status da lista ou legado, prioridade, responsáveis, estimativa, prazo, descrição, tags, campos personalizados e dependências conforme suas capacidades.
+- **Responsáveis:** busque membros ativos e use **Salvar responsáveis**. O primeiro da lista é o responsável principal; remover todos também limpa o principal. Um responsável inativo existente pode ser removido, mas não adicionado.
+- **Subtarefas:** use **Nova subtarefa**. Ela sempre usa a mesma lista e o mesmo projeto da tarefa principal. Abra uma subtarefa para trabalhar nela e use **Tarefa principal** para voltar.
+- **Horas:** consulte seus próprios apontamentos e use **Lançar horas** com projeto e tarefa preenchidos. O apontamento nasce como rascunho e segue as regras de aprovação e fechamento existentes.
+- **Atividade:** leia e escreva comentários conforme as permissões `techprojects.task_comments.*`. O autor pode editar ou excluir o próprio comentário quando tem a permissão correspondente; o escopo workspace permite moderação. A exclusão é lógica e preserva a auditoria.
+
+Sem permissão de alteração, os campos ficam somente leitura. Cada aba informa carregamento, falha com nova tentativa e estado vazio sem confundir ausência de dados com falha de acesso.

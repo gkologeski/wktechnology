@@ -3767,6 +3767,13 @@
       "when": 1796477537954,
       "tag": "0537_project_reference_private_trigger_acl",
       "breakpoints": true
+    },
+    {
+      "idx": 538,
+      "version": "7",
+      "when": 1796493125017,
+      "tag": "0538_project_task_comments",
+      "breakpoints": true
     }
   ]
 }

@@ -1776,6 +1776,16 @@
     "techprojects.tasks.update.own",
     "techprojects.tasks.update.team",
     "techprojects.tasks.update.workspace",
+    "techprojects.task_comments.view.own",
+    "techprojects.task_comments.view.team",
+    "techprojects.task_comments.view.workspace",
+    "techprojects.task_comments.create.own",
+    "techprojects.task_comments.create.team",
+    "techprojects.task_comments.create.workspace",
+    "techprojects.task_comments.update.own",
+    "techprojects.task_comments.update.workspace",
+    "techprojects.task_comments.delete.own",
+    "techprojects.task_comments.delete.workspace",
     "techprojects.tasks.view.own",
     "techprojects.tasks.view.team",
     "techprojects.tasks.view.workspace",
@@ -2909,6 +2919,36 @@
     "techpeople.member_links.manage.workspace"
   ],
   "additions": {
+    "techprojects.task_comments.view.own": {
+      "migration": "drizzle/migrations/0538_project_task_comments.sql"
+    },
+    "techprojects.task_comments.view.team": {
+      "migration": "drizzle/migrations/0538_project_task_comments.sql"
+    },
+    "techprojects.task_comments.view.workspace": {
+      "migration": "drizzle/migrations/0538_project_task_comments.sql"
+    },
+    "techprojects.task_comments.create.own": {
+      "migration": "drizzle/migrations/0538_project_task_comments.sql"
+    },
+    "techprojects.task_comments.create.team": {
+      "migration": "drizzle/migrations/0538_project_task_comments.sql"
+    },
+    "techprojects.task_comments.create.workspace": {
+      "migration": "drizzle/migrations/0538_project_task_comments.sql"
+    },
+    "techprojects.task_comments.update.own": {
+      "migration": "drizzle/migrations/0538_project_task_comments.sql"
+    },
+"techprojects.task_comments.update.workspace": {
+      "migration": "drizzle/migrations/0538_project_task_comments.sql"
+    },
+    "techprojects.task_comments.delete.own": {
+      "migration": "drizzle/migrations/0538_project_task_comments.sql"
+    },
+    "techprojects.task_comments.delete.workspace": {
+      "migration": "drizzle/migrations/0538_project_task_comments.sql"
+    },
     "system.communication.subscription_types.view.workspace": {
       "migration": "drizzle/migrations/0239_shared_configuration_permissions.sql"
     },

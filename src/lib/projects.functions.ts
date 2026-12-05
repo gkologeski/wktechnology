@@ -46,6 +46,7 @@ function applyTaskFilters<Q>(query: Q, filters?: TaskFilters): Q {
 
 const projectStatusEnum = z.enum(["planning", "active", "on_hold", "done", "cancelled"]);
 const taskStatusEnum = z.enum(["todo", "doing", "review", "done"]);
+const taskPriorityEnum = z.enum(["low", "normal", "high", "urgent"]);
 const milestoneStatusEnum = z.enum(["pending", "in_progress", "done", "cancelled"]);
 const memberRoleEnum = z.enum(["manager", "contributor", "viewer"]);
 const roleEnum = z.enum(["provider", "client"]);
@@ -343,6 +344,7 @@ export const updateTask = createServerFn({ method: "POST" })
             title: z.string().min(1).optional(),
             description: z.string().nullable().optional(),
             status: taskStatusEnum.optional(),
+            priority: taskPriorityEnum.optional(),
             milestone_id: z.string().uuid().nullable().optional(),
             assignee_id: z.string().uuid().nullable().optional(),
             due_at: z.string().nullable().optional(),

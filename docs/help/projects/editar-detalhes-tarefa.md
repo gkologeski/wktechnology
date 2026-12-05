@@ -8,7 +8,7 @@ route_pattern:
 min_permission: 
 audience: internal
 sort_order: 260
-version: 2
+version: 3
 is_published: true
 ---
 
@@ -26,8 +26,9 @@ is_published: true
 
 1. Abra a tarefa na lista ou na grade de tarefas.
 2. Confira as capacidades de alteração antes de editar os campos principais.
-3. Na seção correspondente, adicione tags, inclua ou marque itens de checklist e selecione tarefas para dependências.
-4. Atualize campos personalizados existentes e aguarde a confirmação de cada alteração.
+3. Em **Detalhes**, adicione tags, selecione dependências e atualize campos personalizados existentes. Status personalizado, prioridade, responsáveis, estimativa e prazo usam as ações e permissões da tarefa.
+4. Em **Checklist**, inclua ou marque itens. Em **Subtarefas**, crie entregas menores sempre na mesma lista e projeto da tarefa principal. Em **Atividade**, comente conforme as permissões próprias de comentários.
+5. Aguarde a confirmação de cada alteração. Use tela cheia para ampliar o painel sem salvar ou mudar de rota.
 
 ## Resultado esperado
 

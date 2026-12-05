@@ -1,16 +1,13 @@
-// TechProjects — campos principais da tarefa no painel de detalhes.
-// A edição usa `updateTask` (servidor revalida permissão do cargo e do
-// registro via `assertWorkRecord`); aqui só controlamos a disponibilidade.
+// Campos principais da tarefa; toda gravação passa pelas ações autenticadas existentes.
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -20,8 +17,12 @@ import {
 } from "@/components/ui/select";
 import { IsoDatePicker } from "@/components/iso-date-picker";
 import { useWorkRecordCapability } from "@/components/work-action";
-import { useWorkspaceMembers } from "@/hooks/use-workspace-members";
 import { updateTask } from "@/lib/projects.functions";
+import { getList, moveTaskStatus } from "@/lib/project-hierarchy.functions";
+import { TaskAssigneesField } from "@/components/projects/task-assignees-field";
+import { TASK_QUERY_KEYS } from "@/components/projects/task-query-keys";
+
+export { TASK_QUERY_KEYS } from "@/components/projects/task-query-keys";
 
 export const TASK_STATUS_LABEL: Record<string, string> = {
   todo: "A fazer",
@@ -38,16 +39,20 @@ export const TASK_PRIORITY_LABEL: Record<string, string> = {
 };
 
 type TaskStatus = "todo" | "doing" | "review" | "done";
+type TaskPriority = "low" | "normal" | "high" | "urgent";
 
 export type TaskCoreValues = {
   id: string;
   title: string;
   description?: string | null;
   status?: string | null;
+  custom_status_id?: string | null;
   priority?: string | null;
   assignee_id?: string | null;
+  assignee_ids?: string[] | null;
   due_at?: string | null;
   estimated_hours?: number | string | null;
+  list_id?: string | null;
   projects?: { id: string; name: string } | null;
 };
 
@@ -55,43 +60,59 @@ type Patch = {
   title?: string;
   description?: string | null;
   status?: TaskStatus;
+  priority?: TaskPriority;
   assignee_id?: string | null;
   due_at?: string | null;
   estimated_hours?: number | null;
 };
 
-const NO_ASSIGNEE = "__none__";
-
-/** Invalida todas as telas que mostram tarefas de projetos. */
-export const TASK_QUERY_KEYS = [["project_tasks"], ["project-tasks"], ["project-list"]] as const;
+type CustomStatus = { id: string; name: string; sort_order: number };
 
 export function TaskCoreFields({ task }: { task: TaskCoreValues }) {
   const capability = useWorkRecordCapability("techprojects.tasks", task.id);
   const canEdit = capability.can_update;
   const qc = useQueryClient();
   const updateFn = useServerFn(updateTask);
-  const members = useWorkspaceMembers();
-
+  const moveStatusFn = useServerFn(moveTaskStatus);
+  const getListFn = useServerFn(getList);
   const [title, setTitle] = useState(task.title);
   const [description, setDescription] = useState(task.description ?? "");
   const [hours, setHours] = useState(
     task.estimated_hours == null ? "" : String(task.estimated_hours),
   );
 
+  const listQuery = useQuery({
+    queryKey: ["project-list", task.list_id, "task-core-fields"],
+    queryFn: () => getListFn({ data: { id: task.list_id! } }),
+    enabled: Boolean(task.list_id),
+  });
+  const customStatuses = ((listQuery.data?.statuses ?? []) as CustomStatus[]).sort(
+    (a, b) => a.sort_order - b.sort_order,
+  );
+  const invalidate = () => {
+    TASK_QUERY_KEYS.forEach((key) => void qc.invalidateQueries({ queryKey: [...key] }));
+  };
   const m = useMutation({
     mutationFn: (patch: Patch) => updateFn({ data: { id: task.id, patch } }),
     onSuccess: () => {
       toast.success("Tarefa atualizada");
-      TASK_QUERY_KEYS.forEach((key) => void qc.invalidateQueries({ queryKey: [...key] }));
+      invalidate();
     },
-    onError: (e: Error) => toast.error(e.message || "Não foi possível atualizar a tarefa."),
+    onError: (error: Error) => toast.error(error.message || "Não foi possível atualizar a tarefa."),
+  });
+  const statusMutation = useMutation({
+    mutationFn: (customStatusId: string) =>
+      moveStatusFn({ data: { taskId: task.id, customStatusId } }),
+    onSuccess: () => {
+      toast.success("Status atualizado");
+      invalidate();
+    },
+    onError: (error: Error) => toast.error(error.message),
   });
 
   const save = (patch: Patch) => {
-    if (!canEdit) return;
-    m.mutate(patch);
+    if (canEdit) m.mutate(patch);
   };
-
   const saveTitle = () => {
     const next = title.trim();
     if (!next) {
@@ -101,12 +122,10 @@ export function TaskCoreFields({ task }: { task: TaskCoreValues }) {
     }
     if (next !== task.title) save({ title: next });
   };
-
   const saveDescription = () => {
     const next = description.trim() ? description : null;
     if ((next ?? "") !== (task.description ?? "")) save({ description: next });
   };
-
   const saveHours = () => {
     const raw = hours.trim().replace(",", ".");
     const next = raw === "" ? null : Number(raw);
@@ -128,7 +147,7 @@ export function TaskCoreFields({ task }: { task: TaskCoreValues }) {
         <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Dados da tarefa
         </div>
-        {m.isPending && (
+        {(m.isPending || statusMutation.isPending) && (
           <span className="text-xs text-muted-foreground" role="status">
             Salvando…
           </span>
@@ -149,7 +168,7 @@ export function TaskCoreFields({ task }: { task: TaskCoreValues }) {
           id={fieldId("title")}
           value={title}
           disabled={!canEdit}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(event) => setTitle(event.target.value)}
           onBlur={saveTitle}
         />
       </div>
@@ -157,16 +176,66 @@ export function TaskCoreFields({ task }: { task: TaskCoreValues }) {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor={fieldId("status")}>Status</Label>
+          {customStatuses.length > 0 ? (
+            <Select
+              value={task.custom_status_id ?? ""}
+              disabled={!canEdit || statusMutation.isPending}
+              onValueChange={(value) => {
+                if (value !== task.custom_status_id) statusMutation.mutate(value);
+              }}
+            >
+              <SelectTrigger id={fieldId("status")}>
+                <SelectValue placeholder="Sem status" />
+              </SelectTrigger>
+              <SelectContent>
+                {customStatuses.map((status) => (
+                  <SelectItem key={status.id} value={status.id}>
+                    {status.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <Select
+              value={statusKnown ? (task.status as string) : undefined}
+              disabled={!canEdit || listQuery.isLoading}
+              onValueChange={(value) =>
+                value !== task.status && save({ status: value as TaskStatus })
+              }
+            >
+              <SelectTrigger id={fieldId("status")}>
+                <SelectValue placeholder={listQuery.isLoading ? "Carregando…" : "Sem status"} />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(TASK_STATUS_LABEL).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          {listQuery.isError && (
+            <p className="text-xs text-destructive" role="alert">
+              Não foi possível carregar os status da lista; o status legado continua disponível.
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor={fieldId("priority")}>Prioridade</Label>
           <Select
-            value={statusKnown ? (task.status as string) : undefined}
+            value={task.priority ?? "normal"}
             disabled={!canEdit}
-            onValueChange={(v) => v !== task.status && save({ status: v as TaskStatus })}
+            onValueChange={(value) => {
+              if (value !== task.priority) save({ priority: value as TaskPriority });
+            }}
           >
-            <SelectTrigger id={fieldId("status")}>
-              <SelectValue placeholder="Sem status" />
+            <SelectTrigger id={fieldId("priority")}>
+              <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {Object.entries(TASK_STATUS_LABEL).map(([value, label]) => (
+              {Object.entries(TASK_PRIORITY_LABEL).map(([value, label]) => (
                 <SelectItem key={value} value={value}>
                   {label}
                 </SelectItem>
@@ -175,48 +244,7 @@ export function TaskCoreFields({ task }: { task: TaskCoreValues }) {
           </Select>
         </div>
 
-        <div className="space-y-1.5">
-          <span className="text-sm font-medium leading-none">Prioridade</span>
-          <div className="flex h-10 items-center">
-            <Badge variant="outline">
-              {TASK_PRIORITY_LABEL[task.priority ?? ""] ?? "Não definida"}
-            </Badge>
-          </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor={fieldId("assignee")}>Responsável</Label>
-          <Select
-            value={task.assignee_id ?? NO_ASSIGNEE}
-            disabled={!canEdit || members.isLoading}
-            onValueChange={(v) => {
-              const next = v === NO_ASSIGNEE ? null : v;
-              if (next !== (task.assignee_id ?? null)) save({ assignee_id: next });
-            }}
-          >
-            <SelectTrigger id={fieldId("assignee")}>
-              <SelectValue placeholder={members.isLoading ? "Carregando…" : "Sem responsável"} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NO_ASSIGNEE}>Sem responsável</SelectItem>
-              {task.assignee_id && !members.data?.some((x) => x.user_id === task.assignee_id) && (
-                <SelectItem value={task.assignee_id}>
-                  {members.nameFor(task.assignee_id)} (inativo)
-                </SelectItem>
-              )}
-              {(members.data ?? []).map((x) => (
-                <SelectItem key={x.user_id} value={x.user_id}>
-                  {x.full_name?.trim() || "Sem nome"}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {members.isError && (
-            <p className="text-xs text-destructive" role="alert">
-              Não foi possível carregar os membros.
-            </p>
-          )}
-        </div>
+        <TaskAssigneesField task={task} disabled={!canEdit || !capability.can_assign} />
 
         <div className="space-y-1.5">
           <Label htmlFor={fieldId("hours")}>Horas estimadas</Label>
@@ -226,7 +254,7 @@ export function TaskCoreFields({ task }: { task: TaskCoreValues }) {
             value={hours}
             disabled={!canEdit}
             placeholder="—"
-            onChange={(e) => setHours(e.target.value)}
+            onChange={(event) => setHours(event.target.value)}
             onBlur={saveHours}
           />
         </div>
@@ -238,7 +266,7 @@ export function TaskCoreFields({ task }: { task: TaskCoreValues }) {
             ariaLabel="Prazo"
             value={task.due_at ?? null}
             disabled={!canEdit}
-            onChange={(v) => v !== (task.due_at ?? null) && save({ due_at: v })}
+            onChange={(value) => value !== (task.due_at ?? null) && save({ due_at: value })}
           />
         </div>
       </div>
@@ -251,7 +279,7 @@ export function TaskCoreFields({ task }: { task: TaskCoreValues }) {
           value={description}
           disabled={!canEdit}
           placeholder="Sem descrição"
-          onChange={(e) => setDescription(e.target.value)}
+          onChange={(event) => setDescription(event.target.value)}
           onBlur={saveDescription}
         />
       </div>

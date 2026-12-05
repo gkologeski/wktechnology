@@ -36,12 +36,14 @@ export function CreateProjectTaskDialog({
   onOpenChange,
   fixedListId,
   fixedStatuses,
+  parentTaskId,
   onCreated,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   fixedListId?: string;
   fixedStatuses?: TaskStatus[];
+  parentTaskId?: string;
   onCreated?: () => void;
 }) {
   const [title, setTitle] = useState("");
@@ -118,6 +120,7 @@ export function CreateProjectTaskDialog({
           title: title.trim(),
           priority,
           customStatusId: statusId || null,
+          parentTaskId: parentTaskId ?? null,
         },
       }),
     onSuccess: () => {
@@ -134,9 +137,11 @@ export function CreateProjectTaskDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Nova tarefa</DialogTitle>
+          <DialogTitle>{parentTaskId ? "Nova subtarefa" : "Nova tarefa"}</DialogTitle>
           <DialogDescription>
-            Escolha uma lista vinculada a um projeto e descreva o trabalho.
+            {parentTaskId
+              ? "A subtarefa usa a mesma lista e o mesmo projeto da tarefa principal."
+              : "Escolha uma lista vinculada a um projeto e descreva o trabalho."}
           </DialogDescription>
         </DialogHeader>
         {!allowed ? (
@@ -234,7 +239,7 @@ export function CreateProjectTaskDialog({
             disabled={!allowed || !title.trim() || !selectedListId || mutation.isPending}
             onClick={() => mutation.mutate()}
           >
-            {mutation.isPending ? "Criando…" : "Criar tarefa"}
+            {mutation.isPending ? "Criando…" : parentTaskId ? "Criar subtarefa" : "Criar tarefa"}
           </Button>
         </DialogFooter>
       </DialogContent>

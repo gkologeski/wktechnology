@@ -64,6 +64,7 @@ export const listTimeEntries = createServerFn({ method: "POST" })
         to: isoDate,
         userId: z.string().uuid().optional(),
         projectId: z.string().uuid().optional(),
+        taskId: z.string().uuid().optional(),
         status: z.string().optional(),
       })
       .parse(i),
@@ -80,6 +81,7 @@ export const listTimeEntries = createServerFn({ method: "POST" })
       .order("start_time", { ascending: true, nullsFirst: false })
       .limit(1000);
     if (data.projectId) q = q.eq("project_id", data.projectId);
+    if (data.taskId) q = q.eq("task_id", data.taskId);
     if (data.status) q = q.eq("status", data.status);
     const { data: rows, error } = await q;
     if (error) throw new Error(error.message);

@@ -1,13 +1,30 @@
 import { useWorkRecordCapability } from "@/components/work-action";
-// Sprint D — Sheet de detalhes de uma tarefa de projeto.
-// Expõe checklist, dependências e tags (múltiplos assignees ainda são geridos via campo assignee_id).
-import { useState } from "react";
+// Painel completo da tarefa, preservando campos, tags, checklist e dependências existentes.
+import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Plus, Trash2, X, ListChecks, Link2, Tag as TagIcon, Loader2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Maximize2,
+  Minimize2,
+  Plus,
+  Trash2,
+  X,
+  ListChecks,
+  Link2,
+  Tag as TagIcon,
+  Loader2,
+} from "lucide-react";
 import { toast } from "sonner";
 
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -38,10 +55,23 @@ import {
 } from "@/lib/project-list-extras.functions";
 
 import { IsoDatePicker } from "@/components/iso-date-picker";
-import { TaskCoreFields, type TaskCoreValues } from "@/components/projects/task-core-fields";
-type TaskLite = Omit<TaskCoreValues, "projects"> & {
+import {
+  TaskCoreFields,
+  TASK_STATUS_LABEL,
+  type TaskCoreValues,
+} from "@/components/projects/task-core-fields";
+import { TaskSubtasksSection } from "@/components/projects/task-subtasks-section";
+import { TaskCommentsSection } from "@/components/projects/task-comments-section";
+import { TaskHoursSection } from "@/components/projects/task-hours-section";
+import { useWorkspaceMembers } from "@/hooks/use-workspace-members";
+import { formatCompactDate } from "@/lib/format/compact-date";
+import { cn } from "@/lib/utils";
+
+export type TaskLite = Omit<TaskCoreValues, "projects"> & {
   project_id?: string | null;
-  list_id?: string | null;
+  parent_task_id?: string | null;
+  created_at?: string;
+  updated_at?: string;
   tags?: string[];
   custom_field_values?: Record<string, any> | null;
   projects?: { id: string; name: string } | null;
@@ -51,61 +81,136 @@ export function TaskDetailsSheet({
   task,
   open,
   onOpenChange,
-  showCoreFields = false,
+  showCoreFields = true,
   revalidating = false,
 }: {
   task: TaskLite | null;
   open: boolean;
   onOpenChange: (v: boolean) => void;
-  /** Status/responsável/prazo/horas/descrição — telas sem status customizado. */
   showCoreFields?: boolean;
   revalidating?: boolean;
 }) {
-  const capability = useWorkRecordCapability("techprojects.tasks", task?.id ?? "");
-  if (!task) return null;
+  const [activeTask, setActiveTask] = useState<TaskLite | null>(task);
+  const [fullScreen, setFullScreen] = useState(false);
+  const members = useWorkspaceMembers();
+  useEffect(() => setActiveTask(task), [task]);
+  const capability = useWorkRecordCapability("techprojects.tasks", activeTask?.id ?? "");
+  if (!task || !activeTask) return null;
+  const isSubtask = activeTask.id !== task.id;
+  const assigneeIds = Array.from(
+    new Set([activeTask.assignee_id, ...(activeTask.assignee_ids ?? [])].filter(Boolean)),
+  ) as string[];
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="w-full sm:max-w-lg overflow-y-auto"
+        className={cn(
+          "w-full overflow-y-auto p-5 sm:p-6",
+          fullScreen ? "sm:w-[96vw] sm:max-w-[1100px]" : "sm:max-w-2xl",
+        )}
         aria-busy={revalidating}
       >
-        <SheetHeader>
-          <SheetTitle className="text-base">
-            {revalidating ? "Conferindo acesso à tarefa…" : task.title}
-          </SheetTitle>
-        </SheetHeader>
-        <fieldset
-          className="contents"
-          disabled={revalidating || !capability.can_update}
-          hidden={revalidating}
-          inert={revalidating || undefined}
-          style={revalidating ? { display: "none" } : undefined}
-        >
-          <div className="mt-4 space-y-6">
-            {showCoreFields && (
-              <>
-                <TaskCoreFields key={task.id} task={task} />
-                <Separator />
-              </>
-            )}
-            <TagsSection task={task} />
-            {task.list_id && (
-              <>
-                <Separator />
-                <CustomFieldsSection
-                  taskId={task.id}
-                  listId={task.list_id}
-                  initialValues={task.custom_field_values ?? {}}
-                />
-              </>
-            )}
-            <Separator />
-            <ChecklistSection taskId={task.id} />
-            <Separator />
-            <DependenciesSection task={task} />
+        <SheetHeader className="space-y-3 pr-8 text-left">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              {isSubtask && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="-ml-2 mb-2 h-7 px-2 text-xs"
+                  onClick={() => setActiveTask(task)}
+                >
+                  <ArrowLeft className="mr-1 h-3.5 w-3.5" /> Tarefa principal
+                </Button>
+              )}
+              <SheetTitle className="break-words text-xl leading-tight">
+                {revalidating ? "Conferindo acesso à tarefa…" : activeTask.title}
+              </SheetTitle>
+              <SheetDescription className="sr-only">
+                Detalhes, subtarefas, checklist, horas e comentários da tarefa.
+              </SheetDescription>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="shrink-0"
+              aria-label={fullScreen ? "Reduzir painel da tarefa" : "Abrir tarefa em tela cheia"}
+              title={fullScreen ? "Reduzir painel" : "Tela cheia"}
+              onClick={() => setFullScreen((value) => !value)}
+            >
+              {fullScreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+            </Button>
           </div>
-        </fieldset>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+            <Badge variant="outline">
+              {TASK_STATUS_LABEL[activeTask.status ?? ""] ?? activeTask.status ?? "Sem status"}
+            </Badge>
+            <span>
+              {assigneeIds.length
+                ? assigneeIds.map((id) => members.nameFor(id)).join(", ")
+                : "Sem responsável"}
+            </span>
+            {activeTask.due_at && <span>Prazo: {formatCompactDate(activeTask.due_at)}</span>}
+          </div>
+        </SheetHeader>
+
+        {revalidating ? (
+          <div className="mt-6 space-y-3" role="status" aria-label="Conferindo acesso à tarefa">
+            {[0, 1, 2].map((item) => (
+              <div key={item} className="h-16 animate-pulse rounded-lg bg-muted" />
+            ))}
+          </div>
+        ) : (
+          <Tabs key={activeTask.id} defaultValue="details" className="mt-5">
+            <TabsList className="flex h-auto flex-wrap justify-start" aria-label="Seções da tarefa">
+              <TabsTrigger value="details">Detalhes</TabsTrigger>
+              <TabsTrigger value="subtasks">Subtarefas</TabsTrigger>
+              <TabsTrigger value="checklist">Checklist</TabsTrigger>
+              <TabsTrigger value="hours">Horas</TabsTrigger>
+              <TabsTrigger value="activity">Atividade</TabsTrigger>
+            </TabsList>
+            <TabsContent value="details" className="mt-5">
+              <fieldset className="contents" disabled={!capability.can_update}>
+                <div className="space-y-6">
+                  {showCoreFields && (
+                    <>
+                      <TaskCoreFields key={activeTask.id} task={activeTask} />
+                      <Separator />
+                    </>
+                  )}
+                  <TagsSection task={activeTask} />
+                  {activeTask.list_id && (
+                    <>
+                      <Separator />
+                      <CustomFieldsSection
+                        taskId={activeTask.id}
+                        listId={activeTask.list_id}
+                        initialValues={activeTask.custom_field_values ?? {}}
+                      />
+                    </>
+                  )}
+                  <Separator />
+                  <DependenciesSection task={activeTask} />
+                </div>
+              </fieldset>
+            </TabsContent>
+            <TabsContent value="subtasks" className="mt-5">
+              <TaskSubtasksSection task={activeTask} onOpenTask={setActiveTask} />
+            </TabsContent>
+            <TabsContent value="checklist" className="mt-5">
+              <fieldset className="contents" disabled={!capability.can_update}>
+                <ChecklistSection taskId={activeTask.id} />
+              </fieldset>
+            </TabsContent>
+            <TabsContent value="hours" className="mt-5">
+              <TaskHoursSection task={activeTask} />
+            </TabsContent>
+            <TabsContent value="activity" className="mt-5">
+              <TaskCommentsSection taskId={activeTask.id} />
+            </TabsContent>
+          </Tabs>
+        )}
       </SheetContent>
     </Sheet>
   );

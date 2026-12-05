@@ -8,7 +8,7 @@ route_pattern: /projects/tasks
 min_permission: techprojects.tasks.view.own
 audience: internal
 sort_order: 180
-version: 4
+version: 5
 is_published: true
 ---
 
@@ -26,8 +26,9 @@ is_published: true
 
 1. Abra Projetos > Tarefas.
 2. Busque por título e filtre o responsável. Revise a grade e abra a tarefa desejada.
-3. Na ficha lateral, confira campos principais, tags, checklist, dependências e campos personalizados da lista, quando existentes.
-4. Faça a alteração permitida e aguarde a confirmação antes de fechar.
+3. Na ficha lateral, use as abas **Detalhes**, **Subtarefas**, **Checklist**, **Horas** e **Atividade**. Amplie com o botão de tela cheia quando precisar.
+4. Edite campos, tags, dependências e campos personalizados; adicione subtarefas na mesma lista e projeto, escolha vários responsáveis ativos ou comente conforme as permissões específicas. Em Horas, o lançamento já traz projeto e tarefa preenchidos e continua sujeito ao fluxo de rascunho e aprovação.
+5. Faça a alteração permitida e aguarde a confirmação antes de fechar.
 
 ## Resultado esperado
 
