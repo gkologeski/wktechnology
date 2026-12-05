@@ -42,8 +42,6 @@ export const Route = createFileRoute("/_authenticated")({
   component: AuthenticatedLayout,
 });
 
-const showTimer = false; // TimerWidget oculto temporariamente; reativar futuramente.
-
 const ADMIN_ONLY = [
   "/settings/roles",
   "/settings/teams",
@@ -186,6 +184,9 @@ function AuthenticatedLayout() {
                 <SidebarTrigger className="shrink-0" />
                 <ModuleSwitcher className="min-w-0 shrink" />
                 <GlobalSearchTrigger />
+                {!blocked && canAccessModule("projects") && isLicensed("projects") && (
+                  <TimerWidget />
+                )}
                 <div className="flex-1" />
                 <div className="flex shrink-0 items-center gap-1">
                   <ViewAsSwitcher />
@@ -253,7 +254,6 @@ function AuthenticatedLayout() {
           <BugReportButton />
           <ChatTrigger />
           <SideDock />
-          {showTimer && <TimerWidget />}
           <GlobalSearch />
         </SidebarProvider>
       </ActivityWindows>

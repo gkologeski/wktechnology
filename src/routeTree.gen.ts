@@ -173,6 +173,7 @@ import { Route as AuthenticatedPeoplePsychosocialRouteImport } from './routes/_a
 import { Route as AuthenticatedProjectsIndexRouteImport } from './routes/_authenticated/projects.index'
 import { Route as AuthenticatedProjectsIdRouteImport } from './routes/_authenticated/projects.$id'
 import { Route as AuthenticatedProjectsDashboardRouteImport } from './routes/_authenticated/projects.dashboard'
+import { Route as AuthenticatedProjectsHoursRouteImport } from './routes/_authenticated/projects.hours'
 import { Route as AuthenticatedProjectsHoursReviewRouteImport } from './routes/_authenticated/projects.hours-review'
 import { Route as AuthenticatedProjectsMyHoursRouteImport } from './routes/_authenticated/projects.my-hours'
 import { Route as AuthenticatedProjectsMyWorkRouteImport } from './routes/_authenticated/projects.my-work'
@@ -1359,6 +1360,12 @@ const AuthenticatedProjectsDashboardRoute =
   AuthenticatedProjectsDashboardRouteImport.update({
     id: '/projects/dashboard',
     path: '/projects/dashboard',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedProjectsHoursRoute =
+  AuthenticatedProjectsHoursRouteImport.update({
+    id: '/projects/hours',
+    path: '/projects/hours',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedProjectsHoursReviewRoute =
@@ -3157,6 +3164,7 @@ export interface FileRoutesByFullPath {
   '/people/psychosocial': typeof AuthenticatedPeoplePsychosocialRoute
   '/projects/$id': typeof AuthenticatedProjectsIdRoute
   '/projects/dashboard': typeof AuthenticatedProjectsDashboardRoute
+  '/projects/hours': typeof AuthenticatedProjectsHoursRoute
   '/projects/hours-review': typeof AuthenticatedProjectsHoursReviewRoute
   '/projects/my-hours': typeof AuthenticatedProjectsMyHoursRoute
   '/projects/my-work': typeof AuthenticatedProjectsMyWorkRoute
@@ -3598,6 +3606,7 @@ export interface FileRoutesByTo {
   '/people/psychosocial': typeof AuthenticatedPeoplePsychosocialRoute
   '/projects/$id': typeof AuthenticatedProjectsIdRoute
   '/projects/dashboard': typeof AuthenticatedProjectsDashboardRoute
+  '/projects/hours': typeof AuthenticatedProjectsHoursRoute
   '/projects/hours-review': typeof AuthenticatedProjectsHoursReviewRoute
   '/projects/my-hours': typeof AuthenticatedProjectsMyHoursRoute
   '/projects/my-work': typeof AuthenticatedProjectsMyWorkRoute
@@ -4045,6 +4054,7 @@ export interface FileRoutesById {
   '/_authenticated/people/psychosocial': typeof AuthenticatedPeoplePsychosocialRoute
   '/_authenticated/projects/$id': typeof AuthenticatedProjectsIdRoute
   '/_authenticated/projects/dashboard': typeof AuthenticatedProjectsDashboardRoute
+  '/_authenticated/projects/hours': typeof AuthenticatedProjectsHoursRoute
   '/_authenticated/projects/hours-review': typeof AuthenticatedProjectsHoursReviewRoute
   '/_authenticated/projects/my-hours': typeof AuthenticatedProjectsMyHoursRoute
   '/_authenticated/projects/my-work': typeof AuthenticatedProjectsMyWorkRoute
@@ -4493,6 +4503,7 @@ export interface FileRouteTypes {
     | '/people/psychosocial'
     | '/projects/$id'
     | '/projects/dashboard'
+    | '/projects/hours'
     | '/projects/hours-review'
     | '/projects/my-hours'
     | '/projects/my-work'
@@ -4934,6 +4945,7 @@ export interface FileRouteTypes {
     | '/people/psychosocial'
     | '/projects/$id'
     | '/projects/dashboard'
+    | '/projects/hours'
     | '/projects/hours-review'
     | '/projects/my-hours'
     | '/projects/my-work'
@@ -5380,6 +5392,7 @@ export interface FileRouteTypes {
     | '/_authenticated/people/psychosocial'
     | '/_authenticated/projects/$id'
     | '/_authenticated/projects/dashboard'
+    | '/_authenticated/projects/hours'
     | '/_authenticated/projects/hours-review'
     | '/_authenticated/projects/my-hours'
     | '/_authenticated/projects/my-work'
@@ -6969,6 +6982,13 @@ declare module '@tanstack/react-router' {
       path: '/projects/dashboard'
       fullPath: '/projects/dashboard'
       preLoaderRoute: typeof AuthenticatedProjectsDashboardRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/projects/hours': {
+      id: '/_authenticated/projects/hours'
+      path: '/projects/hours'
+      fullPath: '/projects/hours'
+      preLoaderRoute: typeof AuthenticatedProjectsHoursRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/projects/hours-review': {
@@ -9533,6 +9553,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedPeoplePsychosocialRoute: typeof AuthenticatedPeoplePsychosocialRoute
   AuthenticatedProjectsIdRoute: typeof AuthenticatedProjectsIdRoute
   AuthenticatedProjectsDashboardRoute: typeof AuthenticatedProjectsDashboardRoute
+  AuthenticatedProjectsHoursRoute: typeof AuthenticatedProjectsHoursRoute
   AuthenticatedProjectsHoursReviewRoute: typeof AuthenticatedProjectsHoursReviewRoute
   AuthenticatedProjectsMyHoursRoute: typeof AuthenticatedProjectsMyHoursRoute
   AuthenticatedProjectsMyWorkRoute: typeof AuthenticatedProjectsMyWorkRoute
@@ -9714,6 +9735,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedPeoplePsychosocialRoute: AuthenticatedPeoplePsychosocialRoute,
   AuthenticatedProjectsIdRoute: AuthenticatedProjectsIdRoute,
   AuthenticatedProjectsDashboardRoute: AuthenticatedProjectsDashboardRoute,
+  AuthenticatedProjectsHoursRoute: AuthenticatedProjectsHoursRoute,
   AuthenticatedProjectsHoursReviewRoute: AuthenticatedProjectsHoursReviewRoute,
   AuthenticatedProjectsMyHoursRoute: AuthenticatedProjectsMyHoursRoute,
   AuthenticatedProjectsMyWorkRoute: AuthenticatedProjectsMyWorkRoute,

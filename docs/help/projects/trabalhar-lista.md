@@ -8,7 +8,7 @@ route_pattern: /projects/lists/$id
 min_permission: techprojects.spaces.view.team
 audience: internal
 sort_order: 40
-version: 6
+version: 7
 is_published: true
 ---
 
@@ -81,3 +81,13 @@ A tarefa abre em um painel com **Detalhes**, **Subtarefas**, **Checklist**, **Ho
 - **Atividade:** leia e escreva comentários conforme as permissões `techprojects.task_comments.*`. O autor pode editar ou excluir o próprio comentário quando tem a permissão correspondente; o escopo workspace permite moderação. A exclusão é lógica e preserva a auditoria.
 
 Sem permissão de alteração, os campos ficam somente leitura. Cada aba informa carregamento, falha com nova tentativa e estado vazio sem confundir ausência de dados com falha de acesso.
+
+## Lista agrupada e edição rápida
+
+Use **Lista** para agrupar tarefas por status ou **Tabela** para consultar todas as linhas. A preferência é salva por usuário, workspace e lista; o endereço também conserva a visualização. Quadro, Calendário, Linha do tempo e Carga continuam disponíveis.
+
+Em cada grupo, digite um título em **Adicionar tarefa** e pressione Enter. Escape limpa o rascunho. A criação usa o projeto vinculado e o status do grupo; sem projeto, permanece bloqueada. Os grupos podem ser recolhidos.
+
+Edite título, prazo, prioridade e estimativa na linha. Título e estimativa salvam ao sair do campo; valor vazio limpa a estimativa. Status usa os estados da lista e mantém a situação legada consistente. Clique nos responsáveis, selecione membros ativos e confirme **Salvar responsáveis**. As ações dependem da capacidade do registro e são confirmadas no servidor.
+
+Use o botão de abrir tarefa para o painel completo; **Iniciar cronômetro nesta tarefa** preenche projeto e atividade. O cronômetro do cabeçalho permite pausar, retomar e finalizar em rascunho.

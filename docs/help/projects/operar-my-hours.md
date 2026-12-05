@@ -8,7 +8,7 @@ route_pattern: /projects/my-hours
 min_permission: techprojects.time_entries.view.own
 audience: internal
 sort_order: 50
-version: 2
+version: 3
 is_published: true
 ---
 # Registrar e acompanhar minhas horas
@@ -45,3 +45,9 @@ Duração manual: mínimo de 1 minuto e máximo de 24 horas. No intervalo, térm
 - [Erros comuns](/ajuda/projects/erros-comuns)
 
 ![Tela: Registrar e acompanhar minhas horas](/help-media/projects/operar-my-hours.webp)
+
+## Área unificada de horas e cronômetro
+
+O menu **Horas** abre `/projects/hours`, com **Minhas horas**, **Timesheet** e **Revisão de horas**, conforme acesso. Os endereços antigos continuam válidos e apresentam a mesma área. Envio, cópia, aprovação, devolução e fechamento mantêm suas regras e prévias.
+
+No cabeçalho, abra o cronômetro ou inicie diretamente em uma tarefa. A sessão fica no servidor e continua depois de recarregar ou mudar de tela. Há apenas uma sessão ativa por profissional e workspace. Pausas pagas e não pagas, retomada e troca de atividade permanecem disponíveis. **Finalizar** cria apontamentos em **Rascunho**; pausar não aprova nem envia horas. Descartar exige confirmação e não grava horas. Uma falha informa que a operação não foi confirmada.

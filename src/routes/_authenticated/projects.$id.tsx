@@ -44,6 +44,11 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TaskDetailsSheet } from "@/components/projects/task-details-sheet";
+import { ProjectListsSection } from "@/components/projects/project-lists-section";
+import { ProjectDeliveryContent } from "@/components/projects/project-delivery-content";
+import { ProjectFinanceContent } from "@/components/projects/project-finance-content";
+import { ProjectGovernanceContent } from "@/components/projects/project-governance-content";
+import { TaskTimerButton } from "@/components/projects/task-timer-button";
 import {
   getProject,
   updateProject,
@@ -78,11 +83,19 @@ import { useAuth } from "@/lib/auth";
 export const Route = createFileRoute("/_authenticated/projects/$id")({
   validateSearch: (
     search: Record<string, unknown>,
-  ): { tab?: "tasks" | "milestones" | "timesheet" | "members"; milestoneId?: string } => ({
+  ): {
+    tab?: "overview" | "tasks" | "milestones" | "timesheet" | "members" | "financial" | "links";
+    milestoneId?: string;
+  } => ({
     tab:
-      search.tab === "milestones" || search.tab === "timesheet" || search.tab === "members"
+      search.tab === "tasks" ||
+      search.tab === "milestones" ||
+      search.tab === "timesheet" ||
+      search.tab === "members" ||
+      search.tab === "financial" ||
+      search.tab === "links"
         ? search.tab
-        : "tasks",
+        : "overview",
     milestoneId:
       typeof search.milestoneId === "string" &&
       /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
@@ -90,6 +103,22 @@ export const Route = createFileRoute("/_authenticated/projects/$id")({
       )
         ? search.milestoneId
         : undefined,
+  }),
+  head: () => ({
+    meta: [
+      { title: "Ficha do projeto — TechProjects" },
+      {
+        name: "description",
+        content: "Visão geral, listas, tarefas, horas, entregas e vínculos do projeto.",
+      },
+      { property: "og:title", content: "Ficha do projeto — TechProjects" },
+      {
+        property: "og:description",
+        content: "Operação do projeto em abas, respeitando permissões comerciais e financeiras.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
   }),
   component: WorkDetailAccess,
 });
@@ -111,7 +140,7 @@ const TASK_COLUMNS = [
 
 function ProjectDetailPage({ userId, workspaceId }: { userId: string; workspaceId: string }) {
   const { id } = Route.useParams();
-  const { tab = "tasks" } = Route.useSearch();
+  const { tab = "overview" } = Route.useSearch();
   const navigate = Route.useNavigate();
   const qc = useQueryClient();
   const get = useServerFn(getProject);
@@ -140,7 +169,7 @@ function ProjectDetailPage({ userId, workspaceId }: { userId: string; workspaceI
   const { data: financials, isError: financialsError } = useQuery({
     queryKey: ["project-financials", id, userId, workspaceId],
     queryFn: () => fin({ data: { projectId: id } }),
-    enabled: permissions.can("techprojects.profitability.view.workspace"),
+    enabled: tab === "overview" && permissions.can("techprojects.profitability.view.workspace"),
   });
 
   if (!project && projectQuery.isFetching)
@@ -228,25 +257,6 @@ function ProjectDetailPage({ userId, workspaceId }: { userId: string; workspaceI
           }
         />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-          <MetricTile
-            label="Horas apontadas"
-            value={
-              !permissions.can("techprojects.profitability.view.workspace")
-                ? "Sem acesso"
-                : financialsError
-                  ? "Indisponível"
-                  : financials
-                    ? `${financials.loggedHours.toFixed(1)}h`
-                    : "…"
-            }
-          />
-          <ProjectProfitabilityTiles
-            projectId={id}
-            currency={p.contracts?.currency ?? p.services?.currency ?? "BRL"}
-          />
-        </div>
-
         <div className="rounded-lg border bg-card p-4 space-y-2">
           <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">Progresso informado</span>
@@ -287,10 +297,6 @@ function ProjectDetailPage({ userId, workspaceId }: { userId: string; workspaceI
           </div>
         </div>
 
-        <ProjectReferencesButton project={p} />
-        <ProjectOriginCard projectId={id} />
-        <ProjectPurchaseAllocationsCard projectId={id} />
-
         <Tabs
           className="min-w-0 w-full"
           value={tab}
@@ -299,18 +305,65 @@ function ProjectDetailPage({ userId, workspaceId }: { userId: string; workspaceI
               to: ".",
               search: (previous) => ({
                 ...previous,
-                tab: value as "tasks" | "milestones" | "timesheet" | "members",
+                tab: value as
+                  | "overview"
+                  | "tasks"
+                  | "milestones"
+                  | "timesheet"
+                  | "members"
+                  | "financial"
+                  | "links",
               }),
             })
           }
         >
-          <TabsList className="h-auto max-w-full flex-wrap">
-            <TabsTrigger value="tasks">Tarefas</TabsTrigger>
-            <TabsTrigger value="milestones">Marcos</TabsTrigger>
-            <TabsTrigger value="timesheet">Timesheet</TabsTrigger>
-            <TabsTrigger value="members">Membros</TabsTrigger>
+          <TabsList
+            className="sticky top-0 z-10 h-auto max-w-full flex-wrap justify-start bg-background"
+            aria-label="Seções do projeto"
+          >
+            <TabsTrigger value="overview">Visão geral</TabsTrigger>
+            <TabsTrigger value="tasks">Listas e tarefas</TabsTrigger>
+            <TabsTrigger value="timesheet">Horas</TabsTrigger>
+            <TabsTrigger value="milestones">Entrega e marcos</TabsTrigger>
+            {permissions.canAny([
+              "techprojects.profitability.view.workspace",
+              "techprojects.measurements.view.workspace",
+            ]) && <TabsTrigger value="financial">Financeiro</TabsTrigger>}
+            <TabsTrigger value="links">Vínculos comerciais</TabsTrigger>
+            <TabsTrigger value="members">Equipe</TabsTrigger>
           </TabsList>
-          <TabsContent value="tasks" className="mt-4">
+          <TabsContent value="overview" className="mt-4 space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+              <MetricTile
+                label="Horas apontadas"
+                value={
+                  !permissions.can("techprojects.profitability.view.workspace")
+                    ? "Sem acesso"
+                    : financialsError
+                      ? "Indisponível"
+                      : financials
+                        ? `${financials.loggedHours.toFixed(1)}h`
+                        : "…"
+                }
+              />
+              <ProjectProfitabilityTiles
+                projectId={id}
+                currency={p.contracts?.currency ?? p.services?.currency ?? "BRL"}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <h2 className="text-sm font-semibold">Descrição</h2>
+              <p className="whitespace-pre-wrap text-sm text-muted-foreground">
+                {p.description || "Sem descrição cadastrada."}
+              </p>
+            </div>
+            <WorkScreenAccess resources={["techprojects.members"]}>
+              <MembersPanel projectId={id} />
+            </WorkScreenAccess>
+          </TabsContent>
+          <TabsContent value="tasks" className="mt-4 space-y-5">
+            <ProjectListsSection projectId={id} />
             <WorkScreenAccess resources={["techprojects.tasks"]}>
               <TasksKanban
                 projectId={id}
@@ -319,13 +372,23 @@ function ProjectDetailPage({ userId, workspaceId }: { userId: string; workspaceI
               />
             </WorkScreenAccess>
           </TabsContent>
-          <TabsContent value="milestones" className="mt-4">
+          <TabsContent value="milestones" className="mt-4 space-y-5">
+            <ProjectDeliveryContent projectId={id} />
             <WorkScreenAccess resources={["techprojects.milestones"]}>
               <MilestonesPanel projectId={id} revalidating={revalidating} />
             </WorkScreenAccess>
           </TabsContent>
-          <TabsContent value="timesheet" className="mt-4">
+          <TabsContent value="timesheet" className="mt-4 space-y-5">
             <TimesheetPanel projectId={id} />
+            <ProjectGovernanceContent projectId={id} />
+          </TabsContent>
+          <TabsContent value="financial" className="mt-4">
+            <ProjectFinanceContent projectId={id} />
+          </TabsContent>
+          <TabsContent value="links" className="mt-4 space-y-5">
+            <ProjectReferencesButton project={p} />
+            <ProjectOriginCard projectId={id} />
+            <ProjectPurchaseAllocationsCard projectId={id} />
           </TabsContent>
           <TabsContent value="members" className="mt-4">
             <WorkScreenAccess resources={["techprojects.members"]}>
@@ -487,6 +550,7 @@ function TasksKanban({
                     >
                       {t.title}
                     </button>
+                    <TaskTimerButton task={t} compact />
                     <button
                       type="button"
                       aria-label={`Remover tarefa ${t.title}`}

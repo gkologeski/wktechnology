@@ -613,4 +613,8 @@ Pendências preservadas: C1 (68 sugestões, divergência Clockify 12 pessoas, 40
   - [x] Reorganizar painel em Detalhes, Subtarefas, Checklist, Horas e Atividade, com tela cheia, correção de interação ao confirmar exclusão no painel e estados completos.
   - [x] Atualizar Ajuda/catálogo (258/258), contratos de permissões (`permissions:check` 0 findings), testes unitários e validar gravações ponta a ponta via Playwright em conta e workspace temporários isolados (limpos após validação), sem publicação.
 - [ ] Fase 2 — publicação e aplicação editorial da Ajuda no app aguardam revisão/autorização do usuário.
-- [ ] Fases 3 e 4 — horas sem atrito e tela do projeto (aguardam aprovação/aprovação de escopo posterior).
+- [ ] Refino de listas — agrupamento por status, criação e edição inline (aprovado em 05/12/2026).
+- [ ] Seletor unificado — Lista, Quadro, Calendário e Tabela, mantendo Linha do tempo e Carga; preferência por usuário.
+- [ ] Fase 3 — cronômetro global persistente e área unificada de Horas, preservando rotas e regras.
+- [ ] Fase 4 — ficha do projeto com abas Visão geral, Listas e tarefas, Horas, Entrega, Financeiro e Vínculos.
+- [ ] Entrega — Ajuda, contratos de acesso, regressões, gravações isoladas no navegador, revisão e commit; sem publicação.

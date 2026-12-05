@@ -24,9 +24,11 @@ import { TASK_QUERY_KEYS } from "@/components/projects/task-query-keys";
 export function TaskAssigneesField({
   task,
   disabled = false,
+  compact = false,
 }: {
   task: { id: string; assignee_id?: string | null; assignee_ids?: string[] | null };
   disabled?: boolean;
+  compact?: boolean;
 }) {
   const members = useWorkspaceMembers();
   const capability = useWorkRecordCapability("techprojects.tasks", task.id);
@@ -74,8 +76,16 @@ export function TaskAssigneesField({
 
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={`task-${task.id}-assignees`}>Responsáveis</Label>
-      <DropdownMenu open={open} onOpenChange={setOpen}>
+      <Label className={compact ? "sr-only" : undefined} htmlFor={`task-${task.id}-assignees`}>
+        Responsáveis
+      </Label>
+      <DropdownMenu
+        open={open}
+        onOpenChange={(value) => {
+          if (value) setSelected(initialIds);
+          setOpen(value);
+        }}
+      >
         <DropdownMenuTrigger asChild>
           <Button
             id={`task-${task.id}-assignees`}
@@ -94,7 +104,13 @@ export function TaskAssigneesField({
                   </Avatar>
                 ))}
               </span>
-              <span className="truncate">{summary}</span>
+              <span className="truncate">
+                {open
+                  ? summary
+                  : initialIds.length
+                    ? initialIds.map((id) => members.nameFor(id)).join(", ")
+                    : "Sem responsável"}
+              </span>
             </span>
             {mutation.isPending ? (
               <Loader2 className="h-4 w-4 shrink-0 animate-spin" />

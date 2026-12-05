@@ -38,6 +38,9 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { cn } from "@/lib/utils";
+import { usePermissions } from "@/lib/access-control/use-permissions";
+import { useAuth } from "@/lib/auth";
+import { readViewAs } from "@/lib/view-as-client";
 
 type Action = "pause_paid" | "pause_unpaid" | "resume" | "switch" | "stop" | "discard";
 
@@ -57,12 +60,36 @@ function newRequestId(): string {
 }
 
 export function TimerWidget() {
+  const permissions = usePermissions();
+  const { user } = useAuth();
+  const canUse =
+    !permissions.isLoading &&
+    !permissions.isError &&
+    !!permissions.workspaceId &&
+    !!user &&
+    !readViewAs()?.readOnly &&
+    permissions.canAny([
+      "techprojects.time_entries.create.own",
+      "techprojects.time_entries.create.team",
+      "techprojects.time_entries.create.workspace",
+    ]);
+  if (!canUse) return null;
+  return (
+    <TimerWidgetContent
+      key={`${user.id}:${permissions.workspaceId}`}
+      userId={user.id}
+      workspaceId={permissions.workspaceId ?? ""}
+    />
+  );
+}
+
+function TimerWidgetContent({ userId, workspaceId }: { userId: string; workspaceId: string }) {
   const qc = useQueryClient();
   const getRunning = useServerFn(getRunningTimer);
   const actFn = useServerFn(timerAct);
 
   const runningQuery = useQuery({
-    queryKey: ["timer", "running"],
+    queryKey: ["timer", "running", userId, workspaceId],
     queryFn: () => getRunning(),
     refetchInterval: 30_000,
     staleTime: 10_000,
@@ -90,19 +117,21 @@ export function TimerWidget() {
 
   const [lastError, setLastError] = useState<string | null>(null);
   const act = useMutation({
-    mutationFn: (v: { action: Action; taskId?: string | null }) =>
-      actFn({
+    mutationFn: (v: { action: Action; taskId?: string | null }) => {
+      if (!timer) throw new Error("Cronômetro indisponível. Atualize e tente novamente.");
+      return actFn({
         data: {
-          sessionId: timer!.id,
-          version: timer!.version,
+          sessionId: timer.id,
+          version: timer.version,
           action: v.action,
           taskId: v.taskId ?? null,
         },
-      }),
+      });
+    },
     onSuccess: (state, v) => {
       setLastError(null);
       qc.setQueryData(
-        ["timer", "running"],
+        ["timer", "running", userId, workspaceId],
         state.state === "running" || state.state === "paused" ? state : null,
       );
       if (v.action === "stop" || v.action === "discard") {
@@ -110,6 +139,8 @@ export function TimerWidget() {
         void qc.invalidateQueries({ queryKey: ["my-time-summary"] });
         void qc.invalidateQueries({ queryKey: ["timesheet"] });
         void qc.invalidateQueries({ queryKey: ["timesheet-overview"] });
+        void qc.invalidateQueries({ queryKey: ["project-time-entries"] });
+        void qc.invalidateQueries({ queryKey: ["project-task-time-entries"] });
       }
       const flagged = state.entries?.some((e) => e.review_flags?.length);
       toast.success(state.idempotent ? "Já estava salvo" : ACTION_DONE[v.action], {
@@ -144,7 +175,7 @@ export function TimerWidget() {
 
   if (collapsed) {
     return (
-      <div className="fixed bottom-6 right-36 z-50" data-tick={tick}>
+      <div className="shrink-0" data-tick={tick}>
         <Button
           type="button"
           size="icon"
@@ -152,7 +183,7 @@ export function TimerWidget() {
           onClick={() => setCollapsed(false)}
           aria-label="Expandir cronômetro"
           title={timer ? `Cronômetro — ${formatSeconds(elapsed)}` : "Abrir cronômetro"}
-          className="relative h-12 w-12 rounded-full shadow-lg"
+          className="relative h-8 w-8"
         >
           <TimerIcon className="h-5 w-5" />
           {timer && (
@@ -169,7 +200,7 @@ export function TimerWidget() {
   }
 
   return (
-    <div className="fixed bottom-6 right-36 z-50 flex items-center gap-1" data-tick={tick}>
+    <div className="flex shrink-0 items-center gap-1" data-tick={tick}>
       {timer ? (
         <ActiveTimer
           timer={timer}
@@ -180,7 +211,9 @@ export function TimerWidget() {
           onAct={(action, taskId) => act.mutate({ action, taskId })}
         />
       ) : (
-        <StartTimerPopover onStarted={(s) => qc.setQueryData(["timer", "running"], s)} />
+        <StartTimerPopover
+          onStarted={(s) => qc.setQueryData(["timer", "running", userId, workspaceId], s)}
+        />
       )}
       <Button
         type="button"
@@ -223,10 +256,11 @@ function ActiveTimer({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button
+        <Button
+          variant="outline"
           type="button"
           className={cn(
-            "flex items-center gap-2 rounded-full border px-3 py-2 shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "flex h-9 items-center gap-2 border px-2 py-1",
             paused
               ? "border-border bg-card text-foreground"
               : "border-primary/20 bg-primary text-primary-foreground",
@@ -240,14 +274,14 @@ function ActiveTimer({
           )}
           <span className="flex flex-col text-left leading-tight">
             <span className="font-mono text-xs tabular-nums">{formatSeconds(elapsed)}</span>
-            <span className="max-w-[180px] truncate text-[10px] opacity-90">
+            <span className="hidden max-w-[120px] truncate text-[10px] opacity-90 lg:block">
               {paused ? "Pausado · " : ""}
               {timer.task_title ?? timer.project_name ?? "Sem tarefa"}
             </span>
           </span>
-        </button>
+        </Button>
       </PopoverTrigger>
-      <PopoverContent side="top" align="end" className="w-80 space-y-3">
+      <PopoverContent side="bottom" align="end" className="w-80 max-w-[calc(100vw-2rem)] space-y-3">
         <div>
           <p className="text-sm font-semibold">{timer.project_name ?? "Projeto"}</p>
           <p className="text-xs text-muted-foreground">
@@ -406,13 +440,35 @@ function StartTimerPopover({ onStarted }: { onStarted: (s: TimerState) => void }
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button size="sm" className="h-10 gap-2 rounded-full px-4 shadow-lg">
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-8 gap-2 px-2"
+          aria-label="Abrir cronômetro"
+          title="Abrir cronômetro"
+        >
           <Play className="h-4 w-4" />
-          Cronômetro
+          <span className="hidden lg:inline">Cronômetro</span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent side="top" align="end" className="w-80 space-y-3">
+      <PopoverContent side="bottom" align="end" className="w-80 max-w-[calc(100vw-2rem)] space-y-3">
         <div className="text-sm font-semibold">Iniciar cronômetro</div>
+        {projectsQuery.isError && (
+          <p role="alert" className="text-sm text-destructive">
+            Projetos indisponíveis.{" "}
+            <Button variant="link" size="sm" onClick={() => void projectsQuery.refetch()}>
+              Tentar novamente
+            </Button>
+          </p>
+        )}
+        {tasksQuery.isError && (
+          <p role="alert" className="text-sm text-destructive">
+            Atividades indisponíveis.{" "}
+            <Button variant="link" size="sm" onClick={() => void tasksQuery.refetch()}>
+              Tentar novamente
+            </Button>
+          </p>
+        )}
         {projectsQuery.isSuccess && projects.length === 0 ? (
           <p className="text-sm text-muted-foreground" role="status">
             Você não está liberado para apontar em nenhum projeto. Peça ao gestor para incluir você
@@ -492,7 +548,13 @@ function StartTimerPopover({ onStarted }: { onStarted: (s: TimerState) => void }
           </Link>
           <Button
             size="sm"
-            disabled={!projectId || startMut.isPending}
+            disabled={
+              !projectId ||
+              startMut.isPending ||
+              projectsQuery.isError ||
+              tasksQuery.isError ||
+              tasksQuery.isFetching
+            }
             onClick={() => startMut.mutate()}
           >
             {startMut.isPending ? (

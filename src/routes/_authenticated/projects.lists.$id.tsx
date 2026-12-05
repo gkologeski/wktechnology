@@ -8,7 +8,7 @@ import { HrScreenAccess as Order3ScreenAccess } from "@/components/hr-access";
 // Sprint C - Fase 4.2 parte 1
 // Detalhe da Lista: views List e Board, status customizados por lista.
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -57,15 +57,32 @@ import { CalendarView, TimelineView, WorkloadView } from "@/components/projects/
 import { CustomFieldsManagerButton } from "@/components/projects/custom-fields-manager";
 import { SaveAsTemplateButton } from "@/components/projects/list-templates-dialog";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { InlineTaskList } from "@/components/projects/inline-task-list";
+import { TaskTimerButton } from "@/components/projects/task-timer-button";
+import {
+  listViewMode,
+  listViewPreferenceKey,
+  type ListViewMode,
+} from "@/lib/projects/list-experience";
 
 export const Route = createFileRoute("/_authenticated/projects/lists/$id")({
+  validateSearch: (search: Record<string, unknown>): { view?: ListViewMode } =>
+    typeof search.view === "string" ? { view: listViewMode(search.view) } : {},
   head: () => ({
     meta: [
       { title: "Lista — TechProjects" },
       {
         name: "description",
-        content: "Tarefas da lista com views de List e Board e status customizados.",
+        content:
+          "Tarefas agrupadas, edição rápida, quadro, calendário e carga de trabalho no TechProjects.",
       },
+      { property: "og:title", content: "Lista de tarefas — TechProjects" },
+      {
+        property: "og:description",
+        content: "Organize tarefas, responsáveis, prazos e horas em uma lista de projeto.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Order3RouteAccess,
@@ -113,8 +130,33 @@ function ListDetailPage() {
   const qc = useQueryClient();
   const getListFn = useServerFn(getList);
   const { user } = useAuth();
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const [preferredView, setPreferredView] = useState<ListViewMode>("list");
   const me = user?.id,
     { workspaceId } = usePermissions();
+  useEffect(() => {
+    if (!user?.id || !workspaceId) return;
+    try {
+      setPreferredView(
+        listViewMode(localStorage.getItem(listViewPreferenceKey(user.id, workspaceId, id))),
+      );
+    } catch {
+      setPreferredView("list");
+    }
+  }, [user?.id, workspaceId, id]);
+  const selectView = (value: string) => {
+    const view = listViewMode(value);
+    setPreferredView(view);
+    if (user?.id && workspaceId) {
+      try {
+        localStorage.setItem(listViewPreferenceKey(user.id, workspaceId, id), view);
+      } catch {
+        /* URL still preserves the selection. */
+      }
+    }
+    void navigate({ search: { view }, replace: true });
+  };
   const { data, isLoading, error } = useQuery({
     queryKey: ["project-list", id, me, workspaceId],
     queryFn: () => getListFn({ data: { id } }),
@@ -213,10 +255,13 @@ function ListDetailPage() {
           </div>
         )}
 
-        <Tabs defaultValue="board">
-          <TabsList>
+        <Tabs value={search.view ?? preferredView} onValueChange={selectView}>
+          <TabsList
+            className="h-auto max-w-full flex-wrap justify-start"
+            aria-label="Visualização da lista"
+          >
             <TabsTrigger value="board">
-              <LayoutGrid className="h-4 w-4 mr-2" /> Board
+              <LayoutGrid className="h-4 w-4 mr-2" /> Quadro
             </TabsTrigger>
             <TabsTrigger value="list">
               <ListIcon className="h-4 w-4 mr-2" /> Lista
@@ -224,11 +269,14 @@ function ListDetailPage() {
             <TabsTrigger value="calendar">
               <CalendarDays className="h-4 w-4 mr-2" /> Calendário
             </TabsTrigger>
+            <TabsTrigger value="table">
+              <ListIcon className="h-4 w-4 mr-2" /> Tabela
+            </TabsTrigger>
             <TabsTrigger value="timeline">
-              <GanttChart className="h-4 w-4 mr-2" /> Timeline
+              <GanttChart className="h-4 w-4 mr-2" /> Linha do tempo
             </TabsTrigger>
             <TabsTrigger value="workload">
-              <Users2 className="h-4 w-4 mr-2" /> Workload
+              <Users2 className="h-4 w-4 mr-2" /> Carga
             </TabsTrigger>
           </TabsList>
 
@@ -242,7 +290,21 @@ function ListDetailPage() {
           </TabsContent>
 
           <TabsContent value="list" className="mt-4">
-            <ListView
+            <InlineTaskList
+              listId={id}
+              hasProject={hasProject}
+              statuses={statuses}
+              tasks={tasks}
+              onChanged={invalidate}
+              onOpen={setSelectedTask}
+            />
+          </TabsContent>
+
+          <TabsContent value="table" className="mt-4">
+            <InlineTaskList
+              listId={id}
+              hasProject={hasProject}
+              grouped={false}
               statuses={statuses}
               tasks={tasks}
               onChanged={invalidate}
@@ -412,6 +474,7 @@ function TaskCard({
             )}
           </div>
         </div>
+        <TaskTimerButton task={task} compact />
         <WorkAction resource="techprojects.tasks" action="delete" id={task.id}>
           <DropdownMenu>
             <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
@@ -428,121 +491,6 @@ function TaskCard({
         </WorkAction>
       </div>
     </div>
-  );
-}
-
-// ============ LIST VIEW ============
-function ListView({
-  statuses,
-  tasks,
-  onChanged,
-  onOpen,
-}: {
-  statuses: Status[];
-  tasks: Task[];
-  onChanged: () => void;
-  onOpen: (t: Task) => void;
-}) {
-  const statusById = useMemo(() => new Map(statuses.map((s) => [s.id, s])), [statuses]);
-  return (
-    <div className="rounded-lg border bg-card overflow-hidden">
-      <table className="w-full text-sm">
-        <thead className="bg-muted/50 text-xs text-muted-foreground">
-          <tr>
-            <th className="text-left px-3 py-2 font-medium">Título</th>
-            <th className="text-left px-3 py-2 font-medium">Status</th>
-            <th className="text-left px-3 py-2 font-medium">Prioridade</th>
-            <th className="text-right px-3 py-2 font-medium">Horas est.</th>
-            <th className="text-left px-3 py-2 font-medium">Prazo</th>
-            <th className="w-8" />
-          </tr>
-        </thead>
-        <tbody>
-          {tasks.length === 0 && (
-            <tr>
-              <td colSpan={6} className="text-center text-muted-foreground py-8">
-                Nenhuma tarefa nesta lista ainda.
-              </td>
-            </tr>
-          )}
-          {tasks.map((t) => {
-            const st = t.custom_status_id ? statusById.get(t.custom_status_id) : undefined;
-            return (
-              <ListRow
-                key={t.id}
-                task={t}
-                status={st}
-                onChanged={onChanged}
-                onOpen={() => onOpen(t)}
-              />
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function ListRow({
-  task,
-  status,
-  onChanged,
-  onOpen,
-}: {
-  task: Task;
-  status?: Status;
-  onChanged: () => void;
-  onOpen: () => void;
-}) {
-  const del = useServerFn(deleteListTask);
-  const delM = useMutation({
-    mutationFn: () => del({ data: { id: task.id } }),
-    onSuccess: () => {
-      toast.success("Tarefa removida");
-      onChanged();
-    },
-  });
-  return (
-    <tr className="border-t hover:bg-muted/30 cursor-pointer" onClick={onOpen}>
-      <td className="px-3 py-2 font-medium">{task.title}</td>
-      <td className="px-3 py-2">
-        {status ? (
-          <span className="inline-flex items-center gap-1.5 text-xs">
-            <span
-              className="h-2 w-2 rounded-full"
-              style={{ background: status.color ?? "#94a3b8" }}
-            />
-            {status.name}
-          </span>
-        ) : (
-          <span className="text-xs text-muted-foreground">Sem status da lista</span>
-        )}
-      </td>
-      <td className="px-3 py-2">
-        <Badge variant="outline" className={`text-[10px] ${PRIORITY_TONE[task.priority]}`}>
-          {PRIORITY_LABEL[task.priority]}
-        </Badge>
-      </td>
-      <td className="px-3 py-2 text-right tabular-nums">{task.estimated_hours ?? "—"}</td>
-      <td className="px-3 py-2 text-xs text-muted-foreground">
-        {task.due_at ? formatDateTime(task.due_at).split(" ")[0] : "—"}
-      </td>
-      <td className="px-2">
-        <WorkAction resource="techprojects.tasks" action="delete" id={task.id}>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7"
-            onClick={(e) => {
-              e.stopPropagation();
-              delM.mutate();
-            }}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
-        </WorkAction>
-      </td>
-    </tr>
   );
 }
 

@@ -8,7 +8,7 @@ route_pattern: /projects/$id
 min_permission: techprojects.projects.view.own
 audience: internal
 sort_order: 10
-version: 9
+version: 10
 is_published: true
 ---
 
@@ -90,3 +90,9 @@ Se houver falha, **Tentar novamente** recarrega a página atual do histórico se
 4. Confira e clique em **Confirmar vínculos**. O sistema registra ator e valores anteriores e posteriores.
 
 A ação exige leitura e atualização do projeto no seu escopo, além da leitura dos registros escolhidos. Ela apenas completa vínculos ausentes; não substitui vínculos existentes, não transfere arquivos, não modifica horas, prazos ou tarifas e não cria medições ou lançamentos financeiros. Se outro usuário mudar os vínculos, recarregue antes de confirmar. O projeto pode continuar sem contrato. Compras de prestadores para uma entrega de venda usam **Rateio de compras**, mantendo separados os documentos e valores do cliente e da prestadora.
+
+## Ficha unificada em abas
+
+A ficha abre em **Visão geral**, com descrição, indicadores autorizados e equipe. **Listas e tarefas** reúne as listas vinculadas e o quadro paginado existente. **Horas** inclui o histórico paginado, aprovadores, aceite e fechamento. **Entrega e marcos** reúne acompanhamento e marcos técnicos. **Financeiro** preserva medições e rentabilidade, apenas com as permissões próprias. **Vínculos comerciais** reúne origem, contrato/serviço e compras associadas; os vínculos continuam manuais. **Equipe** mantém a gestão de membros.
+
+As abas ficam no endereço e suportam Voltar/Avançar. Links antigos de horas, entrega e financeiro continuam funcionando. Nenhuma aba aprova horas, altera tarifas ou cria projetos automaticamente. Os conteúdos carregam apenas ao abrir a aba.

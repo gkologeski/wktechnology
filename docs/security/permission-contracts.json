@@ -642,7 +642,7 @@
         "techsales.technical_scope_reply.view.team",
         "techsales.technical_scope_reply.view.workspace"
       ],
-      "rationale": "Configuration permission repair: action-scoped active-workspace context, legacy macro aliases with cross-alias deny precedence and database RLS. No roles or grants are changed. The authenticated layout waits for the role check only on admin/manager-only routes and fails closed (blocked with retry) when the role query errors; useMyRole still derives the role only from workspace ownership and user_roles rows read under RLS. Review 01/11/2026: meeting WhatsApp reminders — settings menu link and route map entry (techsales.meeting_settings) / future-meeting reminder status in timeline (MeetingReminderStatus, server-checked); no access change to existing operations. Review 05/11/2026: header gains the Help '?' button (HelpButton), which only reads help articles through help.functions (help-center contract); no access change to existing routes. | CAMPANHA-LIGACOES 12/11/2026: voice campaign list/detail moved unchanged to /campaigns/calls (and call scripts to /campaigns/calls/scripts) under Captar menu; same techsales.marketing.campaigns / techsales.prospecting_scripts keys, server functions and RLS unchanged; old URLs only redirect. Personal LinkedIn has a specific route mapping; integration-administrator grants cannot replace its own view permission. Revisão 21/11/2026: central Meta de modelos no workspace; navegação e ações exigem as novas permissões específicas, preservando gates anteriores e consumidores de envio aprovados. Credenciais privadas e perfis restritos permanecem protegidos. Package6: exact technical-scope routes use dedicated read resources before the generic deals prefix; this does not authorize full CRM records.",
+      "rationale": "Configuration permission repair: action-scoped active-workspace context, legacy macro aliases with cross-alias deny precedence and database RLS. No roles or grants are changed. The authenticated layout waits for the role check only on admin/manager-only routes and fails closed (blocked with retry) when the role query errors; useMyRole still derives the role only from workspace ownership and user_roles rows read under RLS. Review 01/11/2026: meeting WhatsApp reminders — settings menu link and route map entry (techsales.meeting_settings) / future-meeting reminder status in timeline (MeetingReminderStatus, server-checked); no access change to existing operations. Review 05/11/2026: header gains the Help '?' button (HelpButton), which only reads help articles through help.functions (help-center contract); no access change to existing routes. | CAMPANHA-LIGACOES 12/11/2026: voice campaign list/detail moved unchanged to /campaigns/calls (and call scripts to /campaigns/calls/scripts) under Captar menu; same techsales.marketing.campaigns / techsales.prospecting_scripts keys, server functions and RLS unchanged; old URLs only redirect. Personal LinkedIn has a specific route mapping; integration-administrator grants cannot replace its own view permission. Revisão 21/11/2026: central Meta de modelos no workspace; navegação e ações exigem as novas permissões específicas, preservando gates anteriores e consumidores de envio aprovados. Credenciais privadas e perfis restritos permanecem protegidos. Package6: exact technical-scope routes use dedicated read resources before the generic deals prefix; this does not authorize full CRM records. | TechProjects final UX: reorganized existing screens, inline task actions and persistent timer; all existing server/RLS/record/time gates preserved, no role grants or automatic project creation.",
       "database": [
         {
           "file": "drizzle/migrations/0239_shared_configuration_permissions.sql",
@@ -696,7 +696,7 @@
       "files": {
         "src/lib/access-control/sales-route-map.ts": "f2762dc9b83d74513d1401a8cabf5566bf44c4d4fc2beb6072d5ca333c6f2dfa",
         "src/routes/_authenticated/settings.tsx": "82a3ba0d7861c302eea307bce37ad4f62ef4adbe0b0924ce183772fa344324fc",
-        "src/routes/_authenticated.tsx": "7c8525f0f33c6501b29c6ee3fe6316fcf608551f8c3f2f50a80d044bf2d6e708",
+        "src/routes/_authenticated.tsx": "47ff195e350b2c2db60cde324e293df8e74b0d22049d2fff0592cbe002dc5b56",
         "src/lib/use-my-role.ts": "374ad3e021567528dff3679f7220987bb0e278f166313343ade5c7e7f94cab54"
       }
     },
@@ -5471,11 +5471,11 @@
       "actions": [],
       "scopes": [],
       "permission_keys": [],
-      "rationale": "Pure ClickUp organization rules (no data access) and menu/hub links to the ClickUp importer. Visibility of the links follows techprojects.clickup_import.view; the screen and every server function enforce the projects-clickup-import contract.",
+      "rationale": "Pure ClickUp organization rules (no data access) and menu/hub links to the ClickUp importer. Visibility of the links follows techprojects.clickup_import.view; the screen and every server function enforce the projects-clickup-import contract. | TechProjects final UX: reorganized existing screens, inline task actions and persistent timer; all existing server/RLS/record/time gates preserved, no role grants or automatic project creation.",
       "files": {
         "src/lib/integrations/clickup/clickup-plan.ts": "6e3b9aa11d1238dd48f9be68c3f9561b62541d2175915075b79050d928182636",
         "src/components/projects/clockify-import/projects-imports-hub.tsx": "650b57ae18f28b7d3bcd36c5da144d32915f6b23764c93e546d519f2bff63a56",
-        "src/lib/menu-config-projects.ts": "7978c7e52a9181982e389c093f37c55105454b98d0101782bd2bdfb7d697aaff",
+        "src/lib/menu-config-projects.ts": "00e6728bd260f89cbf23d9e6a919297aa0d3613f2096c1f75f76535cd2d8e39e",
         "src/lib/access-control/hr-menu-access.ts": "d3c5cb3e66cbeaeb0ddc921656b7448e6c986bb40f498ff42ee1bfe2fdadfd47"
       }
     },
@@ -5521,7 +5521,7 @@
         "techsales.deals.view.team",
         "techsales.deals.view.workspace"
       ],
-      "rationale": "Task rows and kanban cards open the task details panel (also via ?taskId=). The panel only shows tasks already returned by the RLS-filtered lists and edits title/status/assignee/due/hours/description through the existing updateTask server function, which re-checks the role keys and the record via assertWorkRecord -> work_record_access. The UI disables fields from per-record capabilities (useWorkCapabilities/useWorkRecordCapability). Other areas of the project page (milestones, members, hours, billing) are unchanged and keep their own server checks. The task list and the project board load in pages (per-status board columns with 'Carregar mais'); every row still comes from the RLS-filtered server functions of the projects-core-functions contract. P9 reviewed: four proven project events, actual DATE/status metadata, canonical task/milestone destinations, and fresh user/workspace/RLS reads. Existing business actions, legacy notifications, eight P8 events and provider restrictions are preserved; no automatic activation or publication. | P14 adds private internal purchase-to-project allocation revisions with explicit basis-point shares and optional relative project-deal splits. No hours, prices, margins, public origins, signed bodies, financial entries or payments are copied or changed. Operational references require current scoped source contract/project reads and actual restrictive caller RLS. Economic percentages, remainder and financial history require the dedicated view key; editing additionally requires its manage key, contract update, active selected-workspace membership, deny/read-only checks and visibility of every current/new target. Hidden targets redact the plan and never become a false empty list or partial replacement. Writes serialize per purchase, compare expected revision, retain immutable history and stable request-UUID fingerprint, and recapture the current graph. Changed canonical links mark old plans for review. Partial totals<=10000 preserve an explicit undistributed balance; no automatic100% or hours-based inference. Child percentages are relative to their project and only refer to currently visible canonical project/purchase-sale deals. The private receipt builder may reuse the current operation target/graph decision only when the newly locked head ID and both stored/current graph hashes match its internal proof; no public parameter or API EXECUTE exposes that path. Public reads and idempotent replays revalidate the current graph. Legacy purchase-sale edits retain ordinary contract-update authority but gain actual RLS/CNPJ/currency/role checks, serialization and referenced-child unlink protection, including raw table writes. Minimal link projections omit prices and unreadable deal IDs. No automatic grants, historical regularization, external document sharing or production test records.",
+      "rationale": "Task rows and kanban cards open the task details panel (also via ?taskId=). The panel only shows tasks already returned by the RLS-filtered lists and edits title/status/assignee/due/hours/description through the existing updateTask server function, which re-checks the role keys and the record via assertWorkRecord -> work_record_access. The UI disables fields from per-record capabilities (useWorkCapabilities/useWorkRecordCapability). Other areas of the project page (milestones, members, hours, billing) are unchanged and keep their own server checks. The task list and the project board load in pages (per-status board columns with 'Carregar mais'); every row still comes from the RLS-filtered server functions of the projects-core-functions contract. P9 reviewed: four proven project events, actual DATE/status metadata, canonical task/milestone destinations, and fresh user/workspace/RLS reads. Existing business actions, legacy notifications, eight P8 events and provider restrictions are preserved; no automatic activation or publication. | P14 adds private internal purchase-to-project allocation revisions with explicit basis-point shares and optional relative project-deal splits. No hours, prices, margins, public origins, signed bodies, financial entries or payments are copied or changed. Operational references require current scoped source contract/project reads and actual restrictive caller RLS. Economic percentages, remainder and financial history require the dedicated view key; editing additionally requires its manage key, contract update, active selected-workspace membership, deny/read-only checks and visibility of every current/new target. Hidden targets redact the plan and never become a false empty list or partial replacement. Writes serialize per purchase, compare expected revision, retain immutable history and stable request-UUID fingerprint, and recapture the current graph. Changed canonical links mark old plans for review. Partial totals<=10000 preserve an explicit undistributed balance; no automatic100% or hours-based inference. Child percentages are relative to their project and only refer to currently visible canonical project/purchase-sale deals. The private receipt builder may reuse the current operation target/graph decision only when the newly locked head ID and both stored/current graph hashes match its internal proof; no public parameter or API EXECUTE exposes that path. Public reads and idempotent replays revalidate the current graph. Legacy purchase-sale edits retain ordinary contract-update authority but gain actual RLS/CNPJ/currency/role checks, serialization and referenced-child unlink protection, including raw table writes. Minimal link projections omit prices and unreadable deal IDs. No automatic grants, historical regularization, external document sharing or production test records. | TechProjects final UX: reorganized existing screens, inline task actions and persistent timer; all existing server/RLS/record/time gates preserved, no role grants or automatic project creation.",
       "controls": [
         {
           "file": "src/lib/access-control/use-work-capabilities.ts",
@@ -5794,9 +5794,9 @@
       },
       "files": {
         "src/components/projects/task-core-fields.tsx": "703861e19c166ca1c61d8e4de2c9972610da0ef5aad7f2d7992d3579c0cd77e2",
-        "src/components/projects/task-details-sheet.tsx": "2e903f6e012ff8329644e73c0bb92cbbb3a4c35ba06caccdb74795fcc3be8e0c",
+        "src/components/projects/task-details-sheet.tsx": "87ba9e368d098e514c8351fbd3a7c8a0d67a6d58e8f7527b878a06f622f4c674",
         "src/routes/_authenticated/projects.tasks.tsx": "afb4207d42e5d59c35908bc78a992f6d16fec47b602475b982f29a5de29006bb",
-        "src/routes/_authenticated/projects.$id.tsx": "ed643c3563c930c516eb3d1092d2377060e0fe610ce7b560ba758d83bbadac47"
+        "src/routes/_authenticated/projects.$id.tsx": "1a488bae97416cfc841991e16b834acff17ec1f9003f2e25ac5154c48e1b91a8"
       }
     },
     {
@@ -17415,7 +17415,7 @@
         "techprojects.time_entries.delete.workspace",
         "techprojects.profitability.view.workspace"
       ],
-      "rationale": "UX fixes using existing user/RLS reads and per-record capabilities: keep orphaned tasks visible without changing links, correct calendar, never guess capacity, label recorded progress, own task pagination and complete weekly/day time aggregates via existing project_timesheet_overview. Pending approval queue explicitly spans all periods; summary date range separate. No timer activation, new grants, SQL, scope expansion or silent data repair. Screen mounts also check effective menu-equivalent view/approval keys before queries; loading/error/inaccessible workspace deny by default. Existing server/RPC authorization remains mandatory.",
+      "rationale": "UX fixes using existing user/RLS reads and per-record capabilities: keep orphaned tasks visible without changing links, correct calendar, never guess capacity, label recorded progress, own task pagination and complete weekly/day time aggregates via existing project_timesheet_overview. Pending approval queue explicitly spans all periods; summary date range separate. No timer activation, new grants, SQL, scope expansion or silent data repair. Screen mounts also check effective menu-equivalent view/approval keys before queries; loading/error/inaccessible workspace deny by default. Existing server/RPC authorization remains mandatory. | TechProjects final UX: reorganized existing screens, inline task actions and persistent timer; all existing server/RLS/record/time gates preserved, no role grants or automatic project creation.",
       "controls": [
         {
           "file": "src/lib/access-control/work-read-gate.server.ts",
@@ -17492,6 +17492,34 @@
         {
           "file": "src/lib/access-control/use-permissions.tsx",
           "symbol": "usePermissions"
+        },
+        {
+          "file": "src/components/projects/hours-hub.tsx",
+          "symbol": "HoursHub"
+        },
+        {
+          "file": "src/components/projects/hours-review-panel.tsx",
+          "symbol": "HoursReviewPanel"
+        },
+        {
+          "file": "src/components/work-access.tsx",
+          "symbol": "WorkRecordAccess"
+        },
+        {
+          "file": "src/components/projects/project-governance-content.tsx",
+          "symbol": "ProjectGovernanceContent"
+        },
+        {
+          "file": "src/components/projects/project-finance-content.tsx",
+          "symbol": "ProjectFinanceContent"
+        },
+        {
+          "file": "src/components/projects/project-delivery-content.tsx",
+          "symbol": "ProjectDeliveryContent"
+        },
+        {
+          "file": "src/lib/projects/time-metrics.functions.ts",
+          "symbol": "getMyTimeSummary"
         }
       ],
       "database": [
@@ -17543,9 +17571,9 @@
         "src/components/projects/list-views.tsx": "0052275685dd21722f30011323f25daef63b3d7ae5a24663b67772fc358d2bd5",
         "src/components/projects/offline-time-queue-panel.tsx": "aa7c7ec33e6ffdf47618ecc3c1fcc6081c984704ba4741202ec8c8e00b5d6f66",
         "src/routes/_authenticated/projects.index.tsx": "bfa6f52645717b40c49f86a9f0cddb377ca6ce4af785901f76b64c9ca6350c1e",
-        "src/routes/_authenticated/projects.lists.$id.tsx": "42917c6a19d20d33e78be7dda5ff8eabe43d175c072e92059e7d426440e8eb1f",
+        "src/routes/_authenticated/projects.lists.$id.tsx": "a0457e12a38989a665e1f532f6c46602f18c97ca4243b14f39176cc63b53098a",
         "src/routes/_authenticated/projects.my-work.tsx": "21c286331e54ae5cd266e1cb24cf6355ecfb7fe385a53e5f7f2b7b6f6318648a",
-        "src/routes/_authenticated/projects.timesheet.tsx": "03c3f521b28e1c0d5514b0849d461276b5c24c42fd77cbb46b3d4b16950a8a4a"
+        "src/routes/_authenticated/projects.timesheet.tsx": "d1e28bb2e2c98302982e85f2c68ce6c2684f7f778c10e21cd594233c64126f76"
       }
     },
     {
@@ -31223,7 +31251,7 @@
         "techsales.deal_delivery.view.team",
         "techsales.deal_delivery.view.workspace"
       ],
-      "rationale": "Adds additive numeric(5,2) column progress_value on public.project_updates with backfill from progress_pct, 0..100 CHECK constraint, and deprecation comment on progress_pct; updates project_updates_log_auto_event trigger function to populate progress_value alongside progress_pct. Preserves all existing RLS policies (work_structure_* and view_as_ro_*), table grants, requireSupabaseAuth/requireWorkPermission middlewares, assertAnyPermission checks, and UI capability gates without granting new permissions or altering workspace/role boundaries.",
+      "rationale": "Adds additive numeric(5,2) column progress_value on public.project_updates with backfill from progress_pct, 0..100 CHECK constraint, and deprecation comment on progress_pct; updates project_updates_log_auto_event trigger function to populate progress_value alongside progress_pct. Preserves all existing RLS policies (work_structure_* and view_as_ro_*), table grants, requireSupabaseAuth/requireWorkPermission middlewares, assertAnyPermission checks, and UI capability gates without granting new permissions or altering workspace/role boundaries. | TechProjects final UX: reorganized existing screens, inline task actions and persistent timer; all existing server/RLS/record/time gates preserved, no role grants or automatic project creation.",
       "files": {
         "drizzle/migrations/0483_project_updates_decimal_progress.sql": "145a925f08f287787e22d84e4534bf21aded00ed6b2f01448c904ef07e48755f",
         "src/lib/projects/delivery.server.ts": "719eda6438a6e017f13e6f1b5ede745d903054eb86a7a1068ebe3b4a96985865",
@@ -31231,7 +31259,7 @@
         "src/components/projects/project-update-dialog.tsx": "ec4032b25eb533f3fed3861ab4d5f24f53d7cd2ea58ba97efb6449bd733bf29d",
         "src/components/projects/delivery-timeline.tsx": "405b52571530d5115c454f5373783f025addce20de759db2b38d2268b29ee7fc",
         "src/components/deals/deal-delivery-panel.tsx": "599feeb793d6e847283a3ed2d739b887d328f4c9f120d8082899b84d536ec148",
-        "src/routes/_authenticated/projects_.$id.entrega.tsx": "7b7f734f48397660c96c87bf4131d239cb22554aaff299bc5bd43c117ac9e406"
+        "src/routes/_authenticated/projects_.$id.entrega.tsx": "6495f08f85037bbfb7ba314227ec0efed8ee0b48c0332c2744afab9c8d6d1b27"
       },
       "controls": [
         {
@@ -31265,6 +31293,38 @@
         {
           "file": "src/components/work-access.tsx",
           "symbol": "WorkRecordAccess"
+        },
+        {
+          "file": "src/components/projects/hours-hub.tsx",
+          "symbol": "HoursHub"
+        },
+        {
+          "file": "src/components/projects/hours-review-panel.tsx",
+          "symbol": "HoursReviewPanel"
+        },
+        {
+          "file": "src/components/projects/project-governance-content.tsx",
+          "symbol": "ProjectGovernanceContent"
+        },
+        {
+          "file": "src/components/projects/project-finance-content.tsx",
+          "symbol": "ProjectFinanceContent"
+        },
+        {
+          "file": "src/components/projects/project-delivery-content.tsx",
+          "symbol": "ProjectDeliveryContent"
+        },
+        {
+          "file": "src/lib/projects/time-metrics.functions.ts",
+          "symbol": "getMyTimeSummary"
+        },
+        {
+          "file": "src/lib/project-timer.functions.ts",
+          "symbol": "listTimesheet"
+        },
+        {
+          "file": "src/lib/projects/time-workflow.functions.ts",
+          "symbol": "getTimesheetOverview"
         }
       ],
       "database": [
@@ -34638,7 +34698,7 @@
         "techsales.deals.view.team",
         "techsales.deals.view.workspace"
       ],
-      "rationale": "Internal package completion on existing source-scoped user/RLS boundaries. Active actor/workspace, effective deny, private-schema ACLs and current actual record visibility are rechecked in SQL. Writes require dedicated authority, source update and non-read-only session; no user grants, external document sharing, automatic signatures, approvals, financial obligations or payments. Canonical customer and supplier origins and issued bytes remain separate. Revisions use explicit reasons, optimistic concurrency and request idempotency. Missing/hidden/incomplete data never becomes an inferred zero or automatic allocation. Each monetary source also requires its current Finance permission, field masks and actual RLS; money, technical hours and independent execution calendars are never inferred from the opposite party. | P15–18 integration: protected child components are mounted only within existing source-record routes; planning does not bypass scoped reads/edits, and profitability is an internal dialog outside the central timeline. All child RPCs enforce their own dedicated keys and live RLS. No public document or financial mutation added to the route.",
+      "rationale": "Internal package completion on existing source-scoped user/RLS boundaries. Active actor/workspace, effective deny, private-schema ACLs and current actual record visibility are rechecked in SQL. Writes require dedicated authority, source update and non-read-only session; no user grants, external document sharing, automatic signatures, approvals, financial obligations or payments. Canonical customer and supplier origins and issued bytes remain separate. Revisions use explicit reasons, optimistic concurrency and request idempotency. Missing/hidden/incomplete data never becomes an inferred zero or automatic allocation. Each monetary source also requires its current Finance permission, field masks and actual RLS; money, technical hours and independent execution calendars are never inferred from the opposite party. | P15–18 integration: protected child components are mounted only within existing source-record routes; planning does not bypass scoped reads/edits, and profitability is an internal dialog outside the central timeline. All child RPCs enforce their own dedicated keys and live RLS. No public document or financial mutation added to the route. | TechProjects final UX: reorganized existing screens, inline task actions and persistent timer; all existing server/RLS/record/time gates preserved, no role grants or automatic project creation.",
       "controls": [
         {
           "file": "src/lib/access-control/work-permission.middleware.ts",
@@ -34663,6 +34723,38 @@
         {
           "file": "src/components/hr-access.tsx",
           "symbol": "HrScreenAccess"
+        },
+        {
+          "file": "src/components/projects/hours-hub.tsx",
+          "symbol": "HoursHub"
+        },
+        {
+          "file": "src/components/projects/hours-review-panel.tsx",
+          "symbol": "HoursReviewPanel"
+        },
+        {
+          "file": "src/components/projects/project-governance-content.tsx",
+          "symbol": "ProjectGovernanceContent"
+        },
+        {
+          "file": "src/components/projects/project-finance-content.tsx",
+          "symbol": "ProjectFinanceContent"
+        },
+        {
+          "file": "src/components/projects/project-delivery-content.tsx",
+          "symbol": "ProjectDeliveryContent"
+        },
+        {
+          "file": "src/lib/projects/time-metrics.functions.ts",
+          "symbol": "getMyTimeSummary"
+        },
+        {
+          "file": "src/lib/project-timer.functions.ts",
+          "symbol": "listTimesheet"
+        },
+        {
+          "file": "src/lib/projects/time-workflow.functions.ts",
+          "symbol": "getTimesheetOverview"
         }
       ],
       "database": [
@@ -34706,7 +34798,7 @@
         "src/lib/projects/purchase-profitability.functions.ts": "5c2ab9f30a47ea06d831f8fac3a607182f69f56d9b8ad4c65c0f7596f02e0fbe",
         "src/components/projects/billing/purchase-profitability-panel.tsx": "0e44d48fe320fc7a586273e5f1a1092b780410e7d2f2106c248eecc6d3f8c3a6",
         "src/components/deals/deal-purchase-profitability.tsx": "c0bbd74b725171e6547b33e33cf965eaced2b5c23f9cf00696c8d18383725053",
-        "src/routes/_authenticated/projects_.$id.financeiro.tsx": "a475131ba30539d4d8c8d42fb379135df18a1f0037b79ea1ea60cbf144ab5bc4"
+        "src/routes/_authenticated/projects_.$id.financeiro.tsx": "aa2cd7c6a775d380e2d1a0564a8eeddcc48d4ad0602d3f3b83de63c5dee7bcc7"
       }
     },
     {
@@ -37409,7 +37501,7 @@
         "techprojects.time_entries.update.own",
         "techprojects.time_entries.delete.own"
       ],
-      "rationale": "Phase 2 reorganizes the existing task panel into Details, Subtasks, Checklist, Hours and Activity without changing existing field, checklist, dependency, approval or import behavior. Subtasks reuse createListTask and must share the visible parent's list and project. Multiple assignees require task assign/update authority and active workspace membership; the first id is the canonical primary and clearing all also clears assignee_id. Hours reuse listTimeEntries and saveTimeEntry with user/RLS and existing workflow. New task comments have explicit permissions, no automatic role grants, invoker server functions, active-workspace checks and RLS. Comment visibility/create follows task visibility and assignee scopes; update/delete is limited to the author with own permission or a workspace moderator. Authenticated users have no direct DELETE; soft deletion preserves audit through a checked RPC. Missing keys, explicit deny, foreign workspace, inactive membership and readonly are denied by the server and database.",
+      "rationale": "Phase 2 reorganizes the existing task panel into Details, Subtasks, Checklist, Hours and Activity without changing existing field, checklist, dependency, approval or import behavior. Subtasks reuse createListTask and must share the visible parent's list and project. Multiple assignees require task assign/update authority and active workspace membership; the first id is the canonical primary and clearing all also clears assignee_id. Hours reuse listTimeEntries and saveTimeEntry with user/RLS and existing workflow. New task comments have explicit permissions, no automatic role grants, invoker server functions, active-workspace checks and RLS. Comment visibility/create follows task visibility and assignee scopes; update/delete is limited to the author with own permission or a workspace moderator. Authenticated users have no direct DELETE; soft deletion preserves audit through a checked RPC. Missing keys, explicit deny, foreign workspace, inactive membership and readonly are denied by the server and database. | TechProjects final UX: reorganized existing screens, inline task actions and persistent timer; all existing server/RLS/record/time gates preserved, no role grants or automatic project creation.",
       "controls": [
         {
           "file": "src/lib/access-control/work-permission.middleware.ts",
@@ -37514,7 +37606,7 @@
       },
       "files": {
         "drizzle/migrations/0538_project_task_comments.sql": "55d293f67c8bc0615f3d0c22bdf7b3605f3e9dd650548c2698e1d61271e4e38a",
-        "src/components/projects/task-assignees-field.tsx": "cb86f637762693f0e30d394b6c74ab6f424eb196e539e444743e65f7c6ce2c61",
+        "src/components/projects/task-assignees-field.tsx": "3b537b121e7d5a1b1d8418da0395c7dd84d154e2b916946c6bff6e6506867c6a",
         "src/components/projects/task-comments-section.tsx": "b6396d51f5c780ac785bf2a9e50f41b5d90a11054150510fb21dd7a9874fe265",
         "src/components/projects/task-hours-section.tsx": "904e74a54bbddc4f1469b12266356e33cf633158c75fc280f7e0be744e810342",
         "src/components/projects/task-subtasks-section.tsx": "a9a76b5c416b1937fe0702e846129bc3ca315025967da23c34fc30ca1102f19a",
@@ -37522,6 +37614,361 @@
         "src/lib/project-task-comments.functions.ts": "b1dc6069c6d8a636b64ccbd89bdf0f497cd6a0ab57c9c93daceffcf5bd454583",
         "src/lib/project-tasks-advanced.functions.ts": "a956b136f34a64e7b6c2c2853b05ed10c65e650978dd50ddcf4c3fc3d52f0c02",
         "src/lib/projects/time-tracking.functions.ts": "f1e0a5441bf5e721887c8eb4eeca7a6376a4311f9d97d1dc18f92e8e4525c171"
+      }
+    },
+    {
+      "id": "techprojects-final-ux",
+      "kind": "business",
+      "resources": [
+        "techprojects.lists",
+        "techprojects.measurements",
+        "techprojects.members",
+        "techprojects.milestones",
+        "techprojects.profitability",
+        "techprojects.project_updates",
+        "techprojects.projects",
+        "techprojects.tasks",
+        "techprojects.time_entries",
+        "techprojects.timesheet"
+      ],
+      "actions": [
+        "approve",
+        "assign",
+        "create",
+        "delete",
+        "manage",
+        "update",
+        "view",
+        "export"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techprojects.lists.assign.workspace",
+        "techprojects.lists.create.own",
+        "techprojects.lists.create.team",
+        "techprojects.lists.create.workspace",
+        "techprojects.lists.delete.own",
+        "techprojects.lists.delete.team",
+        "techprojects.lists.delete.workspace",
+        "techprojects.lists.export.workspace",
+        "techprojects.lists.update.own",
+        "techprojects.lists.update.team",
+        "techprojects.lists.update.workspace",
+        "techprojects.lists.view.own",
+        "techprojects.lists.view.team",
+        "techprojects.lists.view.workspace",
+        "techprojects.measurements.approve.workspace",
+        "techprojects.measurements.export.workspace",
+        "techprojects.measurements.manage.workspace",
+        "techprojects.measurements.view.workspace",
+        "techprojects.members.manage.workspace",
+        "techprojects.members.view.own",
+        "techprojects.members.view.team",
+        "techprojects.members.view.workspace",
+        "techprojects.milestones.assign.workspace",
+        "techprojects.milestones.create.own",
+        "techprojects.milestones.create.team",
+        "techprojects.milestones.create.workspace",
+        "techprojects.milestones.delete.own",
+        "techprojects.milestones.delete.team",
+        "techprojects.milestones.delete.workspace",
+        "techprojects.milestones.export.workspace",
+        "techprojects.milestones.update.own",
+        "techprojects.milestones.update.team",
+        "techprojects.milestones.update.workspace",
+        "techprojects.milestones.view.own",
+        "techprojects.milestones.view.team",
+        "techprojects.milestones.view.workspace",
+        "techprojects.profitability.export.workspace",
+        "techprojects.profitability.view.workspace",
+        "techprojects.project_updates.assign.workspace",
+        "techprojects.project_updates.create.own",
+        "techprojects.project_updates.create.team",
+        "techprojects.project_updates.create.workspace",
+        "techprojects.project_updates.delete.own",
+        "techprojects.project_updates.delete.team",
+        "techprojects.project_updates.delete.workspace",
+        "techprojects.project_updates.export.workspace",
+        "techprojects.project_updates.update.own",
+        "techprojects.project_updates.update.team",
+        "techprojects.project_updates.update.workspace",
+        "techprojects.project_updates.view.own",
+        "techprojects.project_updates.view.team",
+        "techprojects.project_updates.view.workspace",
+        "techprojects.projects.assign.workspace",
+        "techprojects.projects.create.own",
+        "techprojects.projects.create.team",
+        "techprojects.projects.create.workspace",
+        "techprojects.projects.delete.own",
+        "techprojects.projects.delete.team",
+        "techprojects.projects.delete.workspace",
+        "techprojects.projects.export.workspace",
+        "techprojects.projects.manage.workspace",
+        "techprojects.projects.update.own",
+        "techprojects.projects.update.team",
+        "techprojects.projects.update.workspace",
+        "techprojects.projects.view.own",
+        "techprojects.projects.view.team",
+        "techprojects.projects.view.workspace",
+        "techprojects.tasks.assign.workspace",
+        "techprojects.tasks.create.own",
+        "techprojects.tasks.create.team",
+        "techprojects.tasks.create.workspace",
+        "techprojects.tasks.delete.own",
+        "techprojects.tasks.delete.team",
+        "techprojects.tasks.delete.workspace",
+        "techprojects.tasks.export.workspace",
+        "techprojects.tasks.update.own",
+        "techprojects.tasks.update.team",
+        "techprojects.tasks.update.workspace",
+        "techprojects.tasks.view.own",
+        "techprojects.tasks.view.team",
+        "techprojects.tasks.view.workspace",
+        "techprojects.time_entries.approve.workspace",
+        "techprojects.time_entries.create.own",
+        "techprojects.time_entries.create.team",
+        "techprojects.time_entries.create.workspace",
+        "techprojects.time_entries.delete.own",
+        "techprojects.time_entries.delete.team",
+        "techprojects.time_entries.delete.workspace",
+        "techprojects.time_entries.export.own",
+        "techprojects.time_entries.export.team",
+        "techprojects.time_entries.export.workspace",
+        "techprojects.time_entries.update.own",
+        "techprojects.time_entries.update.team",
+        "techprojects.time_entries.update.workspace",
+        "techprojects.time_entries.view.own",
+        "techprojects.time_entries.view.team",
+        "techprojects.time_entries.view.workspace",
+        "techprojects.timesheet.approve.workspace",
+        "techprojects.timesheet.create.own",
+        "techprojects.timesheet.create.workspace",
+        "techprojects.timesheet.delete.own",
+        "techprojects.timesheet.delete.workspace",
+        "techprojects.timesheet.export.workspace",
+        "techprojects.timesheet.update.own",
+        "techprojects.timesheet.update.team",
+        "techprojects.timesheet.update.workspace",
+        "techprojects.timesheet.view.own",
+        "techprojects.timesheet.view.team",
+        "techprojects.timesheet.view.workspace"
+      ],
+      "rationale": "TechProjects final UX reuses canonical authenticated actions: inline create/update/delete/assign/status, single persistent user/workspace timer with draft-only stop, unified hours panels and embedded project delivery/governance/finance. Server authorization, active membership, deny, RLS, closing and billing remain unchanged; no grants, automatic project creation or business-data backfill. New project list read denies via workCanRead before scoped workspace/project RLS query.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/work-read-gate.server.ts",
+          "symbol": "workCanRead"
+        },
+        {
+          "file": "src/lib/access-control/work-read-gate.server.ts",
+          "symbol": "workTimeCan"
+        },
+        {
+          "file": "src/lib/access-control/work-read-gate.server.ts",
+          "symbol": "assertWorkTimeCan"
+        },
+        {
+          "file": "src/lib/access-control/work-permission.middleware.ts",
+          "symbol": "requireWorkPermission"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "assertWorkRecord"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "workRpc"
+        },
+        {
+          "file": "src/lib/access-control/enforce.server.ts",
+          "symbol": "assertAnyPermission"
+        },
+        {
+          "file": "src/lib/db/delete-guarded.ts",
+          "symbol": "deleteByIdGuarded"
+        },
+        {
+          "file": "src/components/work-access.tsx",
+          "symbol": "WorkScreenAccess"
+        },
+        {
+          "file": "src/components/work-action.tsx",
+          "symbol": "WorkCapabilityScope"
+        },
+        {
+          "file": "src/components/work-action.tsx",
+          "symbol": "WorkAction"
+        },
+        {
+          "file": "src/lib/projects.functions.ts",
+          "symbol": "listAllProjectTasks"
+        },
+        {
+          "file": "src/lib/project-timer.functions.ts",
+          "symbol": "listTimesheet"
+        },
+        {
+          "file": "src/lib/projects/time-workflow.functions.ts",
+          "symbol": "getTimesheetOverview"
+        },
+        {
+          "file": "src/lib/projects/time-workflow.functions.ts",
+          "symbol": "listPendingApprovals"
+        },
+        {
+          "file": "src/hooks/use-offline-time-queue.ts",
+          "symbol": "useOfflineTimeQueue"
+        },
+        {
+          "file": "src/hooks/use-workspace-members.ts",
+          "symbol": "useWorkspaceMembers"
+        },
+        {
+          "file": "src/components/hr-access.tsx",
+          "symbol": "HrScreenAccess"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "usePermissions"
+        },
+        {
+          "file": "src/integrations/supabase/auth-middleware.ts",
+          "symbol": "requireSupabaseAuth"
+        },
+        {
+          "file": "src/lib/projects/time-workflow.functions.ts",
+          "symbol": "startTimerSession"
+        },
+        {
+          "file": "src/lib/projects/time-workflow.functions.ts",
+          "symbol": "timerAct"
+        },
+        {
+          "file": "src/lib/project-hierarchy.functions.ts",
+          "symbol": "createListTask"
+        },
+        {
+          "file": "src/lib/project-hierarchy.functions.ts",
+          "symbol": "moveTaskStatus"
+        },
+        {
+          "file": "src/lib/projects.functions.ts",
+          "symbol": "updateTask"
+        },
+        {
+          "file": "src/components/projects/hours-hub.tsx",
+          "symbol": "HoursHub"
+        },
+        {
+          "file": "src/components/projects/hours-review-panel.tsx",
+          "symbol": "HoursReviewPanel"
+        },
+        {
+          "file": "src/components/work-access.tsx",
+          "symbol": "WorkRecordAccess"
+        },
+        {
+          "file": "src/components/projects/project-governance-content.tsx",
+          "symbol": "ProjectGovernanceContent"
+        },
+        {
+          "file": "src/components/projects/project-finance-content.tsx",
+          "symbol": "ProjectFinanceContent"
+        },
+        {
+          "file": "src/components/projects/project-delivery-content.tsx",
+          "symbol": "ProjectDeliveryContent"
+        },
+        {
+          "file": "src/lib/projects/time-metrics.functions.ts",
+          "symbol": "getMyTimeSummary"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0218_order3_completion_prepare.sql",
+          "symbol": "work_area_authorize"
+        },
+        {
+          "file": "drizzle/migrations/0218_order3_completion_prepare.sql",
+          "symbol": "work_time_context"
+        },
+        {
+          "file": "drizzle/migrations/0270_project_tasks_list_order_idx.sql",
+          "symbol": "project_tasks"
+        },
+        {
+          "file": "drizzle/migrations/0271_project_tasks_project_status_sort_idx.sql",
+          "symbol": "project_tasks"
+        },
+        {
+          "file": "drizzle/migrations/0272_project_tasks_status_partial_idx.sql",
+          "symbol": "project_tasks"
+        },
+        {
+          "file": "drizzle/migrations/0174_techprojects_cycle3_time_workflow.sql",
+          "symbol": "public.project_timer_start"
+        },
+        {
+          "file": "drizzle/migrations/0174_techprojects_cycle3_time_workflow.sql",
+          "symbol": "public.project_timer_stop"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/access-control/work-read-gate.test.ts",
+          "name": "work read gate allows an authorized active member to list tasks"
+        },
+        "missing_permission": {
+          "file": "src/lib/access-control/work-read-gate.test.ts",
+          "name": "work read gate denies listing without a view key"
+        },
+        "explicit_deny": {
+          "file": "src/lib/access-control/work-read-gate.test.ts",
+          "name": "work read gate denies listing under explicit deny"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/access-control/work-read-gate.test.ts",
+          "name": "work read gate denies listing for another workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/access-control/work-read-gate.test.ts",
+          "name": "work read gate denies listing for an inactive member"
+        }
+      },
+      "files": {
+        "src/components/projects/hours-hub.tsx": "cdc47958b53d215d07466eb4c1a812788067db00109a0204efe6069081e54a0f",
+        "src/components/projects/hours-review-page.tsx": "9941d1a03323f81218177930c2b5cdb49623b8dbf709356aba7d5ddc9999a82c",
+        "src/components/projects/inline-task-list.tsx": "4c738e8e84d6aba9f6f8a27daf37dbae07a8d4a3e51f4d1ddbbb4121f6db2683",
+        "src/components/projects/my-hours-page.tsx": "31ae2f74bc9d7f9671ba483a02aa4e9e45a756c3935dabfcc995ad15eefa4e34",
+        "src/components/projects/project-delivery-content.tsx": "3b6898753bc8c0a0517f44caf6446aea16d83f359fdceb4d0fdd40779cee2227",
+        "src/components/projects/project-finance-content.tsx": "d53b1c7c0f37c5081c4bb089e4b0e6580a59fecae7e32df51c1f147f75445d59",
+        "src/components/projects/project-governance-content.tsx": "57fe7784be45109222fa798e8fb156bad269c0bb1c7331cb75cd988267699c37",
+        "src/components/projects/project-lists-section.tsx": "59465258c01b08e2bcc9afff27381137da46c646864014c9414448beddcd9fd0",
+        "src/components/projects/task-timer-button.tsx": "48c83869f7ad7616755f525fdc5542dedf26714233ffd0ac8abdbbb0a73eddd2",
+        "src/components/projects/timesheet-page.tsx": "0590471e1b3fab456371422238ce05d487f9f3305b8dc170c9cce3d0b5274538",
+        "src/components/timer-widget.tsx": "99fa3995348c8f0fc1a02c50e2d4479aafaeef3a04f5394cbe562f527599db84",
+        "src/lib/projects/project-lists.functions.ts": "aa0c1183427bbfcfd01c585ab1784c3052845ef0b60952d60745ea1e04e34fe6",
+        "src/routes/_authenticated/projects.hours-review.tsx": "1a043cf8b85cee668dd7b7fdb521e25040d5d3a51094eb8fcf8cf8bc243f8994",
+        "src/routes/_authenticated/projects.hours.tsx": "d1ed179862dc1265ed05cf53f35cca725ffeed6173f793b64f47c901742cc334",
+        "src/routes/_authenticated/projects.my-hours.tsx": "95f91b4efa8d04cb48197d25191b861391915dae905b8613a1b62a8b924cbbee",
+        "src/routes/_authenticated/projects_.$id.horas.tsx": "e48a606ad1a198f7ac325753fe9de912997c04797ed0910477901885492afc3a"
+      }
+    },
+    {
+      "id": "techprojects-final-ux-pure",
+      "kind": "presentation",
+      "resources": [],
+      "actions": [],
+      "scopes": [],
+      "permission_keys": [],
+      "rationale": "Pure view preference key and estimate parsing; no reads, writes, UI events or authorization.",
+      "files": {
+        "src/lib/projects/list-experience.ts": "a439a73aa388dc401309ac78f39afcc722fdc987448b3cfa78ee15f60f7f4b80"
       }
     }
   ],

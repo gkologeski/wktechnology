@@ -7,8 +7,6 @@ import {
   Clock,
   Coins,
   Sparkles,
-  Timer,
-  CheckCheck,
   LayoutDashboard,
   Download,
   ShieldCheck,
@@ -83,33 +81,14 @@ export const PROJECTS_SIDEBAR_GROUPS: SidebarGroup[] = [
     label: "Horas",
     items: [
       {
-        title: "Minhas Horas",
-        url: "/projects/my-hours",
-        icon: Timer,
-        permissionAny: [
-          "techprojects.time_entries.view.own",
-          "techprojects.time_entries.view.workspace",
-        ],
-      },
-      {
-        title: "Revisão de Horas",
-        url: "/projects/hours-review",
-        need: "manager",
-        icon: CheckCheck,
-        // Líder/aprovador nomeado no projeto pode não ter papel de gestor: a fila só
-        // mostra o que ele pode decidir (validado no banco).
-        permissionAny: [
-          "techprojects.time_entries.approve.workspace",
-          "techprojects.timesheet.approve.workspace",
-          "techprojects.time_entries.view.own",
-        ],
-      },
-      {
-        title: "Timesheet",
-        url: "/projects/timesheet",
-        need: "manager",
+        title: "Horas",
+        url: "/projects/hours",
         icon: Clock,
         permissionAny: [
+          "techprojects.time_entries.view.own",
+          "techprojects.time_entries.view.team",
+          "techprojects.time_entries.view.workspace",
+          "techprojects.timesheet.view.own",
           "techprojects.timesheet.view.team",
           "techprojects.timesheet.view.workspace",
         ],

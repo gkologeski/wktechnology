@@ -63,6 +63,7 @@ import {
 import { TaskSubtasksSection } from "@/components/projects/task-subtasks-section";
 import { TaskCommentsSection } from "@/components/projects/task-comments-section";
 import { TaskHoursSection } from "@/components/projects/task-hours-section";
+import { TaskTimerButton } from "@/components/projects/task-timer-button";
 import { useWorkspaceMembers } from "@/hooks/use-workspace-members";
 import { formatCompactDate } from "@/lib/format/compact-date";
 import { cn } from "@/lib/utils";
@@ -161,6 +162,7 @@ export function TaskDetailsSheet({
                 : "Sem responsável"}
             </span>
             {activeTask.due_at && <span>Prazo: {formatCompactDate(activeTask.due_at)}</span>}
+            {!revalidating && <TaskTimerButton task={activeTask} />}
           </div>
         </SheetHeader>
 
