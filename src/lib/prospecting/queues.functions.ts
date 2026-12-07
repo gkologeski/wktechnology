@@ -9,6 +9,7 @@ import { requireSalesPermission } from "@/lib/access-control/sales-permission.mi
  */
 import { createServerFn } from "@tanstack/react-start";
 import { orSafeLike } from "@/lib/postgrest-search";
+import { sanitizeLeadStatusFilter } from "@/lib/prospecting/lead-status";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertAnyPermission, getActiveWorkspaceId } from "@/lib/access-control/enforce.server";
@@ -256,8 +257,14 @@ export const countQueueItems = createServerFn({ method: "POST" })
     const table = queue.entity === "lead" ? "leads" : "contacts";
     const filters = (queue.filters ?? {}) as Record<string, unknown>;
     let query = context.supabase.from(table).select("id", { count: "exact", head: true });
-    if (Array.isArray(filters.status) && filters.status.length > 0) {
-      query = query.in("status", filters.status as string[]);
+    const statusFilter =
+      queue.entity === "lead"
+        ? sanitizeLeadStatusFilter(filters.status)
+        : Array.isArray(filters.status) && filters.status.length > 0
+          ? (filters.status as string[])
+          : null;
+    if (statusFilter) {
+      query = query.in("status", statusFilter);
     } else if (queue.entity === "lead") {
       // Oculta leads já resolvidos das filas quando o filtro não é explícito
       query = query.not("status", "in", "(nurturing,qualified,disqualified)");
@@ -343,8 +350,14 @@ export const listQueueItems = createServerFn({ method: "POST" })
       }
       query = query.in("id", pageIds);
     } else {
-      if (Array.isArray(filters.status) && filters.status.length > 0) {
-        query = query.in("status", filters.status as string[]);
+      const statusFilter =
+        queue.entity === "lead"
+          ? sanitizeLeadStatusFilter(filters.status)
+          : Array.isArray(filters.status) && filters.status.length > 0
+            ? (filters.status as string[])
+            : null;
+      if (statusFilter) {
+        query = query.in("status", statusFilter);
       } else if (queue.entity === "lead") {
         query = query.not("status", "in", "(nurturing,qualified,disqualified)");
       }

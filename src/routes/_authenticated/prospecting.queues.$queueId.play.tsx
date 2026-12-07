@@ -1,3 +1,4 @@
+import { LEAD_STATUS_LABELS } from "@/lib/prospecting/lead-status";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -59,16 +60,6 @@ function PlayProspectingQueueGuarded() {
   return <PlayProspectingQueue />;
 }
 
-const LEAD_STATUS_LABELS: Record<string, string> = {
-  new: "Novo",
-  working: "Em trabalho",
-  contacted: "Contatado",
-  qualified: "Qualificado",
-  unqualified: "Desqualificado",
-  converted: "Convertido",
-  lost: "Perdido",
-  nurturing: "Em nutrição",
-};
 
 const CONTACT_LIFECYCLE_LABELS: Record<string, string> = {
   subscriber: "Assinante",

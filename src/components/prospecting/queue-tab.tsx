@@ -1,3 +1,4 @@
+import { LEAD_STATUS_LABELS } from "@/lib/prospecting/lead-status";
 /**
  * Aba "Fila" da Suíte de Prospecção — gerenciamento de filas configuráveis
  * e workspace de qualificação (split view com lista + painel).
@@ -50,16 +51,6 @@ import {
   asKeys,
 } from "@/lib/prospecting/permission-keys";
 
-const LEAD_STATUS_LABELS: Record<string, string> = {
-  new: "Novo",
-  working: "Em trabalho",
-  contacted: "Contatado",
-  qualified: "Qualificado",
-  unqualified: "Desqualificado",
-  converted: "Convertido",
-  lost: "Perdido",
-  nurturing: "Em nutrição",
-};
 
 const CONTACT_LIFECYCLE_LABELS: Record<string, string> = {
   subscriber: "Assinante",
