@@ -113,7 +113,7 @@ export async function saveReferral(
         company_id: p.companyId,
         company_name: companyName,
         ...(split.role ? { job_title: split.role } : {}),
-        source: "Indicação (agente SDR)",
+        source: "Indicação",
         notes: note,
       })
       .select("id")
