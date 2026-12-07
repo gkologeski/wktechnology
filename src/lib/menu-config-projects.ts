@@ -1,7 +1,6 @@
 // Menu lateral do módulo TechProjects.
 // Renderizado pelo AppSidebar quando `activeModule === 'projects'`.
 import {
-  Kanban,
   ListTodo,
   Clock,
   Coins,
@@ -44,17 +43,6 @@ export const PROJECTS_SIDEBAR_GROUPS: SidebarGroup[] = [
           "techprojects.my_work.view.own",
           "techprojects.my_work.view.team",
           "techprojects.my_work.view.workspace",
-        ],
-      },
-      {
-        title: "Projetos",
-        url: "/projects",
-        need: "manager",
-        icon: Kanban,
-        permissionAny: [
-          "techprojects.projects.view.own",
-          "techprojects.projects.view.team",
-          "techprojects.projects.view.workspace",
         ],
       },
       {

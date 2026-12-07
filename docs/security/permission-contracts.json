@@ -134,7 +134,7 @@
         "src/components/quick-create-menu.tsx": "2cdd91907a56fbd89915a71a381b25f4723bb2709372ace40ce4e99b65abab7a",
         "src/components/projects/create-project-list-dialog.tsx": "7fc2ba2fade0fd4e87b9d7a9d945a993046c3e4784844369f4cbb1dd31555646",
         "src/components/projects/create-project-task-dialog.tsx": "83ffec8ceb0c2172b8946f4b4e2dda14c4cd0fcacebd86e92ea52178a88f8cfb",
-        "src/components/projects/project-navigation-tree.tsx": "eacfc2327fb438766481f520a267acd02f63dc48c681689857428b85495d1391",
+        "src/components/projects/project-navigation-tree.tsx": "4e862f6e17f36ae2585940fe404ffed530967c4625d66f78e7cd389b5d10d90b",
         "src/components/projects/quick-create-project-dialog.tsx": "63304fd1fdb4d094d75583802fc27b0b160a57638dbd75b48d141b1c2ab041aa",
         "src/components/projects/quick-create-project-steps.tsx": "d55011bc9be4092606699c86ff3c81bae77382eadef3541e5a506875cfc1ae93"
       }
@@ -5475,7 +5475,7 @@
       "files": {
         "src/lib/integrations/clickup/clickup-plan.ts": "6e3b9aa11d1238dd48f9be68c3f9561b62541d2175915075b79050d928182636",
         "src/components/projects/clockify-import/projects-imports-hub.tsx": "650b57ae18f28b7d3bcd36c5da144d32915f6b23764c93e546d519f2bff63a56",
-        "src/lib/menu-config-projects.ts": "a89c1ffe1d5d0e87a172a5bf60e1615398735ff5db7ca90959efa4381110a2f8",
+        "src/lib/menu-config-projects.ts": "2e056ae317136dcedae3ade49510be26a2598bdfc4650d90305b4b60688f1641",
         "src/lib/access-control/hr-menu-access.ts": "d3c5cb3e66cbeaeb0ddc921656b7448e6c986bb40f498ff42ee1bfe2fdadfd47"
       }
     },

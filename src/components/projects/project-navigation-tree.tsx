@@ -67,6 +67,16 @@ export function ProjectNavigationTree() {
         <h3 className="flex-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
           Espaços e projetos
         </h3>
+        {canViewProjects && (
+          <Link
+            to="/projects"
+            activeOptions={{ exact: true }}
+            title="Ver todos os projetos em tabela ou kanban"
+            className="text-[10px] font-medium text-muted-foreground hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+          >
+            Ver em tabela
+          </Link>
+        )}
         {canViewSpaces && (
           <Link
             to="/projects/spaces"
