@@ -1,3 +1,4 @@
+import { cleanDbError } from "@/lib/projects/time-entry.shared";
 import { readProjectExport } from "@/lib/projects/export.server";
 import { taskFiltersSchema, type TaskFilters } from "@/lib/projects/task-query";
 import { workCostTable } from "@/lib/access-control/work-cost-projection";
@@ -689,7 +690,7 @@ export const logTime = createServerFn({ method: "POST" })
       })
       .select("*")
       .single();
-    if (error) throw error;
+    if (error) throw new Error(cleanDbError(error.message));
     return row;
   });
 
@@ -710,10 +711,21 @@ export const listMembers = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase } = context;
     const { data: rows, error } = await workCostTable(supabase, "project_members")
-      .select("*, profiles:user_id(id, full_name, email, avatar_url)")
+      .select("*")
       .eq("project_id", data.projectId);
-    if (error) throw error;
-    return rows ?? [];
+    if (error) throw new Error(cleanDbError(error.message));
+    const list = rows ?? [];
+    const ids = [...new Set(list.map((r) => r.user_id).filter(Boolean))];
+    const byId = new Map<string, { id: string; full_name: string | null; avatar_url: string | null }>();
+    if (ids.length) {
+      const { data: profs, error: pErr } = await supabase
+        .from("profiles")
+        .select("id, full_name, avatar_url")
+        .in("id", ids);
+      if (pErr) throw new Error(cleanDbError(pErr.message));
+      for (const p of profs ?? []) byId.set(p.id, p);
+    }
+    return list.map((r) => ({ ...r, profiles: byId.get(r.user_id) ?? null }));
   });
 
 export const addMember = createServerFn({ method: "POST" })

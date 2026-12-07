@@ -1066,7 +1066,13 @@ function TimesheetPanel({ projectId }: { projectId: string }) {
       qc.invalidateQueries({ queryKey: ["project-financials", projectId] });
       toast.success("Horas apontadas");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Falha");
+      const msg =
+        err instanceof Error
+          ? err.message
+          : typeof (err as { message?: unknown })?.message === "string"
+            ? String((err as { message: string }).message)
+            : "Não foi possível registrar as horas.";
+      toast.error(msg);
     } finally {
       setSaving(false);
     }
@@ -1331,7 +1337,7 @@ function MembersPanel({ projectId }: { projectId: string }) {
                 {(members as any[]).map((m) => (
                   <TableRow key={m.id}>
                     <TableCell className="font-medium">
-                      {m.profiles?.full_name ?? m.profiles?.email ?? m.user_id}
+                      {m.profiles?.full_name ?? m.user_id}
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline">{m.role_in_project}</Badge>
