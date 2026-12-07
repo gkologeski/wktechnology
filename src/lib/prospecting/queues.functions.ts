@@ -110,7 +110,7 @@ export const upsertQueue = createServerFn({ method: "POST" })
     }
     const { data: row, error } = await context.supabase
       .from("prospecting_queues")
-      .insert({ ...base, owner_id: context.userId } as never)
+      .insert({ ...base, workspace_id: ws, owner_id: context.userId } as never)
       .select("id")
       .single();
     if (error) throw new Error(error.message);
