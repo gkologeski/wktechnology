@@ -3788,6 +3788,13 @@
       "when": 1796682725665,
       "tag": "0540_project_time_admin_can_track",
       "breakpoints": true
+    },
+    {
+      "idx": 541,
+      "version": "7",
+      "when": 1796740546690,
+      "tag": "0541_project_private_access",
+      "breakpoints": true
     }
   ]
 }

@@ -5796,7 +5796,7 @@
         "src/components/projects/task-core-fields.tsx": "703861e19c166ca1c61d8e4de2c9972610da0ef5aad7f2d7992d3579c0cd77e2",
         "src/components/projects/task-details-sheet.tsx": "87ba9e368d098e514c8351fbd3a7c8a0d67a6d58e8f7527b878a06f622f4c674",
         "src/routes/_authenticated/projects.tasks.tsx": "afb4207d42e5d59c35908bc78a992f6d16fec47b602475b982f29a5de29006bb",
-        "src/routes/_authenticated/projects.$id.tsx": "1b3aef919d70bf67f195f3246f983a9430d93c1d7cfa307ef7f4da5350075918"
+        "src/routes/_authenticated/projects.$id.tsx": "02e2d377bc372f45f6c5987304b506f32b0410fcb5c4729670b5f29406f148db"
       }
     },
     {
@@ -12902,7 +12902,7 @@
       "kind": "presentation",
       "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; 0527 adds type declarations for private service_role-only Clockify backup/force/undo objects; 0528 adds type declarations for private service_role-only Jibble backup/force-return/undo objects; 0529 adds type declarations for reconciliation suggestion alias RPCs (project_link_suggestion_aliases and p_allow_alias on project_link_suggestions_decide); 0531–0534 add type declarations for private service_role-only workspace_member_merge_backup/apply/undo objects and helper workspace_member_merge_row_only; declarations do not grant EXECUTE or bypass RLS. Includes generated project_reference_events row types and the two scoped TechProjects reference RPC signatures from 0536. Regeneration after 0538 adds only project_task_comments declarations and its scoped comment-removal RPC signature; declarations do not grant EXECUTE or bypass RLS. This remains a type-only schema declaration, with no execution, authority or data access. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access.",
       "files": {
-        "src/integrations/supabase/types.ts": "75c183aac6a788544a36c43bf86dda367154c40aa3d6c8238d399228bbc920a9"
+        "src/integrations/supabase/types.ts": "a4d99cfb5bf60201f377d9b0b748762a9a1f153c25bfb44b027c5eb1aa9864fa"
       }
     },
     {
@@ -38210,6 +38210,89 @@
       "rationale": "Lead status labels limited to the database enum and a pure filter sanitizer; only option lists change, no reads, writes or authorization.",
       "files": {
         "src/lib/prospecting/lead-status.ts": "260fc6753f12cfb9187880e5edc4acca5b30c017c042063ae69715a81f80fdd3"
+      }
+    },
+    {
+      "id": "techprojects-project-private-access",
+      "kind": "business",
+      "resources": [
+        "techprojects.members",
+        "techprojects.projects"
+      ],
+      "actions": [
+        "view",
+        "manage"
+      ],
+      "scopes": [
+        "workspace"
+      ],
+      "permission_keys": [
+        "techprojects.members.view.workspace",
+        "techprojects.members.manage.workspace"
+      ],
+      "rationale": "Migration 0541 adds project_group_access (user_groups invited per project with manager/contributor/viewer) and project_access_settings.private_projects (default off). RESTRICTIVE priv_* policies on projects, lists, tasks, comments, time entries and members limit rows to project_visible_ids/writable/manageable (active admin or individual/group invite; highest role wins) when private mode is on; existing work_* policies (role keys, deny) stay as ceiling. Group access writes require techprojects.members manage via requireWorkPermission plus manager/admin RLS and same-workspace trigger guard. Creator auto-added as project manager.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/work-permission.middleware.ts",
+          "symbol": "requireWorkPermission"
+        },
+        {
+          "file": "src/lib/projects/group-access.functions.ts",
+          "symbol": "addProjectGroupAccess"
+        },
+        {
+          "file": "src/components/work-action.tsx",
+          "symbol": "WorkAction"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0541_project_private_access.sql",
+          "symbol": "project_group_access"
+        },
+        {
+          "file": "drizzle/migrations/0541_project_private_access.sql",
+          "symbol": "project_visible_ids"
+        },
+        {
+          "file": "drizzle/migrations/0541_project_private_access.sql",
+          "symbol": "project_manageable_ids"
+        },
+        {
+          "file": "drizzle/migrations/0541_project_private_access.sql",
+          "symbol": "pga_insert"
+        },
+        {
+          "file": "drizzle/migrations/0541_project_private_access.sql",
+          "symbol": "priv_select"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/projects/group-access.test.ts",
+          "name": "adiciona grupo quando o usuário pode gerenciar membros no workspace ativo"
+        },
+        "missing_permission": {
+          "file": "src/lib/projects/group-access.test.ts",
+          "name": "nega sem a chave techprojects.members.manage"
+        },
+        "explicit_deny": {
+          "file": "src/lib/projects/group-access.test.ts",
+          "name": "nega com deny explícito"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/projects/group-access.test.ts",
+          "name": "nega grupo ou projeto de outro workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/projects/group-access.test.ts",
+          "name": "nega membro inativo"
+        }
+      },
+      "files": {
+        "drizzle/migrations/0541_project_private_access.sql": "9824fbd186f65061dbd176feaca558e743794ad35179f52e48576db7b153a46c",
+        "src/components/projects/project-group-access-panel.tsx": "8ea899f7ca27d3e072e955cdc452bcb6f58e7a15aee3766168f9d1bffce5beea",
+        "src/lib/projects/group-access.functions.ts": "8419346b33f509828503cc8f07232510b6b90e445d61c09cc40d376de492003f"
       }
     }
   ],

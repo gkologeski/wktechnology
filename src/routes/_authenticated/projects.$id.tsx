@@ -1,3 +1,4 @@
+import { ProjectGroupAccessPanel } from "@/components/projects/project-group-access-panel";
 import { ProjectReferencesButton } from "@/components/projects/reference-link-dialog";
 import { initialBillingPeriod, billingPeriodDates } from "@/lib/projects/billing-period";
 import { WorkAction, WorkCapabilityScope } from "@/components/work-action";
@@ -1318,6 +1319,8 @@ function MembersPanel({ projectId }: { projectId: string }) {
             </WorkAction>
           </div>
         </div>
+
+        <ProjectGroupAccessPanel projectId={projectId} canManage={canManage} />
 
         <div className="rounded-lg border bg-card">
           {members.length === 0 ? (

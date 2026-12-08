@@ -634,3 +634,8 @@ Pendências preservadas: C1 (68 sugestões, divergência Clockify 12 pessoas, 40
 - [x] Limpeza do workspace temporário, todos os seus registros, papéis, memberships e perfis das duas contas QA; consulta de catálogo confirmou zero linhas restantes em todas as tabelas públicas com `workspace_id`.
 - [x] Regressões direcionadas (23 testes), permissões sem findings, Ajuda 259/259 e compilação automática OK; lint dirigido sem erros (dois avisos de tamanho). Desempenho integral não certificado: `perf:check` não encontrou `.verification/build.json`.
 - [ ] Publicação e correções de limitações preexistentes fora desta validação dependem de pedido específico; não publicar nesta entrega.
+
+## ACESSO-POR-PROJETO (padrão ClickUp)
+- [x] Convite por grupo de usuários, regras no banco (desligadas por padrão), aba Equipe com grupos, Ajuda, contrato e testes
+- [ ] Aprovar a lista de transição e ligar "projetos privados" no workspace WK (aguarda o usuário)
+- [ ] Validar no navegador com conta isolada depois de ligar

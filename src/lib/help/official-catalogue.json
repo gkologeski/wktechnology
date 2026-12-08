@@ -5937,6 +5937,20 @@
   },
   {
     "module_key": "projects",
+    "slug": "acesso-por-projeto",
+    "title": "Dar acesso a pessoas e grupos em um projeto",
+    "summary": "Convide pessoas ou grupos de usuários para um projeto como Gestor, Colaborador ou Observador.",
+    "article_type": "howto",
+    "route_pattern": "/projects/$id",
+    "min_permission": "techprojects.members.view.workspace",
+    "audience": "internal",
+    "sort_order": 20,
+    "version": 1,
+    "is_published": true,
+    "body_md": "# Dar acesso a pessoas e grupos em um projeto\n\n**Para que serve:** definir quem trabalha em cada projeto, individualmente ou por grupo de usuários, como no ClickUp.\n\n**Quem pode fazer:** admins ativos do workspace e Gestores do projeto que tenham a permissão `techprojects.members.manage.workspace`. O cargo sempre é o limite: o convite nunca dá mais do que o cargo permite, e um bloqueio (deny) sempre prevalece.\n\n**Onde fica:** TechProjects > ficha do projeto > aba **Equipe**.\n\n**Antes de começar:** confirme o workspace ativo e, para grupos, cadastre-os antes em Configurações > Grupos de usuários.\n\n## Níveis\n\n- **Observador:** vê o projeto, as listas, as tarefas, os comentários e as horas.\n- **Colaborador:** faz o mesmo que o Observador e também cria e edita listas e tarefas, comenta e aponta horas.\n- **Gestor:** faz o mesmo que o Colaborador e também gerencia o acesso e as configurações do projeto.\n\nQuando a pessoa recebe acesso individual e também por um grupo, vale o nível mais alto. Quem cria o projeto entra automaticamente como Gestor.\n\n## Passo a passo\n\n1. Abra o projeto e vá até a aba **Equipe**.\n2. Para incluir uma pessoa, escolha o **Usuário** e o **Papel** e clique em **Adicionar**.\n3. Para incluir um grupo, em **Grupos de usuários com acesso**, escolha o **Grupo** e o **Papel** e clique em **Adicionar grupo**. Quem entra ou sai do grupo (em Configurações > Grupos de usuários) ganha ou perde o acesso na hora.\n4. Para trocar o nível, altere o papel na linha. Para retirar o acesso, use a lixeira e confirme.\n\n## Projetos privados\n\nCom o modo de projetos privados ligado no workspace, só os admins ativos e os convidados (pessoalmente ou por grupo) veem cada projeto. Com o modo desligado, valem apenas as permissões do cargo.\n\n## Resultado esperado\n\nA pessoa ou o grupo aparece na aba Equipe com o papel escolhido, e os membros passam a ver o projeto de acordo com o nível.\n\n## Regras e limites\n\n- Grupos e projeto precisam ser do mesmo workspace.\n- O mesmo grupo não pode ser incluído duas vezes no mesmo projeto.\n- Membros inativos do workspace não têm acesso, mesmo que estejam convidados.\n\n## Erros comuns\n\n- **\"Este grupo já tem acesso ao projeto.\"**: altere o papel na linha existente.\n- **\"Sem permissão…\"**: peça a um admin ou a um Gestor do projeto.\n\n## Relacionados\n\n- [Operar a ficha do projeto](/ajuda/projects/operar-ficha-projeto)\n- [Permissões](/ajuda/projects/permissoes)"
+  },
+  {
+    "module_key": "projects",
     "slug": "campos-e-status",
     "title": "Campos e status do TechProjects",
     "summary": "Campos e status do TechProjects no TechProjects: operação, acesso e limites comprovados no código.",

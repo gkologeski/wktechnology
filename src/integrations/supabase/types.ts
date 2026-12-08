@@ -24543,6 +24543,36 @@ export type Database = {
           },
         ]
       }
+      project_access_settings: {
+        Row: {
+          private_projects: boolean
+          updated_at: string
+          updated_by: string | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          private_projects?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          workspace_id: string
+        }
+        Update: {
+          private_projects?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_access_settings_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       project_alert_events: {
         Row: {
           actor: string | null
@@ -25222,6 +25252,62 @@ export type Database = {
           },
           {
             foreignKeyName: "project_folders_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_group_access: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          group_id: string
+          id: string
+          project_id: string
+          role_in_project: Database["public"]["Enums"]["project_member_role"]
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          group_id: string
+          id?: string
+          project_id: string
+          role_in_project?: Database["public"]["Enums"]["project_member_role"]
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          group_id?: string
+          id?: string
+          project_id?: string
+          role_in_project?: Database["public"]["Enums"]["project_member_role"]
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_group_access_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "user_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_group_access_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_group_access_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
@@ -44208,6 +44294,7 @@ export type Database = {
           status: string
         }[]
       }
+      project_access_role: { Args: { p_project: string }; Returns: string }
       project_alert_act: {
         Args: {
           p_action: string
@@ -44946,6 +45033,10 @@ export type Database = {
         Args: { p_list?: string; p_task?: string }
         Returns: Json
       }
+      project_manageable_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       project_measurement_add_adjustment: {
         Args: {
           p_amount: number
@@ -45443,6 +45534,7 @@ export type Database = {
         Args: { p_note: string; p_project: string; p_rules: Json }
         Returns: Json
       }
+      project_role_rank: { Args: { r: string }; Returns: number }
       project_task_comment_access: {
         Args: { p_action: string; p_author: string; p_task: string }
         Returns: boolean
@@ -45767,9 +45859,17 @@ export type Database = {
         Args: { p_submission: string }
         Returns: Json
       }
+      project_visible_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       project_visible_to_current_user: {
         Args: { _project: string }
         Returns: boolean
+      }
+      project_writable_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
       }
       projects_delivery_validate: {
         Args: {
