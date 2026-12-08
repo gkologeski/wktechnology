@@ -19,6 +19,7 @@ import {
   Plus,
   Table2,
   Trash2,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -58,6 +59,7 @@ import {
   type ProjectNavigationSpace,
 } from "@/lib/projects/navigation-tree";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { SpaceAccessDialog } from "@/components/projects/space-access-dialog";
 
 export const Route = createFileRoute("/_authenticated/projects/spaces")({
   head: () => ({
@@ -270,6 +272,7 @@ function SpaceCard({
   const [search, setSearch] = useState("");
   const [openNewProject, setOpenNewProject] = useState(false);
   const [openNewFolder, setOpenNewFolder] = useState(false);
+  const [openAccess, setOpenAccess] = useState(false);
   const delSpace = useServerFn(deleteSpace);
   const delSpaceM = useMutation({
     mutationFn: () => delSpace({ data: { id: space.id } }),
@@ -338,6 +341,9 @@ function SpaceCard({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => setOpenAccess(true)}>
+              <Users className="h-4 w-4 mr-2" /> Acesso
+            </DropdownMenuItem>
             <WorkAction resource="techprojects.folders" action="create">
               <DropdownMenuItem onClick={() => setOpenNewFolder(true)}>
                 <Folder className="h-4 w-4 mr-2" /> Nova pasta (avançado)
@@ -418,6 +424,7 @@ function SpaceCard({
         </div>
       )}
 
+      <SpaceAccessDialog spaceId={space.id} spaceName={space.name} open={openAccess} onOpenChange={setOpenAccess} />
       <QuickCreateProjectDialog
         open={openNewProject}
         onOpenChange={setOpenNewProject}

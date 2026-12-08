@@ -12902,7 +12902,7 @@
       "kind": "presentation",
       "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; 0527 adds type declarations for private service_role-only Clockify backup/force/undo objects; 0528 adds type declarations for private service_role-only Jibble backup/force-return/undo objects; 0529 adds type declarations for reconciliation suggestion alias RPCs (project_link_suggestion_aliases and p_allow_alias on project_link_suggestions_decide); 0531–0534 add type declarations for private service_role-only workspace_member_merge_backup/apply/undo objects and helper workspace_member_merge_row_only; declarations do not grant EXECUTE or bypass RLS. Includes generated project_reference_events row types and the two scoped TechProjects reference RPC signatures from 0536. Regeneration after 0538 adds only project_task_comments declarations and its scoped comment-removal RPC signature; declarations do not grant EXECUTE or bypass RLS. This remains a type-only schema declaration, with no execution, authority or data access. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access.",
       "files": {
-        "src/integrations/supabase/types.ts": "a4d99cfb5bf60201f377d9b0b748762a9a1f153c25bfb44b027c5eb1aa9864fa"
+        "src/integrations/supabase/types.ts": "7727777f81e90d35ba0f66e3adf8ddba2dd77495efc43e521b18b4071ca93a6e"
       }
     },
     {
@@ -37453,7 +37453,7 @@
         "drizzle/migrations/0536_project_reference_regularization.sql": "d8b31ba1ddeccd125bc11a05264bb0daa8fa75c936ec07bc2cc986c70b8e9c9b",
         "src/lib/projects/reference.functions.ts": "2d1efbddb49ed0d1275a21a1bbb54cc49a71db8cad9ff900ffdda3704d2312bf",
         "src/components/projects/reference-link-dialog.tsx": "343bfcac3865b3bab48130623d8e78b7e6d6527c56b53b6a407588f482302672",
-        "src/routes/_authenticated/projects.spaces.tsx": "7047a9cfc7bc0be6322645890255f05e3df3e8669382b94e2129d5e0bf4c924f",
+        "src/routes/_authenticated/projects.spaces.tsx": "4abf4d2ac4b68e2614ce55cf2cd65d1653402994ad88879c4c2c46b41122d1d7",
         "src/components/projects/billing/profitability-panel.tsx": "2dc466ad98e0f3a71e46eca21e0a86e09720561b8b858b2b9a3fba499cea3a44",
         "src/components/projects/project-reference-picker.tsx": "b779e97dcd60ceef5c816d110026675cdb62e961a98297208c0eb86bd1eb97bf",
         "src/lib/access-control/use-work-capabilities.ts": "c90d15ef3f5da0c390f08f5fb80c03b2e7b04881907cee8658f3789cae299000",
@@ -38311,6 +38311,89 @@
         "drizzle/migrations/0541_project_private_access.sql": "9824fbd186f65061dbd176feaca558e743794ad35179f52e48576db7b153a46c",
         "src/components/projects/project-group-access-panel.tsx": "8ea899f7ca27d3e072e955cdc452bcb6f58e7a15aee3766168f9d1bffce5beea",
         "src/lib/projects/group-access.functions.ts": "8419346b33f509828503cc8f07232510b6b90e445d61c09cc40d376de492003f"
+      }
+    },
+    {
+      "id": "techprojects-space-private-access",
+      "kind": "business",
+      "resources": [
+        "techprojects.members",
+        "techprojects.spaces"
+      ],
+      "actions": [
+        "view",
+        "manage"
+      ],
+      "scopes": [
+        "workspace"
+      ],
+      "permission_keys": [
+        "techprojects.members.view.workspace",
+        "techprojects.members.manage.workspace"
+      ],
+      "rationale": "Migration 0542 adds project_space_access (person or user_group invited per space with manager/contributor/viewer). Space grants extend project_visible/writable/manageable_ids to every project in the space; RESTRICTIVE priv_* on project_spaces limit to project_space_visible_ids (admin, creator, space grant or path to a visible project) when private mode is on. Writes require techprojects.members manage via requireWorkPermission plus space manager/admin RLS and same-workspace active-member trigger guard. The Acesso menu item only opens the dialog; listing uses RLS and manage controls follow project_space_manageable_ids.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/work-permission.middleware.ts",
+          "symbol": "requireWorkPermission"
+        },
+        {
+          "file": "src/lib/projects/space-access.functions.ts",
+          "symbol": "addSpaceAccess"
+        },
+        {
+          "file": "src/components/work-action.tsx",
+          "symbol": "WorkAction"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0542_project_space_private_access.sql",
+          "symbol": "project_space_access"
+        },
+        {
+          "file": "drizzle/migrations/0542_project_space_private_access.sql",
+          "symbol": "project_space_visible_ids"
+        },
+        {
+          "file": "drizzle/migrations/0542_project_space_private_access.sql",
+          "symbol": "project_space_manageable_ids"
+        },
+        {
+          "file": "drizzle/migrations/0542_project_space_private_access.sql",
+          "symbol": "psa_insert"
+        },
+        {
+          "file": "drizzle/migrations/0542_project_space_private_access.sql",
+          "symbol": "priv_select"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/projects/space-access.test.ts",
+          "name": "adiciona grupo ao espaço quando o usuário pode gerenciar membros no workspace ativo"
+        },
+        "missing_permission": {
+          "file": "src/lib/projects/space-access.test.ts",
+          "name": "espaço: nega sem a chave techprojects.members.manage"
+        },
+        "explicit_deny": {
+          "file": "src/lib/projects/space-access.test.ts",
+          "name": "espaço: nega com deny explícito"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/projects/space-access.test.ts",
+          "name": "espaço: nega pessoa ou grupo de outro workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/projects/space-access.test.ts",
+          "name": "espaço: nega membro inativo"
+        }
+      },
+      "files": {
+        "drizzle/migrations/0542_project_space_private_access.sql": "5e71712d072ebcce6df4f99c203439b56ca9fc8ea7d76086203814e8928fc9b7",
+        "src/lib/projects/space-access.functions.ts": "b517c8d1ad746709131c590a74087ecaf4666b85ae5ce10c2d73fac1d4ad67fd",
+        "src/components/projects/space-access-dialog.tsx": "3916501b01e731906c81ed4102b9f1e7d38fec16f325fe10d4d38684d378c3a3"
       }
     }
   ],

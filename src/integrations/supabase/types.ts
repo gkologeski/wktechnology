@@ -27159,6 +27159,65 @@ export type Database = {
           },
         ]
       }
+      project_space_access: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          group_id: string | null
+          id: string
+          role_in_project: Database["public"]["Enums"]["project_member_role"]
+          space_id: string
+          updated_at: string
+          user_id: string | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          group_id?: string | null
+          id?: string
+          role_in_project?: Database["public"]["Enums"]["project_member_role"]
+          space_id: string
+          updated_at?: string
+          user_id?: string | null
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          group_id?: string | null
+          id?: string
+          role_in_project?: Database["public"]["Enums"]["project_member_role"]
+          space_id?: string
+          updated_at?: string
+          user_id?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_space_access_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "user_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_space_access_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "project_spaces"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_space_access_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       project_spaces: {
         Row: {
           archived_at: string | null
@@ -45238,6 +45297,13 @@ export type Database = {
         Args: { p_id: string }
         Returns: Json
       }
+      project_my_space_grants: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          role: string
+          space_id: string
+        }[]
+      }
       project_ops_status: { Args: { p_ws: string }; Returns: Json }
       project_package_carry_in: {
         Args: { p_cfg: string; p_from: string }
@@ -45535,6 +45601,14 @@ export type Database = {
         Returns: Json
       }
       project_role_rank: { Args: { r: string }; Returns: number }
+      project_space_manageable_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      project_space_visible_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       project_task_comment_access: {
         Args: { p_action: string; p_author: string; p_task: string }
         Returns: boolean

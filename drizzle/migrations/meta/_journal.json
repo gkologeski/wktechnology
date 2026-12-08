@@ -3795,6 +3795,13 @@
       "when": 1796740546690,
       "tag": "0541_project_private_access",
       "breakpoints": true
+    },
+    {
+      "idx": 542,
+      "version": "7",
+      "when": 1796757025895,
+      "tag": "0542_project_space_private_access",
+      "breakpoints": true
     }
   ]
 }

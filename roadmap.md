@@ -639,3 +639,9 @@ Pendências preservadas: C1 (68 sugestões, divergência Clockify 12 pessoas, 40
 - [x] Convite por grupo de usuários, regras no banco (desligadas por padrão), aba Equipe com grupos, Ajuda, contrato e testes
 - [x] Lista de transição aprovada em 08/12/2026: Aline convidada como Colaborador em três projetos e Thiago em um; modo privado ligado somente no WK, com quatro registros de auditoria de convite e um da ativação.
 - [x] Validado no navegador com conta/workspace isolados: administrador vê ambos os projetos, Colaborador vê apenas o convidado e URL direta sem convite retorna "Projeto não encontrado"; cinco testes passaram e dados QA removidos. Evidências e limites: `docs/qa/project-private-activation-2026-12-08.md`.
+
+## Espaços privados no TechProjects (08/12/2026)
+- [x] Convites por pessoa ou grupo no Espaço (Gestor/Colaborador/Observador), herdados por todos os projetos do espaço; migração 0542.
+- [x] Menu **…› Acesso** em Espaços; Ajuda `acesso-por-espaco`; contrato `techprojects-space-private-access`; 6 testes.
+- [x] Navegador (conta do Thiago): vê só Fábrica de Software e Consultoria; sem permissão de membros, o diálogo de acesso é negado.
+- [ ] Não validado no navegador como admin/Gestor (adicionar e remover convite); publicação aguarda autorização.
