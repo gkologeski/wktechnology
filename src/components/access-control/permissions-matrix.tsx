@@ -8,6 +8,7 @@ import { getAccessBundle, type AccessBundle } from "@/lib/access-control/access.
 import { usePermissions } from "@/lib/access-control/use-permissions";
 import {
   bulkSetRolePermissions,
+  setRoleScopeSelection,
   getMatrixState,
   createJobRole,
   duplicateJobRole,
@@ -150,6 +151,8 @@ export function PermissionsMatrix() {
   const getBundleFn = useServerFn(getAccessBundle);
   const getMatrixFn = useServerFn(getMatrixState);
   const bulkFn = useServerFn(bulkSetRolePermissions);
+  const scopeFn = useServerFn(setRoleScopeSelection);
+  const [savingRoles, setSavingRoles] = useState<ReadonlySet<string>>(() => new Set());
   const createRoleFn = useServerFn(createJobRole);
   const duplicateRoleFn = useServerFn(duplicateJobRole);
   const renameRoleFn = useServerFn(renameJobRole);
@@ -221,13 +224,9 @@ export function PermissionsMatrix() {
       grant: string[];
       revoke: string[];
       feedback?: string;
-    }) => {
-      if (v.revoke.length)
-        await bulkFn({ data: { role_id: v.role_id, keys: v.revoke, granted: false } });
-      if (v.grant.length)
-        await bulkFn({ data: { role_id: v.role_id, keys: v.grant, granted: true } });
-    },
+    }) => scopeFn({ data: { role_id: v.role_id, grant: v.grant, revoke: v.revoke } }),
     onMutate: async (v) => {
+      setSavingRoles((prev) => new Set(prev).add(v.role_id));
       await qc.cancelQueries({ queryKey: ["access", "matrix"] });
       const prev = qc.getQueryData<Record<string, string[]>>(["access", "matrix"]);
       qc.setQueryData<Record<string, string[]>>(["access", "matrix"], (old) => {
@@ -245,8 +244,16 @@ export function PermissionsMatrix() {
       toast.error(err.message ?? "Falha ao atualizar permissão");
     },
     onSuccess: (_data, v) => {
-      invalidateAll();
+      // Só a matriz é revalidada, em segundo plano; catálogo/pacotes não mudam.
+      void qc.invalidateQueries({ queryKey: ["access", "matrix"] });
       if (v.feedback) toast.success(v.feedback);
+    },
+    onSettled: (_d, _e, v) => {
+      setSavingRoles((prev) => {
+        const next = new Set(prev);
+        next.delete(v.role_id);
+        return next;
+      });
     },
   });
 
@@ -617,7 +624,7 @@ export function PermissionsMatrix() {
                   {roles.map((r) => {
                     const granted = grantedByRole(r.id);
                     const value = resourceSelectValue(group.rows, granted);
-                    const disabled = !canManage || r.is_system || scopeMut.isPending;
+                    const disabled = !canManage || r.is_system || savingRoles.has(r.id);
                     return (
                       <td key={r.id} className="p-2 border-b align-middle text-center bg-muted/40">
                         <Select
@@ -695,7 +702,7 @@ export function PermissionsMatrix() {
                       const granted = grantedByRole(r.id);
                       const value = selectValue(row, granted);
                       const locked = row.lockedScope !== null;
-                      const disabled = !canManage || r.is_system || scopeMut.isPending;
+                      const disabled = !canManage || r.is_system || savingRoles.has(r.id);
                       return (
                         <td key={r.id} className="p-2 border-b align-middle text-center">
                           <Select

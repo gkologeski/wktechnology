@@ -32789,7 +32789,9 @@
       "id": "permissions-matrix-resource-bulk",
       "kind": "business",
       "files": {
-        "src/components/access-control/permissions-matrix.tsx": "2cf9b8cb3715dc9f543487d5f5d57d084bb3d8c38d7ef9309c0f08290e1d2881"
+        "src/components/access-control/permissions-matrix.tsx": "aa663d9a676bafe4d72eb3d7f6a2d7faff3832e44aab3a2e2ee5d7f1be03b89d",
+        "src/lib/access-control/role-bundle.functions.ts": "22b7cf20738d9dea7adb80f1cbc8d424056252d2aa167e310b3295bd26776817",
+        "src/lib/access-control/scope-selection-plan.ts": "0cbea3949a573d0d24c991382678d3646fcfd7282693779a909f6c12044a987c"
       },
       "resources": [
         "system.roles"
@@ -32805,7 +32807,7 @@
         "system.roles.view.workspace",
         "system.roles.manage.workspace"
       ],
-      "rationale": "Adds a per-resource bulk scope header row to the existing /settings/permissions matrix UI. Reuses the existing bulkSetRolePermissions server function protected by assertActiveWorkspaceAdmin and assertAccessManagementPermission (active owner/admin membership in active workspace, non-read-only, system roles immutable) and requires explicit confirmation for workspace/none bulk changes. No schema, RLS or permission key changes.",
+      "rationale": "Adds a per-resource bulk scope header row to the existing /settings/permissions matrix UI. Reuses the existing bulkSetRolePermissions server function protected by assertActiveWorkspaceAdmin and assertAccessManagementPermission (active owner/admin membership in active workspace, non-read-only, system roles immutable) and requires explicit confirmation for workspace/none bulk changes. No schema, RLS or permission key changes. Scope changes now go through setRoleScopeSelection (one request; same assertActiveWorkspaceAdmin + dependency checks as bulkSetRolePermissions) and the matrix reads only permission sets linked to the active workspace's roles.",
       "controls": [
         {
           "file": "src/lib/access-control/use-permissions.tsx",
@@ -32822,6 +32824,22 @@
         {
           "file": "src/lib/access-control/role-bundle.functions.ts",
           "symbol": "bulkSetRolePermissions"
+        },
+        {
+          "file": "src/lib/access-control/role-bundle.functions.ts",
+          "symbol": "setRoleScopeSelection"
+        },
+        {
+          "file": "src/lib/access-control/role-bundle.functions.ts",
+          "symbol": "resolveActiveWorkspace"
+        },
+        {
+          "file": "src/lib/access-control/permission-dependencies.ts",
+          "symbol": "dependencyViolations"
+        },
+        {
+          "file": "src/lib/access-control/role-bundle.functions.ts",
+          "symbol": "assertRoleEditable"
         }
       ],
       "database": [

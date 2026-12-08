@@ -10,6 +10,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllPages } from "./fetch-all";
 import { deleteByIdGuarded } from "@/lib/db/delete-guarded";
 import { dependencyViolations } from "./permission-dependencies";
+import { planScopeSelection } from "./scope-selection-plan";
 import { computeRestoreKeys, type SetReplacementItems } from "./restore-default-keys";
 
 const BUNDLE_MODULE = "__bundle__";
@@ -320,6 +321,87 @@ const BulkInput = z.object({
   granted: z.boolean(),
 });
 
+// Grava concessão/revogação de chaves para um cargo (pacote + override explícito).
+async function applyRoleKeys(
+  supabase: SupabaseClient,
+  userId: string,
+  workspaceId: string,
+  roleId: string,
+  keys: string[],
+  granted: boolean,
+): Promise<string | null> {
+  const data = { role_id: roleId, keys, granted };
+  let setId: string | null = null;
+  if (data.granted) {
+    const grantedSetId = await ensureBundle(supabase, userId, workspaceId, data.role_id);
+    setId = grantedSetId;
+    const rows = data.keys.map((k) => ({ set_id: grantedSetId, permission_key: k }));
+    const { error } = await supabase
+      .from("permission_set_items")
+      .upsert(rows, { onConflict: "set_id,permission_key" });
+    if (error) throw new Error(error.message);
+  } else {
+    const existing = await supabase
+      .from("job_role_sets")
+      .select("set_id, permission_sets!inner(id, module, owner_id, workspace_id)")
+      .eq("role_id", data.role_id);
+    if (existing.error) throw new Error(existing.error.message);
+    for (const row of (existing.data ?? []) as unknown as Array<{
+      set_id: string;
+      permission_sets: { module: string; owner_id: string | null; workspace_id: string | null };
+    }>) {
+      if (row.permission_sets?.module !== BUNDLE_MODULE) continue;
+      if (row.permission_sets?.workspace_id !== workspaceId) continue;
+      const { error } = await supabase
+        .from("permission_set_items")
+        .delete()
+        .eq("set_id", row.set_id)
+        .in("permission_key", data.keys);
+      if (error) throw new Error(error.message);
+    }
+  }
+  const effect: "grant" | "deny" = data.granted ? "grant" : "deny";
+  const overrideRows = data.keys.map((permissionKey) => ({
+    workspace_id: workspaceId,
+    role_id: data.role_id,
+    permission_key: permissionKey,
+    effect,
+    created_by: userId,
+  }));
+  const { error: overrideErr } = await supabase
+    .from("job_role_permission_overrides")
+    .upsert(overrideRows, { onConflict: "workspace_id,role_id,permission_key" });
+  if (overrideErr) throw new Error(overrideErr.message);
+  return setId;
+}
+
+const ScopeSelectionInput = z.object({
+  role_id: z.string().uuid(),
+  grant: z.array(z.string().min(1)).max(500),
+  revoke: z.array(z.string().min(1)).max(500),
+});
+
+/**
+ * Troca de escopo em uma única chamada: revoga e concede com uma só leitura das
+ * chaves efetivas para checar dependências (mesma ordem da gravação anterior).
+ */
+export const setRoleScopeSelection = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => ScopeSelectionInput.parse(i))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const workspaceId = await resolveActiveWorkspace(supabase, userId);
+    await assertWorkspaceAdmin(supabase, userId, workspaceId);
+    const current = await effectiveRoleKeys(supabase, workspaceId, data.role_id);
+    const plan = planScopeSelection(current, data.grant, data.revoke);
+    if (plan.error) throw new Error(plan.error);
+    if (data.revoke.length)
+      await applyRoleKeys(supabase, userId, workspaceId, data.role_id, data.revoke, false);
+    if (data.grant.length)
+      await applyRoleKeys(supabase, userId, workspaceId, data.role_id, data.grant, true);
+    return { ok: true, granted: data.grant.length, revoked: data.revoke.length };
+  });
+
 export const bulkSetRolePermissions = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => BulkInput.parse(i))
@@ -328,47 +410,7 @@ export const bulkSetRolePermissions = createServerFn({ method: "POST" })
     const workspaceId = await resolveActiveWorkspace(supabase, userId);
     await assertWorkspaceAdmin(supabase, userId, workspaceId);
     await assertDependencies(supabase, workspaceId, data.role_id, data.keys, data.granted);
-    let setId: string | null = null;
-    if (data.granted) {
-      const grantedSetId = await ensureBundle(supabase, userId, workspaceId, data.role_id);
-      setId = grantedSetId;
-      const rows = data.keys.map((k) => ({ set_id: grantedSetId, permission_key: k }));
-      const { error } = await supabase
-        .from("permission_set_items")
-        .upsert(rows, { onConflict: "set_id,permission_key" });
-      if (error) throw new Error(error.message);
-    } else {
-      const existing = await supabase
-        .from("job_role_sets")
-        .select("set_id, permission_sets!inner(id, module, owner_id, workspace_id)")
-        .eq("role_id", data.role_id);
-      if (existing.error) throw new Error(existing.error.message);
-      for (const row of (existing.data ?? []) as unknown as Array<{
-        set_id: string;
-        permission_sets: { module: string; owner_id: string | null; workspace_id: string | null };
-      }>) {
-        if (row.permission_sets?.module !== BUNDLE_MODULE) continue;
-        if (row.permission_sets?.workspace_id !== workspaceId) continue;
-        const { error } = await supabase
-          .from("permission_set_items")
-          .delete()
-          .eq("set_id", row.set_id)
-          .in("permission_key", data.keys);
-        if (error) throw new Error(error.message);
-      }
-    }
-    const effect: "grant" | "deny" = data.granted ? "grant" : "deny";
-    const overrideRows = data.keys.map((permissionKey) => ({
-      workspace_id: workspaceId,
-      role_id: data.role_id,
-      permission_key: permissionKey,
-      effect,
-      created_by: userId,
-    }));
-    const { error: overrideErr } = await supabase
-      .from("job_role_permission_overrides")
-      .upsert(overrideRows, { onConflict: "workspace_id,role_id,permission_key" });
-    if (overrideErr) throw new Error(overrideErr.message);
+    const setId = await applyRoleKeys(supabase, userId, workspaceId, data.role_id, data.keys, data.granted);
     return { ok: true, set_id: setId, count: data.keys.length };
   });
 
@@ -574,17 +616,24 @@ export const getMatrixState = createServerFn({ method: "GET" })
     // 8.000 linhas e embeds/consultas sem paginação eram truncados em 1.000,
     // deixando os toggles da matriz desmarcados.
     const { loadResolvedRoleSets } = await import("./role-set-resolution.server");
-    const [setsByRole, items] = await Promise.all([
-      loadResolvedRoleSets(supabase, workspaceId),
-      fetchAllPages<{ set_id: string; permission_key: string }>((from, to) =>
-        supabase
-          .from("permission_set_items")
-          .select("set_id, permission_key")
-          .order("set_id")
-          .order("permission_key")
-          .range(from, to),
-      ),
-    ]);
+    const setsByRole = await loadResolvedRoleSets(supabase, workspaceId);
+    // Só os pacotes ligados aos cargos do workspace (antes lia a tabela inteira).
+    const setIds = [...new Set([...setsByRole.values()].flat())];
+    const items: Array<{ set_id: string; permission_key: string }> = [];
+    for (let i = 0; i < setIds.length; i += 100) {
+      const chunk = setIds.slice(i, i + 100);
+      items.push(
+        ...(await fetchAllPages<{ set_id: string; permission_key: string }>((from, to) =>
+          supabase
+            .from("permission_set_items")
+            .select("set_id, permission_key")
+            .in("set_id", chunk)
+            .order("set_id")
+            .order("permission_key")
+            .range(from, to),
+        )),
+      );
+    }
 
     const keysBySet = new Map<string, string[]>();
     for (const it of items) {
