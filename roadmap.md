@@ -637,5 +637,5 @@ Pendências preservadas: C1 (68 sugestões, divergência Clockify 12 pessoas, 40
 
 ## ACESSO-POR-PROJETO (padrão ClickUp)
 - [x] Convite por grupo de usuários, regras no banco (desligadas por padrão), aba Equipe com grupos, Ajuda, contrato e testes
-- [ ] Aprovar a lista de transição e ligar "projetos privados" no workspace WK (aguarda o usuário)
-- [ ] Validar no navegador com conta isolada depois de ligar
+- [x] Lista de transição aprovada em 08/12/2026: Aline convidada como Colaborador em três projetos e Thiago em um; modo privado ligado somente no WK, com quatro registros de auditoria de convite e um da ativação.
+- [x] Validado no navegador com conta/workspace isolados: administrador vê ambos os projetos, Colaborador vê apenas o convidado e URL direta sem convite retorna "Projeto não encontrado"; cinco testes passaram e dados QA removidos. Evidências e limites: `docs/qa/project-private-activation-2026-12-08.md`.
