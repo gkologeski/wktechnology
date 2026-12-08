@@ -755,7 +755,7 @@ export const addMember = createServerFn({ method: "POST" })
       })
       .select("*")
       .single();
-    if (error) throw error;
+    if (error) throw new Error(error.code === "23505" ? "Esta pessoa já é membro do projeto." : cleanDbError(error.message));
     return row;
   });
 
@@ -787,7 +787,7 @@ export const updateMember = createServerFn({ method: "POST" })
       .eq("id", data.id)
       .select("*")
       .single();
-    if (error) throw error;
+    if (error) throw new Error(error.code === "23505" ? "Esta pessoa já é membro do projeto." : cleanDbError(error.message));
     return row;
   });
 

@@ -6065,7 +6065,7 @@
         }
       },
       "files": {
-        "src/lib/projects.functions.ts": "0b7ad62f799778374cf85fb9ae1a08d58ffbc0aa8869d87c17af9d3f2c81ca85",
+        "src/lib/projects.functions.ts": "91344f121cdf2830feabaa445422d202d95654e459e21f445d89fd5ac266c0db",
         "drizzle/migrations/0270_project_tasks_list_order_idx.sql": "07d21d3555ea051bcffed01768b5f553d1f232f48707c8e6a99508d4de2c7dba",
         "drizzle/migrations/0271_project_tasks_project_status_sort_idx.sql": "d322f1f7ccbff70366e149140c915a18e1a16a36476157f127913a38c63edbae",
         "drizzle/migrations/0272_project_tasks_status_partial_idx.sql": "a92803906adba67c20581284aea6d40e5f32de147660f119635ea0a00f1fa24f",
