@@ -101,7 +101,10 @@ export function buildProjectNavigationTree(
   }
 
   // Compatibilidade: inclui projetos visíveis vindos apenas via list.projects quando projectsInput não foi fornecido.
+  // Quando o servidor envia a lista de projetos, ela é a fonte única: projetos
+  // filtrados (ex.: arquivados) nunca voltam pela lista.
   for (const [projectId, entry] of projectSpaceFromLists) {
+    if (projectsInput.length > 0) break;
     if (projectsInput.some((p) => p.id === projectId)) continue;
     addProjectToSpace(entry.spaceId, entry.project);
   }

@@ -6,8 +6,9 @@
       "kind": "presentation",
       "rationale": "Pure navigation grouping, Alt+N key matching and controlled presentational wizard steps. They perform no server calls, direct data access, authorization decision or business mutation; parent components own all permission checks and canonical actions. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access.",
       "files": {
-        "src/lib/projects/navigation-tree.ts": "5eb47c8ff5fc773f79ceb1029f395627a44efac939ef3c17f4c5a852afdb8de4",
-        "src/lib/projects/quick-create-shortcut.ts": "d43fe129ab74d79a4a93b6b905b89ddbb27fb04eadc1ca74dc21dba6e64f20a9"
+        "src/lib/projects/navigation-tree.ts": "762e7dc4ca7fe7d57aaf55f028b3ac6cdecdade6abdcb1f9f921a6b089674a86",
+        "src/lib/projects/quick-create-shortcut.ts": "d43fe129ab74d79a4a93b6b905b89ddbb27fb04eadc1ca74dc21dba6e64f20a9",
+        "src/components/projects/space-tree-selection.tsx": "5620cc5f303e1ee346a3501c38827679acc58b77f8693f19cbb62f455c0eea7f"
       }
     },
     {
@@ -37463,7 +37464,7 @@
         "drizzle/migrations/0536_project_reference_regularization.sql": "d8b31ba1ddeccd125bc11a05264bb0daa8fa75c936ec07bc2cc986c70b8e9c9b",
         "src/lib/projects/reference.functions.ts": "2d1efbddb49ed0d1275a21a1bbb54cc49a71db8cad9ff900ffdda3704d2312bf",
         "src/components/projects/reference-link-dialog.tsx": "343bfcac3865b3bab48130623d8e78b7e6d6527c56b53b6a407588f482302672",
-        "src/routes/_authenticated/projects.spaces.tsx": "0fbeb96a5cbee20c46dc18d14b29e0515f6c28a921edb92ff99126be0807cabd",
+        "src/routes/_authenticated/projects.spaces.tsx": "1cb2a48b47db82976785bde65c3ab11ab719a96741873d368f5b7cbc2509168e",
         "src/components/projects/billing/profitability-panel.tsx": "2dc466ad98e0f3a71e46eca21e0a86e09720561b8b858b2b9a3fba499cea3a44",
         "src/components/projects/project-reference-picker.tsx": "b779e97dcd60ceef5c816d110026675cdb62e961a98297208c0eb86bd1eb97bf",
         "src/lib/access-control/use-work-capabilities.ts": "c90d15ef3f5da0c390f08f5fb80c03b2e7b04881907cee8658f3789cae299000",
@@ -37647,7 +37648,7 @@
         "src/components/projects/task-comments-section.tsx": "b6396d51f5c780ac785bf2a9e50f41b5d90a11054150510fb21dd7a9874fe265",
         "src/components/projects/task-hours-section.tsx": "904e74a54bbddc4f1469b12266356e33cf633158c75fc280f7e0be744e810342",
         "src/components/projects/task-subtasks-section.tsx": "a9a76b5c416b1937fe0702e846129bc3ca315025967da23c34fc30ca1102f19a",
-        "src/lib/project-hierarchy.functions.ts": "1ae6ca7f0151643fa4775b278ba6e0112722838aa3103762b032664b099738eb",
+        "src/lib/project-hierarchy.functions.ts": "2655d41f9cdeb586109269ef20ec152f4da83429d08bd40354d7777abbeda76c",
         "src/lib/project-task-comments.functions.ts": "b1dc6069c6d8a636b64ccbd89bdf0f497cd6a0ab57c9c93daceffcf5bd454583",
         "src/lib/project-tasks-advanced.functions.ts": "a956b136f34a64e7b6c2c2853b05ed10c65e650978dd50ddcf4c3fc3d52f0c02",
         "src/lib/projects/time-tracking.functions.ts": "f1e0a5441bf5e721887c8eb4eeca7a6376a4311f9d97d1dc18f92e8e4525c171"
@@ -38428,7 +38429,7 @@
         "techprojects.projects.update.workspace",
         "techprojects.spaces.update.workspace"
       ],
-      "rationale": "Migration 0546 adds projects.archived_at/archived_by and space archived_by with audit triggers into access_audit_log and a BEFORE INSERT guard (project_archived_insert_guard) blocking authenticated task/time inserts on archived projects or archived spaces. Archive/restore uses requireWorkPermission update (projects via setProjectArchived, spaces via existing updateSpace), filtered by active workspace, with existing RLS/priv_* writable rules; reads hide archived by default (listSpaceTree includeArchived, listProjects archived view) without widening visibility.",
+      "rationale": "Migration 0546 adds projects.archived_at/archived_by and space archived_by with audit triggers into access_audit_log and a BEFORE INSERT guard (project_archived_insert_guard) blocking authenticated task/time inserts on archived projects or archived spaces. Archive/restore uses requireWorkPermission update (projects via setProjectArchived, spaces via existing updateSpace), filtered by active workspace, with existing RLS/priv_* writable rules; reads hide archived by default (listSpaceTree includeArchived, listProjects archived view) without widening visibility. Bulk selection on the Spaces tree reuses the same per-item server functions (updateSpace, setProjectArchived, deleteSpace, deleteList), so permission and RLS are rechecked per item.",
       "controls": [
         {
           "file": "src/lib/access-control/work-permission.middleware.ts",
@@ -38481,7 +38482,8 @@
       },
       "files": {
         "src/lib/projects/archive.functions.ts": "3e41b896f5a9f6a4438d9e10a516c3287db0e19dcdb66b14f09a4edc29a99115",
-        "drizzle/migrations/0546_project_space_archive.sql": "88a4fa5f77039a9a186c80d4d6fd925b34ffb4d2ebcee97d7908c3d33f510117"
+        "drizzle/migrations/0546_project_space_archive.sql": "88a4fa5f77039a9a186c80d4d6fd925b34ffb4d2ebcee97d7908c3d33f510117",
+        "src/components/projects/space-tree-bulk-bar.tsx": "9196790eb5d10b5574c928f6e8a87b9b4194ba40eee4413e286bf6f90ba87331"
       }
     },
     {

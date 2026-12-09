@@ -64,6 +64,26 @@ import {
 } from "@/lib/projects/navigation-tree";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { SpaceAccessDialog } from "@/components/projects/space-access-dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  SpaceTreeSelectionProvider,
+  useSpaceTreeSelection,
+  type SpaceTreeItem,
+} from "@/components/projects/space-tree-selection";
+import { SpaceTreeBulkBar } from "@/components/projects/space-tree-bulk-bar";
+
+function SelectBox({ item }: { item: SpaceTreeItem }) {
+  const { isSelected, toggle } = useSpaceTreeSelection();
+  const label = { space: "espaço", project: "projeto", list: "lista" }[item.kind];
+  return (
+    <Checkbox
+      className="shrink-0"
+      checked={isSelected(item.kind, item.id)}
+      onCheckedChange={() => toggle(item)}
+      aria-label={`Selecionar ${label} ${item.name}`}
+    />
+  );
+}
 
 export const Route = createFileRoute("/_authenticated/projects/spaces")({
   head: () => ({
@@ -149,89 +169,97 @@ function SpacesHub() {
   );
 
   return (
-    <WorkCapabilityScope resource="techprojects.spaces" ids={data?.spaces.map((r) => r.id) ?? []}>
-      <WorkCapabilityScope
-        resource="techprojects.folders"
-        ids={data?.folders.map((r) => r.id) ?? []}
-      >
-        <WorkCapabilityScope resource="techprojects.lists" ids={data?.lists.map((r) => r.id) ?? []}>
-          <div className="p-6 space-y-5">
-            <PageHeader
-              title="Espaços"
-              description="Agrupe projetos por espaço (cliente, área ou carteira). Cada projeto concentra suas listas, tarefas, horas e financeiro."
-              count={data?.spaces.length}
-              countLabel={(data?.spaces.length ?? 0) === 1 ? "espaço" : "espaços"}
-              actions={
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    variant={showArchived ? "secondary" : "ghost"}
-                    size="sm"
-                    aria-pressed={showArchived}
-                    onClick={() => setShowArchived((v) => !v)}
-                  >
-                    <Archive className="h-4 w-4 mr-2" />
-                    {showArchived ? "Ocultar arquivados" : "Mostrar arquivados"}
-                  </Button>
-                  <Button variant="outline" size="sm" asChild>
-                    <Link to="/projects">
-                      <Table2 className="h-4 w-4 mr-2" /> Ver projetos em tabela
-                    </Link>
-                  </Button>
-                  <WorkAction resource="techprojects.spaces" action="create">
-                    <NewSpaceButton onCreated={invalidate} />
-                  </WorkAction>
-                </div>
-              }
-            />
+    <SpaceTreeSelectionProvider>
+      <WorkCapabilityScope resource="techprojects.spaces" ids={data?.spaces.map((r) => r.id) ?? []}>
+        <WorkCapabilityScope
+          resource="techprojects.folders"
+          ids={data?.folders.map((r) => r.id) ?? []}
+        >
+          <WorkCapabilityScope
+            resource="techprojects.lists"
+            ids={data?.lists.map((r) => r.id) ?? []}
+          >
+            <div className="p-6 space-y-5">
+              <PageHeader
+                title="Espaços"
+                description="Agrupe projetos por espaço (cliente, área ou carteira). Cada projeto concentra suas listas, tarefas, horas e financeiro."
+                count={data?.spaces.length}
+                countLabel={(data?.spaces.length ?? 0) === 1 ? "espaço" : "espaços"}
+                actions={
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      variant={showArchived ? "secondary" : "ghost"}
+                      size="sm"
+                      aria-pressed={showArchived}
+                      onClick={() => setShowArchived((v) => !v)}
+                    >
+                      <Archive className="h-4 w-4 mr-2" />
+                      {showArchived ? "Ocultar arquivados" : "Mostrar arquivados"}
+                    </Button>
+                    <Button variant="outline" size="sm" asChild>
+                      <Link to="/projects">
+                        <Table2 className="h-4 w-4 mr-2" /> Ver projetos em tabela
+                      </Link>
+                    </Button>
+                    <WorkAction resource="techprojects.spaces" action="create">
+                      <NewSpaceButton onCreated={invalidate} />
+                    </WorkAction>
+                  </div>
+                }
+              />
 
-            {isLoading ? (
-              <div className="p-8 text-center text-sm text-muted-foreground">Carregando…</div>
-            ) : isError ? (
-              <div className="rounded-lg border bg-card p-8 text-center text-sm">
-                Não foi possível carregar os espaços.{" "}
-                <Button variant="link" size="sm" onClick={() => void refetch()}>
-                  Tentar novamente
-                </Button>
-              </div>
-            ) : branches.length === 0 ? (
-              <div className="rounded-lg border bg-card p-12 text-center">
-                <LayoutGrid className="mx-auto h-10 w-10 text-muted-foreground" />
-                <h3 className="mt-4 text-lg font-medium">Nenhum espaço ainda</h3>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Crie um espaço para organizar seus projetos e listas.
-                </p>
-                <div className="mt-4 flex justify-center">
-                  <WorkAction resource="techprojects.spaces" action="create">
-                    <NewSpaceButton onCreated={invalidate} />
-                  </WorkAction>
+              {isLoading ? (
+                <div className="p-8 text-center text-sm text-muted-foreground">Carregando…</div>
+              ) : isError ? (
+                <div className="rounded-lg border bg-card p-8 text-center text-sm">
+                  Não foi possível carregar os espaços.{" "}
+                  <Button variant="link" size="sm" onClick={() => void refetch()}>
+                    Tentar novamente
+                  </Button>
                 </div>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {branches.map((branch) => (
-                  <SpaceCard
-                    key={branch.id}
-                    space={
-                      spaceMetaById.get(branch.id) ?? {
-                        id: branch.id,
-                        name: branch.name,
-                        color: branch.color,
-                        description: null,
+              ) : branches.length === 0 ? (
+                <div className="rounded-lg border bg-card p-12 text-center">
+                  <LayoutGrid className="mx-auto h-10 w-10 text-muted-foreground" />
+                  <h3 className="mt-4 text-lg font-medium">Nenhum espaço ainda</h3>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    Crie um espaço para organizar seus projetos e listas.
+                  </p>
+                  <div className="mt-4 flex justify-center">
+                    <WorkAction resource="techprojects.spaces" action="create">
+                      <NewSpaceButton onCreated={invalidate} />
+                    </WorkAction>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {branches.map((branch) => (
+                    <SpaceCard
+                      key={branch.id}
+                      space={
+                        spaceMetaById.get(branch.id) ?? {
+                          id: branch.id,
+                          name: branch.name,
+                          color: branch.color,
+                          description: null,
+                        }
                       }
-                    }
-                    branch={branch}
-                    folders={(data!.folders as FolderRow[]).filter((f) => f.space_id === branch.id)}
-                    listById={listById}
-                    projectArchivedById={projectArchivedById}
-                    onChanged={invalidate}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
+                      branch={branch}
+                      folders={(data!.folders as FolderRow[]).filter(
+                        (f) => f.space_id === branch.id,
+                      )}
+                      listById={listById}
+                      projectArchivedById={projectArchivedById}
+                      onChanged={invalidate}
+                    />
+                  ))}
+                </div>
+              )}
+              <SpaceTreeBulkBar onDone={invalidate} />
+            </div>
+          </WorkCapabilityScope>
         </WorkCapabilityScope>
       </WorkCapabilityScope>
-    </WorkCapabilityScope>
+    </SpaceTreeSelectionProvider>
   );
 }
 
@@ -351,6 +379,9 @@ function SpaceCard({
         >
           {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         </button>
+        <SelectBox
+          item={{ kind: "space", id: space.id, name: space.name, archived: spaceArchived }}
+        />
         <span className="h-3 w-3 rounded-full" style={{ background: space.color ?? "#94a3b8" }} />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
@@ -506,7 +537,12 @@ function SpaceCard({
         </div>
       )}
 
-      <SpaceAccessDialog spaceId={space.id} spaceName={space.name} open={openAccess} onOpenChange={setOpenAccess} />
+      <SpaceAccessDialog
+        spaceId={space.id}
+        spaceName={space.name}
+        open={openAccess}
+        onOpenChange={setOpenAccess}
+      />
       <QuickCreateProjectDialog
         open={openNewProject}
         onOpenChange={setOpenNewProject}
@@ -558,6 +594,14 @@ function ProjectRowUI({
         >
           {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         </button>
+        <SelectBox
+          item={{
+            kind: "project",
+            id: project.id,
+            name: project.name,
+            archived: Boolean(archivedAt),
+          }}
+        />
         <FolderKanban className="h-4 w-4 text-muted-foreground shrink-0" />
         <Link
           to="/projects/$id"
@@ -679,6 +723,7 @@ function ListRowUI({
   });
   return (
     <div className="flex items-center gap-2 rounded border bg-background/50 px-2 py-1.5">
+      <SelectBox item={{ kind: "list", id: list.id, name: list.name, archived: false }} />
       <ListIcon
         className="h-4 w-4"
         style={{ color: list.color ?? "hsl(var(--muted-foreground))" }}

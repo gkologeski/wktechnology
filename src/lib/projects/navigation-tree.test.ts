@@ -104,3 +104,23 @@ it("inclui projetos diretos do espaço mesmo sem listas e associa suas listas se
   expect(tree[1]?.projects[0]?.lists.map((l) => l.name)).toEqual(["Geral"]);
   expect(tree[1]?.projects[1]?.lists).toEqual([]);
 });
+
+describe("buildProjectNavigationTree — projetos filtrados no servidor", () => {
+  it("não ressuscita projeto arquivado vindo só das listas", () => {
+    const tree = buildProjectNavigationTree(
+      [{ id: "s1", name: "Espaço", color: null }],
+      [
+        {
+          id: "l1",
+          name: "Lista",
+          space_id: "s1",
+          folder_id: null,
+          project_id: "pArq",
+          projects: { id: "pArq", name: "Arquivado" },
+        },
+      ],
+      [{ id: "pAtivo", name: "Ativo", space_id: "s1" }],
+    );
+    expect(tree[0]!.projects.map((p) => p.id)).toEqual(["pAtivo"]);
+  });
+});

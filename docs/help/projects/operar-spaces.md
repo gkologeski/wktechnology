@@ -8,7 +8,7 @@ route_pattern: /projects/spaces
 min_permission: techprojects.spaces.view.team
 audience: internal
 sort_order: 170
-version: 6
+version: 7
 is_published: true
 ---
 
@@ -67,3 +67,13 @@ Espaço, projeto, pasta e lista são recursos distintos com permissões própria
 Novas listas exigem a escolha de um projeto na criação. Listas antigas que ficaram sem projeto aparecem destacadas em **Listas pendentes de vínculo** com o botão **Vincular projeto** para decisão manual — nenhum projeto é criado automaticamente.
 
 A ação exige leitura e atualização da lista no seu escopo e leitura do projeto no mesmo workspace. Só uma lista sem projeto e sem tarefas pode receber esse vínculo; tarefas existentes não são movidas. Um projeto já vinculado, mas indisponível ao seu perfil, é identificado como indisponível e não pode ser trocado por esta ação. Novas tarefas usam o projeto da lista.
+
+## Seleção múltipla e ações em massa
+
+Marque a caixa ao lado de espaços, projetos e listas (pode misturar). Uma barra aparece no rodapé com:
+
+- **Arquivar** e **Restaurar** para espaços e projetos selecionados;
+- **Excluir** para espaços e listas selecionados (projetos não são excluídos por aqui; use Arquivar);
+- **Limpar** para desmarcar tudo.
+
+Cada item é conferido com as suas permissões; os que você não pode alterar aparecem no aviso de itens não processados.
