@@ -37464,7 +37464,7 @@
         "drizzle/migrations/0536_project_reference_regularization.sql": "d8b31ba1ddeccd125bc11a05264bb0daa8fa75c936ec07bc2cc986c70b8e9c9b",
         "src/lib/projects/reference.functions.ts": "2d1efbddb49ed0d1275a21a1bbb54cc49a71db8cad9ff900ffdda3704d2312bf",
         "src/components/projects/reference-link-dialog.tsx": "343bfcac3865b3bab48130623d8e78b7e6d6527c56b53b6a407588f482302672",
-        "src/routes/_authenticated/projects.spaces.tsx": "830ab9e5ef1949e65d6650dafee3fa92456d893888760c6dfc86773117168ce4",
+        "src/routes/_authenticated/projects.spaces.tsx": "710476cc057b5a8b466074c3d2948ed9b3edc897f01101ca0691717d60da9204",
         "src/components/projects/billing/profitability-panel.tsx": "2dc466ad98e0f3a71e46eca21e0a86e09720561b8b858b2b9a3fba499cea3a44",
         "src/components/projects/project-reference-picker.tsx": "b779e97dcd60ceef5c816d110026675cdb62e961a98297208c0eb86bd1eb97bf",
         "src/lib/access-control/use-work-capabilities.ts": "c90d15ef3f5da0c390f08f5fb80c03b2e7b04881907cee8658f3789cae299000",
@@ -38483,7 +38483,7 @@
       "files": {
         "src/lib/projects/archive.functions.ts": "3e41b896f5a9f6a4438d9e10a516c3287db0e19dcdb66b14f09a4edc29a99115",
         "drizzle/migrations/0546_project_space_archive.sql": "88a4fa5f77039a9a186c80d4d6fd925b34ffb4d2ebcee97d7908c3d33f510117",
-        "src/components/projects/space-tree-bulk-bar.tsx": "7123764f81cb5970debbf4c40203d484689c07a0d3c11cb6395f49080fbb1920"
+        "src/components/projects/space-tree-bulk-bar.tsx": "98513ed2fdbc1582c925f9ac59bcdf4c1ea817bfb37ea4d72359756217745588"
       }
     },
     {
@@ -38493,7 +38493,70 @@
       "files": {
         "src/lib/projects/archive.ts": "d5f71e12d48ab50f5ee191ed494b3098eade602e6eb3a9ea9726007cee7cdebc",
         "src/hooks/use-space-tree-optimistic.ts": "3e37a04f92dfee54e92bfd38cac17beef32dbaee419f0c95a9d4fc6b77daa801",
-        "src/lib/projects/space-tree-cache.ts": "4f30fcb5de990d8ce7d5f6d18f73ed283989948305736c583f1d3f264c467eac"
+        "src/lib/projects/space-tree-cache.ts": "c33d2385d6cd6d7a287fc513b4890894b93ed676d392086d5ee18282ef3bdd51"
+      }
+    },
+    {
+      "id": "techprojects-project-move-space",
+      "kind": "business",
+      "resources": [
+        "techprojects.projects"
+      ],
+      "actions": [
+        "update"
+      ],
+      "scopes": [
+        "workspace"
+      ],
+      "permission_keys": [
+        "techprojects.projects.update.workspace"
+      ],
+      "rationale": "moveProjectToSpace uses requireWorkPermission('techprojects.projects','update'), filters by active workspace, reads the target space with the user client (RLS/priv_* visibility) rejecting missing, foreign or archived spaces, refuses archived projects and updates only space_id + folder_id=null under existing RLS/priv_* writable rules; migration 0539 trigger syncs project_lists.space_id. MoveToSpaceDialog is presentational (spaces passed via context) and buttons are gated by WorkAction; the bulk bar calls the same server function per item with optimistic rollback. No new permission keys.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/work-permission.middleware.ts",
+          "symbol": "requireWorkPermission"
+        },
+        {
+          "file": "src/lib/projects/move.functions.ts",
+          "symbol": "moveProjectToSpace"
+        },
+        {
+          "file": "src/components/work-action.tsx",
+          "symbol": "WorkAction"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0539_project_space_unification.sql",
+          "symbol": "projects_space_sync_lists"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/projects/move.functions.test.ts",
+          "name": "move projeto do workspace ativo com permissão de alterar"
+        },
+        "missing_permission": {
+          "file": "src/lib/projects/move.functions.test.ts",
+          "name": "mover: nega sem a chave techprojects.projects.update"
+        },
+        "explicit_deny": {
+          "file": "src/lib/projects/move.functions.test.ts",
+          "name": "mover: nega com deny explícito"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/projects/move.functions.test.ts",
+          "name": "mover: nega espaço/projeto de outro workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/projects/move.functions.test.ts",
+          "name": "mover: nega membro inativo"
+        }
+      },
+      "files": {
+        "src/lib/projects/move.functions.ts": "cfa18378f4d459c21762de2806de27b9721fc04379df32278927f3d1ac6747be",
+        "src/components/projects/move-to-space-dialog.tsx": "915dc8d9072cb7cffc93d952f161691bedd0055b0b8d02966d51be82f7cab861"
       }
     }
   ],

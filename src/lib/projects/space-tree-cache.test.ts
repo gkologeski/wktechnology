@@ -43,3 +43,26 @@ describe("applySpaceTreeChange", () => {
     expect(r.projects).toHaveLength(2);
   });
 });
+
+describe("applySpaceTreeChange · mover", () => {
+  it("move o projeto e suas listas para o espaço de destino, sem pasta", () => {
+    const data = {
+      projects: [
+        { id: "p1", space_id: "s1", folder_id: "f1" },
+        { id: "p2", space_id: "s1" },
+      ],
+      lists: [
+        { id: "l1", space_id: "s1", project_id: "p1" },
+        { id: "l2", space_id: "s1", project_id: "p2" },
+      ],
+    };
+    const out = applySpaceTreeChange(data, { kind: "project", id: "p1", moveTo: "s2" }, false)!;
+    expect(out.projects?.find((p) => p.id === "p1")).toMatchObject({
+      space_id: "s2",
+      folder_id: null,
+    });
+    expect(out.projects?.find((p) => p.id === "p2")?.space_id).toBe("s1");
+    expect(out.lists?.find((l) => l.id === "l1")?.space_id).toBe("s2");
+    expect(out.lists?.find((l) => l.id === "l2")?.space_id).toBe("s1");
+  });
+});

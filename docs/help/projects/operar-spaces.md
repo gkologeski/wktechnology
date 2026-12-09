@@ -8,7 +8,7 @@ route_pattern: /projects/spaces
 min_permission: techprojects.spaces.view.team
 audience: internal
 sort_order: 170
-version: 7
+version: 8
 is_published: true
 ---
 
@@ -67,6 +67,15 @@ Espaço, projeto, pasta e lista são recursos distintos com permissões própria
 Novas listas exigem a escolha de um projeto na criação. Listas antigas que ficaram sem projeto aparecem destacadas em **Listas pendentes de vínculo** com o botão **Vincular projeto** para decisão manual — nenhum projeto é criado automaticamente.
 
 A ação exige leitura e atualização da lista no seu escopo e leitura do projeto no mesmo workspace. Só uma lista sem projeto e sem tarefas pode receber esse vínculo; tarefas existentes não são movidas. Um projeto já vinculado, mas indisponível ao seu perfil, é identificado como indisponível e não pode ser trocado por esta ação. Novas tarefas usam o projeto da lista.
+
+## Mover projetos entre espaços
+
+- **Um projeto:** na linha do projeto, clique no ícone de seta (**Mover projeto**), escolha o espaço de destino e confirme em **Mover**.
+- **Vários projetos:** marque as caixas dos projetos e use **Mover (N)** na barra inferior.
+- As listas do projeto vão junto e ele sai da pasta opcional do espaço antigo.
+- O acesso acompanha o espaço: quem via o projeto só pelo espaço de origem pode deixar de ver; convites diretos no projeto continuam valendo.
+- Projetos arquivados precisam ser restaurados antes; espaços arquivados não aparecem como destino.
+- Exige a permissão de alterar projetos e acesso ao espaço de destino.
 
 ## Seleção múltipla e ações em massa
 

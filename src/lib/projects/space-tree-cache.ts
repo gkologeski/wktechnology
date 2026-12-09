@@ -1,13 +1,15 @@
 /** Atualização imediata (otimista) do cache da árvore Espaços → Projetos → Listas. */
 export type SpaceTreeChange =
   | { kind: "space" | "project"; id: string; archived: boolean; at?: string }
-  | { kind: "space" | "list" | "folder"; id: string; deleted: true };
+  | { kind: "space" | "list" | "folder"; id: string; deleted: true }
+  | { kind: "project"; id: string; moveTo: string };
 
 type Row = {
   id: string;
   archived_at?: string | null;
   space_id?: string | null;
   project_id?: string | null;
+  folder_id?: string | null;
 };
 export type SpaceTreeData = {
   spaces?: Row[];
@@ -24,6 +26,14 @@ export function applySpaceTreeChange<T extends SpaceTreeData>(
 ): T | undefined {
   if (!data) return data;
   const next = { ...data };
+  if ("moveTo" in change) {
+    const to = change.moveTo;
+    next.projects = data.projects?.map((p) =>
+      p.id === change.id ? { ...p, space_id: to, folder_id: null } : p,
+    );
+    next.lists = data.lists?.map((l) => (l.project_id === change.id ? { ...l, space_id: to } : l));
+    return next;
+  }
   if ("deleted" in change) {
     if (change.kind === "space") {
       next.spaces = data.spaces?.filter((s) => s.id !== change.id);

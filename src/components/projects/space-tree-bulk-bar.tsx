@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Archive, ArchiveRestore, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, MoveRight, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { BulkActionBar } from "@/components/bulk-action-bar";
@@ -9,6 +9,8 @@ import { WorkAction } from "@/components/work-action";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { deleteList, deleteSpace, updateSpace } from "@/lib/project-hierarchy.functions";
 import { setProjectArchived } from "@/lib/projects/archive.functions";
+import { moveProjectToSpace } from "@/lib/projects/move.functions";
+import { MoveToSpaceDialog } from "./move-to-space-dialog";
 import { useSpaceTreeOptimistic } from "@/hooks/use-space-tree-optimistic";
 import type { SpaceTreeChange } from "@/lib/projects/space-tree-cache";
 import { useSpaceTreeSelection, type SpaceTreeItem } from "./space-tree-selection";
@@ -22,6 +24,8 @@ function plural(n: number, one: string, many: string) {
 export function SpaceTreeBulkBar({ onDone }: { onDone: () => void }) {
   const { selected, clear } = useSpaceTreeSelection();
   const [busy, setBusy] = useState(false);
+  const [openMove, setOpenMove] = useState(false);
+  const moveProject = useServerFn(moveProjectToSpace);
   const updSpace = useServerFn(updateSpace);
   const archiveProject = useServerFn(setProjectArchived);
   const delSpace = useServerFn(deleteSpace);
@@ -36,6 +40,7 @@ export function SpaceTreeBulkBar({ onDone }: { onDone: () => void }) {
   const archivable = [...spaces, ...projects];
   const toArchive = archivable.filter((i) => !i.archived);
   const toRestore = archivable.filter((i) => i.archived);
+  const movable = projects.filter((i) => !i.archived);
   const deletable = [...spaces, ...lists];
   // Gate de tela; o servidor reconfere permissão e RLS item a item.
   const archiveResource = projects.length ? "techprojects.projects" : "techprojects.spaces";
@@ -87,6 +92,26 @@ export function SpaceTreeBulkBar({ onDone }: { onDone: () => void }) {
           .filter(Boolean)
           .join(" · ")}
       </span>
+      {movable.length > 0 && (
+        <WorkAction resource="techprojects.projects" action="update">
+          <Button variant="outline" size="sm" disabled={busy} onClick={() => setOpenMove(true)}>
+            <MoveRight className="mr-1 h-4 w-4" /> Mover ({movable.length})
+          </Button>
+        </WorkAction>
+      )}
+      <MoveToSpaceDialog
+        open={openMove}
+        onOpenChange={setOpenMove}
+        count={movable.length}
+        onConfirm={(to) =>
+          void run(
+            movable,
+            (item) => moveProject({ data: { id: item.id, spaceId: to } }),
+            "movido(s)",
+            (i) => ({ kind: "project", id: i.id, moveTo: to }),
+          )
+        }
+      />
       {toArchive.length > 0 && (
         <WorkAction resource={archiveResource} action="update">
           <Button
