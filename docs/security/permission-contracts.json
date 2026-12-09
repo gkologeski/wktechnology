@@ -6065,7 +6065,7 @@
         }
       },
       "files": {
-        "src/lib/projects.functions.ts": "91344f121cdf2830feabaa445422d202d95654e459e21f445d89fd5ac266c0db",
+        "src/lib/projects.functions.ts": "920c83ceb672ab326b6d9b9dcd3171187444a6411be14c8ba1082a32917336a5",
         "drizzle/migrations/0270_project_tasks_list_order_idx.sql": "07d21d3555ea051bcffed01768b5f553d1f232f48707c8e6a99508d4de2c7dba",
         "drizzle/migrations/0271_project_tasks_project_status_sort_idx.sql": "d322f1f7ccbff70366e149140c915a18e1a16a36476157f127913a38c63edbae",
         "drizzle/migrations/0272_project_tasks_status_partial_idx.sql": "a92803906adba67c20581284aea6d40e5f32de147660f119635ea0a00f1fa24f",
@@ -12912,7 +12912,7 @@
       "kind": "presentation",
       "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; 0527 adds type declarations for private service_role-only Clockify backup/force/undo objects; 0528 adds type declarations for private service_role-only Jibble backup/force-return/undo objects; 0529 adds type declarations for reconciliation suggestion alias RPCs (project_link_suggestion_aliases and p_allow_alias on project_link_suggestions_decide); 0531–0534 add type declarations for private service_role-only workspace_member_merge_backup/apply/undo objects and helper workspace_member_merge_row_only; declarations do not grant EXECUTE or bypass RLS. Includes generated project_reference_events row types and the two scoped TechProjects reference RPC signatures from 0536. Regeneration after 0538 adds only project_task_comments declarations and its scoped comment-removal RPC signature; declarations do not grant EXECUTE or bypass RLS. This remains a type-only schema declaration, with no execution, authority or data access. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access.",
       "files": {
-        "src/integrations/supabase/types.ts": "2ecbd1eb50c9fd24b838f7cbae68b9a979169727d678b339d80eb28ed48276a6"
+        "src/integrations/supabase/types.ts": "62721c33f6cd34a504581eadc8a99aabb072258353c39f40335216853252b5e3"
       }
     },
     {
@@ -17585,7 +17585,7 @@
         "src/components/projects/hours-review-panel.tsx": "ff6256403a32943a776b93c959c4bf3a231d704ef7ddf44d2ad503ca0e70d71a",
         "src/components/projects/list-views.tsx": "0052275685dd21722f30011323f25daef63b3d7ae5a24663b67772fc358d2bd5",
         "src/components/projects/offline-time-queue-panel.tsx": "aa7c7ec33e6ffdf47618ecc3c1fcc6081c984704ba4741202ec8c8e00b5d6f66",
-        "src/routes/_authenticated/projects.index.tsx": "0a6592786f7618736787dfb8eedf225fb9d77d8a108cf228afc5e4482ccac1a3",
+        "src/routes/_authenticated/projects.index.tsx": "d78301df342c5e10f306a86ac690af9e42b759b883617e364e27e0e248183d1a",
         "src/routes/_authenticated/projects.lists.$id.tsx": "b51adc6d818d24c4e955751488adcc091103cea5f8ac13b0697768ef2807cfe0",
         "src/routes/_authenticated/projects.my-work.tsx": "21c286331e54ae5cd266e1cb24cf6355ecfb7fe385a53e5f7f2b7b6f6318648a",
         "src/routes/_authenticated/projects.timesheet.tsx": "d1e28bb2e2c98302982e85f2c68ce6c2684f7f778c10e21cd594233c64126f76"
@@ -37463,7 +37463,7 @@
         "drizzle/migrations/0536_project_reference_regularization.sql": "d8b31ba1ddeccd125bc11a05264bb0daa8fa75c936ec07bc2cc986c70b8e9c9b",
         "src/lib/projects/reference.functions.ts": "2d1efbddb49ed0d1275a21a1bbb54cc49a71db8cad9ff900ffdda3704d2312bf",
         "src/components/projects/reference-link-dialog.tsx": "343bfcac3865b3bab48130623d8e78b7e6d6527c56b53b6a407588f482302672",
-        "src/routes/_authenticated/projects.spaces.tsx": "4abf4d2ac4b68e2614ce55cf2cd65d1653402994ad88879c4c2c46b41122d1d7",
+        "src/routes/_authenticated/projects.spaces.tsx": "0fbeb96a5cbee20c46dc18d14b29e0515f6c28a921edb92ff99126be0807cabd",
         "src/components/projects/billing/profitability-panel.tsx": "2dc466ad98e0f3a71e46eca21e0a86e09720561b8b858b2b9a3fba499cea3a44",
         "src/components/projects/project-reference-picker.tsx": "b779e97dcd60ceef5c816d110026675cdb62e961a98297208c0eb86bd1eb97bf",
         "src/lib/access-control/use-work-capabilities.ts": "c90d15ef3f5da0c390f08f5fb80c03b2e7b04881907cee8658f3789cae299000",
@@ -37647,7 +37647,7 @@
         "src/components/projects/task-comments-section.tsx": "b6396d51f5c780ac785bf2a9e50f41b5d90a11054150510fb21dd7a9874fe265",
         "src/components/projects/task-hours-section.tsx": "904e74a54bbddc4f1469b12266356e33cf633158c75fc280f7e0be744e810342",
         "src/components/projects/task-subtasks-section.tsx": "a9a76b5c416b1937fe0702e846129bc3ca315025967da23c34fc30ca1102f19a",
-        "src/lib/project-hierarchy.functions.ts": "c98ef0164947e854ff9bff62e2e467fc558b5ee43c9225e41cd775447eeb260b",
+        "src/lib/project-hierarchy.functions.ts": "1ae6ca7f0151643fa4775b278ba6e0112722838aa3103762b032664b099738eb",
         "src/lib/project-task-comments.functions.ts": "b1dc6069c6d8a636b64ccbd89bdf0f497cd6a0ab57c9c93daceffcf5bd454583",
         "src/lib/project-tasks-advanced.functions.ts": "a956b136f34a64e7b6c2c2853b05ed10c65e650978dd50ddcf4c3fc3d52f0c02",
         "src/lib/projects/time-tracking.functions.ts": "f1e0a5441bf5e721887c8eb4eeca7a6376a4311f9d97d1dc18f92e8e4525c171"
@@ -38409,6 +38409,87 @@
         "src/lib/projects/space-access.functions.ts": "b517c8d1ad746709131c590a74087ecaf4666b85ae5ce10c2d73fac1d4ad67fd",
         "src/components/projects/space-access-dialog.tsx": "3916501b01e731906c81ed4102b9f1e7d38fec16f325fe10d4d38684d378c3a3",
         "drizzle/migrations/0543_project_space_access_policy_fix.sql": "8e18c3443ab7528ecd15140031bf8cc72bb3d75ec318be90506610fc84b5b014"
+      }
+    },
+    {
+      "id": "techprojects-project-space-archive",
+      "kind": "business",
+      "resources": [
+        "techprojects.projects",
+        "techprojects.spaces"
+      ],
+      "actions": [
+        "update"
+      ],
+      "scopes": [
+        "workspace"
+      ],
+      "permission_keys": [
+        "techprojects.projects.update.workspace",
+        "techprojects.spaces.update.workspace"
+      ],
+      "rationale": "Migration 0546 adds projects.archived_at/archived_by and space archived_by with audit triggers into access_audit_log and a BEFORE INSERT guard (project_archived_insert_guard) blocking authenticated task/time inserts on archived projects or archived spaces. Archive/restore uses requireWorkPermission update (projects via setProjectArchived, spaces via existing updateSpace), filtered by active workspace, with existing RLS/priv_* writable rules; reads hide archived by default (listSpaceTree includeArchived, listProjects archived view) without widening visibility.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/work-permission.middleware.ts",
+          "symbol": "requireWorkPermission"
+        },
+        {
+          "file": "src/lib/projects/archive.functions.ts",
+          "symbol": "setProjectArchived"
+        },
+        {
+          "file": "src/components/work-action.tsx",
+          "symbol": "WorkAction"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0546_project_space_archive.sql",
+          "symbol": "project_archived_insert_guard"
+        },
+        {
+          "file": "drizzle/migrations/0546_project_space_archive.sql",
+          "symbol": "project_archive_audit"
+        },
+        {
+          "file": "drizzle/migrations/0546_project_space_archive.sql",
+          "symbol": "project_is_archived"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/projects/archive.functions.test.ts",
+          "name": "arquiva projeto do workspace ativo com permissão de alterar"
+        },
+        "missing_permission": {
+          "file": "src/lib/projects/archive.functions.test.ts",
+          "name": "arquivar: nega sem a chave techprojects.projects.update"
+        },
+        "explicit_deny": {
+          "file": "src/lib/projects/archive.functions.test.ts",
+          "name": "arquivar: nega com deny explícito"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/projects/archive.functions.test.ts",
+          "name": "arquivar: nega projeto de outro workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/projects/archive.functions.test.ts",
+          "name": "arquivar: nega membro inativo"
+        }
+      },
+      "files": {
+        "src/lib/projects/archive.functions.ts": "3e41b896f5a9f6a4438d9e10a516c3287db0e19dcdb66b14f09a4edc29a99115",
+        "drizzle/migrations/0546_project_space_archive.sql": "88a4fa5f77039a9a186c80d4d6fd925b34ffb4d2ebcee97d7908c3d33f510117"
+      }
+    },
+    {
+      "id": "techprojects-archive-view-helpers",
+      "kind": "presentation",
+      "rationale": "Pure archived/active view matching for projects and spaces. No server calls, data access, authorization decision or mutation; callers apply RLS and permission gates before using it.",
+      "files": {
+        "src/lib/projects/archive.ts": "d5f71e12d48ab50f5ee191ed494b3098eade602e6eb3a9ea9726007cee7cdebc"
       }
     }
   ],

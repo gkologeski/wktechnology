@@ -118,6 +118,7 @@ function ProjectsPage() {
   const [openCreate, setOpenCreate] = useState(false);
   const { assignee, setAssignee, filterRows } = useAssigneeFilter();
   const routeSearch = Route.useSearch();
+  const [archivedView, setArchivedView] = useState<"active" | "archived" | "all">("active");
   const view = routeSearch.view ?? "table";
   const spaceId = routeSearch.spaceId ?? "all";
   const navigate = Route.useNavigate();
@@ -147,13 +148,14 @@ function ProjectsPage() {
     isError,
     refetch,
   } = useQuery({
-    queryKey: ["projects", meId, workspaceId, { status, spaceId, search }],
+    queryKey: ["projects", meId, workspaceId, { status, spaceId, search, archivedView }],
     queryFn: () =>
       list({
         data: {
           status: status === "all" ? undefined : (status as any),
           spaceId: spaceId === "all" ? undefined : spaceId,
           search: search || undefined,
+          archived: archivedView,
           all: true,
         },
       }),
@@ -326,6 +328,19 @@ function ProjectsPage() {
             </SelectContent>
           </Select>
         )}
+        <Select
+          value={archivedView}
+          onValueChange={(v) => setArchivedView(v as "active" | "archived" | "all")}
+        >
+          <SelectTrigger className="w-44" aria-label="Filtrar arquivados">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="active">Somente ativos</SelectItem>
+            <SelectItem value="archived">Somente arquivados</SelectItem>
+            <SelectItem value="all">Ativos e arquivados</SelectItem>
+          </SelectContent>
+        </Select>
         <AssigneeFilter value={assignee} onChange={setAssignee} />
         <ViewModeToggle value={view} onChange={setView} />
       </div>

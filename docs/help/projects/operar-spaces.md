@@ -8,7 +8,7 @@ route_pattern: /projects/spaces
 min_permission: techprojects.spaces.view.team
 audience: internal
 sort_order: 170
-version: 5
+version: 6
 is_published: true
 ---
 
@@ -52,6 +52,15 @@ Espaço, projeto, pasta e lista são recursos distintos com permissões própria
 - [Erros comuns](/ajuda/projects/erros-comuns)
 
 ![Tela: Organizar espaços, pastas e listas](/help-media/projects/operar-spaces.webp)
+
+## Arquivar e restaurar
+
+- **Espaço:** no menu **…** do espaço, escolha **Arquivar espaço**. Ele e todos os seus projetos saem da visão normal.
+- **Projeto:** no espaço, clique no ícone de arquivo ao lado do projeto e confirme.
+- Para ver arquivados, use **Mostrar arquivados** em Espaços ou o filtro **Somente arquivados / Ativos e arquivados** na tabela de projetos. Itens arquivados mostram o selo **Arquivado em** com a data.
+- Para voltar, use **Restaurar espaço** ou o ícone de restaurar no projeto.
+- Arquivado fica somente leitura: não aceita novas tarefas nem novos apontamentos de horas. Nada é excluído; tarefas, horas e vínculos continuam preservados. Arquivar e restaurar ficam registrados na auditoria.
+- Exige permissão de alterar o espaço ou o projeto no workspace ativo; os acessos privados continuam valendo.
 
 ## Listas legadas pendentes de vínculo
 

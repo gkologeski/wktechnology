@@ -27221,6 +27221,7 @@ export type Database = {
       project_spaces: {
         Row: {
           archived_at: string | null
+          archived_by: string | null
           color: string | null
           created_at: string
           created_by: string | null
@@ -27235,6 +27236,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           archived_at?: string | null
+          archived_by?: string | null
           color?: string | null
           created_at?: string
           created_by?: string | null
@@ -27248,6 +27250,7 @@ export type Database = {
         }
         Update: {
           archived_at?: string | null
+          archived_by?: string | null
           color?: string | null
           created_at?: string
           created_by?: string | null
@@ -28540,6 +28543,8 @@ export type Database = {
       }
       projects: {
         Row: {
+          archived_at: string | null
+          archived_by: string | null
           assigned_to: string | null
           client_acceptance_required: boolean
           client_contact_id: string | null
@@ -28575,6 +28580,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
+          archived_by?: string | null
           assigned_to?: string | null
           client_acceptance_required?: boolean
           client_contact_id?: string | null
@@ -28609,6 +28616,8 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          archived_at?: string | null
+          archived_by?: string | null
           assigned_to?: string | null
           client_acceptance_required?: boolean
           client_contact_id?: string | null
@@ -44950,6 +44959,7 @@ export type Database = {
           workspace_id: string
         }[]
       }
+      project_is_archived: { Args: { _project_id: string }; Returns: boolean }
       project_is_link_backfill: {
         Args: { new_row: Json; old_row: Json; p_fields: string[] }
         Returns: boolean

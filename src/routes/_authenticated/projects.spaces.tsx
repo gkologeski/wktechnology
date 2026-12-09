@@ -10,6 +10,8 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
+  Archive,
+  ArchiveRestore,
   ChevronDown,
   ChevronRight,
   Folder,
@@ -48,7 +50,9 @@ import {
   deleteSpace,
   deleteFolder,
   deleteList,
+  updateSpace,
 } from "@/lib/project-hierarchy.functions";
+import { setProjectArchived } from "@/lib/projects/archive.functions";
 import { CreateListFromTemplateButton } from "@/components/projects/list-templates-dialog";
 import { CreateProjectListDialog } from "@/components/projects/create-project-list-dialog";
 import { QuickCreateProjectDialog } from "@/components/projects/quick-create-project-dialog";
@@ -81,7 +85,13 @@ export const Route = createFileRoute("/_authenticated/projects/spaces")({
   component: Order3RouteAccess,
 });
 
-type Space = { id: string; name: string; color: string | null; description: string | null };
+type Space = {
+  id: string;
+  name: string;
+  color: string | null;
+  description: string | null;
+  archived_at?: string | null;
+};
 type FolderRow = { id: string; name: string; space_id: string };
 type ListRow = {
   id: string;
@@ -99,10 +109,21 @@ function SpacesHub() {
   const { user } = useAuth();
   const me = user?.id,
     { workspaceId } = usePermissions();
-  const { data, isLoading } = useQuery({
-    queryKey: ["project-space-tree", me, workspaceId],
-    queryFn: () => tree({ data: {} as never }),
+  const [showArchived, setShowArchived] = useState(false);
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["project-space-tree", me, workspaceId, showArchived ? "all" : "active"],
+    queryFn: () => tree({ data: { includeArchived: showArchived } }),
   });
+  const projectArchivedById = useMemo(
+    () =>
+      new Map(
+        ((data?.projects ?? []) as Array<{ id: string; archived_at?: string | null }>).map((p) => [
+          p.id,
+          p.archived_at ?? null,
+        ]),
+      ),
+    [data],
+  );
 
   const invalidate = () => {
     void qc.invalidateQueries({ queryKey: ["project-space-tree"] });
@@ -142,6 +163,15 @@ function SpacesHub() {
               countLabel={(data?.spaces.length ?? 0) === 1 ? "espaço" : "espaços"}
               actions={
                 <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    variant={showArchived ? "secondary" : "ghost"}
+                    size="sm"
+                    aria-pressed={showArchived}
+                    onClick={() => setShowArchived((v) => !v)}
+                  >
+                    <Archive className="h-4 w-4 mr-2" />
+                    {showArchived ? "Ocultar arquivados" : "Mostrar arquivados"}
+                  </Button>
                   <Button variant="outline" size="sm" asChild>
                     <Link to="/projects">
                       <Table2 className="h-4 w-4 mr-2" /> Ver projetos em tabela
@@ -156,6 +186,13 @@ function SpacesHub() {
 
             {isLoading ? (
               <div className="p-8 text-center text-sm text-muted-foreground">Carregando…</div>
+            ) : isError ? (
+              <div className="rounded-lg border bg-card p-8 text-center text-sm">
+                Não foi possível carregar os espaços.{" "}
+                <Button variant="link" size="sm" onClick={() => void refetch()}>
+                  Tentar novamente
+                </Button>
+              </div>
             ) : branches.length === 0 ? (
               <div className="rounded-lg border bg-card p-12 text-center">
                 <LayoutGrid className="mx-auto h-10 w-10 text-muted-foreground" />
@@ -185,6 +222,7 @@ function SpacesHub() {
                     branch={branch}
                     folders={(data!.folders as FolderRow[]).filter((f) => f.space_id === branch.id)}
                     listById={listById}
+                    projectArchivedById={projectArchivedById}
                     onChanged={invalidate}
                   />
                 ))}
@@ -260,12 +298,14 @@ function SpaceCard({
   branch,
   folders,
   listById,
+  projectArchivedById,
   onChanged,
 }: {
   space: Space;
   branch: ReturnType<typeof buildProjectNavigationTree>[number];
   folders: FolderRow[];
   listById: Map<string, ListRow>;
+  projectArchivedById: Map<string, string | null>;
   onChanged: () => void;
 }) {
   const [expanded, setExpanded] = useState(branch.projects.length <= 20);
@@ -278,6 +318,16 @@ function SpaceCard({
     mutationFn: () => delSpace({ data: { id: space.id } }),
     onSuccess: () => {
       toast.success("Espaço removido");
+      onChanged();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const updSpace = useServerFn(updateSpace);
+  const spaceArchived = Boolean(space.archived_at);
+  const archiveSpaceM = useMutation({
+    mutationFn: (archived: boolean) => updSpace({ data: { id: space.id, archived } }),
+    onSuccess: (_r, archived) => {
+      toast.success(archived ? "Espaço arquivado" : "Espaço restaurado");
       onChanged();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -303,7 +353,14 @@ function SpaceCard({
         </button>
         <span className="h-3 w-3 rounded-full" style={{ background: space.color ?? "#94a3b8" }} />
         <div className="flex-1 min-w-0">
-          <div className="font-medium truncate">{space.name}</div>
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="font-medium truncate">{space.name}</span>
+            {spaceArchived && (
+              <Badge variant="secondary" className="text-xs shrink-0">
+                Arquivado em {new Date(space.archived_at!).toLocaleDateString("pt-BR")}
+              </Badge>
+            )}
+          </div>
           {space.description ? (
             <div className="text-xs text-muted-foreground truncate">{space.description}</div>
           ) : null}
@@ -349,6 +406,30 @@ function SpaceCard({
                 <Folder className="h-4 w-4 mr-2" /> Nova pasta (avançado)
               </DropdownMenuItem>
             </WorkAction>
+            <WorkAction resource="techprojects.spaces" action="update" id={space.id}>
+              <DropdownMenuItem
+                disabled={archiveSpaceM.isPending}
+                onClick={async () => {
+                  if (spaceArchived) return archiveSpaceM.mutate(false);
+                  if (
+                    await confirmDialog(
+                      "Arquivar este espaço? Ele e seus projetos saem da visão normal e ficam somente leitura (sem novas tarefas ou horas). Nada é excluído e você pode restaurar quando quiser.",
+                    )
+                  )
+                    archiveSpaceM.mutate(true);
+                }}
+              >
+                {spaceArchived ? (
+                  <>
+                    <ArchiveRestore className="h-4 w-4 mr-2" /> Restaurar espaço
+                  </>
+                ) : (
+                  <>
+                    <Archive className="h-4 w-4 mr-2" /> Arquivar espaço
+                  </>
+                )}
+              </DropdownMenuItem>
+            </WorkAction>
             <WorkAction resource="techprojects.spaces" action="delete" id={space.id}>
               <DropdownMenuItem
                 className="text-destructive"
@@ -384,6 +465,7 @@ function SpaceCard({
               spaceId={space.id}
               project={project}
               listById={listById}
+              archivedAt={projectArchivedById.get(project.id) ?? null}
               onChanged={onChanged}
             />
           ))}
@@ -445,14 +527,25 @@ function ProjectRowUI({
   spaceId,
   project,
   listById,
+  archivedAt,
   onChanged,
 }: {
   spaceId: string;
   project: ReturnType<typeof buildProjectNavigationTree>[number]["projects"][number];
   listById: Map<string, ListRow>;
+  archivedAt: string | null;
   onChanged: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const setArchived = useServerFn(setProjectArchived);
+  const archiveM = useMutation({
+    mutationFn: (archived: boolean) => setArchived({ data: { id: project.id, archived } }),
+    onSuccess: (_r, archived) => {
+      toast.success(archived ? "Projeto arquivado" : "Projeto restaurado");
+      onChanged();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
   return (
     <div className="rounded border bg-background/60">
       <div className="flex flex-wrap items-center gap-2 p-2">
@@ -473,9 +566,38 @@ function ProjectRowUI({
         >
           {project.name}
         </Link>
+        {archivedAt && (
+          <Badge variant="secondary" className="text-xs">
+            Arquivado em {new Date(archivedAt).toLocaleDateString("pt-BR")}
+          </Badge>
+        )}
         <Badge variant="outline" className="text-xs">
           {project.lists.length} {project.lists.length === 1 ? "lista" : "listas"}
         </Badge>
+        <WorkAction resource="techprojects.projects" action="update" id={project.id}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8"
+            disabled={archiveM.isPending}
+            aria-label={`${archivedAt ? "Restaurar" : "Arquivar"} projeto ${project.name}`}
+            onClick={async () => {
+              if (archivedAt) return archiveM.mutate(false);
+              if (
+                await confirmDialog(
+                  "Arquivar este projeto? Ele sai da visão normal e fica somente leitura (sem novas tarefas ou horas). Nada é excluído e você pode restaurar quando quiser.",
+                )
+              )
+                archiveM.mutate(true);
+            }}
+          >
+            {archivedAt ? (
+              <ArchiveRestore className="h-3.5 w-3.5" />
+            ) : (
+              <Archive className="h-3.5 w-3.5" />
+            )}
+          </Button>
+        </WorkAction>
         <WorkAction resource="techprojects.lists" action="create">
           <NewListButton spaceId={spaceId} projectId={project.id} onCreated={onChanged} />
         </WorkAction>

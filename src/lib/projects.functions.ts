@@ -9,6 +9,7 @@ import { assertWorkRecord, workRpc } from "@/lib/access-control/work-core.server
 // Marco billable concluído → gera financial_entry.
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { isProjectEffectivelyArchived, matchesArchivedView } from "@/lib/projects/archive";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { resolveActiveWorkspace } from "@/lib/active-workspace.server";
 import { assertAnyPermission } from "@/lib/access-control/enforce.server";
@@ -65,6 +66,7 @@ export const listProjects = createServerFn({ method: "POST" })
         serviceId: z.string().uuid().optional(),
         search: z.string().optional(),
         all: z.boolean().optional(),
+        archived: z.enum(["active", "archived", "all"]).optional(),
       })
       .parse(input ?? {}),
   )
@@ -77,7 +79,7 @@ export const listProjects = createServerFn({ method: "POST" })
     for (let offset = 0; ; offset += pageSize) {
       let q = workCostTable(supabase, "projects")
         .select(
-          "*, project_spaces:space_id(id, name, color), companies:company_id(id, name), contracts(id, number, title, counterparty_company_id, companies:counterparty_company_id(id, name)), services(id, name)",
+          "*, project_spaces:space_id(id, name, color, archived_at), companies:company_id(id, name), contracts(id, number, title, counterparty_company_id, companies:counterparty_company_id(id, name)), services(id, name)",
         )
         .eq("workspace_id", workspaceId)
         .order("created_at", { ascending: false })
@@ -85,12 +87,18 @@ export const listProjects = createServerFn({ method: "POST" })
         .range(offset, offset + pageSize - 1);
       if (data.status) q = q.eq("status", data.status);
       if (data.spaceId) q = q.eq("space_id", data.spaceId);
+      const archived = data.archived ?? "active";
+      if (archived === "active") q = q.is("archived_at", null);
       if (data.contractId) q = q.eq("contract_id", data.contractId);
       if (data.serviceId) q = q.eq("service_id", data.serviceId);
       if (data.search?.trim()) q = q.ilike("name", `%${data.search.trim()}%`);
       const result = await q;
       if (result.error) throw result.error;
-      rows.push(...(result.data ?? []));
+      for (const row of result.data ?? []) {
+        const r = row as any;
+        const spaceIds = new Set<string>(r.project_spaces?.archived_at ? [r.space_id] : []);
+        if (matchesArchivedView(isProjectEffectivelyArchived(r, spaceIds), archived)) rows.push(row);
+      }
       if (rows.length > 50_000) throw Error("Refine a busca para até 50.000 projetos.");
       if (!data.all || (result.data?.length ?? 0) < pageSize) return rows;
     }

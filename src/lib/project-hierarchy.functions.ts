@@ -9,6 +9,7 @@ import type { Database } from "@/integrations/supabase/types";
 // Status customizados por lista.
 import { DEFAULT_RECORD_COLOR } from "@/lib/ui/default-colors";
 import { createServerFn } from "@tanstack/react-start";
+import { isProjectEffectivelyArchived } from "@/lib/projects/archive";
 import { z } from "zod";
 import { resolveActiveWorkspace } from "@/lib/active-workspace.server";
 import { deleteByIdGuarded } from "@/lib/db/delete-guarded";
@@ -145,7 +146,11 @@ export const deleteFolder = createServerFn({ method: "POST" })
 // ============ LISTS ============
 export const listSpaceTree = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .inputValidator((input) =>
+    z.object({ includeArchived: z.boolean().optional() }).parse(input ?? {}),
+  )
+  .handler(async ({ data, context }) => {
+    const includeArchived = data.includeArchived === true;
     const { supabase, userId } = context;
     const [canSpaces, canProjects, canFolders, canLists] = await Promise.all([
       workCanRead(supabase, "techprojects.spaces"),
@@ -163,7 +168,6 @@ export const listSpaceTree = createServerFn({ method: "POST" })
             .from("project_spaces")
             .select("*")
             .eq("workspace_id", workspaceId)
-            .is("archived_at", null)
             .order("sort_order")
             .order("created_at")
         : Promise.resolve({ data: [], error: null }),
@@ -178,7 +182,7 @@ export const listSpaceTree = createServerFn({ method: "POST" })
         : Promise.resolve({ data: [], error: null }),
       canProjects
         ? workCostTable(supabase, "projects")
-            .select("id, name, status, space_id, folder_id")
+            .select("id, name, status, space_id, folder_id, archived_at")
             .eq("workspace_id", workspaceId)
             .order("name", { ascending: true })
             .limit(2000)
@@ -198,16 +202,26 @@ export const listSpaceTree = createServerFn({ method: "POST" })
     if (foldersRes.error) throw foldersRes.error;
     if (projectsRes.error) throw projectsRes.error;
     if (listsRes.error) throw listsRes.error;
+    const allSpaces = spacesRes.data ?? [];
+    const archivedSpaceIds = new Set<string>(
+      allSpaces.filter((s: { archived_at?: string | null }) => s.archived_at).map((s: { id: string }) => s.id),
+    );
+    const allProjects = (projectsRes.data ?? []) as Array<{
+      id: string;
+      name: string;
+      status: string;
+      space_id: string | null;
+      folder_id: string | null;
+      archived_at: string | null;
+    }>;
     return {
-      spaces: spacesRes.data ?? [],
+      spaces: includeArchived
+        ? allSpaces
+        : allSpaces.filter((s: { archived_at?: string | null }) => !s.archived_at),
       folders: foldersRes.data ?? [],
-      projects: (projectsRes.data ?? []) as Array<{
-        id: string;
-        name: string;
-        status: string;
-        space_id: string | null;
-        folder_id: string | null;
-      }>,
+      projects: includeArchived
+        ? allProjects
+        : allProjects.filter((p) => !isProjectEffectivelyArchived(p, archivedSpaceIds)),
       lists: listsRes.data ?? [],
     };
   });

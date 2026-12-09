@@ -3823,6 +3823,13 @@
       "when": 1796814413505,
       "tag": "0545_workspace_invite_job_roles_audit_fix",
       "breakpoints": true
+    },
+    {
+      "idx": 546,
+      "version": "7",
+      "when": 1796837826469,
+      "tag": "0546_project_space_archive",
+      "breakpoints": true
     }
   ]
 }
