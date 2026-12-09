@@ -3809,6 +3809,20 @@
       "when": 1796761506355,
       "tag": "0543_project_space_access_policy_fix",
       "breakpoints": true
+    },
+    {
+      "idx": 544,
+      "version": "7",
+      "when": 1796814192447,
+      "tag": "0544_workspace_invite_job_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 545,
+      "version": "7",
+      "when": 1796814413505,
+      "tag": "0545_workspace_invite_job_roles_audit_fix",
+      "breakpoints": true
     }
   ]
 }

@@ -11013,6 +11013,14 @@
         {
           "file": "drizzle/migrations/0503_financial_contract_reconciliation.sql",
           "symbol": "public.finance_source_automation_blocked"
+        },
+        {
+          "file": "drizzle/migrations/0544_workspace_invite_job_roles.sql",
+          "symbol": "workspace_invite_job_roles_guard"
+        },
+        {
+          "file": "drizzle/migrations/0545_workspace_invite_job_roles_audit_fix.sql",
+          "symbol": "workspace_invite_apply_job_roles"
         }
       ],
       "tests": {
@@ -11043,7 +11051,7 @@
         "src/components/workflows/builder/step-forms/hiring-forms.tsx": "3609246e0df6303db1051562d2609514236297d41b8a4c52b48e80764f0f9783",
         "src/lib/people/allocations.functions.ts": "462fc4923d9722430e112cd51965545af07896ee2bed5f14632051cf221c5053",
         "src/lib/workflows/engine/actions-hiring.server.ts": "8f688c012bae973d19f27c9b8ffea768d4df9c535ceace50669ec66b0109055c",
-        "src/lib/workspace-invites.functions.ts": "023727abed6bc37b764e71d571d10ba63fc46427f006e04378fde870f08bca7f",
+        "src/lib/workspace-invites.functions.ts": "408116ad09d70b0d8ef4b626113602180394d0f56c61f8ccf1a873392d7383ce",
         "src/routes/_authenticated/people.$id.tsx": "7fec61238a38eac97337c9afc6d3b18aa3c4730bf2715ed7cda9652de905b691",
         "src/routes/_authenticated/settings.permissions.tsx": "a0950fe8296a5573020ae903b29b3db04c115de817a5635b71e154a024fd3b68",
         "src/routes/accept-invite.$token.tsx": "d81930c12fe257571c584fd418a5a446531cb8646654a58044cef937b93a96ef",
@@ -11057,7 +11065,9 @@
         "src/components/hiring/demand-access-role-panel.tsx": "b2e98799f4c3fa3ac0550a983d13fb1006cf252e6801b8ce33517a965f216acb",
         "drizzle/migrations/0313_hiring_contract_owner_boundary.sql": "537070015fa9180d114ee746770153cccaf04ed00e7a6bd4f97c77ea5e207a91",
         "drizzle/migrations/0314_hiring_invite_reissue_boundary.sql": "5a7d7e936cfdc6710c8430c090a8d551954565f7280ed29419a6b32bd8b360c0",
-        "drizzle/migrations/0315_hiring_role_restrictions.sql": "3ecb4dde8ce59a3d34da0edf985df2897d876a1475b84de683c16ece28baafbe"
+        "drizzle/migrations/0315_hiring_role_restrictions.sql": "3ecb4dde8ce59a3d34da0edf985df2897d876a1475b84de683c16ece28baafbe",
+        "drizzle/migrations/0544_workspace_invite_job_roles.sql": "43d58e5bdf2de9eca03157d59510f24eb201a4c5a2772f31697b19304d83baa8",
+        "drizzle/migrations/0545_workspace_invite_job_roles_audit_fix.sql": "4316b2d7a0f7ee37399e16199ae421c3dc33afd1a5824032753e366d96d39c7e"
       }
     },
     {
@@ -12902,7 +12912,7 @@
       "kind": "presentation",
       "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; 0527 adds type declarations for private service_role-only Clockify backup/force/undo objects; 0528 adds type declarations for private service_role-only Jibble backup/force-return/undo objects; 0529 adds type declarations for reconciliation suggestion alias RPCs (project_link_suggestion_aliases and p_allow_alias on project_link_suggestions_decide); 0531–0534 add type declarations for private service_role-only workspace_member_merge_backup/apply/undo objects and helper workspace_member_merge_row_only; declarations do not grant EXECUTE or bypass RLS. Includes generated project_reference_events row types and the two scoped TechProjects reference RPC signatures from 0536. Regeneration after 0538 adds only project_task_comments declarations and its scoped comment-removal RPC signature; declarations do not grant EXECUTE or bypass RLS. This remains a type-only schema declaration, with no execution, authority or data access. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access.",
       "files": {
-        "src/integrations/supabase/types.ts": "7727777f81e90d35ba0f66e3adf8ddba2dd77495efc43e521b18b4071ca93a6e"
+        "src/integrations/supabase/types.ts": "2ecbd1eb50c9fd24b838f7cbae68b9a979169727d678b339d80eb28ed48276a6"
       }
     },
     {
@@ -35635,7 +35645,7 @@
         "src/lib/people/people.functions.ts": "d5f8e78e12641468a11b7ba8f64f46f2bb8f09acf9950c341099b5175be6a453",
         "src/lib/teams/unlinked.functions.ts": "9c6538cac95f4a9bff9938f3defc37a3c9a7dd6d359546fd56617937ab9b1ab8",
         "src/routes/_authenticated/people.index.tsx": "e6abb4995aba7ef343ef0d933406a9263a89dd59421ff9b1bb4b4c71f865dc60",
-        "src/routes/_authenticated/settings.teams.tsx": "fe1bc594b332670e73134da8e54b2062eaa81208ceee6562aeb9aee4886defa3",
+        "src/routes/_authenticated/settings.teams.tsx": "e25e99aa4437ad775b1548a045b808e384c8e2c1028c915b78bb0273c168b5fc",
         "drizzle/migrations/0516_workspace_member_people_links.sql": "389652e36ffd0e2db7b963cf808b2b9c4038e27fc00cae896f09f89a61f8e48b",
         "src/components/people/member-person-link-card.tsx": "10c9daca69755585836ada5af9e1588cb2230496a28403c9a89e8c9ac5410899",
         "src/components/teams/member-person-link-dialog.tsx": "19d387799e05fd9a35cc6ee045a6567b714ec0cdc18a924056c07f42ec6ba9ea",
@@ -38366,6 +38376,10 @@
         {
           "file": "drizzle/migrations/0542_project_space_private_access.sql",
           "symbol": "priv_select"
+        },
+        {
+          "file": "drizzle/migrations/0543_project_space_access_policy_fix.sql",
+          "symbol": "psa_insert"
         }
       ],
       "tests": {
@@ -38393,7 +38407,8 @@
       "files": {
         "drizzle/migrations/0542_project_space_private_access.sql": "5e71712d072ebcce6df4f99c203439b56ca9fc8ea7d76086203814e8928fc9b7",
         "src/lib/projects/space-access.functions.ts": "b517c8d1ad746709131c590a74087ecaf4666b85ae5ce10c2d73fac1d4ad67fd",
-        "src/components/projects/space-access-dialog.tsx": "3916501b01e731906c81ed4102b9f1e7d38fec16f325fe10d4d38684d378c3a3"
+        "src/components/projects/space-access-dialog.tsx": "3916501b01e731906c81ed4102b9f1e7d38fec16f325fe10d4d38684d378c3a3",
+        "drizzle/migrations/0543_project_space_access_policy_fix.sql": "8e18c3443ab7528ecd15140031bf8cc72bb3d75ec318be90506610fc84b5b014"
       }
     }
   ],

@@ -289,6 +289,7 @@ function UsersPage() {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<TeamRole>("member");
   const [invitePermissionSetId, setInvitePermissionSetId] = useState<string>("");
+  const [inviteJobRoleIds, setInviteJobRoleIds] = useState<string[]>([]);
   const [inviteKind, setInviteKind] = useState<MemberIdentityKind>("collaborator");
   const [invitePersonId, setInvitePersonId] = useState<string | null>(null);
   const [invitePersonLabel, setInvitePersonLabel] = useState("");
@@ -553,6 +554,7 @@ function UsersPage() {
           email: email.trim(),
           role,
           permission_set_id: invitePermissionSetId,
+          job_role_ids: inviteJobRoleIds,
           person_id: !legacyInviteAllowed && inviteKind === "collaborator" ? invitePersonId : null,
           member_identity_kind: legacyInviteAllowed ? "collaborator" : inviteKind,
           member_identity_reason:
@@ -568,6 +570,7 @@ function UsersPage() {
       setEmail("");
       setRole("member");
       setInvitePermissionSetId("");
+      setInviteJobRoleIds([]);
       setInviteKind("collaborator");
       setInvitePersonId(null);
       setInvitePersonLabel("");
@@ -900,9 +903,44 @@ function UsersPage() {
                         </SelectContent>
                       </Select>
                       <p className="text-xs text-muted-foreground pt-1">
-                        Define o que o usuário poderá ver e fazer ao aceitar o convite.
+                        Define o que o usuário poderá ver e fazer ao aceitar o convite. Para dar
+                        o acesso de um cargo (ex.: Desenvolvedor), use o campo Cargo.
                       </p>
                     </div>
+                    <fieldset className="space-y-1.5">
+                      <legend className="text-sm font-medium">Cargo (opcional)</legend>
+                      {jobRoles.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">
+                          Nenhum cargo cadastrado neste workspace.
+                        </p>
+                      ) : (
+                        <div className="max-h-40 space-y-1 overflow-y-auto rounded-md border border-border p-2">
+                          {jobRoles.map((j) => {
+                            const checked = inviteJobRoleIds.includes(j.id);
+                            return (
+                              <label
+                                key={j.id}
+                                className="flex cursor-pointer items-center gap-2 text-sm"
+                              >
+                                <Checkbox
+                                  checked={checked}
+                                  onCheckedChange={(v) =>
+                                    setInviteJobRoleIds((prev) =>
+                                      v ? [...prev, j.id] : prev.filter((x) => x !== j.id),
+                                    )
+                                  }
+                                  aria-label={`Cargo ${j.name}`}
+                                />
+                                <span className="min-w-0 truncate">{j.name}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      )}
+                      <p className="text-xs text-muted-foreground">
+                        A pessoa recebe os cargos marcados ao aceitar o convite.
+                      </p>
+                    </fieldset>
                   </div>
 
                   <DialogFooter>

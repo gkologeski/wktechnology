@@ -39225,6 +39225,7 @@ export type Database = {
           hiring_engagement_id: string | null
           id: string
           invited_by: string
+          job_role_ids: string[]
           member_identity_kind: string
           member_identity_reason: string | null
           permission_set_id: string | null
@@ -39243,6 +39244,7 @@ export type Database = {
           hiring_engagement_id?: string | null
           id?: string
           invited_by: string
+          job_role_ids?: string[]
           member_identity_kind?: string
           member_identity_reason?: string | null
           permission_set_id?: string | null
@@ -39260,6 +39262,7 @@ export type Database = {
           hiring_engagement_id?: string | null
           id?: string
           invited_by?: string
+          job_role_ids?: string[]
           member_identity_kind?: string
           member_identity_reason?: string | null
           permission_set_id?: string | null

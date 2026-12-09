@@ -300,6 +300,7 @@ export const createWorkspaceInvite = createServerFn({ method: "POST" })
         permission_set_id: z
           .string({ required_error: "Selecione um conjunto de permissões" })
           .uuid("Selecione um conjunto de permissões"),
+        job_role_ids: z.array(z.string().uuid()).max(20).default([]),
         redirect_origin: z.string().trim().url().max(255),
         person_id: z.string().uuid().nullable().optional(),
         member_identity_kind: MemberIdentityKind.default("collaborator"),
@@ -401,6 +402,7 @@ export const createWorkspaceInvite = createServerFn({ method: "POST" })
         token,
         invited_by: userId,
         permission_set_id: data.permission_set_id,
+        job_role_ids: Array.from(new Set(data.job_role_ids)),
         person_id: data.person_id ?? null,
         member_identity_kind: identityKind,
         member_identity_reason: identityReason,
@@ -429,7 +431,12 @@ export const createWorkspaceInvite = createServerFn({ method: "POST" })
       entity: "workspace_invite",
       entity_id: (inserted as { id: string }).id,
       action: "invite.created",
-      after: { email, role: data.role, permission_set_id: data.permission_set_id },
+      after: {
+        email,
+        role: data.role,
+        permission_set_id: data.permission_set_id,
+        job_role_ids: data.job_role_ids,
+      },
     } as never);
 
     return { ok: true, url, token, email, emailed: true };
