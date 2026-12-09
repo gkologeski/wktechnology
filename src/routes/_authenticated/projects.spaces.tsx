@@ -71,6 +71,7 @@ import {
   type SpaceTreeItem,
 } from "@/components/projects/space-tree-selection";
 import { SpaceTreeBulkBar } from "@/components/projects/space-tree-bulk-bar";
+import { useSpaceTreeOptimistic } from "@/hooks/use-space-tree-optimistic";
 
 function SelectBox({ item }: { item: SpaceTreeItem }) {
   const { isSelected, toggle } = useSpaceTreeSelection();
@@ -342,23 +343,30 @@ function SpaceCard({
   const [openNewFolder, setOpenNewFolder] = useState(false);
   const [openAccess, setOpenAccess] = useState(false);
   const delSpace = useServerFn(deleteSpace);
+  const optimistic = useSpaceTreeOptimistic();
   const delSpaceM = useMutation({
     mutationFn: () => delSpace({ data: { id: space.id } }),
-    onSuccess: () => {
-      toast.success("Espaço removido");
-      onChanged();
+    onMutate: () => ({ undo: optimistic({ kind: "space", id: space.id, deleted: true }) }),
+    onSuccess: () => toast.success("Espaço removido"),
+    onError: (e: Error, _v, ctx) => {
+      ctx?.undo();
+      toast.error(e.message);
     },
-    onError: (e: Error) => toast.error(e.message),
+    onSettled: () => onChanged(),
   });
   const updSpace = useServerFn(updateSpace);
   const spaceArchived = Boolean(space.archived_at);
   const archiveSpaceM = useMutation({
     mutationFn: (archived: boolean) => updSpace({ data: { id: space.id, archived } }),
+    onMutate: (archived) => ({ undo: optimistic({ kind: "space", id: space.id, archived }) }),
     onSuccess: (_r, archived) => {
       toast.success(archived ? "Espaço arquivado" : "Espaço restaurado");
-      onChanged();
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error, _v, ctx) => {
+      ctx?.undo();
+      toast.error(e.message);
+    },
+    onSettled: () => onChanged(),
   });
 
   const needle = search.trim().toLowerCase();
@@ -574,13 +582,18 @@ function ProjectRowUI({
 }) {
   const [open, setOpen] = useState(false);
   const setArchived = useServerFn(setProjectArchived);
+  const optimistic = useSpaceTreeOptimistic();
   const archiveM = useMutation({
     mutationFn: (archived: boolean) => setArchived({ data: { id: project.id, archived } }),
+    onMutate: (archived) => ({ undo: optimistic({ kind: "project", id: project.id, archived }) }),
     onSuccess: (_r, archived) => {
       toast.success(archived ? "Projeto arquivado" : "Projeto restaurado");
-      onChanged();
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error, _v, ctx) => {
+      ctx?.undo();
+      toast.error(e.message);
+    },
+    onSettled: () => onChanged(),
   });
   return (
     <div className="rounded border bg-background/60">
@@ -672,13 +685,16 @@ function ProjectRowUI({
 
 function FolderRowUI({ folder, onChanged }: { folder: FolderRow; onChanged: () => void }) {
   const del = useServerFn(deleteFolder);
+  const optimistic = useSpaceTreeOptimistic();
   const delM = useMutation({
     mutationFn: () => del({ data: { id: folder.id } }),
-    onSuccess: () => {
-      toast.success("Pasta removida");
-      onChanged();
+    onMutate: () => ({ undo: optimistic({ kind: "folder", id: folder.id, deleted: true }) }),
+    onSuccess: () => toast.success("Pasta removida"),
+    onError: (e: Error, _v, ctx) => {
+      ctx?.undo();
+      toast.error(e.message);
     },
-    onError: (e: Error) => toast.error(e.message),
+    onSettled: () => onChanged(),
   });
 
   return (
@@ -713,13 +729,16 @@ function ListRowUI({
   hideProjectBadge?: boolean;
 }) {
   const del = useServerFn(deleteList);
+  const optimistic = useSpaceTreeOptimistic();
   const delM = useMutation({
     mutationFn: () => del({ data: { id: list.id } }),
-    onSuccess: () => {
-      toast.success("Lista removida");
-      onChanged();
+    onMutate: () => ({ undo: optimistic({ kind: "list", id: list.id, deleted: true }) }),
+    onSuccess: () => toast.success("Lista removida"),
+    onError: (e: Error, _v, ctx) => {
+      ctx?.undo();
+      toast.error(e.message);
     },
-    onError: (e: Error) => toast.error(e.message),
+    onSettled: () => onChanged(),
   });
   return (
     <div className="flex items-center gap-2 rounded border bg-background/50 px-2 py-1.5">

@@ -9,6 +9,8 @@ import { WorkAction } from "@/components/work-action";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { deleteList, deleteSpace, updateSpace } from "@/lib/project-hierarchy.functions";
 import { setProjectArchived } from "@/lib/projects/archive.functions";
+import { useSpaceTreeOptimistic } from "@/hooks/use-space-tree-optimistic";
+import type { SpaceTreeChange } from "@/lib/projects/space-tree-cache";
 import { useSpaceTreeSelection, type SpaceTreeItem } from "./space-tree-selection";
 
 function plural(n: number, one: string, many: string) {
@@ -24,6 +26,7 @@ export function SpaceTreeBulkBar({ onDone }: { onDone: () => void }) {
   const archiveProject = useServerFn(setProjectArchived);
   const delSpace = useServerFn(deleteSpace);
   const delList = useServerFn(deleteList);
+  const optimistic = useSpaceTreeOptimistic();
 
   const items = [...selected.values()];
   if (items.length === 0) return null;
@@ -42,7 +45,11 @@ export function SpaceTreeBulkBar({ onDone }: { onDone: () => void }) {
     targets: SpaceTreeItem[],
     action: (item: SpaceTreeItem) => Promise<unknown>,
     doneLabel: string,
+    change: (item: SpaceTreeItem) => SpaceTreeChange,
   ) => {
+    // Mudança na tela na hora; itens recusados pelo servidor voltam ao estado anterior.
+    const undos = new Map(targets.map((t) => [t.id, optimistic(change(t))]));
+    clear();
     setBusy(true);
     let ok = 0;
     const failures: string[] = [];
@@ -51,6 +58,7 @@ export function SpaceTreeBulkBar({ onDone }: { onDone: () => void }) {
         await action(item);
         ok += 1;
       } catch (e) {
+        undos.get(item.id)?.();
         failures.push(`${item.name}: ${e instanceof Error ? e.message : "falha"}`);
       }
     }
@@ -60,7 +68,6 @@ export function SpaceTreeBulkBar({ onDone }: { onDone: () => void }) {
       toast.error(`${plural(failures.length, "item não processado", "itens não processados")}`, {
         description: failures.slice(0, 5).join("\n"),
       });
-    clear();
     onDone();
   };
 
@@ -92,7 +99,11 @@ export function SpaceTreeBulkBar({ onDone }: { onDone: () => void }) {
                   `Arquivar ${plural(toArchive.length, "item", "itens")}? Saem da visão normal e ficam somente leitura. Nada é excluído e você pode restaurar quando quiser.`,
                 )
               )
-                await run(toArchive, setArchived(true), "arquivado(s)");
+                await run(toArchive, setArchived(true), "arquivado(s)", (i) => ({
+                  kind: i.kind === "space" ? "space" : "project",
+                  id: i.id,
+                  archived: true,
+                }));
             }}
           >
             <Archive className="mr-1 h-4 w-4" /> Arquivar ({toArchive.length})
@@ -105,7 +116,13 @@ export function SpaceTreeBulkBar({ onDone }: { onDone: () => void }) {
             variant="outline"
             size="sm"
             disabled={busy}
-            onClick={() => void run(toRestore, setArchived(false), "restaurado(s)")}
+            onClick={() =>
+              void run(toRestore, setArchived(false), "restaurado(s)", (i) => ({
+                kind: i.kind === "space" ? "space" : "project",
+                id: i.id,
+                archived: false,
+              }))
+            }
           >
             <ArchiveRestore className="mr-1 h-4 w-4" /> Restaurar ({toRestore.length})
           </Button>
@@ -137,6 +154,7 @@ export function SpaceTreeBulkBar({ onDone }: { onDone: () => void }) {
                       ? delSpace({ data: { id: item.id } })
                       : delList({ data: { id: item.id } }),
                   "excluído(s)",
+                  (i) => ({ kind: i.kind === "space" ? "space" : "list", id: i.id, deleted: true }),
                 );
             }}
           >

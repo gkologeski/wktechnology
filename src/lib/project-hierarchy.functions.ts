@@ -190,7 +190,8 @@ export const listSpaceTree = createServerFn({ method: "POST" })
       canLists
         ? supabase
             .from("project_lists")
-            .select("*, projects(id, name)")
+            // Sem join aninhado: o vínculo aninhado reavaliava RLS por linha (~8 s).
+            .select("*")
             .eq("workspace_id", workspaceId)
             .is("archived_at", null)
             .order("sort_order")
@@ -204,7 +205,9 @@ export const listSpaceTree = createServerFn({ method: "POST" })
     if (listsRes.error) throw listsRes.error;
     const allSpaces = spacesRes.data ?? [];
     const archivedSpaceIds = new Set<string>(
-      allSpaces.filter((s: { archived_at?: string | null }) => s.archived_at).map((s: { id: string }) => s.id),
+      allSpaces
+        .filter((s: { archived_at?: string | null }) => s.archived_at)
+        .map((s: { id: string }) => s.id),
     );
     const allProjects = (projectsRes.data ?? []) as Array<{
       id: string;
@@ -214,15 +217,34 @@ export const listSpaceTree = createServerFn({ method: "POST" })
       folder_id: string | null;
       archived_at: string | null;
     }>;
+    const visibleProjects = includeArchived
+      ? allProjects
+      : allProjects.filter((p) => !isProjectEffectivelyArchived(p, archivedSpaceIds));
+    const projectById = new Map(allProjects.map((p) => [p.id, { id: p.id, name: p.name }]));
+    const visibleProjectIds = new Set(visibleProjects.map((p) => p.id));
+    const lists = (
+      (listsRes.data ?? []) as Array<
+        { id: string; space_id: string; name: string; project_id: string | null } & Record<
+          string,
+          unknown
+        >
+      >
+    )
+      .filter(
+        (l) =>
+          !l.project_id || !projectById.has(l.project_id) || visibleProjectIds.has(l.project_id),
+      )
+      .map((l) => ({
+        ...l,
+        projects: l.project_id ? (projectById.get(l.project_id) ?? null) : null,
+      }));
     return {
       spaces: includeArchived
         ? allSpaces
         : allSpaces.filter((s: { archived_at?: string | null }) => !s.archived_at),
       folders: foldersRes.data ?? [],
-      projects: includeArchived
-        ? allProjects
-        : allProjects.filter((p) => !isProjectEffectivelyArchived(p, archivedSpaceIds)),
-      lists: listsRes.data ?? [],
+      projects: visibleProjects,
+      lists,
     };
   });
 
