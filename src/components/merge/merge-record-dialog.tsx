@@ -153,6 +153,11 @@ export function MergeRecordDialog(props: {
     queryFn: () => compareFn({ data: { entity, primaryId, secondaryId: secondaryId! } }),
     enabled: !!secondaryId,
   });
+  const reverse = useQuery({
+    queryKey: ["merge", "compare", entity, secondaryId, primaryId],
+    queryFn: () => compareFn({ data: { entity, primaryId: secondaryId!, secondaryId: primaryId } }),
+    enabled: !!secondaryId,
+  });
   useEffect(() => {
     if (compare.data)
       setChoices(defaultFieldChoices(entity, compare.data.primary, compare.data.secondary));
@@ -178,6 +183,9 @@ export function MergeRecordDialog(props: {
   });
 
   const totalRefs = (compare.data?.refs ?? []).reduce((s, r) => s + Number(r.count), 0);
+  const reverseRefs = reverse.data
+    ? reverse.data.refs.reduce((s, r) => s + Number(r.count), 0)
+    : null;
 
   return (
     <Dialog open onOpenChange={(o) => !o && props.onClose()}>
@@ -264,6 +272,12 @@ export function MergeRecordDialog(props: {
                 <ArrowLeftRight className="h-4 w-4" /> Inverter principal
               </Button>
             </div>
+            {reverseRefs !== null && reverseRefs < totalRefs && (
+              <p className="rounded-md border border-warning/40 bg-warning/10 p-2 text-xs" role="status">
+                Esta escolha move {totalRefs} vínculo(s). Invertendo o principal, seriam só{" "}
+                {reverseRefs}, o que é mais rápido.
+              </p>
+            )}
             <div className="max-h-80 overflow-y-auto rounded-md border">
               <table className="w-full text-sm">
                 <thead className="bg-muted/50 text-left text-xs text-muted-foreground">

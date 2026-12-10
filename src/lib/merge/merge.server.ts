@@ -68,5 +68,7 @@ export function mergeErrorMessage(
 ): string {
   if (error.code === "23505" && /duplicate key/i.test(error.message))
     return "Já existe outro registro ativo com os mesmos dados únicos (por exemplo, CNPJ ou e-mail). Ajuste o outro registro e tente de novo.";
+  if (error.code === "57014" || /statement timeout/i.test(error.message))
+    return "A mesclagem tem vínculos demais para uma vez só e foi cancelada sem alterar nada. Inverta o principal para mover menos vínculos ou tente de novo em instantes.";
   return clean(error.message);
 }
