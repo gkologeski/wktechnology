@@ -2,6 +2,7 @@
 // Reúne as ações que antes viviam inline na toolbar (fila, prospecção,
 // enriquecimento, edição e exclusão), respeitando RBAC — a RLS segue como
 // fonte de verdade.
+import { MergeSelectedButton } from "@/components/merge/merge-suggestions-dialog";
 import { Headphones, Pencil, Play, Sparkles, Trash2 } from "lucide-react";
 import { Can } from "@/lib/access-control/use-permissions";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ export function LeadsBulkBar({
   onBulkDelete,
   onBulkEdit,
   onClearSelection,
+  selectedIds = [],
 }: {
   selectedCount: number;
   total: number;
@@ -35,6 +37,8 @@ export function LeadsBulkBar({
   onBulkDelete: () => void;
   onBulkEdit: () => void;
   onClearSelection: () => void;
+  /** IDs selecionados (habilita "Mesclar" com exatamente 2). */
+  selectedIds?: string[];
 }) {
   if (selectedCount === 0) return null;
 
@@ -46,6 +50,7 @@ export function LeadsBulkBar({
       isSelectingAll={isSelectingAll}
       onClear={onClearSelection}
     >
+      <MergeSelectedButton entity="leads" ids={selectedIds} onMerged={onClearSelection} />
       <Button
         variant="outline"
         size="sm"

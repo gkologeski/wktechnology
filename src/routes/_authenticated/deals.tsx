@@ -1,4 +1,5 @@
 import { useCompanyLogos } from "@/hooks/use-company-logos";
+import { MergeDuplicatesButton } from "@/components/merge/merge-suggestions-dialog";
 import { createFileRoute, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useRealtimeInvalidate } from "@/hooks/use-realtime-invalidate";
@@ -416,6 +417,7 @@ function DealsPage() {
               <Play className="mr-1 h-4 w-4" />{" "}
               <span className="hidden sm:inline">Iniciar fila</span>
             </Button>
+            <MergeDuplicatesButton entity="deals" />
             <Can permission="techsales.deals.create.own">
               <Button
                 size="sm"

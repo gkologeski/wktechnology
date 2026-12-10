@@ -101,9 +101,11 @@ export function MergeRecordButton(props: {
   );
 }
 
-function MergeRecordDialog(props: {
+export function MergeRecordDialog(props: {
   entity: MergeEntity;
   current: Row;
+  /** Já abre na comparação com este registro (vindo das sugestões ou da seleção do grid). */
+  initialOtherId?: string;
   onClose: () => void;
   onMerged: (primaryId: string) => void;
 }) {
@@ -112,7 +114,7 @@ function MergeRecordDialog(props: {
   const currentId = String(current["id"]);
   const [q, setQ] = useState("");
   const [debounced, setDebounced] = useState("");
-  const [otherId, setOtherId] = useState<string | null>(null);
+  const [otherId, setOtherId] = useState<string | null>(props.initialOtherId ?? null);
   const [swapped, setSwapped] = useState(false);
   const [choices, setChoices] = useState<Record<string, Choice>>({});
   const searchFn = useServerFn(searchMergeCandidates);
@@ -273,9 +275,12 @@ function MergeRecordDialog(props: {
                 </thead>
                 <tbody className="divide-y">
                   {cfg.fields.map((f) => {
-                    const a = compare.data.primary[f.key];
-                    const b = compare.data.secondary[f.key];
-                    const same = a === b;
+                    const rawA = compare.data.primary[f.key];
+                    const rawB = compare.data.secondary[f.key];
+                    const same = rawA === rawB;
+                    const lbl = compare.data.labels ?? {};
+                    const a = typeof rawA === "string" && lbl[rawA] ? lbl[rawA] : rawA;
+                    const b = typeof rawB === "string" && lbl[rawB] ? lbl[rawB] : rawB;
                     return (
                       <tr key={f.key}>
                         <td className="p-2 text-muted-foreground">{f.label}</td>

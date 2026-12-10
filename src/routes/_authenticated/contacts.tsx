@@ -30,6 +30,7 @@ import { buildGridSelect } from "@/lib/grid/dynamic-select";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { BulkActionBar } from "@/components/bulk-action-bar";
+import { MergeDuplicatesButton, MergeSelectedButton } from "@/components/merge/merge-suggestions-dialog";
 import { ExportMenuButton } from "@/components/export-menu-button";
 import { exportRows, type ExportFormat } from "@/lib/export/export-rows";
 import { Input } from "@/components/ui/input";
@@ -834,6 +835,7 @@ function ContactsHubspotView() {
           <Can any={exportKeys}>
             <ExportMenuButton disabled={!canExport} onExport={(f) => exportData(f)} />
           </Can>
+          <MergeDuplicatesButton entity="contacts" />
           <Can permission="techsales.contacts.create.own">
             <Button size="sm" onClick={() => setCreateOpen(true)}>
               <Plus className="mr-1.5 h-4 w-4" /> Criar contato
@@ -945,6 +947,11 @@ function ContactsHubspotView() {
                 onSelectAll={selectAllMatching}
                 isSelectingAll={isSelectingAll}
               >
+                <MergeSelectedButton
+                  entity="contacts"
+                  ids={Array.from(selectedIds)}
+                  onMerged={clearSelection}
+                />
                 <Button
                   variant="ghost"
                   size="sm"

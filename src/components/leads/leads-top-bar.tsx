@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Download, Headphones, Play, Plus, Upload } from "lucide-react";
 import { Can } from "@/lib/access-control/use-permissions";
 import { Button } from "@/components/ui/button";
+import { MergeDuplicatesButton } from "@/components/merge/merge-suggestions-dialog";
 
 export function LeadsTopBar({
   isLoading,
@@ -50,6 +51,7 @@ export function LeadsTopBar({
             </Link>
           </Button>
         </Can>
+        <MergeDuplicatesButton entity="leads" />
         <Can permission="techsales.leads.export.workspace">
           <Button variant="outline" size="sm" onClick={onExportCsv}>
             <Download className="mr-1.5 h-4 w-4" /> Exportar

@@ -3,7 +3,8 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { MERGE_CONFIG, MERGE_ENTITIES, type MergeEntity } from "@/lib/merge/merge-config";
 
-import { assertMergeAllowed } from "@/lib/merge/merge.server";
+import { assertMergeAllowed, mergeErrorMessage, resolveMergeLabels } from "@/lib/merge/merge.server";
+import { findDuplicatePairs, type SuggestionRow } from "@/lib/merge/merge-suggestions";
 import { cleanDbError } from "@/lib/projects/time-entry.shared";
 
 type MergeRow = Record<string, string | number | boolean | null>;
@@ -89,9 +90,11 @@ export const getMergeComparison = createServerFn({ method: "POST" })
       } as never,
     );
     if (pErr) throw new Error(cleanDbError(pErr.message));
+    const labels = await resolveMergeLabels(context.supabase, [primary, secondary]);
     return {
       primary,
       secondary,
+      labels,
       refs: (refs ?? []) as unknown as Array<{ table: string; column: string; count: number }>,
     };
   });
@@ -123,7 +126,7 @@ export const mergeRecords = createServerFn({ method: "POST" })
         p_fields: data.fields,
       } as never,
     );
-    if (error) throw new Error(cleanDbError(error.message) || "Não foi possível mesclar.");
+    if (error) throw new Error(mergeErrorMessage(error, cleanDbError) || "Não foi possível mesclar.");
     return { mergeId: id as unknown as string };
   });
 
@@ -147,7 +150,7 @@ export const undoRecordMerge = createServerFn({ method: "POST" })
         p_merge: data.mergeId,
       } as never,
     );
-    if (error) throw new Error(cleanDbError(error.message) || "Não foi possível desfazer.");
+    if (error) throw new Error(mergeErrorMessage(error, cleanDbError) || "Não foi possível desfazer.");
     return { ok: true };
   });
 
@@ -173,4 +176,43 @@ export const listRecordMerges = createServerFn({ method: "POST" })
         merged_at: string;
       }>,
     };
+  });
+
+/** Pares de prováveis duplicados do cadastro (leitura com RLS do usuário, registros mais recentes). */
+export const listMergeSuggestions = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i) => z.object({ entity: entitySchema }).parse(i))
+  .handler(async ({ data, context }) => {
+    await assertMergeAllowed(context.supabase, context.userId, data.entity);
+    const cfg = MERGE_CONFIG[data.entity];
+    const extra =
+      data.entity === "companies"
+        ? ["website", "city", "state"]
+        : data.entity === "deals"
+          ? ["company_id", "stage", "value"]
+          : [];
+    const cols = Array.from(new Set(["id", "created_at", ...cfg.searchColumns, ...extra])).join(",");
+    const PAGE = 1000;
+    const MAX = 40000;
+    const rows: SuggestionRow[] = [];
+    for (let from = 0; from < MAX; from += PAGE) {
+      let q = context.supabase
+        .from(data.entity as never)
+        .select(cols)
+        .is("deleted_at", null)
+        .order("created_at", { ascending: false })
+        .range(from, from + PAGE - 1);
+      if (data.entity === "companies") q = q.eq("audience" as never, "sales" as never);
+      const { data: page, error } = await q;
+      if (error) throw new Error(cleanDbError(error.message));
+      const list = (page ?? []) as unknown as SuggestionRow[];
+      rows.push(...list);
+      if (list.length < PAGE) break;
+    }
+    const pairs = findDuplicatePairs(data.entity, rows).map((p) => ({
+      a: p.a as unknown as MergeRow,
+      b: p.b as unknown as MergeRow,
+      reasons: p.reasons,
+    }));
+    return { pairs, scanned: rows.length, truncated: rows.length >= MAX };
   });

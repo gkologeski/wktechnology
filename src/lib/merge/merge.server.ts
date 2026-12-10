@@ -20,3 +20,47 @@ export async function assertMergeAllowed(
   );
   if (error || data !== true) throw new Error("Sem permissão para mesclar.");
 }
+
+/** Nomes legíveis para responsável, empresa e contato exibidos na comparação. */
+export async function resolveMergeLabels(
+  supabase: unknown,
+  rows: Array<Record<string, unknown>>,
+): Promise<Record<string, string>> {
+  const client = supabase as SupabaseClient;
+  const ids = (key: string) =>
+    Array.from(new Set(rows.map((r) => r[key]).filter((v): v is string => typeof v === "string" && !!v)));
+  const users = ids("assigned_to");
+  const companies = ids("company_id");
+  const contacts = ids("primary_contact_id");
+  const out: Record<string, string> = {};
+  const [u, c, p] = await Promise.all([
+    users.length
+      ? client.from("profiles").select("id, full_name").in("id", users)
+      : Promise.resolve({ data: [] }),
+    companies.length
+      ? client.from("companies").select("id, name").in("id", companies)
+      : Promise.resolve({ data: [] }),
+    contacts.length
+      ? client.from("contacts").select("id, first_name, last_name").in("id", contacts)
+      : Promise.resolve({ data: [] }),
+  ]);
+  for (const r of (u.data ?? []) as Array<{ id: string; full_name: string | null }>)
+    if (r.full_name) out[r.id] = r.full_name;
+  for (const r of (c.data ?? []) as Array<{ id: string; name: string | null }>)
+    if (r.name) out[r.id] = r.name;
+  for (const r of (p.data ?? []) as Array<{ id: string; first_name: string | null; last_name: string | null }>) {
+    const n = [r.first_name, r.last_name].filter(Boolean).join(" ");
+    if (n) out[r.id] = n;
+  }
+  return out;
+}
+
+/** Converte erros do banco em mensagens em português para a janela de mesclagem. */
+export function mergeErrorMessage(
+  error: { code?: string; message: string },
+  clean: (m: string) => string,
+): string {
+  if (error.code === "23505" && /duplicate key/i.test(error.message))
+    return "Já existe outro registro ativo com os mesmos dados únicos (por exemplo, CNPJ ou e-mail). Ajuste o outro registro e tente de novo.";
+  return clean(error.message);
+}

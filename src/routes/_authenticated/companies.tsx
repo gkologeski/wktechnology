@@ -20,6 +20,7 @@ import { buildGridSelect } from "@/lib/grid/dynamic-select";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { BulkActionBar } from "@/components/bulk-action-bar";
+import { MergeDuplicatesButton, MergeSelectedButton } from "@/components/merge/merge-suggestions-dialog";
 import { ExportMenuButton } from "@/components/export-menu-button";
 import { exportRows, type ExportFormat } from "@/lib/export/export-rows";
 import { BulkEditFieldsDialog } from "@/components/grid/bulk-edit-fields-dialog";
@@ -749,6 +750,7 @@ function CompaniesHubspotView() {
           <Can permission="techsales.companies.export.workspace">
             <ExportMenuButton onExport={(f) => exportData(f)} />
           </Can>
+          <MergeDuplicatesButton entity="companies" />
           <Can
             any={[
               "techsales.companies.manage.workspace",
@@ -887,6 +889,11 @@ function CompaniesHubspotView() {
                 onSelectAll={selectAllMatching}
                 isSelectingAll={isSelectingAll}
               >
+                <MergeSelectedButton
+                  entity="companies"
+                  ids={Array.from(selectedIds)}
+                  onMerged={clearSelection}
+                />
                 <Button
                   variant="ghost"
                   size="sm"

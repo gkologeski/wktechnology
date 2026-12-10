@@ -922,6 +922,7 @@ function LeadsHubspotView() {
       {viewMode === "table" && (
         <LeadsBulkBar
           selectedCount={selectedIds.size}
+          selectedIds={Array.from(selectedIds)}
           total={total}
           isSelectingAll={isSelectingAll}
           onSelectAllMatching={() => void selectAllMatching()}
