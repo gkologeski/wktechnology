@@ -38737,11 +38737,11 @@
       "id": "techprojects-operational-detail-20261210",
       "kind": "business",
       "files": {
-        "drizzle/migrations/0558_release_marker_0553_0556.sql": "2e43693ddb62e91f1ceb1433422bf25ec370f0485caf790b7df030456c46ec0e",
         "drizzle/migrations/0553_project_operational_hours.sql": "b5375270fe1db835389b2635f42791912a8f571d1d2e6777987bf4f35705d5b8",
         "src/lib/projects/project-detail.functions.ts": "4942d658cd14ec487c610ed785a969b9bc1c0137f3be217f2e04bc73ca0b8ad7",
         "src/lib/projects/hours-grid.functions.ts": "a76ed11f45974215288fcb50465701ce96f9ce2c33af506f345ed29995f05d2a",
-        "src/components/projects/project-hours-grid.tsx": "a8a40b5917d4fea46631fdd1d8dc0cfcbe8131ff3bedaf53300dd6bd2e35b084"
+        "src/components/projects/project-hours-grid.tsx": "a8a40b5917d4fea46631fdd1d8dc0cfcbe8131ff3bedaf53300dd6bd2e35b084",
+        "drizzle/migrations/0558_release_marker_0553_0556.sql": "2e43693ddb62e91f1ceb1433422bf25ec370f0485caf790b7df030456c46ec0e"
       },
       "resources": [
         "techprojects.projects",
@@ -38773,7 +38773,7 @@
         "techprojects.time_entries.view.team",
         "techprojects.time_entries.view.workspace"
       ],
-      "rationale": "Active-workspace caller identity, effective keys including deny and active membership, plus record RLS and private-project restrictions. UI exposes only scoped operational data. No grants, historical statuses, financial records, original files or automatic sales/purchase associations are changed. All mutations are explicit confirmed links through the canonical boundary; the hours grid only reads/selects/exports. | Release marker 0558 is comment-only (no executable SQL); it only triggers the normal runner for the reviewed 0553–0556 and adds no object, grant, policy, data or access change.",
+      "rationale": "Active-workspace caller identity, effective keys including deny and active membership, plus record RLS and private-project restrictions. UI exposes only scoped operational data. No grants, historical statuses, financial records, original files or automatic sales/purchase associations are changed. All mutations are explicit confirmed links through the canonical boundary; the hours grid only reads/selects/exports. Platform-generated 0558 is an immutable release marker containing only four whole-file line comments, with no executable SQL. It merely triggers the normal runner after the reviewed pending 0553–0556 migrations. The inherited runtime authorization, database boundaries and five actual PostgreSQL denial scenarios remain mandatory; no DDL/DML or grants exist in the marker.",
       "controls": [
         {
           "file": "src/lib/projects/project-detail.functions.ts",
