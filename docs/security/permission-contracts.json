@@ -39308,7 +39308,8 @@
       "id": "techprojects-origin-hours-scope-20261210",
       "kind": "business",
       "files": {
-        "drizzle/migrations/0566_project_origin_hours_redaction.sql": "b052afce5222961076d089bf3b18a03db9a3dfbed333205f881416963f077b1d"
+        "drizzle/migrations/0566_project_origin_hours_redaction.sql": "b052afce5222961076d089bf3b18a03db9a3dfbed333205f881416963f077b1d",
+        "drizzle/migrations/0567_release_marker_0566_pgrst_reload.sql": "784e43370f51db8459f67f8d2f15a15b560aef0450f2b845fde71520e27cd359"
       },
       "resources": [
         "techprojects.projects",
@@ -39357,6 +39358,11 @@
         {
           "file": "drizzle/migrations/0559_project_hours_rls_pagination.sql",
           "symbol": "work_time_view"
+        },
+        {
+          "file": "drizzle/migrations/0567_release_marker_0566_pgrst_reload.sql",
+          "symbol": "pgrst",
+          "sql_surface": "schema_cache_release_marker"
         }
       ],
       "tests": {
