@@ -1090,3 +1090,38 @@ describe("permission catalogue seed inventory", () => {
     expect(check(seed, true).some((f) => f.code === "control_definition")).toBe(true);
   });
 });
+
+describe("immutable comment-only migration markers", () => {
+  function marker(source: string) {
+    const f = fixture();
+    const file = "drizzle/migrations/0001_release_marker.sql";
+    f.write(file, source);
+    f.c.files[file] = hash(source);
+    return f;
+  }
+  it("accepts only whole-file line comments while keeping the inherited runtime boundary and denial evidence", () => {
+    const f = marker("-- Release marker\n-- No SQL, data or grants.");
+    expect(f.run().findings).toEqual([]);
+    f.c.database = [];
+    expect(f.run().findings.some((x) => x.code === "database")).toBe(true);
+  });
+  it.each([
+    "GRANT ALL ON public.records TO authenticated;",
+    "SELECT 1;",
+    "DO $$ BEGIN EXECUTE 'DELETE FROM public.records'; END $$;",
+    "SELECT '-- comment';",
+    "/* -- line comment */ SELECT 1;",
+  ])("rejects executable or block-comment payload after a line comment: %s", (payload) => {
+    const f = marker("-- Release marker\n" + payload);
+    expect(
+      f
+        .run()
+        .findings.some((x) => x.code === "database" && x.file?.endsWith("0001_release_marker.sql")),
+    ).toBe(true);
+  });
+  it("still requires all five distinct denial scenarios for a comment-only marker contract", () => {
+    const f = marker("-- Release marker");
+    delete f.c.tests!.explicit_deny;
+    expect(f.run().findings.some((x) => x.code === "denial_evidence")).toBe(true);
+  });
+});

@@ -632,12 +632,14 @@ export function checkCoverage(
           );
 
       if (file.endsWith(".sql")) {
-        // Exceção estreita: migração aplicada que é um bloco vazio (sem DDL/DML)
-        // não expõe superfície; migrações são imutáveis e não podem ser reescritas.
+        // Immutable release markers contain no executable SQL. Only whole-file
+        // line comments or the existing empty DO block qualify; any executable
+        // statement still requires its own reviewed database surface.
+        const commentsOnly = /^(?:\s*--[^\r\n]*(?:\r?\n|$))+\s*$/.test(readSource(root, file));
         const emptyNoop = /^\s*(?:--[^\n]*\n\s*)*DO\s+\$\$\s*BEGIN\s+END\s*\$\$\s*;?\s*$/i.test(
           readSource(root, file),
         );
-        if (!emptyNoop && !c.database?.some((ref) => ref.file === file))
+        if (!commentsOnly && !emptyNoop && !c.database?.some((ref) => ref.file === file))
           add(
             "database",
             `${c.id}: new SQL must identify its own protected database surface`,

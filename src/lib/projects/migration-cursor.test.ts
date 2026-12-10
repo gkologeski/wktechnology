@@ -21,6 +21,20 @@ it("the real Drizzle runner schedules the four pending project migrations after 
       }),
   };
   await dialect.migrate(migrations, session as never, { migrationsFolder: "drizzle/migrations" });
+  // The platform can start its runner only by registering this comment-only
+  // release marker. It applies after the four pending SQL files, not instead.
+  const marker = migrations.find(
+    (m) => m.hash === "2e43693ddb62e91f1ceb1433422bf25ec370f0485caf790b7df030456c46ec0e",
+  );
+  expect(marker).toBeDefined();
+  expect(marker!.folderMillis).toBeGreaterThan(
+    Math.max(
+      ...migrations
+        .filter((m) => m.folderMillis > applied!.folderMillis && m !== marker)
+        .map((m) => m.folderMillis),
+    ),
+  );
+  expect(marker!.sql.every((sql) => /^(?:\s*--[^\r\n]*(?:\r?\n|$))+\s*$/.test(sql))).toBe(true);
   const markers = [
     "project_operational_hours",
     "project_finance_authorize",
@@ -30,7 +44,7 @@ it("the real Drizzle runner schedules the four pending project migrations after 
   for (const marker of markers) expect(executed.some((sql) => sql.includes(marker))).toBe(true);
   expect(
     executed.filter((sql) => sql.includes('insert into "drizzle"."__drizzle_migrations"')),
-  ).toHaveLength(4);
+  ).toHaveLength(5);
   expect(
     executed.some((sql) =>
       sql.includes("CREATE OR REPLACE FUNCTION merge_private.record_merge_apply"),
