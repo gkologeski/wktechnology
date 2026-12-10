@@ -3832,6 +3832,34 @@
       "breakpoints": true
     },
     {
+      "idx": 547,
+      "version": "7",
+      "when": 1796897958402,
+      "tag": "0547_invite_confirm_skip_governed",
+      "breakpoints": true
+    },
+    {
+      "idx": 548,
+      "version": "7",
+      "when": 1796898952304,
+      "tag": "0548_perm_action_merge",
+      "breakpoints": true
+    },
+    {
+      "idx": 549,
+      "version": "7",
+      "when": 1796899311737,
+      "tag": "0549_record_merge",
+      "breakpoints": true
+    },
+    {
+      "idx": 550,
+      "version": "7",
+      "when": 1796900611594,
+      "tag": "0550_record_merge_permission_keys",
+      "breakpoints": true
+    },
+    {
       "idx": 551,
       "version": "7",
       "when": 1796837827469,

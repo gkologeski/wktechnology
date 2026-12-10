@@ -9177,8 +9177,8 @@
         "src/lib/whatsapp/whatsapp-suppressions.functions.ts": "29ff4ac0a1f3ef1423da6d9a4c667b326da0e9245c05ad22666c0cbe79086258",
         "src/components/whatsapp/whatsapp-suppression-notice.tsx": "d182edffc770469e93d72228e935894c05fa33993d3a390c1cf3b5a8c775aa22",
         "src/components/whatsapp/use-whatsapp-suppression-stats.ts": "56df014da7f402b20f229a4a100a88e22b4a28a6e47de2cd9d1c4ce0150c3e64",
-        "src/routes/_authenticated/contacts.$id.tsx": "b4887b93c9e6feb6bb1536db50579b40244d2e062bc1038423ab6a396356ab1a",
-        "src/routes/_authenticated/leads.$id.tsx": "207528bc26cf0ab4c743e21097e4dba332e97cb18aeadc37987f7fadd4c97a1f",
+        "src/routes/_authenticated/contacts.$id.tsx": "22b8c02b1569a1de722e94deb62863bab9d30f3bcb22ff5d6dbbe72b6d8382c2",
+        "src/routes/_authenticated/leads.$id.tsx": "2be6e99c39c8c850c96674c75757f77b698dfd137e5f51f8a37b83df7fb29957",
         "drizzle/migrations/0301_whatsapp_number_suppressions.sql": "da7b9b5e869f341e06426924b4b62611a0e063640956ab6d29ba704dfc3594d2",
         "drizzle/migrations/0302_whatsapp_suppression_release_permission.sql": "e12325911933e88f4d8f3bee3a673d42a5c4e0b82cf9c8a900c4d64a7070599a"
       }
@@ -11030,6 +11030,10 @@
         {
           "file": "drizzle/migrations/0545_workspace_invite_job_roles_audit_fix.sql",
           "symbol": "workspace_invite_apply_job_roles"
+        },
+        {
+          "file": "drizzle/migrations/0547_invite_confirm_skip_governed.sql",
+          "symbol": "consume_workspace_invites_on_confirm"
         }
       ],
       "tests": {
@@ -11060,7 +11064,7 @@
         "src/components/workflows/builder/step-forms/hiring-forms.tsx": "3609246e0df6303db1051562d2609514236297d41b8a4c52b48e80764f0f9783",
         "src/lib/people/allocations.functions.ts": "462fc4923d9722430e112cd51965545af07896ee2bed5f14632051cf221c5053",
         "src/lib/workflows/engine/actions-hiring.server.ts": "8f688c012bae973d19f27c9b8ffea768d4df9c535ceace50669ec66b0109055c",
-        "src/lib/workspace-invites.functions.ts": "408116ad09d70b0d8ef4b626113602180394d0f56c61f8ccf1a873392d7383ce",
+        "src/lib/workspace-invites.functions.ts": "1fe8dde7b621021c7e9e4a0cdf8e9c54826e39d6bb0a93f18e2ef5b123509112",
         "src/routes/_authenticated/people.$id.tsx": "7fec61238a38eac97337c9afc6d3b18aa3c4730bf2715ed7cda9652de905b691",
         "src/routes/_authenticated/settings.permissions.tsx": "a0950fe8296a5573020ae903b29b3db04c115de817a5635b71e154a024fd3b68",
         "src/routes/accept-invite.$token.tsx": "d81930c12fe257571c584fd418a5a446531cb8646654a58044cef937b93a96ef",
@@ -11076,7 +11080,8 @@
         "drizzle/migrations/0314_hiring_invite_reissue_boundary.sql": "5a7d7e936cfdc6710c8430c090a8d551954565f7280ed29419a6b32bd8b360c0",
         "drizzle/migrations/0315_hiring_role_restrictions.sql": "3ecb4dde8ce59a3d34da0edf985df2897d876a1475b84de683c16ece28baafbe",
         "drizzle/migrations/0544_workspace_invite_job_roles.sql": "43d58e5bdf2de9eca03157d59510f24eb201a4c5a2772f31697b19304d83baa8",
-        "drizzle/migrations/0545_workspace_invite_job_roles_audit_fix.sql": "4316b2d7a0f7ee37399e16199ae421c3dc33afd1a5824032753e366d96d39c7e"
+        "drizzle/migrations/0545_workspace_invite_job_roles_audit_fix.sql": "4316b2d7a0f7ee37399e16199ae421c3dc33afd1a5824032753e366d96d39c7e",
+        "drizzle/migrations/0547_invite_confirm_skip_governed.sql": "76e76c2330d4bea75a4bf11d2617cb7fc2d7c4524fb07a0afb45180fb659cdc5"
       }
     },
     {
@@ -12921,7 +12926,7 @@
       "kind": "presentation",
       "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; 0527 adds type declarations for private service_role-only Clockify backup/force/undo objects; 0528 adds type declarations for private service_role-only Jibble backup/force-return/undo objects; 0529 adds type declarations for reconciliation suggestion alias RPCs (project_link_suggestion_aliases and p_allow_alias on project_link_suggestions_decide); 0531–0534 add type declarations for private service_role-only workspace_member_merge_backup/apply/undo objects and helper workspace_member_merge_row_only; declarations do not grant EXECUTE or bypass RLS. Includes generated project_reference_events row types and the two scoped TechProjects reference RPC signatures from 0536. Regeneration after 0538 adds only project_task_comments declarations and its scoped comment-removal RPC signature; declarations do not grant EXECUTE or bypass RLS. This remains a type-only schema declaration, with no execution, authority or data access. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access.",
       "files": {
-        "src/integrations/supabase/types.ts": "62721c33f6cd34a504581eadc8a99aabb072258353c39f40335216853252b5e3"
+        "src/integrations/supabase/types.ts": "ccc13bd2319846dc0d41816f58403bf65974e34a3a29586a11dcf3aee493452f"
       }
     },
     {
@@ -16128,7 +16133,7 @@
         "src/components/deals/deal-contracting-journey.tsx": "58d520eb362a6e03d440a33416b8031881a2c95d43e6c4ae7bb4c495bb1e4788",
         "src/lib/deals/contracting-journey.functions.ts": "20e51a0e73599b7462b188572d108e1a28cf23256a11e7dd78a68b9584a7897d",
         "src/lib/deals/contracting-journey.server.ts": "31fc7c62036590142028e029e0cc682fb68bb3d68171eb95d08888417ef238b5",
-        "src/routes/_authenticated/deals.$id.tsx": "71dfb64e8040d691e37cbaa34c8229c2d3ac697cdd63481de79a359b0bb5b8d4",
+        "src/routes/_authenticated/deals.$id.tsx": "d315cfc4c24795f5fd1c7e4fe1644eb3f3a7dbe468ab2d86b63359edd560bf81",
         "src/components/contracts/deal-contracts.tsx": "798d83688f028c055dd9fa1553079663f29b088746855fb5afd3efd75c96b4ac",
         "src/components/services/contract-services.tsx": "2e0fa984c420744b1413d33396c96a56166becd9ed53130437c5c35e1326eb19",
         "src/lib/workflows/engine/accepted-commercial-source.server.ts": "fda10abfddc77a282eaa181dc07f400b8852a393386d4885f9b847ff1b9572ec",
@@ -29934,7 +29939,7 @@
         "drizzle/migrations/0477_add_company_legal_and_trade_name.sql": "81e023adb6745aab7f88b51d0d8bfdc708f1fff3c51d9bcaf09c3d50f6908daf",
         "src/lib/integrations/brasilapi-cnpj.functions.ts": "370f4a61c1da893998b1845b49482ae9b790a7c1859c2dfc9538c7554a66a0fe",
         "src/lib/integrations/brasilapi-cnpj.server.ts": "68187b602b206ad1bcfc1595e464b58ab98ab3891e36a062c30702cd9061b9bd",
-        "src/routes/_authenticated/companies.$id.tsx": "24e8a5caa832fd4af3ff2486fa58f097eb9d795043dc7f3eadfbebba7d963bb9"
+        "src/routes/_authenticated/companies.$id.tsx": "1192871663d83bce3ced20e0c2edf75dab5475060ffe57a54de77eb00dcf0471"
       },
       "permission_keys": [
         "techsales.companies.view.own",
@@ -38573,6 +38578,112 @@
       "files": {
         "src/lib/projects/move.functions.ts": "cfa18378f4d459c21762de2806de27b9721fc04379df32278927f3d1ac6747be",
         "src/components/projects/move-to-space-dialog.tsx": "915dc8d9072cb7cffc93d952f161691bedd0055b0b8d02966d51be82f7cab861"
+      }
+    },
+    {
+      "id": "techsales-record-merge",
+      "kind": "business",
+      "resources": [
+        "techsales.contacts",
+        "techsales.companies",
+        "techsales.leads",
+        "techsales.deals"
+      ],
+      "actions": [
+        "merge"
+      ],
+      "scopes": [
+        "workspace"
+      ],
+      "permission_keys": [
+        "techsales.contacts.merge.workspace",
+        "techsales.companies.merge.workspace",
+        "techsales.leads.merge.workspace",
+        "techsales.deals.merge.workspace"
+      ],
+      "rationale": "Merge is authorized in the database: record_merge_authorize requires an authenticated caller outside read-only view, active membership in the records' workspace and either workspace admin or the effective (deny-aware) techsales.<entity>.merge.workspace key; record_merge_apply/preview/undo are SECURITY DEFINER, reject cross-workspace pairs, test-vs-real records, won-vs-lost deals and deals with signed contracts, and log to record_merges + access_audit_log. New keys are catalogued and granted to no role. Server functions use requireSupabaseAuth and the user client; reads use RLS. MergeRecordButton hides itself when record_merge_can is false (UI only; the database is authoritative).",
+      "controls": [
+        {
+          "file": "src/integrations/supabase/auth-middleware.ts",
+          "symbol": "requireSupabaseAuth"
+        },
+        {
+          "file": "src/lib/merge/merge.functions.ts",
+          "symbol": "mergeRecords"
+        },
+        {
+          "file": "src/lib/merge/merge.functions.ts",
+          "symbol": "canMergeRecords"
+        },
+        {
+          "file": "src/lib/merge/merge.server.ts",
+          "symbol": "assertMergeAllowed"
+        },
+        {
+          "file": "src/components/merge/merge-allowed.tsx",
+          "symbol": "MergeAllowed"
+        },
+        {
+          "file": "src/lib/access-control/enforce.server.ts",
+          "symbol": "getActiveWorkspaceId"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0549_record_merge.sql",
+          "symbol": "record_merge_authorize"
+        },
+        {
+          "file": "drizzle/migrations/0549_record_merge.sql",
+          "symbol": "record_merge_apply"
+        },
+        {
+          "file": "drizzle/migrations/0548_perm_action_merge.sql",
+          "symbol": "perm_action"
+        },
+        {
+          "file": "drizzle/migrations/0550_record_merge_permission_keys.sql",
+          "symbol": "permissions"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/merge/merge.functions.test.ts",
+          "name": "mesclar: permite com a chave de mesclar no workspace ativo"
+        },
+        "missing_permission": {
+          "file": "src/lib/merge/merge.functions.test.ts",
+          "name": "mesclar: nega sem a chave techsales.contacts.merge"
+        },
+        "explicit_deny": {
+          "file": "src/lib/merge/merge.functions.test.ts",
+          "name": "mesclar: nega com deny explícito"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/merge/merge.functions.test.ts",
+          "name": "mesclar: nega registros de outro workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/merge/merge.functions.test.ts",
+          "name": "mesclar: nega membro inativo"
+        }
+      },
+      "files": {
+        "src/lib/merge/merge.functions.ts": "63b8e2e51660b1cd292076883e8c8834b41b2463549e5361df2475b52e2e84db",
+        "src/components/merge/merge-record-dialog.tsx": "044164e7e1b1610e1c203590ebc17bf7cd90a1dd1c43e94c82ea121a22f7b159",
+        "drizzle/migrations/0548_perm_action_merge.sql": "c1df39b763df774148d375eb7aa580293b4c4f2ece39fb54c773d013cb0476fa",
+        "drizzle/migrations/0549_record_merge.sql": "db118eea67e30bb8bec4e7a5018bf0bc07a172373191c97a24232aac8b52ecde",
+        "src/lib/merge/merge.server.ts": "ae2ef22b9b8772b4ae48d8fc7dc9b770d01892020ec99367304892b018cd2b60",
+        "src/components/merge/merge-allowed.tsx": "a07b79a477ae2d3c86ecd47d7ca995e3ec45ec7344fe429606d0b4f8e29907b0",
+        "drizzle/migrations/0550_record_merge_permission_keys.sql": "152a67adbd7107f26373d5be1357eddc44c513cf8fee02ac855613f990f6af97"
+      }
+    },
+    {
+      "id": "techsales-record-merge-config",
+      "kind": "presentation",
+      "rationale": "Pure field lists, labels, similarity scoring and default field choices for the merge dialog; no IO, server calls, routes or authorization decisions. The server re-validates allowed fields and the database authorizes the merge.",
+      "files": {
+        "src/lib/merge/merge-config.ts": "6ea890038bc858d7b6642f7a56d6107a37bc6b9f64dbe05929df1f11fa444aac"
       }
     },
     {

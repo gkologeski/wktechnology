@@ -4,6 +4,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ArrowLeft, Trash2 } from "lucide-react";
+import { MergeRecordButton } from "@/components/merge/merge-record-dialog";
 import { Button } from "@/components/ui/button";
 import { ActivityTimeline } from "@/components/activity-timeline";
 import { AiSummaryPanel } from "@/components/ai/ai-summary-panel";
@@ -178,6 +179,14 @@ function ContactDetail() {
       </div>
 
       <div className="flex items-center gap-2">
+        <MergeRecordButton
+          entity="contacts"
+          recordId={id}
+          record={contact as Record<string, unknown> | null | undefined}
+          onMerged={(pid) => {
+            if (pid !== id) navigate({ to: "/contacts/$id", params: { id: pid } });
+          }}
+        />
         <Button
           variant="ghost"
           size="icon"

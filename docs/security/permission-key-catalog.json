@@ -2916,7 +2916,11 @@
     "techservice.tickets.view.own",
     "techservice.tickets.view.workspace",
     "techpeople.member_links.view.workspace",
-    "techpeople.member_links.manage.workspace"
+    "techpeople.member_links.manage.workspace",
+    "techsales.contacts.merge.workspace",
+    "techsales.companies.merge.workspace",
+    "techsales.leads.merge.workspace",
+    "techsales.deals.merge.workspace"
   ],
   "additions": {
     "techprojects.task_comments.view.own": {
@@ -2940,7 +2944,7 @@
     "techprojects.task_comments.update.own": {
       "migration": "drizzle/migrations/0538_project_task_comments.sql"
     },
-"techprojects.task_comments.update.workspace": {
+    "techprojects.task_comments.update.workspace": {
       "migration": "drizzle/migrations/0538_project_task_comments.sql"
     },
     "techprojects.task_comments.delete.own": {
@@ -3446,6 +3450,18 @@
     },
     "techpeople.member_links.manage.workspace": {
       "migration": "drizzle/migrations/0516_workspace_member_people_links.sql"
+    },
+    "techsales.contacts.merge.workspace": {
+      "migration": "drizzle/migrations/0550_record_merge_permission_keys.sql"
+    },
+    "techsales.companies.merge.workspace": {
+      "migration": "drizzle/migrations/0550_record_merge_permission_keys.sql"
+    },
+    "techsales.leads.merge.workspace": {
+      "migration": "drizzle/migrations/0550_record_merge_permission_keys.sql"
+    },
+    "techsales.deals.merge.workspace": {
+      "migration": "drizzle/migrations/0550_record_merge_permission_keys.sql"
     }
   }
 }

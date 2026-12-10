@@ -1,0 +1,176 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { MERGE_CONFIG, MERGE_ENTITIES, type MergeEntity } from "@/lib/merge/merge-config";
+
+import { assertMergeAllowed } from "@/lib/merge/merge.server";
+import { cleanDbError } from "@/lib/projects/time-entry.shared";
+
+type MergeRow = Record<string, string | number | boolean | null>;
+
+const entitySchema = z.enum(MERGE_ENTITIES as [MergeEntity, ...MergeEntity[]]);
+
+/** Pode mesclar este cadastro no workspace ativo? (admin ativo ou chave techsales.<cadastro>.merge.workspace) */
+export const canMergeRecords = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i) => z.object({ entity: entitySchema }).parse(i))
+  .handler(async ({ data, context }) => {
+    try {
+      await assertMergeAllowed(context.supabase, context.userId, data.entity);
+      return { allowed: true };
+    } catch {
+      return { allowed: false };
+    }
+  });
+
+/** Busca registros do mesmo cadastro (RLS do usuário) para escolher o secundário. */
+export const searchMergeCandidates = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i) =>
+    z
+      .object({ entity: entitySchema, excludeId: z.string().uuid(), q: z.string().trim().max(120) })
+      .parse(i),
+  )
+  .handler(async ({ data, context }) => {
+    await assertMergeAllowed(context.supabase, context.userId, data.entity);
+    const cfg = MERGE_CONFIG[data.entity];
+    const cols = Array.from(
+      new Set(["id", "stage", ...cfg.searchColumns, ...cfg.fields.map((f) => f.key)]),
+    )
+      .filter((c) => data.entity === "deals" || c !== "stage")
+      .join(",");
+    let query = context.supabase
+      .from(data.entity as never)
+      .select(cols)
+      .is("deleted_at", null)
+      .neq("id", data.excludeId)
+      .limit(20);
+    const term = data.q.replace(/[%,()*]/g, " ").trim();
+    if (term) query = query.or(cfg.searchColumns.map((c) => `${c}.ilike.%${term}%`).join(","));
+    const { data: rows, error } = await query;
+    if (error) throw new Error(cleanDbError(error.message));
+    return { rows: (rows ?? []) as unknown as Array<MergeRow> };
+  });
+
+/** Carrega os dois registros e o que será movido do secundário para o principal. */
+export const getMergeComparison = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i) =>
+    z
+      .object({
+        entity: entitySchema,
+        primaryId: z.string().uuid(),
+        secondaryId: z.string().uuid(),
+      })
+      .parse(i),
+  )
+  .handler(async ({ data, context }) => {
+    await assertMergeAllowed(context.supabase, context.userId, data.entity);
+    const cfg = MERGE_CONFIG[data.entity];
+    const cols = Array.from(
+      new Set(["id", ...cfg.searchColumns, ...cfg.fields.map((f) => f.key)]),
+    ).join(",");
+    const { data: rows, error } = await context.supabase
+      .from(data.entity as never)
+      .select(cols)
+      .in("id", [data.primaryId, data.secondaryId])
+      .is("deleted_at", null);
+    if (error) throw new Error(cleanDbError(error.message));
+    const list = (rows ?? []) as unknown as Array<MergeRow>;
+    const primary = list.find((r) => r["id"] === data.primaryId);
+    const secondary = list.find((r) => r["id"] === data.secondaryId);
+    if (!primary || !secondary) throw new Error("Registro não encontrado ou sem acesso.");
+    const { data: refs, error: pErr } = await context.supabase.rpc(
+      "record_merge_preview" as never,
+      {
+        p_entity: data.entity,
+        p_primary: data.primaryId,
+        p_secondary: data.secondaryId,
+      } as never,
+    );
+    if (pErr) throw new Error(cleanDbError(pErr.message));
+    return {
+      primary,
+      secondary,
+      refs: (refs ?? []) as unknown as Array<{ table: string; column: string; count: number }>,
+    };
+  });
+
+/** Mescla o secundário no principal (transação única no banco, com registro para desfazer). */
+export const mergeRecords = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i) =>
+    z
+      .object({
+        entity: entitySchema,
+        primaryId: z.string().uuid(),
+        secondaryId: z.string().uuid(),
+        fields: z.array(z.string().regex(/^[a-z_]+$/)).max(40),
+      })
+      .refine((v) => v.primaryId !== v.secondaryId, "Escolha dois registros diferentes.")
+      .parse(i),
+  )
+  .handler(async ({ data, context }) => {
+    const allowed = new Set(MERGE_CONFIG[data.entity].fields.map((f) => f.key));
+    if (data.fields.some((f) => !allowed.has(f))) throw new Error("Campo não pode ser mesclado.");
+    await assertMergeAllowed(context.supabase, context.userId, data.entity);
+    const { data: id, error } = await context.supabase.rpc(
+      "record_merge_apply" as never,
+      {
+        p_entity: data.entity,
+        p_primary: data.primaryId,
+        p_secondary: data.secondaryId,
+        p_fields: data.fields,
+      } as never,
+    );
+    if (error) throw new Error(cleanDbError(error.message) || "Não foi possível mesclar.");
+    return { mergeId: id as unknown as string };
+  });
+
+/** Desfaz uma mesclagem (até 30 dias, por quem mesclou ou admin). */
+export const undoRecordMerge = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i) => z.object({ mergeId: z.string().uuid() }).parse(i))
+  .handler(async ({ data, context }) => {
+    const { data: m } = await context.supabase
+      .from("record_merges" as never)
+      .select("entity")
+      .eq("id", data.mergeId)
+      .maybeSingle();
+    const entity = (m as { entity?: string } | null)?.entity;
+    if (!entity || !(MERGE_ENTITIES as readonly string[]).includes(entity))
+      throw new Error("Mesclagem não encontrada.");
+    await assertMergeAllowed(context.supabase, context.userId, entity as MergeEntity);
+    const { error } = await context.supabase.rpc(
+      "record_merge_undo" as never,
+      {
+        p_merge: data.mergeId,
+      } as never,
+    );
+    if (error) throw new Error(cleanDbError(error.message) || "Não foi possível desfazer.");
+    return { ok: true };
+  });
+
+/** Mesclagens recentes em que o registro é o principal (para o botão Desfazer). */
+export const listRecordMerges = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i) => z.object({ entity: entitySchema, primaryId: z.string().uuid() }).parse(i))
+  .handler(async ({ data, context }) => {
+    await assertMergeAllowed(context.supabase, context.userId, data.entity);
+    const { data: rows, error } = await context.supabase
+      .from("record_merges" as never)
+      .select("id, secondary_id, merged_at, merged_by, undone_at")
+      .eq("entity", data.entity)
+      .eq("primary_id", data.primaryId)
+      .is("undone_at", null)
+      .order("merged_at", { ascending: false })
+      .limit(10);
+    if (error) throw new Error(cleanDbError(error.message));
+    return {
+      merges: (rows ?? []) as unknown as Array<{
+        id: string;
+        secondary_id: string;
+        merged_at: string;
+      }>,
+    };
+  });

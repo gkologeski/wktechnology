@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { ArrowLeft, Trash2, ExternalLink, Sparkles, Loader2 } from "lucide-react";
+import { MergeRecordButton } from "@/components/merge/merge-record-dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ActivityTimeline } from "@/components/activity-timeline";
@@ -234,6 +235,14 @@ function CompanyDetail() {
           )}
           {enriching ? "Enriquecendo…" : "Enriquecer via CNPJ"}
         </Button>
+        <MergeRecordButton
+          entity="companies"
+          recordId={id}
+          record={company as Record<string, unknown> | null | undefined}
+          onMerged={(pid) => {
+            if (pid !== id) navigate({ to: "/companies/$id", params: { id: pid } });
+          }}
+        />
         <Button
           variant="ghost"
           size="icon"

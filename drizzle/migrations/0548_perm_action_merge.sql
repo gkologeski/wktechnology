@@ -1,0 +1,1 @@
+ALTER TYPE public.perm_action ADD VALUE IF NOT EXISTS 'merge';
