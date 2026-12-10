@@ -38742,7 +38742,8 @@
         "src/lib/projects/hours-grid.functions.ts": "a76ed11f45974215288fcb50465701ce96f9ce2c33af506f345ed29995f05d2a",
         "src/components/projects/project-hours-grid.tsx": "a8a40b5917d4fea46631fdd1d8dc0cfcbe8131ff3bedaf53300dd6bd2e35b084",
         "drizzle/migrations/0558_release_marker_0553_0556.sql": "2e43693ddb62e91f1ceb1433422bf25ec370f0485caf790b7df030456c46ec0e",
-        "drizzle/migrations/0559_project_hours_rls_pagination.sql": "4b6aa27e0a04489281728c82cbf281f060a36b8cb5efc0146b9e6ded9c2ca0e1"
+        "drizzle/migrations/0559_project_hours_rls_pagination.sql": "4b6aa27e0a04489281728c82cbf281f060a36b8cb5efc0146b9e6ded9c2ca0e1",
+        "drizzle/migrations/0560_release_marker_0559_pgrst_reload.sql": "de7a0cdcf0fe596346898c2fb8646874e7f771a15870b2346df7428bea8a55e0"
       },
       "resources": [
         "techprojects.projects",
@@ -38829,6 +38830,11 @@
         {
           "file": "drizzle/migrations/0559_project_hours_rls_pagination.sql",
           "symbol": "project_hours_grid_read"
+        },
+        {
+          "file": "drizzle/migrations/0560_release_marker_0559_pgrst_reload.sql",
+          "symbol": "pgrst",
+          "sql_surface": "schema_cache_notify"
         }
       ],
       "tests": {
