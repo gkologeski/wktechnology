@@ -233,6 +233,7 @@ beforeAll(async () => {
     USING(work_time_context_access((SELECT work_time_context()),workspace_id,project_id,user_id,'view'));
     GRANT SELECT(id,workspace_id,project_id,user_id,hours,entry_date,duration_seconds,duration_minutes,started_at,stopped_at,description,billable,task_id,source,status,start_time,end_time,locked_at,period_closing_id) ON project_time_entries TO authenticated;`);
   await db.unsafe(readFileSync("drizzle/migrations/0553_project_operational_hours.sql", "utf8"));
+  await db.unsafe(readFileSync("drizzle/migrations/0559_project_hours_rls_pagination.sql", "utf8"));
   await db.unsafe(readFileSync("drizzle/migrations/0554_project_finance_module_gate.sql", "utf8"));
   // An inconsistent historical source is deliberately present before the new migration.
   await db`insert into project_lists(id,workspace_id,created_by) values(${LEGACY_LIST},${W},${U})`;
@@ -966,3 +967,96 @@ it("joint SQL security prevents caller mutation of the undo journal and anonymou
   expect(wrappers).toHaveLength(3);
   expect(wrappers.every((r) => r.prosecdef === false)).toBe(true);
 });
+
+it(
+  "project hours SQL reads 57776 entries with a large real permission context within the unchanged eight second budget",
+  () =>
+    subject(async (tx) => {
+      await tx`set local role postgres`;
+      await tx.unsafe(`INSERT INTO permissions(key,module,resource,action,scope)
+      SELECT 'techsales.volume_'||n||'.view.workspace','techsales','volume_'||n,'view','workspace' FROM generate_series(1,5000) n;
+      INSERT INTO job_role_permission_overrides(workspace_id,role_id,permission_key,effect)
+      SELECT '${W}','${R}',key,'grant' FROM permissions WHERE key LIKE 'techsales.volume_%';`);
+      await tx`insert into project_time_entries(workspace_id,project_id,user_id,hours,entry_date)
+      select ${W},${P},case when n%2=0 then ${U}::uuid else ${O}::uuid end,1,'2026-12-01'::date
+      from generate_series(1,57776) n`;
+      await tx`set local statement_timeout='8s'`;
+      await tx`set local role authenticated`;
+      expect((await tx`select project_operational_hours(${P}) j`)[0].j).toMatchObject({
+        hours: 57776,
+        entries: 57776,
+        scope: "workspace",
+      });
+      const first = (
+        await tx`select project_hours_grid_read(${P},null,null,null,'',null,'entry_date','desc',101,0,null,'page') j`
+      )[0].j;
+      const next = (
+        await tx`select project_hours_grid_read(${P},null,null,null,'',null,'entry_date','desc',101,101,null,'page') j`
+      )[0].j;
+      expect(first).toHaveLength(101);
+      expect(next).toHaveLength(101);
+      expect(new Set([...first, ...next].map((row: { id: string }) => row.id)).size).toBe(202);
+      expect(JSON.stringify(first)).not.toMatch(/cost_rate|bill_rate|planned_cost|total_value/);
+      await tx`set local role postgres`;
+      await tx`delete from job_role_permission_overrides where role_id=${R} and permission_key=${HOURS}`;
+      for (const scope of ["own", "team"]) {
+        const key = "techprojects.time_entries.view." + scope;
+        await tx`insert into permissions(key,module,resource,action,scope) values(${key},'techprojects','time_entries','view',${scope}) ON CONFLICT DO NOTHING`;
+        await tx`insert into job_role_permission_overrides(workspace_id,role_id,permission_key,effect) values(${W},${R},${key},'grant')`;
+        if (scope === "team")
+          await tx`insert into project_members values(${P},${U},${W},'manager')`;
+        await tx`set local role authenticated`;
+        expect((await tx`select project_operational_hours(${P}) j`)[0].j).toMatchObject({
+          hours: scope === "own" ? 28888 : 57776,
+          entries: scope === "own" ? 28888 : 57776,
+          scope,
+        });
+        await tx`set local role postgres`;
+      }
+    }),
+  30000,
+);
+
+it.each(["own", "team", "own_team", "workspace"])(
+  "project hours optimized RLS preserves the original visible row set for %s",
+  (scope) =>
+    subject(
+      async (tx) => {
+        await tx`set local role postgres`;
+        for (const kind of ["own", "team"]) {
+          const key = "techprojects.time_entries.view." + kind;
+          await tx`insert into permissions(key,module,resource,action,scope) values(${key},'techprojects','time_entries','view',${kind}) ON CONFLICT DO NOTHING`;
+          if (scope === kind || scope === "own_team")
+            await tx`insert into job_role_permission_overrides(workspace_id,role_id,permission_key,effect) values(${W},${R},${key},'grant')`;
+        }
+        await tx`insert into project_members values(${P},${U},${W},'manager')`;
+        await tx`insert into project_time_entries(workspace_id,project_id,user_id,hours,entry_date) values
+      (${W},${P},${U},2,'2026-12-01'),(${W},${P},${O},99,'2026-12-01'),(${W},${P2},${O},7,'2026-12-01'),(${B},${P},${U},1000,'2026-12-01')`;
+        await tx`set local role authenticated`;
+        const optimized = await tx`select id from project_time_entries order by id`;
+        await tx`set local role postgres`;
+        await tx.unsafe(
+          "ALTER POLICY work_time_view ON project_time_entries USING(work_time_context_access((SELECT work_time_context()),workspace_id,project_id,user_id,'view'))",
+        );
+        await tx`set local role authenticated`;
+        const original = await tx`select id from project_time_entries order by id`;
+        expect(optimized).toEqual(original);
+        expect(optimized).toHaveLength(scope === "workspace" ? 3 : scope === "own" ? 1 : 2);
+      },
+      scope === "workspace" ? {} : { missing: HOURS },
+    ),
+);
+
+it.each([
+  { name: "missing permission", options: { missing: HOURS } },
+  { name: "explicit deny", options: { deny: HOURS } },
+  { name: "foreign active workspace", options: { foreign: true } },
+  { name: "inactive membership", options: { inactive: true } },
+])("project hours optimized direct table RLS denies $name", ({ options }) =>
+  subject(async (tx) => {
+    await tx`set local role postgres`;
+    await tx`insert into project_time_entries(workspace_id,project_id,user_id,hours,entry_date) values(${W},${P},${U},42,'2026-12-01')`;
+    await tx`set local role authenticated`;
+    expect(await tx`select id from project_time_entries`).toHaveLength(0);
+  }, options),
+);
