@@ -20,7 +20,7 @@ it("the real Drizzle runner schedules the four pending project migrations after 
         },
       }),
   };
-  await dialect.migrate(migrations, session as never, {});
+  await dialect.migrate(migrations, session as never, { migrationsFolder: "drizzle/migrations" });
   const markers = [
     "project_operational_hours",
     "project_finance_authorize",
