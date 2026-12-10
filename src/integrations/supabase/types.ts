@@ -27122,6 +27122,40 @@ export type Database = {
           },
         ]
       }
+      project_reference_notes: {
+        Row: {
+          reason: string
+          reference_event_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          reason: string
+          reference_event_id: string
+          workspace_id: string
+        }
+        Update: {
+          reason?: string
+          reference_event_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_reference_notes_reference_event_id_fkey"
+            columns: ["reference_event_id"]
+            isOneToOne: true
+            referencedRelation: "project_reference_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_reference_notes_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       project_risk_rule_versions: {
         Row: {
           created_at: string
@@ -44895,6 +44929,46 @@ export type Database = {
         }
         Returns: number
       }
+      project_finance_authorize: { Args: { p_ws: string }; Returns: undefined }
+      project_finance_measurements: {
+        Args: { p_limit: number; p_offset: number; p_project: string }
+        Returns: Json
+      }
+      project_finance_profitability: {
+        Args: {
+          p_currency: string
+          p_from: string
+          p_project: string
+          p_to: string
+        }
+        Returns: Json
+      }
+      project_finance_purchase_profitability: {
+        Args: {
+          p_currency: string
+          p_from: string
+          p_project: string
+          p_to: string
+        }
+        Returns: Json
+      }
+      project_hours_grid_read: {
+        Args: {
+          p_dir: string
+          p_from: string
+          p_ids: string[]
+          p_limit: number
+          p_mode: string
+          p_offset: number
+          p_project: string
+          p_search: string
+          p_sort: string
+          p_status: string
+          p_to: string
+          p_user: string
+        }
+        Returns: Json
+      }
       project_import_access: {
         Args: {
           p_action: string
@@ -45383,10 +45457,15 @@ export type Database = {
           space_id: string
         }[]
       }
+      project_operational_hours: { Args: { p_project: string }; Returns: Json }
       project_ops_status: { Args: { p_ws: string }; Returns: Json }
       project_package_carry_in: {
         Args: { p_cfg: string; p_from: string }
         Returns: Json
+      }
+      project_party_links_compatible: {
+        Args: { p_company: string; p_project: string }
+        Returns: boolean
       }
       project_period_close: {
         Args: {
@@ -46011,6 +46090,17 @@ export type Database = {
       project_timesheet_withdraw: {
         Args: { p_submission: string }
         Returns: Json
+      }
+      project_update_parties: {
+        Args: {
+          p_company: string
+          p_contact: string
+          p_expected_company: string
+          p_expected_contact: string
+          p_project: string
+          p_reason: string
+        }
+        Returns: string
       }
       project_visible_ids: {
         Args: Record<PropertyKey, never>

@@ -1,0 +1,4 @@
+-- Marcador de release sem SQL executável.
+-- Dispara o executor normal para aplicar as migrações pendentes 0553–0556
+-- (PR #100 + PR #101, revisão c9b0b0024), já aprovadas na CI.
+-- Não altera esquema, dados, papéis ou permissões.
