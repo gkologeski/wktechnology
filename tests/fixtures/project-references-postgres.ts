@@ -243,7 +243,7 @@ export async function setupProjectReferencesFixture() {
       RETURN jsonb_build_object('calculated',(SELECT count(*)=1 FROM pg_temp.project_profitability_scratch));
     END $$;`);
   await db.unsafe(
-    readFileSync("drizzle/migrations/0561_project_finance_calculation_compat.sql", "utf8"),
+    readFileSync("drizzle/migrations/0563_project_finance_calculation_compat.sql", "utf8"),
   );
   // An inconsistent historical source is deliberately present before the new migration.
   await db`insert into project_lists(id,workspace_id,created_by) values(${LEGACY_LIST},${W},${U})`;
@@ -277,6 +277,13 @@ export async function setupProjectReferencesFixture() {
     "0557_record_merge_archive_secondary_first.sql",
   ])
     await db.unsafe(readFileSync("drizzle/migrations/" + file, "utf8"));
+  // Preserve the concurrent bulk-move implementation; execute its real bodies
+  // against disposable FK rows so the joint release tests authorization and undo.
+  for (const name of ["merge_private.record_merge_apply", "merge_private.record_merge_undo"])
+    await db.unsafe(sourceFunction("drizzle/migrations/0561_record_merge_bulk_move.sql", name));
+  await db.unsafe(`CREATE TABLE project_merge_fixture_refs(
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),company_id uuid REFERENCES companies(id),note text);
+    CREATE INDEX ON project_merge_fixture_refs(company_id);`);
   await db`insert into workspaces(id,created_by) values(${W},${O}),(${B},${O})`;
   await db`insert into profiles(id,active_workspace_id) values(${U},${W}),(${O},${W})`;
   await db`insert into workspace_members(workspace_id,user_id) values(${W},${U}),(${B},${U})`;

@@ -38866,7 +38866,7 @@
       "files": {
         "drizzle/migrations/0554_project_finance_module_gate.sql": "4c518cf79ef60b61518af6e926e6abda36e6c90fb838dc8c3cd7976bd61b1617",
         "src/lib/projects/billing.functions.ts": "3facf05945ffab0c26e7bac98f979b0f8a14975ac41c586cc9088e006c2b1d24",
-        "drizzle/migrations/0561_project_finance_calculation_compat.sql": "9682136376f24a46408ee13ff112e4539ddd2929559440ad8bb5e9bee6d73ba2"
+        "drizzle/migrations/0563_project_finance_calculation_compat.sql": "9682136376f24a46408ee13ff112e4539ddd2929559440ad8bb5e9bee6d73ba2"
       },
       "resources": [
         "techprojects.projects",
@@ -38951,7 +38951,7 @@
           "symbol": "project_finance_purchase_profitability"
         },
         {
-          "file": "drizzle/migrations/0561_project_finance_calculation_compat.sql",
+          "file": "drizzle/migrations/0563_project_finance_calculation_compat.sql",
           "symbol": "project_finance_profitability"
         }
       ],

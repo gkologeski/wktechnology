@@ -685,6 +685,27 @@ it("joint release copies a unique CNPJ after archiving and restores both compani
       deleted_at: null,
     });
   }));
+it("joint release bulk moves linked rows and undo preserves their content and unrelated links", () =>
+  subject(async (tx) => {
+    await mergeFixtureRows(tx);
+    await tx`set local role postgres`;
+    await tx`insert into project_merge_fixture_refs(company_id,note)
+      select ${MB}::uuid,'original-'||n from generate_series(1,2000) n`;
+    await tx`insert into project_merge_fixture_refs(company_id,note) values(${MA},'existing-primary')`;
+    await tx`set local role authenticated`;
+    const id = (await tx`select record_merge_apply('companies',${MA},${MB},ARRAY[]::text[]) id`)[0].id;
+    await tx`set local role postgres`;
+    expect(Number((await tx`select count(*) n from project_merge_fixture_refs where company_id=${MA}`)[0].n)).toBe(2001);
+    const log = (await tx`select moved_refs from record_merges where id=${id}`)[0].moved_refs;
+    expect(log).toHaveLength(1);
+    expect(log[0].op).toBe('bulk_update');
+    expect(log[0].keys).toHaveLength(2000);
+    await tx`set local role authenticated`;
+    await tx`select record_merge_undo(${id})`;
+    await tx`set local role postgres`;
+    expect(Number((await tx`select count(*) n from project_merge_fixture_refs where company_id=${MB} and note like 'original-%'`)[0].n)).toBe(2000);
+    expect((await tx`select note from project_merge_fixture_refs where company_id=${MA}`)).toEqual([{note:'existing-primary'}]);
+  }));
 it("joint SQL security denies missing merge permission", () =>
   subject(
     async (tx) => {
