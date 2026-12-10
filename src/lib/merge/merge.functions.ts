@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { MERGE_CONFIG, MERGE_ENTITIES, type MergeEntity } from "@/lib/merge/merge-config";
 
 import {
+  SAME_RECORD_MESSAGE,
   assertMergeAllowed,
   mergeErrorMessage,
   resolveMergeLabels,
@@ -114,10 +115,10 @@ export const mergeRecords = createServerFn({ method: "POST" })
         secondaryId: z.string().uuid(),
         fields: z.array(z.string().regex(/^[a-z_]+$/)).max(40),
       })
-      .refine((v) => v.primaryId !== v.secondaryId, "Escolha dois registros diferentes.")
       .parse(i),
   )
   .handler(async ({ data, context }) => {
+    if (data.primaryId === data.secondaryId) throw new Error(SAME_RECORD_MESSAGE);
     const allowed = new Set(MERGE_CONFIG[data.entity].fields.map((f) => f.key));
     if (data.fields.some((f) => !allowed.has(f))) throw new Error("Campo não pode ser mesclado.");
     await assertMergeAllowed(context.supabase, context.userId, data.entity);
@@ -209,6 +210,7 @@ export const listMergeSuggestions = createServerFn({ method: "POST" })
         .select(cols)
         .is("deleted_at", null)
         .order("created_at", { ascending: false })
+        .order("id", { ascending: true })
         .range(from, from + PAGE - 1);
       if (data.entity === "companies") q = q.eq("audience" as never, "sales" as never);
       const { data: page, error } = await q;
@@ -223,4 +225,49 @@ export const listMergeSuggestions = createServerFn({ method: "POST" })
       reasons: p.reasons,
     }));
     return { pairs, scanned: rows.length, truncated: rows.length >= MAX };
+  });
+
+const pairSchema = z.object({
+  entity: entitySchema,
+  primaryId: z.string().uuid(),
+  secondaryId: z.string().uuid(),
+});
+
+/** Move uma etapa de vínculos numerosos (ex.: milhares de atividades); 0 quando não resta nada. */
+export const stageMergeChunk = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i) =>
+    pairSchema.extend({ limit: z.number().int().min(1).max(1000) }).parse(i),
+  )
+  .handler(async ({ data, context }) => {
+    if (data.primaryId === data.secondaryId) throw new Error(SAME_RECORD_MESSAGE);
+    await assertMergeAllowed(context.supabase, context.userId, data.entity);
+    const { data: moved, error } = await context.supabase.rpc(
+      "record_merge_stage_chunk" as never,
+      {
+        p_entity: data.entity,
+        p_primary: data.primaryId,
+        p_secondary: data.secondaryId,
+        p_limit: data.limit,
+      } as never,
+    );
+    if (error) {
+      const timeout = error.code === "57014" || /statement timeout/i.test(error.message);
+      return { moved: 0, timeout, error: timeout ? null : mergeErrorMessage(error, cleanDbError) };
+    }
+    return { moved: Number(moved ?? 0), timeout: false, error: null };
+  });
+
+/** Devolve ao outro registro o que foi movido em etapas quando a mesclagem não termina. */
+export const revertMergeStage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i) => pairSchema.parse(i))
+  .handler(async ({ data, context }) => {
+    await assertMergeAllowed(context.supabase, context.userId, data.entity);
+    const { error } = await context.supabase.rpc(
+      "record_merge_stage_revert" as never,
+      { p_entity: data.entity, p_primary: data.primaryId, p_secondary: data.secondaryId } as never,
+    );
+    if (error) throw new Error(mergeErrorMessage(error, cleanDbError));
+    return { ok: true };
   });

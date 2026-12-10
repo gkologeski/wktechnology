@@ -64,7 +64,9 @@ export function findDuplicatePairs(
   limit = 200,
 ): MergeSuggestion[] {
   const groups = new Map<string, { reason: string; rows: SuggestionRow[] }>();
-  for (const row of rows)
+  // A mesma linha pode chegar duas vezes (páginas sobrepostas); nunca sugerir um registro com ele mesmo.
+  const unique = [...new Map(rows.map((r) => [r.id, r])).values()];
+  for (const row of unique)
     for (const [reason, value] of duplicateKeys(entity, row)) {
       const k = `${reason}::${value}`;
       const g = groups.get(k) ?? { reason, rows: [] };
@@ -77,6 +79,7 @@ export function findDuplicatePairs(
     if (g.rows.length < 2 || g.rows.length > 10) continue;
     const [first, ...rest] = g.rows;
     for (const other of rest) {
+      if (other.id === first!.id) continue;
       const key = [first!.id, other.id].sort().join("|");
       const cur = pairs.get(key);
       if (cur) {

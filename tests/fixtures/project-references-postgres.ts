@@ -281,6 +281,7 @@ export async function setupProjectReferencesFixture() {
   // against disposable FK rows so the joint release tests authorization and undo.
   for (const name of ["merge_private.record_merge_apply", "merge_private.record_merge_undo"])
     await db.unsafe(sourceFunction("drizzle/migrations/0561_record_merge_bulk_move.sql", name));
+  await db.unsafe(readFileSync("drizzle/migrations/0562_record_merge_staged_chunks.sql", "utf8"));
   await db.unsafe(`CREATE TABLE project_merge_fixture_refs(
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),company_id uuid REFERENCES companies(id),note text);
     CREATE INDEX ON project_merge_fixture_refs(company_id);`);

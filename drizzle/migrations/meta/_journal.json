@@ -3930,6 +3930,20 @@
       "breakpoints": true
     },
     {
+      "idx": 561,
+      "version": "7",
+      "when": 1796924903284,
+      "tag": "0561_record_merge_bulk_move",
+      "breakpoints": true
+    },
+    {
+      "idx": 562,
+      "version": "7",
+      "when": 1796925688308,
+      "tag": "0562_record_merge_staged_chunks",
+      "breakpoints": true
+    },
+    {
       "idx": 563,
       "version": "7",
       "when": 1796926600000,
