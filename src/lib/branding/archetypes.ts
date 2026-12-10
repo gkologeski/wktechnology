@@ -33,6 +33,15 @@ import {
   quietLight,
 } from "./archetype-palettes";
 
+function projectTaskColors(colors: Record<string, string>) {
+  return {
+    "project-task-todo": colors["muted-foreground"],
+    "project-task-doing": colors.primary,
+    "project-task-review": colors.warning,
+    "project-task-done": colors.success,
+  };
+}
+
 export const BRAND_ARCHETYPES: BrandArchetype[] = [
   {
     id: "quiet-premium",
@@ -47,7 +56,11 @@ export const BRAND_ARCHETYPES: BrandArchetype[] = [
       heading_font: "Inter, ui-sans-serif, system-ui",
       body_font: "Inter, ui-sans-serif, system-ui",
     },
-    theme: { light: quietLight, dark: quietDark, icons: { stroke: 1.75, size: 16 } },
+    theme: {
+      light: { ...quietLight, ...projectTaskColors(quietLight) },
+      dark: { ...quietDark, ...projectTaskColors(quietDark) },
+      icons: { stroke: 1.75, size: 16 },
+    },
   },
   {
     id: "modern-soft",
@@ -62,7 +75,11 @@ export const BRAND_ARCHETYPES: BrandArchetype[] = [
       heading_font: "'Outfit', ui-sans-serif, system-ui",
       body_font: "'DM Sans', ui-sans-serif, system-ui",
     },
-    theme: { light: modernLight, dark: modernDark, icons: { stroke: 1.5, size: 18 } },
+    theme: {
+      light: { ...modernLight, ...projectTaskColors(modernLight) },
+      dark: { ...modernDark, ...projectTaskColors(modernDark) },
+      icons: { stroke: 1.5, size: 18 },
+    },
   },
   {
     id: "enterprise-classic",
@@ -77,7 +94,11 @@ export const BRAND_ARCHETYPES: BrandArchetype[] = [
       heading_font: "'Plus Jakarta Sans', ui-sans-serif, system-ui",
       body_font: "Inter, ui-sans-serif, system-ui",
     },
-    theme: { light: classicLight, dark: classicDark, icons: { stroke: 2, size: 15 } },
+    theme: {
+      light: { ...classicLight, ...projectTaskColors(classicLight) },
+      dark: { ...classicDark, ...projectTaskColors(classicDark) },
+      icons: { stroke: 2, size: 15 },
+    },
   },
 ];
 
@@ -94,9 +115,12 @@ export function archetypeMatches(
     if (normalized(style[key]) !== normalized(archetype.style[key])) return false;
   }
   const clean = sanitizeTheme(theme);
+  const light: Record<string, string> = { ...projectTaskColors(clean.light ?? {}), ...clean.light };
+  const dark: Record<string, string> = { ...projectTaskColors(clean.dark ?? {}), ...clean.dark };
   for (const mode of ["light", "dark"] as const) {
     for (const key of BRAND_TOKEN_KEYS) {
-      if (normalized(clean[mode]?.[key]) !== normalized(archetype.theme[mode][key])) return false;
+      if (normalized({ light, dark }[mode][key]) !== normalized(archetype.theme[mode][key]))
+        return false;
     }
   }
   return (

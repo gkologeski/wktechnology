@@ -433,4 +433,10 @@ function TimesheetPageContent() {
   );
 }
 
-export function TimesheetPage() { return <HrScreenAccess resources={["techprojects.time_entries", "techprojects.timesheet"]}><TimesheetPageContent /></HrScreenAccess>; }
+export function TimesheetPage() {
+  return (
+    <HrScreenAccess resources={["techprojects.time_entries", "techprojects.timesheet"]}>
+      <TimesheetPageContent />
+    </HrScreenAccess>
+  );
+}

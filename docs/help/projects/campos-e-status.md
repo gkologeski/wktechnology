@@ -8,7 +8,7 @@ route_pattern:
 min_permission: 
 audience: internal
 sort_order: 310
-version: 2
+version: 3
 is_published: true
 ---
 
@@ -55,3 +55,10 @@ Tarifa tem tipo, escopo/alvo, unidade, moeda, valor e vigência com início incl
 **Projeto iniciado** é a mudança de Planejamento para Ativo, não a data prevista nem uma retomada. **Projeto atrasado** usa Planejamento/Ativo; **Tarefa de projeto atrasada** usa tarefa aberta com projeto em Planejamento/Ativo/Em espera. O atraso começa no dia civil seguinte ao prazo, em São Paulo, e não possui campo de antecedência ou repetição diária. Somente vencimentos após a publicação da regra são elegíveis, uma ocorrência por origem/prazo e regra; restaurar o mesmo prazo ou republicar não o repete.
 
 **Marco próximo do prazo** usa Pendente/Em andamento, sem conclusão registrada, com projeto em Planejamento/Ativo/Em espera. A antecedência editável de 1 a 365 dias inicia em 30 e termina no prazo, sem incluir vencidos. A regra e as preferências pessoais não criam alertas do Dashboard, não concluem tarefas/marcos, não alteram prazos nem geram cobrança. [Configure pela central](/ajuda/core/usar-central-de-notificacoes).
+
+
+## Estado operacional e status personalizado
+
+Uma tarefa pode ter status básico e um status específico da lista. Se o registro histórico não tiver status personalizado, o seletor mostra o status básico com **(status atual)**. Isso não reclassifica a tarefa nem preenche um vínculo por suposição. Quando houver status personalizado, ele permanece selecionado. Para alterar essa classificação, escolha uma opção da lista na ficha. Arrastar uma tarefa com status personalizado no quadro geral abre a ficha para essa escolha explícita.
+
+O total operacional de horas segue as permissões de apontamentos e é independente de rentabilidade. Campos ausentes não equivalem a zero; o indicador informa registros sem horas quando houver.

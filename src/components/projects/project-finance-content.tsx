@@ -1,3 +1,4 @@
+import { useModuleAccess } from "@/hooks/use-module-access";
 import { useState } from "react";
 import { initialBillingPeriod } from "@/lib/projects/billing-period";
 import { Input } from "@/components/ui/input";
@@ -78,6 +79,9 @@ function ProjectFinancePage({ projectId: id }: { projectId: string }) {
 }
 
 export function ProjectFinanceContent({ projectId }: { projectId: string }) {
+  const modules = useModuleAccess();
+  if (modules.loading) return <p role="status">Conferindo acesso ao TechFinance…</p>;
+  if (!modules.canAccessModule("finance")) return <p role="alert">Sem acesso ao TechFinance.</p>;
   return (
     <WorkRecordAccess resource="techprojects.projects" id={projectId}>
       <Order3ScreenAccess resources={["techprojects.profitability", "techprojects.measurements"]}>

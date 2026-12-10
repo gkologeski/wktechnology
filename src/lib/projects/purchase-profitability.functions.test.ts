@@ -42,13 +42,16 @@ beforeEach(() => {
 it("keeps the existing profitability read gate and only delegates to the caller RPC", async () => {
   expect(mocks.areas).toContainEqual({ resource: "techprojects.profitability", action: "view" });
   await expect(invoke()).resolves.toEqual({ available: true });
-  expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith(client, "purchase_profitability", {
-    p_project: projectId,
-    p_deal: null,
-    p_from: data.from,
-    p_to: data.to,
-    p_currency: "BRL",
-  });
+  expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith(
+    client,
+    "project_finance_purchase_profitability",
+    {
+      p_project: projectId,
+      p_from: data.from,
+      p_to: data.to,
+      p_currency: "BRL",
+    },
+  );
   expect(client.from).not.toHaveBeenCalled();
 });
 it.each([
@@ -67,4 +70,15 @@ it.each([
 it("rejects authority parameters before dispatch", async () => {
   await expect(invoke({ ...data, workspaceId: projectId })).rejects.toThrow();
   expect(mocks.rpc).not.toHaveBeenCalled();
+});
+
+it("keeps the original deal profitability path separate from the project-only finance wrapper", async () => {
+  await invoke({ dealId: projectId, from: data.from, to: data.to, currency: "BRL" });
+  expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith(client, "purchase_profitability", {
+    p_project: null,
+    p_deal: projectId,
+    p_from: data.from,
+    p_to: data.to,
+    p_currency: "BRL",
+  });
 });

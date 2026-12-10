@@ -27,7 +27,7 @@ export async function workCanRead(client: SupabaseClient, resource: string): Pro
 /** Concessões de horas (`view|create|update|delete` × `own|team|workspace`) do workspace ativo. */
 export async function workTimeCan(
   client: SupabaseClient,
-  action: "view" | "create" | "update" | "delete",
+  action: "view" | "create" | "update" | "delete" | "export",
 ): Promise<boolean> {
   const { data, error } = await call(client, "work_time_context", {});
   if (error) throw new Error(error.message);

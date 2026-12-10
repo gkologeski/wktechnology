@@ -8,7 +8,7 @@ route_pattern: /contacts/$id
 min_permission: techsales.contacts.merge.workspace
 audience: internal
 sort_order: 125
-version: 1
+version: 2
 is_published: true
 ---
 # Mesclar registros duplicados
@@ -35,3 +35,5 @@ Atividades, e-mails, negócios, contatos, arquivos e demais vínculos do outro r
 "Registro não encontrado ou já mesclado.": o outro registro já foi mesclado ou excluído.
 ## Relacionados
 [Permissões](/ajuda/crm/permissoes)
+
+A mesclagem e o desfazer só funcionam no workspace ativo. Ter acesso a outro workspace não permite mesclar seus registros enquanto você estiver operando no workspace atual.

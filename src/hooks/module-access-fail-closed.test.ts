@@ -6,6 +6,11 @@ const state = vi.hoisted(() => ({
   isLoading: false,
   isError: false,
   refetch: vi.fn(),
+  actor: "member",
+  workspace: "wk",
+  permissionLoading: false,
+  permissionError: false,
+  keys: ["techpeople.people.view.own"],
 }));
 const mocks = vi.hoisted(() => ({ query: vi.fn(), session: vi.fn() }));
 vi.mock("@tanstack/react-query", () => ({
@@ -21,6 +26,16 @@ vi.mock("@/integrations/supabase/client", () => ({
   supabase: { auth: { getSession: mocks.session } },
 }));
 vi.mock("@/lib/access-control/permissions.functions", () => ({ getMyPermissions: vi.fn() }));
+vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: state.actor } }) }));
+vi.mock("@/lib/access-control/use-permissions", async (original) => ({
+  ...(await original<typeof import("@/lib/access-control/use-permissions")>()),
+  usePermissions: () => ({
+    workspaceId: state.workspace,
+    isLoading: state.permissionLoading,
+    isError: state.permissionError,
+    permissions: new Set(state.keys),
+  }),
+}));
 import { Can } from "@/lib/access-control/use-permissions";
 import { useModuleAccess } from "./use-module-access";
 import { useModuleLicenses } from "./use-module-licenses";
@@ -29,6 +44,11 @@ beforeEach(() => {
   state.data = undefined;
   state.isLoading = false;
   state.isError = false;
+  state.actor = "member";
+  state.workspace = "wk";
+  state.keys = ["techpeople.people.view.own"];
+  state.permissionLoading = false;
+  state.permissionError = false;
 });
 it.each(["loading", "error", "no-data", "no-workspace"])(
   "module and license queries deny during %s",
@@ -92,4 +112,29 @@ it("a generic action Can cannot reuse a cached permission after an error", () =>
     }),
   );
   expect(html).not.toContain("save");
+});
+
+it("module cache keys separate actor workspace and effective grants", () => {
+  useModuleAccess();
+  const first = mocks.query.mock.calls.at(-1)?.[0].queryKey;
+  state.actor = "other";
+  useModuleAccess();
+  expect(mocks.query.mock.calls.at(-1)?.[0].queryKey).not.toEqual(first);
+  state.actor = "member";
+  state.workspace = "other-ws";
+  useModuleAccess();
+  expect(mocks.query.mock.calls.at(-1)?.[0].queryKey).not.toEqual(first);
+  state.workspace = "wk";
+  state.keys = ["techprojects.projects.view.own"];
+  useModuleAccess();
+  expect(mocks.query.mock.calls.at(-1)?.[0].queryKey).not.toEqual(first);
+});
+it("module access rejects a cached response from another workspace", () => {
+  state.data = { workspaceId: "previous", unrestricted: true, allowed: [] };
+  expect(useModuleAccess().canAccessModule("finance")).toBe(false);
+});
+it("module access denies while effective permission refresh failed", () => {
+  state.data = { workspaceId: "wk", unrestricted: true, allowed: [] };
+  state.permissionError = true;
+  expect(useModuleAccess().canAccessModule("finance")).toBe(false);
 });

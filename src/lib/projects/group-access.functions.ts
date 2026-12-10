@@ -13,8 +13,15 @@ export const listProjectGroupAccess = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const workspaceId = await resolveActiveWorkspace(userId);
     const [access, groups] = await Promise.all([
-      supabase.from("project_group_access").select("id, group_id, role_in_project").eq("project_id", data.projectId),
-      supabase.from("user_groups").select("id, name, color").eq("workspace_id", workspaceId).order("name"),
+      supabase
+        .from("project_group_access")
+        .select("id, group_id, role_in_project")
+        .eq("project_id", data.projectId),
+      supabase
+        .from("user_groups")
+        .select("id, name, color")
+        .eq("workspace_id", workspaceId)
+        .order("name"),
     ]);
     if (access.error) throw new Error(cleanDbError(access.error.message));
     if (groups.error) throw new Error(cleanDbError(groups.error.message));
@@ -24,7 +31,9 @@ export const listProjectGroupAccess = createServerFn({ method: "POST" })
 export const addProjectGroupAccess = createServerFn({ method: "POST" })
   .middleware([requireWorkPermission("techprojects.members", "manage")])
   .inputValidator((input) =>
-    z.object({ projectId: z.string().uuid(), groupId: z.string().uuid(), role: roleEnum }).parse(input),
+    z
+      .object({ projectId: z.string().uuid(), groupId: z.string().uuid(), role: roleEnum })
+      .parse(input),
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -35,7 +44,12 @@ export const addProjectGroupAccess = createServerFn({ method: "POST" })
       group_id: data.groupId,
       role_in_project: data.role,
     });
-    if (error) throw new Error(error.code === "23505" ? "Este grupo já tem acesso ao projeto." : cleanDbError(error.message));
+    if (error)
+      throw new Error(
+        error.code === "23505"
+          ? "Este grupo já tem acesso ao projeto."
+          : cleanDbError(error.message),
+      );
     return { ok: true };
   });
 

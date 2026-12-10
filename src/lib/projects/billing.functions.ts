@@ -26,6 +26,16 @@ export const listMeasurements = createServerFn({ method: "POST" })
   .inputValidator((i: unknown) => listScope.parse(i))
   .handler(async ({ data, context }) => {
     const ws = await resolveActiveWorkspace(context.userId);
+    if (data.projectId)
+      return rpc<{ total: number; rows: MeasurementRow[] }>(
+        context.supabase,
+        "project_finance_measurements",
+        {
+          p_project: data.projectId,
+          p_limit: data.pageSize,
+          p_offset: (data.page - 1) * data.pageSize,
+        },
+      );
     return rpc<{ total: number; rows: MeasurementRow[] }>(
       context.supabase,
       "project_measurements_list",
@@ -235,6 +245,13 @@ export const getProfitability = createServerFn({ method: "POST" })
     const { monthRangeBounds } = await import("@/lib/projects/billing.shared");
     const ws = await resolveActiveWorkspace(context.userId);
     const { from, to } = monthRangeBounds(data.fromMonth, data.toMonth);
+    if (data.projectId)
+      return rpc<Profitability>(context.supabase, "project_finance_profitability", {
+        p_project: data.projectId,
+        p_from: from,
+        p_to: to,
+        p_currency: data.currency.toUpperCase(),
+      });
     return rpc<Profitability>(context.supabase, "project_profitability", {
       p_ws: ws,
       p_project: data.projectId ?? null,
@@ -252,6 +269,13 @@ export const exportProfitability = createServerFn({ method: "POST" })
     const { monthRangeBounds } = await import("@/lib/projects/billing.shared");
     const ws = await resolveActiveWorkspace(context.userId);
     const { from, to } = monthRangeBounds(data.fromMonth, data.toMonth);
+    if (data.projectId)
+      return rpc<Profitability>(context.supabase, "project_finance_profitability", {
+        p_project: data.projectId,
+        p_from: from,
+        p_to: to,
+        p_currency: data.currency.toUpperCase(),
+      });
     return rpc<Profitability>(context.supabase, "project_profitability", {
       p_ws: ws,
       p_project: data.projectId ?? null,

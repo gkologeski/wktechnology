@@ -3,7 +3,10 @@ export function isProjectEffectivelyArchived(
   project: { archived_at?: string | null; space_id?: string | null },
   archivedSpaceIds: ReadonlySet<string>,
 ): boolean {
-  return Boolean(project.archived_at) || Boolean(project.space_id && archivedSpaceIds.has(project.space_id));
+  return (
+    Boolean(project.archived_at) ||
+    Boolean(project.space_id && archivedSpaceIds.has(project.space_id))
+  );
 }
 
 export type ArchivedView = "active" | "archived" | "all";

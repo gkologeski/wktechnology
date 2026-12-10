@@ -1,3 +1,8 @@
+import { useReferenceIdentity } from "@/components/projects/project-reference-picker";
+import { ProjectPartyLinks } from "@/components/projects/project-party-links";
+import { ProjectHoursGrid } from "@/components/projects/project-hours-grid";
+import { getProjectOperationalHours } from "@/lib/projects/project-detail.functions";
+import { useModuleAccess } from "@/hooks/use-module-access";
 import { ProjectGroupAccessPanel } from "@/components/projects/project-group-access-panel";
 import { ProjectReferencesButton } from "@/components/projects/reference-link-dialog";
 import { initialBillingPeriod, billingPeriodDates } from "@/lib/projects/billing-period";
@@ -61,14 +66,11 @@ import {
   createMilestone,
   completeMilestone,
   deleteMilestone,
-  listTimeEntries,
   logTime,
-  deleteTimeEntry,
   getTimeActionCapabilities,
   listMembers,
   addMember,
   removeMember,
-  getProjectFinancials,
 } from "@/lib/projects.functions";
 import { listSpaces } from "@/lib/project-hierarchy.functions";
 import { formatCurrency, formatDateOnly } from "@/lib/crm";
@@ -147,10 +149,19 @@ function ProjectDetailPage({ userId, workspaceId }: { userId: string; workspaceI
   const qc = useQueryClient();
   const get = useServerFn(getProject);
   const update = useServerFn(updateProject);
-  const fin = useServerFn(getProjectFinancials);
+  const operational = useServerFn(getProjectOperationalHours);
+  const modules = useModuleAccess();
+  const canFinance = modules.canAccessModule("finance");
   const listSpacesFn = useServerFn(listSpaces);
   const access = useWorkCapabilities("techprojects.projects", [id]);
   const permissions = usePermissions();
+  const canViewHours = permissions.canAny(
+    ["own", "team", "workspace"].flatMap((scope) => [
+      `techprojects.time_entries.view.${scope}`,
+      `techprojects.timesheet.view.${scope}`,
+      `techpeople.timesheet.view.${scope}`,
+    ]),
+  );
   const canViewSpaces = permissions.canAny([
     "techprojects.spaces.view.own",
     "techprojects.spaces.view.team",
@@ -164,7 +175,7 @@ function ProjectDetailPage({ userId, workspaceId }: { userId: string; workspaceI
   });
 
   const projectQuery = useQuery({
-    queryKey: ["project", id, userId, workspaceId],
+    queryKey: ["project", id, userId, workspaceId, [...permissions.permissions].sort().join("|")],
     queryFn: () => get({ data: { id } }),
     staleTime: 0,
     retry: false,
@@ -180,10 +191,16 @@ function ProjectDetailPage({ userId, workspaceId }: { userId: string; workspaceI
   const project = confirmedProject ?? (readReady ? projectQuery.data : null);
   const revalidating = !readReady || !projectQuery.data;
 
-  const { data: financials, isError: financialsError } = useQuery({
-    queryKey: ["project-financials", id, userId, workspaceId],
-    queryFn: () => fin({ data: { projectId: id } }),
-    enabled: tab === "overview" && permissions.can("techprojects.profitability.view.workspace"),
+  const { data: hoursSummary, isError: hoursError } = useQuery({
+    queryKey: [
+      "project-operational-hours",
+      id,
+      userId,
+      workspaceId,
+      [...permissions.permissions].sort().join("|"),
+    ],
+    queryFn: () => operational({ data: { projectId: id } }),
+    enabled: tab === "overview" && canViewHours,
   });
 
   if (!project && projectQuery.isFetching)
@@ -242,11 +259,13 @@ function ProjectDetailPage({ userId, workspaceId }: { userId: string; workspaceI
                   Horas e aprovação
                 </Link>
               </Button>
-              <Button variant="outline" size="sm" asChild>
-                <Link to="/projects/$id/financeiro" params={{ id }}>
-                  Medições e rentabilidade
-                </Link>
-              </Button>
+              {canFinance && (
+                <Button variant="outline" size="sm" asChild>
+                  <Link to="/projects/$id/financeiro" params={{ id }}>
+                    Medições e rentabilidade
+                  </Link>
+                </Button>
+              )}
               <Select
                 disabled={!access.for(id).can_update}
                 value={p.status}
@@ -395,30 +414,52 @@ function ProjectDetailPage({ userId, workspaceId }: { userId: string; workspaceI
             {permissions.canAny([
               "techprojects.profitability.view.workspace",
               "techprojects.measurements.view.workspace",
-            ]) && <TabsTrigger value="financial">Financeiro</TabsTrigger>}
-            <TabsTrigger value="links">Vínculos comerciais</TabsTrigger>
+            ]) &&
+              canFinance && <TabsTrigger value="financial">Financeiro</TabsTrigger>}
+            <TabsTrigger value="links">Vínculos</TabsTrigger>
             <TabsTrigger value="members">Equipe</TabsTrigger>
           </TabsList>
           <TabsContent value="overview" className="mt-4 space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
               <MetricTile
-                label="Horas apontadas"
+                label={
+                  hoursSummary?.scope === "own"
+                    ? "Minhas horas apontadas"
+                    : hoursSummary?.scope === "team"
+                      ? "Horas da equipe autorizada"
+                      : "Horas apontadas — escopo autorizado"
+                }
                 value={
-                  !permissions.can("techprojects.profitability.view.workspace")
+                  !canViewHours
                     ? "Sem acesso"
-                    : financialsError
+                    : hoursError
                       ? "Indisponível"
-                      : financials
-                        ? `${financials.loggedHours.toFixed(1)}h`
+                      : hoursSummary
+                        ? `${Number(hoursSummary.hours).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} h`
                         : "…"
                 }
               />
-              <ProjectProfitabilityTiles
-                projectId={id}
-                currency={p.contracts?.currency ?? p.services?.currency ?? "BRL"}
-              />
+              {canFinance && (
+                <ProjectProfitabilityTiles
+                  projectId={id}
+                  currency={p.contracts?.currency ?? p.services?.currency ?? "BRL"}
+                />
+              )}
             </div>
 
+            {hoursSummary && (
+              <p className="text-xs text-muted-foreground">
+                Todo o histórico autorizado · {Number(hoursSummary.entries).toLocaleString("pt-BR")}{" "}
+                apontamentos
+                {hoursSummary.from && hoursSummary.to
+                  ? ` · ${formatDateOnly(hoursSummary.from)} a ${formatDateOnly(hoursSummary.to)}`
+                  : ""}
+                . Não representa aprovação ou faturamento.
+                {hoursSummary.missingHours > 0
+                  ? ` ${hoursSummary.missingHours} registro(s) sem horas informadas.`
+                  : ""}
+              </p>
+            )}
             <div className="space-y-2">
               <h2 className="text-sm font-semibold">Descrição</h2>
               <p className="whitespace-pre-wrap text-sm text-muted-foreground">
@@ -446,13 +487,18 @@ function ProjectDetailPage({ userId, workspaceId }: { userId: string; workspaceI
             </WorkScreenAccess>
           </TabsContent>
           <TabsContent value="timesheet" className="mt-4 space-y-5">
-            <TimesheetPanel projectId={id} />
+            <TimesheetPanel key={`${userId}:${workspaceId}:${id}`} projectId={id} />
             <ProjectGovernanceContent projectId={id} />
           </TabsContent>
           <TabsContent value="financial" className="mt-4">
-            <ProjectFinanceContent projectId={id} />
+            {canFinance ? (
+              <ProjectFinanceContent projectId={id} />
+            ) : (
+              <p role="alert">Sem acesso ao TechFinance.</p>
+            )}
           </TabsContent>
           <TabsContent value="links" className="mt-4 space-y-5">
+            <ProjectPartyLinks project={p} />
             <ProjectReferencesButton project={p} />
             <ProjectOriginCard projectId={id} />
             <ProjectPurchaseAllocationsCard projectId={id} />
@@ -502,9 +548,10 @@ const COLUMN_PAGE = 50;
 type TaskStatusKey = (typeof TASK_COLUMNS)[number]["key"];
 
 function useColumnTasks(projectId: string, status: TaskStatusKey) {
+  const { identity } = useReferenceIdentity();
   const list = useServerFn(listTasks);
   const q = useInfiniteQuery({
-    queryKey: ["project-tasks", projectId, status],
+    queryKey: ["project-tasks", projectId, status, identity],
     initialPageParam: 0,
     retry: 1,
     queryFn: ({ pageParam }) =>
@@ -555,6 +602,11 @@ function TasksKanban({
 
   const move = async (taskId: string, status: string) => {
     if (!taskAccess.for(taskId).can_update) return;
+    if (tasks.find((t) => t.id === taskId)?.custom_status_id) {
+      setSelectedTaskId(taskId);
+      toast.info("Escolha o status da lista na ficha da tarefa para preservar sua classificação.");
+      return;
+    }
     await upd({ data: { id: taskId, patch: { status: status as any } } });
     qc.invalidateQueries({ queryKey: ["project-tasks", projectId] });
   };
@@ -583,7 +635,11 @@ function TasksKanban({
         {TASK_COLUMNS.map((col) => (
           <div
             key={col.key}
-            className="rounded-lg border bg-muted/30 p-3 min-h-64"
+            className="rounded-lg border p-3 min-h-64"
+            style={{
+              borderTop: `3px solid var(--project-task-${col.key}, var(--${col.key === "done" ? "success" : col.key === "review" ? "warning" : col.key === "doing" ? "primary" : "muted-foreground"}))`,
+              background: `color-mix(in srgb, var(--project-task-${col.key}, var(--${col.key === "done" ? "success" : col.key === "review" ? "warning" : col.key === "doing" ? "primary" : "muted-foreground"})) 9%, var(--card))`,
+            }}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               const taskId = e.dataTransfer.getData("text/plain");
@@ -607,6 +663,9 @@ function TasksKanban({
                   draggable={taskAccess.for(t.id).can_update}
                   onDragStart={(e) => e.dataTransfer.setData("text/plain", t.id)}
                   className="rounded-md border bg-card p-2 text-sm shadow-sm cursor-grab active:cursor-grabbing"
+                  style={{
+                    borderInlineStart: `3px solid var(--project-task-${col.key}, var(--${col.key === "done" ? "success" : col.key === "review" ? "warning" : col.key === "doing" ? "primary" : "muted-foreground"}))`,
+                  }}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <button
@@ -1014,39 +1073,16 @@ function TimesheetPanel({ projectId }: { projectId: string }) {
   const qc = useQueryClient();
   const { user } = useAuth();
   const { workspaceId } = usePermissions();
-  const list = useServerFn(listTimeEntries);
   const log = useServerFn(logTime);
-  const del = useServerFn(deleteTimeEntry);
   const timeRightsFn = useServerFn(getTimeActionCapabilities);
-
-  const [page, setPage] = useState(0);
-  const {
-    data: loaded = [],
-    isLoading,
-    isError,
-    refetch,
-    isFetching,
-  } = useQuery({
-    queryKey: ["project-time-entries", projectId, user?.id, workspaceId, page],
-    queryFn: () => list({ data: { projectId, offset: page * 100, limit: 101 } }),
-  });
-
-  const hasNext = loaded.length > 100;
-  const entries = loaded.slice(0, 100);
   const { data: timeRights } = useQuery({
-    queryKey: [
-      "time-action-capabilities",
-      projectId,
-      user?.id,
-      workspaceId,
-      entries.map((e) => e.id),
-    ],
-    queryFn: () => timeRightsFn({ data: { ids: entries.map((e) => e.id) } }),
+    queryKey: ["time-action-capabilities", projectId, user?.id, workspaceId, "create"],
+    queryFn: () => timeRightsFn({ data: { ids: [] } }),
   });
   const [date, setDate] = useState(formatIsoDate(new Date()));
   const [hours, setHours] = useState("");
   const [description, setDescription] = useState("");
-  const [billable, setBillable] = useState(true);
+  const [billable, setFaturável] = useState(true);
   const [saving, setSaving] = useState(false);
 
   const submit = async () => {
@@ -1064,7 +1100,7 @@ function TimesheetPanel({ projectId }: { projectId: string }) {
       qc.invalidateQueries({
         queryKey: ["project-time-entries", projectId],
       });
-      qc.invalidateQueries({ queryKey: ["project-financials", projectId] });
+      qc.invalidateQueries({ queryKey: ["project-operational-hours", projectId] });
       toast.success("Horas apontadas");
     } catch (err) {
       const msg =
@@ -1106,9 +1142,9 @@ function TimesheetPanel({ projectId }: { projectId: string }) {
           </div>
           <div className="flex items-end gap-2">
             <div className="flex items-center gap-2 flex-1">
-              <Checkbox id="tbill" checked={billable} onCheckedChange={(v) => setBillable(!!v)} />
+              <Checkbox id="tbill" checked={billable} onCheckedChange={(v) => setFaturável(!!v)} />
               <Label htmlFor="tbill" className="text-xs cursor-pointer">
-                Billable
+                Faturável
               </Label>
             </div>
             <Button onClick={submit} disabled={saving || !timeRights?.can_create} size="sm">
@@ -1118,83 +1154,7 @@ function TimesheetPanel({ projectId }: { projectId: string }) {
         </div>
       </div>
 
-      <div className="rounded-lg border bg-card">
-        {isLoading ? (
-          <p role="status" className="p-4">
-            Carregando apontamentos…
-          </p>
-        ) : isError ? (
-          <div role="alert" className="p-4">
-            Não foi possível carregar os apontamentos.
-            <Button variant="outline" onClick={() => void refetch()}>
-              Tentar novamente
-            </Button>
-          </div>
-        ) : entries.length === 0 ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">
-            Nenhum apontamento ainda.
-          </div>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Data</TableHead>
-                <TableHead>Descrição</TableHead>
-                <TableHead>Billable</TableHead>
-                <TableHead className="text-right">Horas</TableHead>
-                <TableHead className="w-16"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {(entries as any[]).map((e) => (
-                <TableRow key={e.id}>
-                  <TableCell className="text-xs">{formatDateOnly(e.entry_date)}</TableCell>
-                  <TableCell className="text-sm">{e.description ?? "—"}</TableCell>
-                  <TableCell>{e.billable ? "Sim" : "Não"}</TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {Number(e.hours).toFixed(2)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <button
-                      disabled={!timeRights?.rows.some((r) => r.id === e.id && r.can_delete)}
-                      className="text-muted-foreground hover:text-destructive disabled:opacity-50"
-                      onClick={async () => {
-                        if (!(await confirmDialog("Remover apontamento?"))) return;
-                        await del({ data: { id: e.id } });
-                        qc.invalidateQueries({
-                          queryKey: ["project-time-entries", projectId],
-                        });
-                        qc.invalidateQueries({ queryKey: ["project-financials", projectId] });
-                      }}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </div>
-      <div className="flex items-center justify-end gap-3" aria-label="Paginação de apontamentos">
-        <Button
-          variant="outline"
-          disabled={page === 0 || isFetching}
-          onClick={() => setPage((p) => p - 1)}
-        >
-          Anterior
-        </Button>
-        <span>
-          Página {page + 1} · {entries.length} apontamentos
-        </span>
-        <Button
-          variant="outline"
-          disabled={!hasNext || isFetching}
-          onClick={() => setPage((p) => p + 1)}
-        >
-          Próxima
-        </Button>
-      </div>
+      <ProjectHoursGrid projectId={projectId} />
     </div>
   );
 }
@@ -1202,7 +1162,9 @@ function TimesheetPanel({ projectId }: { projectId: string }) {
 // ============= MEMBERS =============
 
 function MembersPanel({ projectId }: { projectId: string }) {
-  const { can } = usePermissions();
+  const permissions = usePermissions();
+  const { can } = permissions;
+  const { user } = useAuth();
   const canManage = can("techprojects.members.manage.workspace");
   const canCost =
     can("techprojects.profitability.view.workspace") || can("techprojects.rates.view.workspace");
@@ -1213,7 +1175,13 @@ function MembersPanel({ projectId }: { projectId: string }) {
   const add = useServerFn(addMember);
   const rm = useServerFn(removeMember);
   const { data: members = [] } = useQuery({
-    queryKey: ["project-members", projectId],
+    queryKey: [
+      "project-members",
+      projectId,
+      user?.id,
+      permissions.workspaceId,
+      [...permissions.permissions].sort().join("|"),
+    ],
     queryFn: () => list({ data: { projectId } }),
   });
   const { data: wsMembers = [] } = useWorkspaceMembers();
@@ -1247,7 +1215,7 @@ function MembersPanel({ projectId }: { projectId: string }) {
       setCost("");
       setBill("");
       qc.invalidateQueries({ queryKey: ["project-members", projectId] });
-      qc.invalidateQueries({ queryKey: ["project-financials", projectId] });
+      qc.invalidateQueries({ queryKey: ["project-operational-hours", projectId] });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Falha");
     }

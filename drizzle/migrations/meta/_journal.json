@@ -3872,6 +3872,34 @@
       "when": 1796907890657,
       "tag": "0552_record_merge_wrappers_fix",
       "breakpoints": true
+    },
+    {
+      "idx": 553,
+      "version": "7",
+      "when": 1796908289026,
+      "tag": "0553_project_operational_hours",
+      "breakpoints": true
+    },
+    {
+      "idx": 554,
+      "version": "7",
+      "when": 1796908290026,
+      "tag": "0554_project_finance_module_gate",
+      "breakpoints": true
+    },
+    {
+      "idx": 555,
+      "version": "7",
+      "when": 1796908291026,
+      "tag": "0555_project_parties_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 556,
+      "version": "7",
+      "when": 1796908490950,
+      "tag": "0556_record_merge_active_workspace",
+      "breakpoints": true
     }
   ]
 }

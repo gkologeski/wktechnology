@@ -8,7 +8,7 @@ route_pattern: /projects/$id
 min_permission: techprojects.projects.view.own
 audience: internal
 sort_order: 10
-version: 11
+version: 12
 is_published: true
 ---
 
@@ -58,7 +58,7 @@ Tarefas, marcos e membros têm controles próprios. Custo/h e Bill/h são dados 
 
 ## Abrir projetos e marcos pela central
 
-Avisos de projeto abrem esta ficha respeitando acesso atual. O endereço com `tab=milestones` seleciona a aba **Marcos**; quando também contém um `milestoneId` válido e autorizado, a linha recebe o destaque **Marco do aviso**. Se o marco não estiver disponível, aparece um aviso sem criar ou concluir registros. As abas e ações mantêm suas permissões próprias.
+Avisos de projeto abrem esta ficha respeitando acesso atual. O endereço com `tab=milestones` seleciona a aba **Entrega e marcos**; quando também contém um `milestoneId` válido e autorizado, a linha recebe o destaque **Marco do aviso**. Se o marco não estiver disponível, aparece um aviso sem criar ou concluir registros. As abas e ações mantêm suas permissões próprias.
 
 Em Central de notificações > Regras > TechProjects, **Projeto iniciado** considera somente Planejamento → Ativo; criação/importação já ativa, retomada Em espera e data prevista não equivalem a esse início. **Projeto atrasado** considera Planejamento ou Ativo com vencimento após a publicação, no dia civil seguinte ao prazo em São Paulo, uma ocorrência por prazo e regra. **Marco próximo do prazo** exige Pendente ou Em andamento, sem conclusão, com projeto em Planejamento, Ativo ou Em espera; a antecedência é de 1 a 365 dias, inicialmente 30 editáveis. Não inclui marcos vencidos, não conclui nem cobra. [Configure a regra e suas preferências](/ajuda/core/usar-central-de-notificacoes).
 
@@ -93,6 +93,34 @@ A ação exige leitura e atualização do projeto no seu escopo, além da leitur
 
 ## Ficha unificada em abas
 
-A ficha abre em **Visão geral**, com descrição, indicadores autorizados e equipe. **Listas e tarefas** reúne as listas vinculadas e o quadro paginado existente. **Horas** inclui o histórico paginado, aprovadores, aceite e fechamento. **Entrega e marcos** reúne acompanhamento e marcos técnicos. **Financeiro** preserva medições e rentabilidade, apenas com as permissões próprias. **Vínculos comerciais** reúne origem, contrato/serviço e compras associadas; os vínculos continuam manuais. **Equipe** mantém a gestão de membros.
+A ficha abre em **Visão geral**, com descrição, indicadores autorizados e equipe. **Listas e tarefas** reúne as listas vinculadas e o quadro paginado existente. **Horas** inclui o histórico paginado, aprovadores, aceite e fechamento. **Entrega e marcos** reúne acompanhamento e marcos técnicos. **Financeiro** preserva medições e rentabilidade, apenas com as permissões próprias. **Vínculos** reúne origem, contrato/serviço e compras associadas; os vínculos continuam manuais. **Equipe** mantém a gestão de membros.
 
 As abas ficam no endereço e suportam Voltar/Avançar. Links antigos de horas, entrega e financeiro continuam funcionando. Nenhuma aba aprova horas, altera tarifas ou cria projetos automaticamente. Os conteúdos carregam apenas ao abrir a aba.
+
+
+## Horas conforme o acesso
+
+Na **Visão geral**, o indicador operacional usa todo o histórico de apontamentos visíveis, pela duração oficial do Dashboard (segundos ou intervalo, com os campos legados como alternativa). Os valores originais não são regravados. **Minhas horas apontadas** soma somente o próprio profissional; **Horas da equipe autorizada** respeita o escopo de equipe; o escopo de workspace continua limitado aos registros permitidos. O nome do cargo não concede acesso. O cartão informa quantidade e intervalo das datas, quando existentes. Soma de horas não é aprovação, medição nem faturamento. Acesso a horas não exige acesso a custo ou margem.
+
+## Consultar o histórico de horas
+
+1. Abra a guia **Horas**. A **Data** em **Apontar horas** registra um único lançamento.
+2. No histórico, use **Período dos apontamentos** para escolher início e fim; limpe para consultar todo o período autorizado.
+3. Combine busca na descrição, situação e **Somente minhas horas**. O filtro não amplia o acesso.
+4. Clique em Data, Descrição, Horas, Origem ou Situação para ordenar todos os resultados, incluindo outras páginas.
+5. Use **Colunas** para consultar também **Horas do campo legado**, escolher os campos e arraste os cabeçalhos para reorganizá-los. As preferências ficam associadas à sua conta e workspace.
+6. Selecione a página ou todos os filtrados. Com permissão de exportação, use **Exportar CSV** ou **Exportar Excel**. A exportação revalida o acesso. Seleção global limita-se a 5.000 registros e pede refinar os filtros quando excedida. Não há exclusão ou edição em massa neste histórico.
+
+Valores ausentes aparecem como **Não informado**, e falha de leitura oferece **Tentar novamente**. Originais importados e competências fechadas mantêm suas regras.
+
+## Cores do Kanban
+
+O quadro em **Listas e tarefas** usa cores de A fazer, Em andamento, Em revisão e Concluídas, sem depender apenas da cor para identificar o estado. Quem administra a identidade visual ajusta em **Configurações → Workspace → White-label → TechProjects → Tema do módulo → Status**, nos campos **Tarefas**. Sem ajuste específico, o quadro herda os tokens do tema. Status particulares de uma lista mantêm as suas próprias cores.
+
+## Vínculos
+
+A guia **Vínculos** separa origem do cliente e compras de prestadoras. Com capacidade de editar o projeto, use **Empresa e contato** para selecionar cadastros existentes; o contato deve pertencer à empresa. Confirme com um motivo. Contrato e negócios associados precisam continuar compatíveis; vínculos alterados por outra pessoa exigem recarregar.
+
+**Completar vínculos** permite escolher contrato principal e serviço de origem ainda ausentes. Um contrato de venda exige o papel WK fornecedora; compra exige WK contratante. **Vincular negócio** aparece para projetos de venda com empresa definida e utiliza a ação canônica de entrega. O vínculo de compras de prestadoras para a entrega do cliente permanece em **Rateio de compras**. Nenhuma ação copia preços, quantidades, horas ou prazos entre cliente e prestadora, nem gera assinatura ou financeiro.
+
+A guia **Financeiro** e o atalho correspondente exigem acesso ao TechFinance além das permissões de rentabilidade/medições e do projeto. Abrir o endereço diretamente não dispensa essas verificações.

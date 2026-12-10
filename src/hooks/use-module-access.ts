@@ -1,3 +1,5 @@
+import { useAuth } from "@/lib/auth";
+import { usePermissions } from "@/lib/access-control/use-permissions";
 // Acesso efetivo a módulos (licença do workspace ∩ permissões do usuário).
 // Fonte única para o troca-módulos, o gate de rotas e o painel de módulos.
 import { useQuery } from "@tanstack/react-query";
@@ -15,8 +17,18 @@ const NO_SESSION: MyModuleAccess = {
 
 export function useModuleAccess() {
   const fn = useServerFn(getMyModuleAccess);
+  const { user } = useAuth();
+  const permissions = usePermissions();
+  const identityReady =
+    !!user?.id && !!permissions.workspaceId && !permissions.isLoading && !permissions.isError;
   const query = useQuery<MyModuleAccess>({
-    queryKey: ["my-module-access"],
+    queryKey: [
+      "my-module-access",
+      user?.id,
+      permissions.workspaceId,
+      [...permissions.permissions].sort().join("|"),
+    ],
+    enabled: identityReady,
     queryFn: async () => {
       // Sem sessão (ex.: /login) a server fn protegida retornaria 401.
       const { data } = await supabase.auth.getSession();
@@ -28,7 +40,11 @@ export function useModuleAccess() {
   });
 
   const data = query.data;
-  const ready = !query.isLoading && !query.isError && !!data?.workspaceId;
+  const ready =
+    identityReady &&
+    !query.isLoading &&
+    !query.isError &&
+    data?.workspaceId === permissions.workspaceId;
   const unrestricted = ready && data?.unrestricted === true;
 
   /** Only a successful selected-workspace response may authorize a module. */

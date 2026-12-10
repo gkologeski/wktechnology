@@ -152,7 +152,12 @@ export function TaskDetailsSheet({
               {fullScreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
             </Button>
           </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+          <div
+            hidden={revalidating}
+            aria-hidden={revalidating || undefined}
+            style={revalidating ? { display: "none" } : undefined}
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground"
+          >
             <Badge variant="outline">
               {TASK_STATUS_LABEL[activeTask.status ?? ""] ?? activeTask.status ?? "Sem status"}
             </Badge>
@@ -166,13 +171,19 @@ export function TaskDetailsSheet({
           </div>
         </SheetHeader>
 
-        {revalidating ? (
+        {revalidating && (
           <div className="mt-6 space-y-3" role="status" aria-label="Conferindo acesso à tarefa">
             {[0, 1, 2].map((item) => (
               <div key={item} className="h-16 animate-pulse rounded-lg bg-muted" />
             ))}
           </div>
-        ) : (
+        )}
+        <fieldset
+          hidden={revalidating}
+          disabled={revalidating}
+          inert={revalidating || undefined}
+          style={revalidating ? { display: "none" } : undefined}
+        >
           <Tabs key={activeTask.id} defaultValue="details" className="mt-5">
             <TabsList className="flex h-auto flex-wrap justify-start" aria-label="Seções da tarefa">
               <TabsTrigger value="details">Detalhes</TabsTrigger>
@@ -221,7 +232,7 @@ export function TaskDetailsSheet({
               <TaskCommentsSection taskId={activeTask.id} />
             </TabsContent>
           </Tabs>
-        )}
+        </fieldset>
       </SheetContent>
     </Sheet>
   );

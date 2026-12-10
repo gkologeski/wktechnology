@@ -1,3 +1,5 @@
+import { getTaskStatusReferences } from "@/lib/projects/project-detail.functions";
+import { useReferenceIdentity } from "./project-reference-picker";
 // Campos principais da tarefa; toda gravação passa pelas ações autenticadas existentes.
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -18,7 +20,7 @@ import {
 import { IsoDatePicker } from "@/components/iso-date-picker";
 import { useWorkRecordCapability } from "@/components/work-action";
 import { updateTask } from "@/lib/projects.functions";
-import { getList, moveTaskStatus } from "@/lib/project-hierarchy.functions";
+import { moveTaskStatus } from "@/lib/project-hierarchy.functions";
 import { TaskAssigneesField } from "@/components/projects/task-assignees-field";
 import { TASK_QUERY_KEYS } from "@/components/projects/task-query-keys";
 
@@ -74,7 +76,8 @@ export function TaskCoreFields({ task }: { task: TaskCoreValues }) {
   const qc = useQueryClient();
   const updateFn = useServerFn(updateTask);
   const moveStatusFn = useServerFn(moveTaskStatus);
-  const getListFn = useServerFn(getList);
+  const references = useServerFn(getTaskStatusReferences);
+  const { identity } = useReferenceIdentity();
   const [title, setTitle] = useState(task.title);
   const [description, setDescription] = useState(task.description ?? "");
   const [hours, setHours] = useState(
@@ -82,8 +85,8 @@ export function TaskCoreFields({ task }: { task: TaskCoreValues }) {
   );
 
   const listQuery = useQuery({
-    queryKey: ["project-list", task.list_id, "task-core-fields"],
-    queryFn: () => getListFn({ data: { id: task.list_id! } }),
+    queryKey: ["task-status-references", identity, task.id, task.list_id],
+    queryFn: () => references({ data: { taskId: task.id } }),
     enabled: Boolean(task.list_id),
   });
   const customStatuses = ((listQuery.data?.statuses ?? []) as CustomStatus[]).sort(
@@ -178,16 +181,26 @@ export function TaskCoreFields({ task }: { task: TaskCoreValues }) {
           <Label htmlFor={fieldId("status")}>Status</Label>
           {customStatuses.length > 0 ? (
             <Select
-              value={task.custom_status_id ?? ""}
+              value={
+                customStatuses.some((s) => s.id === task.custom_status_id)
+                  ? task.custom_status_id!
+                  : "__current__"
+              }
               disabled={!canEdit || statusMutation.isPending}
               onValueChange={(value) => {
-                if (value !== task.custom_status_id) statusMutation.mutate(value);
+                if (value !== "__current__" && value !== task.custom_status_id)
+                  statusMutation.mutate(value);
               }}
             >
               <SelectTrigger id={fieldId("status")}>
                 <SelectValue placeholder="Sem status" />
               </SelectTrigger>
               <SelectContent>
+                {!customStatuses.some((s) => s.id === task.custom_status_id) && (
+                  <SelectItem value="__current__" disabled>
+                    {TASK_STATUS_LABEL[task.status ?? ""] ?? "Status não informado"} (status atual)
+                  </SelectItem>
+                )}
                 {customStatuses.map((status) => (
                   <SelectItem key={status.id} value={status.id}>
                     {status.name}

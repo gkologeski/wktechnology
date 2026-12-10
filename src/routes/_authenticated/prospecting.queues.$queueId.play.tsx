@@ -60,7 +60,6 @@ function PlayProspectingQueueGuarded() {
   return <PlayProspectingQueue />;
 }
 
-
 const CONTACT_LIFECYCLE_LABELS: Record<string, string> = {
   subscriber: "Assinante",
   lead: "Lead",

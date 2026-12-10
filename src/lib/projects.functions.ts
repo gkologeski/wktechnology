@@ -97,7 +97,8 @@ export const listProjects = createServerFn({ method: "POST" })
       for (const row of result.data ?? []) {
         const r = row as any;
         const spaceIds = new Set<string>(r.project_spaces?.archived_at ? [r.space_id] : []);
-        if (matchesArchivedView(isProjectEffectivelyArchived(r, spaceIds), archived)) rows.push(row);
+        if (matchesArchivedView(isProjectEffectivelyArchived(r, spaceIds), archived))
+          rows.push(row);
       }
       if (rows.length > 50_000) throw Error("Refine a busca para até 50.000 projetos.");
       if (!data.all || (result.data?.length ?? 0) < pageSize) return rows;
@@ -724,7 +725,10 @@ export const listMembers = createServerFn({ method: "POST" })
     if (error) throw new Error(cleanDbError(error.message));
     const list = rows ?? [];
     const ids = [...new Set(list.map((r) => r.user_id).filter(Boolean))];
-    const byId = new Map<string, { id: string; full_name: string | null; avatar_url: string | null }>();
+    const byId = new Map<
+      string,
+      { id: string; full_name: string | null; avatar_url: string | null }
+    >();
     if (ids.length) {
       const { data: profs, error: pErr } = await supabase
         .from("profiles")
@@ -763,7 +767,12 @@ export const addMember = createServerFn({ method: "POST" })
       })
       .select("*")
       .single();
-    if (error) throw new Error(error.code === "23505" ? "Esta pessoa já é membro do projeto." : cleanDbError(error.message));
+    if (error)
+      throw new Error(
+        error.code === "23505"
+          ? "Esta pessoa já é membro do projeto."
+          : cleanDbError(error.message),
+      );
     return row;
   });
 
@@ -795,7 +804,12 @@ export const updateMember = createServerFn({ method: "POST" })
       .eq("id", data.id)
       .select("*")
       .single();
-    if (error) throw new Error(error.code === "23505" ? "Esta pessoa já é membro do projeto." : cleanDbError(error.message));
+    if (error)
+      throw new Error(
+        error.code === "23505"
+          ? "Esta pessoa já é membro do projeto."
+          : cleanDbError(error.message),
+      );
     return row;
   });
 
@@ -817,6 +831,9 @@ export const getProjectFinancials = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { computeProjectFinancials } = await import("@/lib/projects/financials");
     const { supabase } = context;
+    await workRpc(supabase, "project_finance_authorize", {
+      p_ws: await resolveActiveWorkspace(context.userId),
+    });
     await workRpc(supabase, "work_area_authorize", {
       r: "techprojects.projects",
       a: "view",

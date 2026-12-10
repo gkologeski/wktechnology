@@ -19,10 +19,12 @@ vi.mock("@tanstack/react-start", () => ({
         validate = fn;
         return chain;
       },
-      handler: (fn: (input: unknown) => unknown) => async (input: { data?: unknown; context: unknown }) => {
-        for (const m of mw as Array<{ check: () => void }>) m.check();
-        return fn({ ...input, data: validate(input.data) });
-      },
+      handler:
+        (fn: (input: unknown) => unknown) =>
+        async (input: { data?: unknown; context: unknown }) => {
+          for (const m of mw as Array<{ check: () => void }>) m.check();
+          return fn({ ...input, data: validate(input.data) });
+        },
     };
     return chain;
   },
@@ -52,13 +54,19 @@ function ctx() {
       state.inserted.push(row);
       return Promise.resolve(
         state.mode === "foreign"
-          ? { error: { code: "42501", message: "Pessoa ou grupo precisa ser do mesmo workspace do espaço." } }
+          ? {
+              error: {
+                code: "42501",
+                message: "Pessoa ou grupo precisa ser do mesmo workspace do espaço.",
+              },
+            }
           : { error: null },
       );
     },
     delete: () => q,
     eq: () => q,
-    select: () => Promise.resolve({ data: state.mode === "allowed" ? [{ id: "x" }] : [], error: null }),
+    select: () =>
+      Promise.resolve({ data: state.mode === "allowed" ? [{ id: "x" }] : [], error: null }),
   });
   return { supabase: { from: () => q }, userId: "u1" } as never;
 }
@@ -105,6 +113,9 @@ it("espaço: nega membro inativo", async () => {
 
 it("espaço: exige pessoa ou grupo, nunca ambos", async () => {
   await expect(
-    addSpaceAccess({ data: { spaceId: P, groupId: G, userId: G, role: "viewer" }, context: ctx() } as never),
+    addSpaceAccess({
+      data: { spaceId: P, groupId: G, userId: G, role: "viewer" },
+      context: ctx(),
+    } as never),
   ).rejects.toThrow();
 });

@@ -15,6 +15,9 @@ vi.mock("@tanstack/react-router", () => ({
   }),
   Link: ({ children }: any) => createElement("a", null, children),
 }));
+vi.mock("@/hooks/use-module-access", () => ({
+  useModuleAccess: () => ({ loading: false, canAccessModule: () => true }),
+}));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "qa" } }) }));
 vi.mock("@/lib/view-as-client", () => ({ readViewAs: () => null }));
 vi.mock("@/lib/access-control/use-permissions", () => ({
