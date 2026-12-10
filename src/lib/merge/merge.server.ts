@@ -62,6 +62,8 @@ export async function resolveMergeLabels(
 }
 
 /** Converte erros do banco em mensagens em português para a janela de mesclagem. */
+export const SAME_RECORD_MESSAGE = "Selecione dois registros diferentes para mesclar.";
+
 export function mergeErrorMessage(
   error: { code?: string; message: string },
   clean: (m: string) => string,

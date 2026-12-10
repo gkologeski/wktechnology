@@ -46642,6 +46642,19 @@ export type Database = {
           rel: unknown
         }[]
       }
+      record_merge_stage_chunk: {
+        Args: {
+          p_entity: string
+          p_limit: number
+          p_primary: string
+          p_secondary: string
+        }
+        Returns: number
+      }
+      record_merge_stage_revert: {
+        Args: { p_entity: string; p_primary: string; p_secondary: string }
+        Returns: number
+      }
       record_merge_undo: { Args: { p_merge: string }; Returns: undefined }
       recurring_area_authorize: {
         Args: { a?: string; r: string }

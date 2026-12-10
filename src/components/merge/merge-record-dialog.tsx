@@ -1,3 +1,4 @@
+import { moveInStages } from "@/lib/merge/merge-stages";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -28,6 +29,8 @@ import {
   getMergeComparison,
   listRecordMerges,
   mergeRecords,
+  revertMergeStage,
+  stageMergeChunk,
   searchMergeCandidates,
   undoRecordMerge,
 } from "@/lib/merge/merge.functions";
@@ -114,12 +117,17 @@ export function MergeRecordDialog(props: {
   const currentId = String(current["id"]);
   const [q, setQ] = useState("");
   const [debounced, setDebounced] = useState("");
-  const [otherId, setOtherId] = useState<string | null>(props.initialOtherId ?? null);
+  const [otherId, setOtherId] = useState<string | null>(
+    props.initialOtherId && props.initialOtherId !== currentId ? props.initialOtherId : null,
+  );
+  const [progress, setProgress] = useState<number | null>(null);
   const [swapped, setSwapped] = useState(false);
   const [choices, setChoices] = useState<Record<string, Choice>>({});
   const searchFn = useServerFn(searchMergeCandidates);
   const compareFn = useServerFn(getMergeComparison);
   const mergeFn = useServerFn(mergeRecords);
+  const stageFn = useServerFn(stageMergeChunk);
+  const revertFn = useServerFn(revertMergeStage);
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(q), 300);
@@ -147,7 +155,7 @@ export function MergeRecordDialog(props: {
   );
 
   const primaryId = swapped && otherId ? otherId : currentId;
-  const secondaryId = swapped ? currentId : otherId;
+  const secondaryId = swapped && otherId ? currentId : otherId;
   const compare = useQuery({
     queryKey: ["merge", "compare", entity, primaryId, secondaryId],
     queryFn: () => compareFn({ data: { entity, primaryId, secondaryId: secondaryId! } }),
@@ -164,16 +172,21 @@ export function MergeRecordDialog(props: {
   }, [compare.data, entity]);
 
   const merge = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       const c = compare.data!;
-      return mergeFn({
-        data: {
-          entity,
-          primaryId,
-          secondaryId: secondaryId!,
-          fields: fieldsFromSecondary(entity, choices, c.primary, c.secondary),
-        },
-      });
+      const pair = { entity, primaryId, secondaryId: secondaryId! };
+      try {
+        // Vínculos numerosos (ex.: milhares de atividades) vão em etapas curtas antes da mesclagem final.
+        await moveInStages((limit) => stageFn({ data: { ...pair, limit } }), setProgress);
+        return await mergeFn({
+          data: { ...pair, fields: fieldsFromSecondary(entity, choices, c.primary, c.secondary) },
+        });
+      } catch (e) {
+        await revertFn({ data: pair }).catch(() => undefined);
+        throw e;
+      } finally {
+        setProgress(null);
+      }
     },
     onSuccess: () => {
       toast.success(`Registros mesclados. Você pode desfazer por 30 dias.`);
@@ -188,7 +201,7 @@ export function MergeRecordDialog(props: {
     : null;
 
   return (
-    <Dialog open onOpenChange={(o) => !o && props.onClose()}>
+    <Dialog open onOpenChange={(o) => !o && !merge.isPending && props.onClose()}>
       <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>Mesclar {cfg.plural}</DialogTitle>
@@ -343,19 +356,26 @@ export function MergeRecordDialog(props: {
           </div>
         ) : null}
 
+        {merge.isPending && (
+          <p className="text-xs text-muted-foreground" role="status" aria-live="polite">
+            {progress
+              ? `Movendo vínculos em etapas: ${progress} de ${totalRefs} movido(s). Não feche esta janela.`
+              : "Mesclando… Não feche esta janela."}
+          </p>
+        )}
         <DialogFooter>
           {otherId && (
             <Button variant="ghost" onClick={() => (setOtherId(null), setSwapped(false))}>
               Voltar
             </Button>
           )}
-          <Button variant="outline" onClick={props.onClose}>
+          <Button variant="outline" onClick={props.onClose} disabled={merge.isPending}>
             Cancelar
           </Button>
           <MergeAllowed entity={entity}>
             <Button disabled={!compare.data || merge.isPending} onClick={() => merge.mutate()}>
               {merge.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              Mesclar
+              {merge.isPending ? "Mesclando…" : "Mesclar"}
             </Button>
           </MergeAllowed>
         </DialogFooter>

@@ -12926,7 +12926,7 @@
       "kind": "presentation",
       "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; 0527 adds type declarations for private service_role-only Clockify backup/force/undo objects; 0528 adds type declarations for private service_role-only Jibble backup/force-return/undo objects; 0529 adds type declarations for reconciliation suggestion alias RPCs (project_link_suggestion_aliases and p_allow_alias on project_link_suggestions_decide); 0531–0534 add type declarations for private service_role-only workspace_member_merge_backup/apply/undo objects and helper workspace_member_merge_row_only; declarations do not grant EXECUTE or bypass RLS. Includes generated project_reference_events row types and the two scoped TechProjects reference RPC signatures from 0536. Regeneration after 0538 adds only project_task_comments declarations and its scoped comment-removal RPC signature; declarations do not grant EXECUTE or bypass RLS. This remains a type-only schema declaration, with no execution, authority or data access. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access. | Regeneration after 0553–0556 (release marker 0558) adds only declarations for project_reference_notes and the project_hours_grid_read, project_finance_*, project_party_links_compatible and project_update_parties signatures; declarations do not grant EXECUTE or bypass RLS.",
       "files": {
-        "src/integrations/supabase/types.ts": "6cb203969d08844d32f9a63a69f2fb18c9722b5d6bef0843fb92df2dcd4ffba3"
+        "src/integrations/supabase/types.ts": "25d2833cb45467874eb88d47b307b9efb83799e8d8836e648c5354729b78ae8b"
       }
     },
     {
@@ -38601,7 +38601,7 @@
         "techsales.leads.merge.workspace",
         "techsales.deals.merge.workspace"
       ],
-      "rationale": "Merge is authorized in the database: record_merge_authorize requires an authenticated caller outside read-only view, active membership in the records' workspace and either workspace admin or the effective (deny-aware) techsales.<entity>.merge.workspace key; record_merge_apply/preview/undo are SECURITY DEFINER, reject cross-workspace pairs, test-vs-real records, won-vs-lost deals and deals with signed contracts, and log to record_merges + access_audit_log. New keys are catalogued and granted to no role. Server functions use requireSupabaseAuth and the user client; reads use RLS. MergeRecordButton hides itself when record_merge_can is false (UI only; the database is authoritative). Migration 0550 only inserts catalogue keys: its immutable file hash is reviewed above, while executable authorization is record_merge_authorize in 0549; an INSERT is not a control definition. Security revisions 0551-0552 preserve the same authorization inside merge_private routines, reached through SECURITY INVOKER public wrappers; journal DML is revoked from caller roles. No business data or role assignments are changed. Revision 0556 also intersects the operation workspace with the authenticated caller active workspace before the unchanged member/admin/effective-key checks; real PostgreSQL tests cover allowed merge+undo, missing permission, deny, foreign active workspace, inactive membership, read-only view and protected journal ACL. Concurrent main revision 0557 is preserved byte-for-byte: secondary archival precedes copying unique fields in the same authorized transaction. A disposable PostgreSQL unique-CNPJ merge/undo test verifies compatibility; list suggestions invoke the same active-workspace merge gate and caller RLS, while the listing controls remain guarded by MergeAllowed. No suggestions automatically merge data.",
+      "rationale": "Merge is authorized in the database: record_merge_authorize requires an authenticated caller outside read-only view, active membership in the records' workspace and either workspace admin or the effective (deny-aware) techsales.<entity>.merge.workspace key; record_merge_apply/preview/undo are SECURITY DEFINER, reject cross-workspace pairs, test-vs-real records, won-vs-lost deals and deals with signed contracts, and log to record_merges + access_audit_log. New keys are catalogued and granted to no role. Server functions use requireSupabaseAuth and the user client; reads use RLS. MergeRecordButton hides itself when record_merge_can is false (UI only; the database is authoritative). Migration 0550 only inserts catalogue keys: its immutable file hash is reviewed above, while executable authorization is record_merge_authorize in 0549; an INSERT is not a control definition. Security revisions 0551-0552 preserve the same authorization inside merge_private routines, reached through SECURITY INVOKER public wrappers; journal DML is revoked from caller roles. No business data or role assignments are changed. Revision 0556 also intersects the operation workspace with the authenticated caller active workspace before the unchanged member/admin/effective-key checks; real PostgreSQL tests cover allowed merge+undo, missing permission, deny, foreign active workspace, inactive membership, read-only view and protected journal ACL. Concurrent main revision 0557 is preserved byte-for-byte: secondary archival precedes copying unique fields in the same authorized transaction. A disposable PostgreSQL unique-CNPJ merge/undo test verifies compatibility; list suggestions invoke the same active-workspace merge gate and caller RLS, while the listing controls remain guarded by MergeAllowed. No suggestions automatically merge data. Revisions 0561-0562 move references in bulk and, for very large reference sets, in short staged chunks: record_merge_stage_chunk runs record_merge_check_pair (same workspace, record_merge_authorize, test-vs-real, won-vs-lost and signed-contract rules) on every call, stores moved keys in the non-exposed merge_private.record_merge_staging (RLS on, no grants to caller roles), and record_merge_apply folds them into the same record_merges undo log; record_merge_stage_revert re-checks record_merge_authorize and only returns rows staged by the same caller. Server functions stageMergeChunk/revertMergeStage use requireSupabaseAuth, assertMergeAllowed and the user client.",
       "controls": [
         {
           "file": "src/integrations/supabase/auth-middleware.ts",
@@ -38646,6 +38646,14 @@
         {
           "file": "src/components/leads/leads-bulk-bar.tsx",
           "symbol": "LeadsBulkBar"
+        },
+        {
+          "file": "src/lib/merge/merge.functions.ts",
+          "symbol": "stageMergeChunk"
+        },
+        {
+          "file": "src/lib/merge/merge.functions.ts",
+          "symbol": "revertMergeStage"
         }
       ],
       "database": [
@@ -38681,6 +38689,18 @@
         {
           "file": "drizzle/migrations/0557_record_merge_archive_secondary_first.sql",
           "symbol": "merge_private.record_merge_apply"
+        },
+        {
+          "file": "drizzle/migrations/0561_record_merge_bulk_move.sql",
+          "symbol": "merge_private.record_merge_apply"
+        },
+        {
+          "file": "drizzle/migrations/0562_record_merge_staged_chunks.sql",
+          "symbol": "merge_private.record_merge_stage_chunk"
+        },
+        {
+          "file": "drizzle/migrations/0562_record_merge_staged_chunks.sql",
+          "symbol": "merge_private.record_merge_stage_revert"
         }
       ],
       "tests": {
@@ -38706,11 +38726,11 @@
         }
       },
       "files": {
-        "src/lib/merge/merge.functions.ts": "8a1e33a481f41871726c4c75b58577d77a544bf49e15eb9ae7f62f499c15fbca",
-        "src/components/merge/merge-record-dialog.tsx": "2c43c738206b944ec442cc11040ead53b340fe3d236cf1da8a748e78b2687f78",
+        "src/lib/merge/merge.functions.ts": "076adf5213cc3e5216b32d9eda5a6984f0cd6c5370bc0842a84a78dcfc597ad7",
+        "src/components/merge/merge-record-dialog.tsx": "a84551bca204f22cb7ceb06f820dab2e0028f68b4ab2492772f739b579ddab36",
         "drizzle/migrations/0548_perm_action_merge.sql": "c1df39b763df774148d375eb7aa580293b4c4f2ece39fb54c773d013cb0476fa",
         "drizzle/migrations/0549_record_merge.sql": "db118eea67e30bb8bec4e7a5018bf0bc07a172373191c97a24232aac8b52ecde",
-        "src/lib/merge/merge.server.ts": "643b503ffb17f6bbedb07a8c5932786f08eba4b78a7158cace35c4097332c631",
+        "src/lib/merge/merge.server.ts": "89a017fb8eb102a3edeadaf9f338df37771f1a4c44ed48e6224c2e76fa2db125",
         "src/components/merge/merge-allowed.tsx": "a07b79a477ae2d3c86ecd47d7ca995e3ec45ec7344fe429606d0b4f8e29907b0",
         "drizzle/migrations/0550_record_merge_permission_keys.sql": "152a67adbd7107f26373d5be1357eddc44c513cf8fee02ac855613f990f6af97",
         "drizzle/migrations/0551_record_merge_private_schema.sql": "73c1ed4605705532c0efe42f6e56ca407f76aa6a1a1fc7fd148e41eacdad53be",
@@ -38719,18 +38739,21 @@
         "drizzle/migrations/0557_record_merge_archive_secondary_first.sql": "527ce1e601b23173259b81c0fa93eba1ffe3fca157c804b7dad2b80333eb8039",
         "src/components/leads/leads-bulk-bar.tsx": "d1c1b034418c63f77d1a8ad976c9a855223abbfcc14ffc41e0dbeb5abd1e6d24",
         "src/components/leads/leads-top-bar.tsx": "1fb7644db84f6aa80cc6dc5afa77d8fa75bd31da0e74d74c2692600fc8ab40ac",
-        "src/components/merge/merge-suggestions-dialog.tsx": "f63311429c435578d1e9e48245e8ebd13f74ac03978196369e0864d5e1f78759",
+        "src/components/merge/merge-suggestions-dialog.tsx": "e8e3311f4f4b5f7220ac103a99a7e6abb44229e5182207584b64c20dae8a16d2",
         "src/routes/_authenticated/deals.tsx": "d373a78f780d689acf3cb08d9a4c9438544139119fff3f4aae9a974a439056eb",
-        "src/routes/_authenticated/leads.tsx": "c51ab5ac13acdc0d631482064203d86c81728d16f146b581397d58ceb9ce7527"
+        "src/routes/_authenticated/leads.tsx": "c51ab5ac13acdc0d631482064203d86c81728d16f146b581397d58ceb9ce7527",
+        "drizzle/migrations/0561_record_merge_bulk_move.sql": "2d04b3a326e69050e64d16dfdc233bab3fa6956d0bf7685a9a3eff0db6a3c6e0",
+        "drizzle/migrations/0562_record_merge_staged_chunks.sql": "1c084b4a7ed0c75670c59b764da21f350b6cc66cf7fc59ebb971063aadf2e4e9"
       }
     },
     {
       "id": "techsales-record-merge-config",
       "kind": "presentation",
-      "rationale": "Pure field lists, labels, similarity scoring and default field choices for the merge dialog; no IO, server calls, routes or authorization decisions. The server re-validates allowed fields and the database authorizes the merge. Duplicate-pair suggestions are pure normalization and scoring over already authorized rows, without IO or mutations.",
+      "rationale": "Pure field lists, labels, similarity scoring and default field choices for the merge dialog; no IO, server calls, routes or authorization decisions. The server re-validates allowed fields and the database authorizes the merge. Duplicate-pair suggestions are pure normalization and scoring over already authorized rows, without IO or mutations. merge-stages.ts is a pure retry/size loop over an injected server call, without IO or authorization decisions.",
       "files": {
         "src/lib/merge/merge-config.ts": "6ea890038bc858d7b6642f7a56d6107a37bc6b9f64dbe05929df1f11fa444aac",
-        "src/lib/merge/merge-suggestions.ts": "c49016e832de30d20eca6da09df53587af3b347e899a3d35aa2a95918b9f1d0e"
+        "src/lib/merge/merge-suggestions.ts": "3257876f2af5cb320d4efde4e4821fdd970c2690bb640a36ad538b40caf20a51",
+        "src/lib/merge/merge-stages.ts": "bf1bf20216a957853cecbf7bb250316fc36889603ac95991dd976704d51354d9"
       }
     },
     {

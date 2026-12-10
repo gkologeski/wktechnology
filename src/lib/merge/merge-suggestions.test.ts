@@ -39,3 +39,10 @@ describe("sugestões de duplicados", () => {
     expect(findDuplicatePairs("companies", rows)).toHaveLength(0);
   });
 });
+
+describe("findDuplicatePairs — mesmo registro repetido", () => {
+  it("nunca sugere mesclar um registro com ele mesmo", () => {
+    const row = { id: "54f64837-9b12-4bf0-94fb-723962381ad7", name: "Quick Help" };
+    expect(findDuplicatePairs("companies", [row, { ...row }])).toHaveLength(0);
+  });
+});

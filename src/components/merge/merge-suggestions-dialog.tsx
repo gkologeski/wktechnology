@@ -44,7 +44,8 @@ export function MergeSelectedButton(props: {
 }) {
   const [open, setOpen] = useState(false);
   const qc = useQueryClient();
-  const enabled = props.ids.length === 2;
+  const ids = useMemo(() => [...new Set(props.ids)], [props.ids]);
+  const enabled = ids.length === 2;
   return (
     <MergeAllowed entity={props.entity}>
       <Button
@@ -52,7 +53,7 @@ export function MergeSelectedButton(props: {
         size="sm"
         className="h-7"
         disabled={!enabled}
-        title={enabled ? "Mesclar os 2 selecionados" : "Selecione exatamente 2 registros"}
+        title={enabled ? "Mesclar os 2 selecionados" : "Selecione exatamente 2 registros diferentes"}
         onClick={() => setOpen(true)}
       >
         <GitMerge className="mr-1 h-3.5 w-3.5" /> Mesclar
@@ -60,8 +61,8 @@ export function MergeSelectedButton(props: {
       {open && enabled && (
         <MergeRecordDialog
           entity={props.entity}
-          current={{ id: props.ids[0] }}
-          initialOtherId={props.ids[1]}
+          current={{ id: ids[0] }}
+          initialOtherId={ids[1]}
           onClose={() => setOpen(false)}
           onMerged={() => {
             setOpen(false);

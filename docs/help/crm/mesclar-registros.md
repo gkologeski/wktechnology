@@ -8,7 +8,7 @@ route_pattern: /contacts/$id
 min_permission: techsales.contacts.merge.workspace
 audience: internal
 sort_order: 125
-version: 2
+version: 3
 is_published: true
 ---
 # Mesclar registros duplicados
@@ -37,3 +37,6 @@ Atividades, e-mails, negócios, contatos, arquivos e demais vínculos do outro r
 [Permissões](/ajuda/crm/permissoes)
 
 A mesclagem e o desfazer só funcionam no workspace ativo. Ter acesso a outro workspace não permite mesclar seus registros enquanto você estiver operando no workspace atual.
+
+## Registros com muitos vínculos
+Quando o outro registro tem milhares de vínculos (por exemplo, muitas atividades), a mesclagem move tudo em etapas e mostra o andamento ("Movendo vínculos em etapas: N de M"). Mantenha a janela aberta até terminar; se algo der errado no meio, tudo o que foi movido volta para o registro original. Para ir mais rápido, deixe como principal o registro com mais vínculos (a janela avisa quando inverter é melhor).
