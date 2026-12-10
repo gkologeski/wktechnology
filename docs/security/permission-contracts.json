@@ -5488,7 +5488,14 @@
         "techcontracts.purchase_allocations",
         "techcontracts.contracts",
         "techprojects.projects",
-        "techsales.deals"
+        "techsales.deals",
+        "techprojects.members",
+        "techprojects.time_entries",
+        "techprojects.timesheet",
+        "techpeople.timesheet",
+        "techprojects.profitability",
+        "techprojects.rates",
+        "techprojects.costs"
       ],
       "actions": [
         "view",
@@ -5520,9 +5527,26 @@
         "techprojects.projects.view.workspace",
         "techsales.deals.view.own",
         "techsales.deals.view.team",
-        "techsales.deals.view.workspace"
+        "techsales.deals.view.workspace",
+        "techprojects.members.view.own",
+        "techprojects.members.view.team",
+        "techprojects.members.view.workspace",
+        "techprojects.time_entries.view.own",
+        "techprojects.time_entries.view.team",
+        "techprojects.time_entries.view.workspace",
+        "techprojects.timesheet.view.own",
+        "techprojects.timesheet.view.team",
+        "techprojects.timesheet.view.workspace",
+        "techpeople.timesheet.view.own",
+        "techpeople.timesheet.view.team",
+        "techpeople.timesheet.view.workspace",
+        "techprojects.members.manage.workspace",
+        "techprojects.profitability.view.workspace",
+        "techprojects.rates.view.workspace",
+        "techprojects.rates.manage.workspace",
+        "techprojects.costs.manage.workspace"
       ],
-      "rationale": "Task rows and kanban cards open the task details panel (also via ?taskId=). The panel only shows tasks already returned by the RLS-filtered lists and edits title/status/assignee/due/hours/description through the existing updateTask server function, which re-checks the role keys and the record via assertWorkRecord -> work_record_access. The UI disables fields from per-record capabilities (useWorkCapabilities/useWorkRecordCapability). Other areas of the project page (milestones, members, hours, billing) are unchanged and keep their own server checks. The task list and the project board load in pages (per-status board columns with 'Carregar mais'); every row still comes from the RLS-filtered server functions of the projects-core-functions contract. P9 reviewed: four proven project events, actual DATE/status metadata, canonical task/milestone destinations, and fresh user/workspace/RLS reads. Existing business actions, legacy notifications, eight P8 events and provider restrictions are preserved; no automatic activation or publication. | P14 adds private internal purchase-to-project allocation revisions with explicit basis-point shares and optional relative project-deal splits. No hours, prices, margins, public origins, signed bodies, financial entries or payments are copied or changed. Operational references require current scoped source contract/project reads and actual restrictive caller RLS. Economic percentages, remainder and financial history require the dedicated view key; editing additionally requires its manage key, contract update, active selected-workspace membership, deny/read-only checks and visibility of every current/new target. Hidden targets redact the plan and never become a false empty list or partial replacement. Writes serialize per purchase, compare expected revision, retain immutable history and stable request-UUID fingerprint, and recapture the current graph. Changed canonical links mark old plans for review. Partial totals<=10000 preserve an explicit undistributed balance; no automatic100% or hours-based inference. Child percentages are relative to their project and only refer to currently visible canonical project/purchase-sale deals. The private receipt builder may reuse the current operation target/graph decision only when the newly locked head ID and both stored/current graph hashes match its internal proof; no public parameter or API EXECUTE exposes that path. Public reads and idempotent replays revalidate the current graph. Legacy purchase-sale edits retain ordinary contract-update authority but gain actual RLS/CNPJ/currency/role checks, serialization and referenced-child unlink protection, including raw table writes. Minimal link projections omit prices and unreadable deal IDs. No automatic grants, historical regularization, external document sharing or production test records. | TechProjects final UX: reorganized existing screens, inline task actions and persistent timer; all existing server/RLS/record/time gates preserved, no role grants or automatic project creation. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access. | TechProjects detail review 2026-12-10: operational time totals separated from profitability, identity-scoped reads, preserved drafts/status classifications, and project-only Finance module intersection; no role grants or historical business rows are rewritten.",
+      "rationale": "Task rows and kanban cards open the task details panel (also via ?taskId=). The panel only shows tasks already returned by the RLS-filtered lists and edits title/status/assignee/due/hours/description through the existing updateTask server function, which re-checks the role keys and the record via assertWorkRecord -> work_record_access. The UI disables fields from per-record capabilities (useWorkCapabilities/useWorkRecordCapability). Other areas of the project page (milestones, members, hours, billing) are unchanged and keep their own server checks. The task list and the project board load in pages (per-status board columns with 'Carregar mais'); every row still comes from the RLS-filtered server functions of the projects-core-functions contract. P9 reviewed: four proven project events, actual DATE/status metadata, canonical task/milestone destinations, and fresh user/workspace/RLS reads. Existing business actions, legacy notifications, eight P8 events and provider restrictions are preserved; no automatic activation or publication. | P14 adds private internal purchase-to-project allocation revisions with explicit basis-point shares and optional relative project-deal splits. No hours, prices, margins, public origins, signed bodies, financial entries or payments are copied or changed. Operational references require current scoped source contract/project reads and actual restrictive caller RLS. Economic percentages, remainder and financial history require the dedicated view key; editing additionally requires its manage key, contract update, active selected-workspace membership, deny/read-only checks and visibility of every current/new target. Hidden targets redact the plan and never become a false empty list or partial replacement. Writes serialize per purchase, compare expected revision, retain immutable history and stable request-UUID fingerprint, and recapture the current graph. Changed canonical links mark old plans for review. Partial totals<=10000 preserve an explicit undistributed balance; no automatic100% or hours-based inference. Child percentages are relative to their project and only refer to currently visible canonical project/purchase-sale deals. The private receipt builder may reuse the current operation target/graph decision only when the newly locked head ID and both stored/current graph hashes match its internal proof; no public parameter or API EXECUTE exposes that path. Public reads and idempotent replays revalidate the current graph. Legacy purchase-sale edits retain ordinary contract-update authority but gain actual RLS/CNPJ/currency/role checks, serialization and referenced-child unlink protection, including raw table writes. Minimal link projections omit prices and unreadable deal IDs. No automatic grants, historical regularization, external document sharing or production test records. | TechProjects final UX: reorganized existing screens, inline task actions and persistent timer; all existing server/RLS/record/time gates preserved, no role grants or automatic project creation. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access. | TechProjects detail review 2026-12-10: operational time totals separated from profitability, identity-scoped reads, preserved drafts/status classifications, and project-only Finance module intersection; no role grants or historical business rows are rewritten. | Overview optional blocks: hours require effective time view keys, financial indicators require the Finance module plus profitability view, and members/team tab require effective members view keys. Unauthorized optional loaders never mount; direct members URLs retain WorkScreenAccess denial. Members creation/removal and rate columns/inputs are rendered only under their existing manage/rate permissions. Real authorized query failures stay visible with retry, not empty data. No changes to middleware, RPC, RLS, grants, roles or business rows.",
       "controls": [
         {
           "file": "src/lib/access-control/use-work-capabilities.ts",
@@ -5587,6 +5611,18 @@
         {
           "file": "src/lib/access-control/work-permission.middleware.ts",
           "symbol": "requireWorkPermission"
+        },
+        {
+          "file": "src/routes/_authenticated/projects.$id.tsx",
+          "symbol": "ProjectDetailPage"
+        },
+        {
+          "file": "src/routes/_authenticated/projects.$id.tsx",
+          "symbol": "MembersPanel"
+        },
+        {
+          "file": "src/routes/_authenticated/projects.$id.tsx",
+          "symbol": "ProjectProfitabilityTiles"
         }
       ],
       "database": [
@@ -5801,7 +5837,7 @@
         "src/components/projects/task-core-fields.tsx": "442dbe08fb08cbedb0075b63d96c870e552c149b692be737a753dd2791b10267",
         "src/components/projects/task-details-sheet.tsx": "d629d02ae5f1e6daf91a677871666ea246deadf1e78442a18648034a1ba62d44",
         "src/routes/_authenticated/projects.tasks.tsx": "afb4207d42e5d59c35908bc78a992f6d16fec47b602475b982f29a5de29006bb",
-        "src/routes/_authenticated/projects.$id.tsx": "c7d3d269942ac19d1016aaf61cea1edd2ad213140deea7331e33a9765e2fa68f"
+        "src/routes/_authenticated/projects.$id.tsx": "428417f7a0a317908bf1c188df84c316219279fe450ae777d234bf26a9b6ea4e"
       }
     },
     {
