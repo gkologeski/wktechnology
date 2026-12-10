@@ -8,12 +8,12 @@ route_pattern: /settings/calendars
 min_permission: system.calendars.view.workspace
 audience: internal
 sort_order: 313
-version: 4
+version: 5
 is_published: true
 ---
 # Conectar e gerenciar calendários
 **Para que serve:** Integrar o Google Calendar, links do Meet e gravações.
-**Quem pode fazer:** Gestor+ ou `system.calendars.view.workspace`/`.manage.workspace`; cada ação usa a chave de `system.calendars` correspondente.
+**Quem pode fazer:** Gestor+ ou `system.calendars.view.workspace`/`.manage.workspace`; cada ação usa a chave de `system.calendars` correspondente. Cada pessoa vê e gerencia só a própria agenda conectada; o administrador do workspace vê todas.
 **Onde fica:** Menu > TechSales > Relacionar > Reuniões > Calendários (`/settings/calendars`).
 **Antes de começar:** Tenha acesso à conta Google.
 

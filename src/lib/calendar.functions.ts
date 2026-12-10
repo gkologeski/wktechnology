@@ -1,6 +1,7 @@
 import { assertSalesRecord } from "@/lib/access-control/sales-core.server";
 import { requireSalesPermission } from "@/lib/access-control/sales-permission.middleware";
 import { createServerFn } from "@tanstack/react-start";
+import { assertChannelAccountOwnerOrAdmin } from "@/lib/access-control/channel-account-guard.server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { buildCalendarAuthUrl, callbackRedirectUri, signState } from "@/lib/email-oauth.server";
@@ -48,6 +49,12 @@ export const testCalendarConnection = createServerFn({ method: "POST" })
       primary_email?: string;
     }> => {
       await assertSalesRecord(context.supabase, "calendar_accounts", data.id, "manage");
+      await assertChannelAccountOwnerOrAdmin(
+        context.supabase,
+        "calendar_accounts",
+        data.id,
+        context.userId,
+      );
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const steps: CalendarTestStep[] = [];
       const fail = (name: string, detail: string) => {
@@ -98,6 +105,12 @@ export const testCalendarConnection = createServerFn({ method: "POST" })
       let accessToken = full.access_token as string | null;
       try {
         await assertSalesRecord(context.supabase, "calendar_accounts", data.id, "manage");
+        await assertChannelAccountOwnerOrAdmin(
+          context.supabase,
+          "calendar_accounts",
+          data.id,
+          context.userId,
+        );
         const res = await fetch("https://oauth2.googleapis.com/token", {
           method: "POST",
           headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -143,6 +156,12 @@ export const testCalendarConnection = createServerFn({ method: "POST" })
       let calendarCount = 0;
       try {
         await assertSalesRecord(context.supabase, "calendar_accounts", data.id, "manage");
+        await assertChannelAccountOwnerOrAdmin(
+          context.supabase,
+          "calendar_accounts",
+          data.id,
+          context.userId,
+        );
         const res = await fetch(
           "https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=50",
           {
@@ -258,6 +277,12 @@ export const setCalendarMeetEnabled = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ id: z.string().uuid(), enabled: z.boolean() }).parse(input))
   .handler(async ({ data, context }) => {
     if (data.id) await assertSalesRecord(context.supabase, "calendar_accounts", data.id, "update");
+    await assertChannelAccountOwnerOrAdmin(
+      context.supabase,
+      "calendar_accounts",
+      data.id,
+      context.userId,
+    );
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const ws = await resolveActiveWorkspace(context.userId);
@@ -275,6 +300,12 @@ export const disconnectCalendarAccount = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     await assertSalesRecord(context.supabase, "calendar_accounts", data.id, "delete");
+    await assertChannelAccountOwnerOrAdmin(
+      context.supabase,
+      "calendar_accounts",
+      data.id,
+      context.userId,
+    );
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const ws = await resolveActiveWorkspace(context.userId);
     // Preserva o histórico de reuniões (recording_url, transcript, summary_text,
@@ -301,6 +332,12 @@ export const setCalendarSyncEnabled = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ id: z.string().uuid(), enabled: z.boolean() }).parse(input))
   .handler(async ({ data, context }) => {
     if (data.id) await assertSalesRecord(context.supabase, "calendar_accounts", data.id, "update");
+    await assertChannelAccountOwnerOrAdmin(
+      context.supabase,
+      "calendar_accounts",
+      data.id,
+      context.userId,
+    );
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const ws = await resolveActiveWorkspace(context.userId);
@@ -318,6 +355,12 @@ export const syncCalendarNow = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     if (data.id) await assertSalesRecord(context.supabase, "calendar_accounts", data.id, "manage");
+    await assertChannelAccountOwnerOrAdmin(
+      context.supabase,
+      "calendar_accounts",
+      data.id,
+      context.userId,
+    );
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const ws = await resolveActiveWorkspace(context.userId);
@@ -337,6 +380,12 @@ export const syncAccountRecordings = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ account_id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     await assertSalesRecord(context.supabase, "calendar_accounts", data.account_id, "manage");
+    await assertChannelAccountOwnerOrAdmin(
+      context.supabase,
+      "calendar_accounts",
+      data.account_id,
+      context.userId,
+    );
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const ws = await resolveActiveWorkspace(context.userId);
     const { data: row, error } = await supabaseAdmin
@@ -365,6 +414,12 @@ export const pushActivityToCalendar = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     await assertSalesRecord(context.supabase, "calendar_accounts", data.account_id, "manage");
+    await assertChannelAccountOwnerOrAdmin(
+      context.supabase,
+      "calendar_accounts",
+      data.account_id,
+      context.userId,
+    );
     await assertSalesRecord(context.supabase, "activities", data.activity_id, "update");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const ws = await resolveActiveWorkspace(context.userId);

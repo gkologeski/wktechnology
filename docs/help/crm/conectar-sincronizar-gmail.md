@@ -8,14 +8,14 @@ route_pattern: /settings/email
 min_permission:
 audience: internal
 sort_order: 312
-version: 3
+version: 4
 is_published: true
 ---
 
 # Conectar e sincronizar o Gmail
 
 **Para que serve:** Preparar o Gmail para enviar e receber e-mails no TechERP.
-**Quem pode fazer:** Membros ativos; as ações seguem as permissões de contas de e-mail.
+**Quem pode fazer:** Membros ativos; cada pessoa vê, sincroniza, edita a assinatura e desconecta só as próprias contas. O administrador do workspace pode ver todas pelo filtro "Todas do workspace".
 **Onde fica:** Menu > TechSales > Relacionar > Conexão de Email (`/settings/email`).
 **Antes de começar:** Permita a abertura de nova aba.
 

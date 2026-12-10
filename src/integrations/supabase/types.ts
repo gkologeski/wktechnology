@@ -40749,6 +40749,10 @@ export type Database = {
         Args: { _owner: string; _user: string }
         Returns: boolean
       }
+      channel_account_owner_or_admin: {
+        Args: { _owner: string; _workspace: string }
+        Returns: boolean
+      }
       clickup_import_access: {
         Args: { p_action: string; p_user: string; p_ws: string }
         Returns: boolean
