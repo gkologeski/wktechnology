@@ -47,4 +47,3 @@
 - Campos de busca e cadastro de Empresa, Contato, Projeto, Contrato e Contrato Comercial usam as skills em `skills/search-create-catalogue.json` e o controle compartilhado `SearchCreateField`; criação chama o formulário/gravador canônico, retorna ID real ao rascunho e preserva permissões e contexto.
 
 - Contact filters paginate in SQL via contacts_advanced_search (RLS/masking, no 5k cap); why: full grid counts.
-- Record merge (contacts/companies/leads/deals) runs only through `record_merge_apply`/`record_merge_undo` (generic single-column FK move logged in `record_merges`, secondary soft-deleted with `merged_into_id`); why: one audited transaction with 30-day undo instead of per-screen merge code.
