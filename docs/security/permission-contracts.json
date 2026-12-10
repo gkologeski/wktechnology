@@ -14075,8 +14075,8 @@
         "src/components/deals/deal-line-items.tsx": "959ffcc01a5455bfd7638ce8c45399aa7c1e40b95e08eb3d22e1311e11fa1e21",
         "src/components/deals/line-item-billing-fields.tsx": "80d99286a91f1f7b4c2d2bad739b2937de7b5cfcbb2d09b11516787824bf01c8",
         "src/components/deals/line-item-card.tsx": "0b9b0eec7f1e9897775064fa259b2760c93038424ac55b4c68674cd9cff89325",
-        "src/components/deals/line-item-fields.tsx": "b2179865f31989645c2413de35fe8b2541a718a93dd8e94e98678aa13d5e5896",
-        "src/components/deals/use-line-items.ts": "d9efde1e2017250deabfce1e9bdd903895ee2300e3fd868195dc6d3b3e437360",
+        "src/components/deals/line-item-fields.tsx": "93dc69e05da7e715dbb2fff4270fe0fd24ae1e5d5e4f84a630d927291eed4560",
+        "src/components/deals/use-line-items.ts": "9e95389a82c3798bb9b7d619d294f98e8778c9d319f540d109b8c5c0f8a07eef",
         "src/components/ui/currency-commit-input.tsx": "da54ad17fdd226469093a25a7332ef30d64c9055b26b7c24301d3ae4d58dfdf4",
         "src/lib/deals/line-item-write.ts": "5528e0ebd8d08c45f7b7b01cce08238765d856119475c7c4b425219b17ad2fa6"
       }
@@ -29598,14 +29598,14 @@
       "kind": "presentation",
       "rationale": "Pure schema validation (Zod), escaped HTML/print rendering, editorial starter template data, document DTO types and pure canvas geometry/layer/alignment helpers. No database client, no server functions, no authorization logic; callers enforce permissions and RLS. | Package5: strict technical-only per-line scope DTO, explicit active/public projection, deterministic escaped text and paginated visual rendering; archived and financial metadata excluded. No I/O or automatic technical approval. | Package9: pure sale-only Factory/Outsourcing editorial designs and deterministic selection over an already authorized catalogue. Opt-in item/condition pagination preserves unflagged document HTML, escapes resolved values once, rejects unsupported overflow and never queries purchase or financial data. | Package10: adds only sale editorial bases for Squad, Hunting and IA/Governance to the same existing user/workspace-isolated canonical model flow. No new resource, data query, purchase link or financial action; each base clears prior model identity and purchase linkage. Existing permissions and active membership/RLS remain mandatory.",
       "files": {
-        "src/lib/proposals/visual-design.ts": "6ae5afe160facfc20cfd9eab0574092ddabd3dd330e8f4bb83f12fb45acfc305",
+        "src/lib/proposals/visual-design.ts": "466abdd0a93b363577475e0c04ffde5f5c039b8cb5c6b9735371ff4012f5e5b1",
         "src/lib/proposals/visual-renderer.ts": "620c289352f157ab399264e00ea562857f496627110e74f7ce31e723e28442a9",
         "src/lib/proposals/nexxus-starter-template.ts": "4f5dd700fb673eff7a44129f2efce99576047af8f213cb50fdfd16dffed9e965",
         "src/lib/proposals/consultoria-starter-template.ts": "aca76663e385755ba707f2dfad473bf373ba6dd3505550954abf69fa36a4ad11",
         "src/lib/proposals/proposal-document-types.ts": "7d13f14cc3aa57f2f405cb5ff901fd80e99b26f768df4f7c3feba0d0142e7e4e",
         "src/components/proposals/visual-editor/visual-editor-state.ts": "144e94efbe63c6abec2c29172c3cd36cd5a1b5913a736a9b7f73ae1d251676dc",
         "src/lib/proposals/proposal-service-scope.ts": "69633cd1e18769e2c025450908af1118ae798cfc7877d670f866da1fc8463ff4",
-        "src/lib/proposals/proposal-service-scope-renderer.ts": "af49861a254d47022b91c136c58963914b9134db954c77ba3dd844720f82dad6",
+        "src/lib/proposals/proposal-service-scope-renderer.ts": "9e680070e8a3f974bba45b3d75bddabf29eaa637abee9b13c2693853a5196734",
         "src/lib/proposals/sales-service-starter-templates.ts": "3891dc0fcac6650e02933146e1d89eee7c208b78fcb0019f87ddb5c6fa24b137",
         "src/lib/proposals/suggest-sales-template.ts": "41696581deef414402f0f9d6e3839e921e7295e56608fc022d7806c90be4bf16"
       }

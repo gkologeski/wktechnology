@@ -327,6 +327,8 @@ export const VisualPageSchema = z.object({
   name: z.string().max(120),
   backgroundColor: ColorSchema.default("#FFFFFF"),
   useMaster: z.boolean().default(true),
+  /** Texto padrão substituído pelas perguntas e respostas do escopo quando a proposta as tiver. */
+  scopeSlot: z.boolean().optional(),
   elements: z.array(VisualElementSchema).max(VISUAL_MAX_ELEMENTS_PER_PAGE).default([]),
 });
 export type VisualPage = z.infer<typeof VisualPageSchema>;

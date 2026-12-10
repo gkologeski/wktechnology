@@ -8,7 +8,7 @@ route_pattern: /settings/proposal-templates
 min_permission: techsales.proposal_templates.view.workspace
 audience: internal
 sort_order: 158
-version: 13
+version: 14
 is_published: true
 ---
 
@@ -50,7 +50,7 @@ As bases de venda seguem o mesmo padrão editorial de seis páginas da Consultor
 4. Clique em **Salvar modelo**. Abrir uma base não grava nem altera um modelo existente. Salvar cria um cadastro separado; não muda a Consultoria, os modelos de compra ou propostas já emitidas.
 5. Ao criar uma proposta a partir da cotação ou do negócio, confira o modelo sugerido. Para a mesma cobertura de serviços, o assistente prefere o visual válido e específico. Uma seleção já feita e um conteúdo já editado são preservados; trocar o conteúdo exige confirmação.
 
-Os valores, as quantidades e as condições comerciais são os negociados na própria venda. As bases não impõem carga horária, SLA, garantia, preço ou aceite por silêncio. O escopo técnico por item gera suas próprias páginas. A tabela de investimento das novas bases usa páginas de continuação quando necessário; conteúdo que ultrapasse os limites suportados deve ser reduzido ou reorganizado, nunca enviado com linhas ocultas.
+Os valores, as quantidades e as condições comerciais são os negociados na própria venda. As bases não impõem carga horária, SLA, garantia, preço ou aceite por silêncio. O escopo técnico por item gera suas próprias páginas. Em modelos visuais, as páginas marcadas como texto padrão substituível são trocadas, no mesmo lugar, pelas perguntas e respostas do escopo da proposta, mantendo fontes, cores e etiquetas do modelo; sem respostas, o texto padrão continua aparecendo. A tabela de investimento das novas bases usa páginas de continuação quando necessário; conteúdo que ultrapasse os limites suportados deve ser reduzido ou reorganizado, nunca enviado com linhas ocultas.
 
 Se a identidade do workspace ou o catálogo não carregar, use **Tentar novamente** e aguarde a consulta. Trocar de workspace ou usuário descarta o rascunho local e exige carregar o contexto correto antes de salvar.
 
