@@ -203,7 +203,8 @@ describe("mandatory permission impact gate", () => {
     "-- release marker\nNOTIFY pgrst, 'reload schema';",
     "-- release marker\r\n-- no business data\r\nNOTIFY pgrst, 'reload schema';\r\n",
   ])("inventories a separately typed literal cache release marker: %s", (source) => {
-    const f = fixture(), file = "drizzle/migrations/0001_release.sql";
+    const f = fixture(),
+      file = "drizzle/migrations/0001_release.sql";
     f.write(file, source);
     f.c.files[file] = hash(source);
     f.c.database.push({ file, symbol: "pgrst", sql_surface: "schema_cache_release_marker" });
@@ -222,11 +223,12 @@ describe("mandatory permission impact gate", () => {
     "-- marker\nNOTIFY pgrst, 'reload schema'; -- trailing text",
     "-- NOTIFY pgrst, 'reload schema';",
   ])("rejects any non-literal or extra effect in a cache release marker: %s", (source) => {
-    const f = fixture(), file = "drizzle/migrations/0001_release.sql";
+    const f = fixture(),
+      file = "drizzle/migrations/0001_release.sql";
     f.write(file, source);
     f.c.files[file] = hash(source);
     f.c.database.push({ file, symbol: "pgrst", sql_surface: "schema_cache_release_marker" });
-    expect(f.run().findings.some(x => x.code === "control_definition")).toBe(true);
+    expect(f.run().findings.some((x) => x.code === "control_definition")).toBe(true);
   });
   it("requires the actual channel and a SQL file for the schema-cache surface", () => {
     const f = fixture(),

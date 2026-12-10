@@ -400,7 +400,9 @@ function hasDefinition(root: string, ref: Ref): boolean {
       // statement is accepted. The normal strict notify subtype stays unchanged.
       return (
         ref.symbol === "pgrst" &&
-        /^\s*(?:--[^\r\n]*(?:\r?\n|$)\s*)+[Nn][Oo][Tt][Ii][Ff][Yy]\s+pgrst\s*,\s*'reload schema'\s*;?\s*$/.test(source)
+        /^\s*(?:--[^\r\n]*(?:\r?\n|$)\s*)+[Nn][Oo][Tt][Ii][Ff][Yy]\s+pgrst\s*,\s*'reload schema'\s*;?\s*$/.test(
+          source,
+        )
       );
     }
     if (ref.sql_surface === "schema_cache_notify") {
