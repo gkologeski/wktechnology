@@ -60,3 +60,19 @@ describe("arquétipos de branding", () => {
     ).toBeNull();
   });
 });
+
+it("recognizes saved themes predating task color tokens without rewriting them", () => {
+  for (const archetype of BRAND_ARCHETYPES) {
+    const theme = {
+      ...archetype.theme,
+      light: Object.fromEntries(
+        Object.entries(archetype.theme.light).filter(([key]) => !key.startsWith("project-task-")),
+      ),
+      dark: Object.fromEntries(
+        Object.entries(archetype.theme.dark).filter(([key]) => !key.startsWith("project-task-")),
+      ),
+    };
+    expect(identifyBrandArchetype(archetype.style, theme)).toBe(archetype.id);
+    expect(Object.keys(theme.light).some((k) => k.startsWith("project-task-"))).toBe(false);
+  }
+});

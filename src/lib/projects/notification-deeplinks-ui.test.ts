@@ -22,6 +22,7 @@ const state = vi.hoisted(() => ({
   milestones: vi.fn(),
   time: vi.fn(),
   mutation: vi.fn(),
+  clearSelection: vi.fn(),
 }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-router", () => ({
@@ -61,6 +62,25 @@ vi.mock("@/lib/access-control/use-work-capabilities", () => ({
 vi.mock("@/components/work-action", () => ({
   WorkAction: ({ children }: { children: ReactNode }) => (state.create ? children : null),
   WorkCapabilityScope: ({ children }: { children: ReactNode }) => children,
+}));
+vi.mock("@/hooks/use-module-access", () => ({
+  useModuleAccess: () => ({ canAccessModule: () => false }),
+}));
+vi.mock("@/components/projects/project-party-links", () => ({ ProjectPartyLinks: () => null }));
+vi.mock("@/lib/projects/project-detail.functions", () => ({
+  getProjectOperationalHours: async () => ({ hours: 0, entries: 0, scope: "own" }),
+}));
+vi.mock("@/lib/projects/hours-grid.functions", () => ({
+  readProjectHours: (input: unknown) => state.time(input),
+}));
+vi.mock("@/hooks/use-grid-columns", () => ({
+  useGridColumns: ({ columns, defaults }: any) => ({
+    columns: columns.filter((c: any) => defaults.includes(c.key)),
+    columnKeys: defaults,
+    reorderColumns: () => {},
+    ColumnsButton: () => null,
+    ColumnsEditor: () => null,
+  }),
 }));
 vi.mock("@/lib/audit-session", () => ({
   beginAuditSession: () => "fixture",
@@ -113,7 +133,11 @@ vi.mock("@/components/projects/task-core-fields", () => ({
   },
 }));
 vi.mock("@/components/grid/use-grid-selection", () => ({
-  useGridSelection: () => ({ hasSelection: false, isSelected: () => false, clear: () => {} }),
+  useGridSelection: () => ({
+    hasSelection: false,
+    isSelected: () => false,
+    clear: state.clearSelection,
+  }),
 }));
 vi.mock("@/hooks/use-grid-filters", () => ({
   useGridFilters: (_: unknown, rows: unknown[]) => ({ filtered: rows }),
@@ -131,6 +155,21 @@ vi.mock("@/lib/projects/reference.functions", () => ({
   linkListProject: state.mutation,
 }));
 
+vi.mock("@/lib/project-hierarchy.functions", () => ({ listSpaces: async () => [] }));
+vi.mock("@/components/projects/project-group-access-panel", () => ({
+  ProjectGroupAccessPanel: () => null,
+}));
+vi.mock("@/components/projects/project-lists-section", () => ({ ProjectListsSection: () => null }));
+vi.mock("@/components/projects/project-delivery-content", () => ({
+  ProjectDeliveryContent: () => null,
+}));
+vi.mock("@/components/projects/project-governance-content", () => ({
+  ProjectGovernanceContent: () => null,
+}));
+vi.mock("@/components/projects/project-finance-content", () => ({
+  ProjectFinanceContent: () => null,
+}));
+vi.mock("@/components/projects/task-timer-button", () => ({ TaskTimerButton: () => null }));
 import { Route as TasksRoute } from "@/routes/_authenticated/projects.tasks";
 import { Route as ProjectRoute } from "@/routes/_authenticated/projects.$id";
 type TestRoute = {
@@ -278,14 +317,16 @@ it("rejects malformed task and milestone URL IDs without creating arbitrary sele
     tasks.options.validateSearch({ taskId: "other&redirect=external" }).taskId,
   ).toBeUndefined();
   expect(project.options.validateSearch({ tab: "unknown", milestoneId: "not-a-uuid" })).toEqual({
-    tab: "tasks",
+    tab: "overview",
     milestoneId: undefined,
   });
 });
 it("opens the authorized Marcos tab from its URL and highlights the exact milestone without mutating it", async () => {
   direct(project, projectPath, `/projects/${P}?tab=milestones&milestoneId=${M}`);
   await render(project);
-  expect(host.querySelector('[role="tab"][data-state="active"]')?.textContent).toBe("Marcos");
+  expect(host.querySelector('[role="tab"][data-state="active"]')?.textContent).toBe(
+    "Entrega e marcos",
+  );
   const selected = host.querySelector('tr[aria-current="true"]');
   expect(selected?.textContent).toContain(milestone.name);
   expect(selected?.textContent).toContain("Marco do aviso");
@@ -355,7 +396,7 @@ it("preserves an unsaved milestone dialog through background revalidation while 
       }),
   );
   await act(async () => {
-    void client.refetchQueries({ queryKey: ["project", P, "user", W], exact: true });
+    void client.refetchQueries({ queryKey: ["project", P, "user", W, ""], exact: true });
     await new Promise((resolve) => setTimeout(resolve, 15));
   });
   expect(host.querySelector("[inert][hidden]")).not.toBeNull();
@@ -367,7 +408,7 @@ it("preserves an unsaved milestone dialog through background revalidation while 
   );
   state.project.mockRejectedValueOnce(new Error("Leitura interrompida"));
   await act(async () => {
-    await client.refetchQueries({ queryKey: ["project", P, "user", W], exact: true });
+    await client.refetchQueries({ queryKey: ["project", P, "user", W, ""], exact: true });
   });
   await render(project);
   expect(host.querySelector("[inert][hidden]")).not.toBeNull();
@@ -399,7 +440,22 @@ it("pages the real Timesheet beyond 500 entries and preserves complete DATE labe
   }
   expect(host.textContent).toContain("Página 6");
   expect(host.textContent).toContain("Apontamento 500");
-  expect(state.time).toHaveBeenLastCalledWith({ data: { projectId: P, offset: 500, limit: 101 } });
+  expect(state.time).toHaveBeenLastCalledWith({
+    data: {
+      filters: {
+        projectId: P,
+        from: undefined,
+        to: undefined,
+        search: "",
+        userId: undefined,
+        status: undefined,
+        sort: "entry_date",
+        dir: "desc",
+      },
+      offset: 500,
+      limit: 101,
+    },
+  });
   expect(state.mutation).not.toHaveBeenCalled();
 });
 it("shows a Timesheet read failure as an error instead of an empty history", async () => {

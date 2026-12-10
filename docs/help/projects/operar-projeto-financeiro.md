@@ -8,7 +8,7 @@ route_pattern: /projects/$id/financeiro
 min_permission: techprojects.projects.view.own
 audience: internal
 sort_order: 210
-version: 3
+version: 4
 is_published: true
 ---
 # Consultar medições e rentabilidade do projeto
@@ -50,3 +50,8 @@ As medições são preparadas no contrato. Medido, aprovado, lançado e recebido
 Use **De (competência)**, **Até (competência)** e **Moeda** acima dos dois painéis. Ambos usam o mesmo intervalo de meses completos, inicialmente o mês atual e os dois anteriores. Alterar esses campos atualiza as duas consultas.
 
 Rentabilidade estimada e valores de **Compra, títulos e caixa** representam etapas diferentes. Títulos usam competência; caixa usa a data da baixa; o custo contratado total das compras vinculadas não recebe corte pelo período. Essas bases são indicadas na tela e não devem ser somadas. Falta de cobertura não significa custo zero; custos e compras continuam exigindo suas permissões específicas. Intervalos inválidos são sinalizados, sem gerar valores.
+
+
+## Acesso ao módulo financeiro
+
+A guia **Financeiro**, o atalho e as chamadas financeiras exigem acesso efetivo ao **TechFinance**, incluindo a licença quando configurada, além do acesso ao projeto e das permissões específicas. Ter somente permissão de rentabilidade no TechProjects não libera o módulo financeiro. Membro inativo, outro workspace e negação continuam bloqueando. Essa regra também vale ao abrir a URL diretamente.

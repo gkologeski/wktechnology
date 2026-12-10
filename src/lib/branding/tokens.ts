@@ -271,6 +271,36 @@ export const BRAND_TOKENS: BrandToken[] = [
     dark: "#28b6cf",
   },
 
+  // Cores operacionais; herdam o workspace e podem ser ajustadas no tema do módulo.
+  {
+    key: "project-task-todo",
+    label: "Tarefas — A fazer",
+    group: "status",
+    light: "#64748b",
+    dark: "#94a3b8",
+  },
+  {
+    key: "project-task-doing",
+    label: "Tarefas — Em andamento",
+    group: "status",
+    light: "#2563eb",
+    dark: "#60a5fa",
+  },
+  {
+    key: "project-task-review",
+    label: "Tarefas — Em revisão",
+    group: "status",
+    light: "#b45309",
+    dark: "#fbbf24",
+  },
+  {
+    key: "project-task-done",
+    label: "Tarefas — Concluídas",
+    group: "status",
+    light: "#15803d",
+    dark: "#4ade80",
+  },
+
   // Etapas do funil
   { key: "hs-stage-1", label: "Etapa inicial", group: "stages", light: "#92a7bd", dark: "#74889e" },
   { key: "hs-stage-2", label: "Etapa 2", group: "stages", light: "#32a5d4", dark: "#00a7dd" },

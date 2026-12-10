@@ -5,6 +5,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({ mutation: vi.fn(), allowed: true }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
+vi.mock("@/lib/projects/project-detail.functions", () => ({
+  getTaskStatusReferences: async () => ({ statuses: [] }),
+}));
+vi.mock("@/components/projects/project-reference-picker", () => ({
+  useReferenceIdentity: () => ({ identity: "fixture" }),
+}));
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children }: { children: unknown }) => children,
 }));
@@ -37,6 +43,12 @@ vi.mock("@/lib/project-tasks-advanced.functions", () => ({
   removeDependency: state.mutation,
   updateTaskTags: state.mutation,
 }));
+vi.mock("@/lib/project-hierarchy.functions", () => ({ moveTaskStatus: state.mutation }));
+vi.mock("@/components/projects/task-assignees-field", () => ({ TaskAssigneesField: () => null }));
+vi.mock("@/components/projects/task-subtasks-section", () => ({ TaskSubtasksSection: () => null }));
+vi.mock("@/components/projects/task-comments-section", () => ({ TaskCommentsSection: () => null }));
+vi.mock("@/components/projects/task-hours-section", () => ({ TaskHoursSection: () => null }));
+vi.mock("@/components/projects/task-timer-button", () => ({ TaskTimerButton: () => null }));
 import { TaskDetailsSheet } from "@/components/projects/task-details-sheet";
 const task = {
   id: "cccccccc-1111-4111-8111-111111111111",

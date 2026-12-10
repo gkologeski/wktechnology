@@ -8,7 +8,7 @@ route_pattern:
 min_permission: 
 audience: internal
 sort_order: 260
-version: 3
+version: 4
 is_published: true
 ---
 
@@ -55,3 +55,8 @@ Referências de campos e dependências dependem dos registros disponíveis. Gere
 ## Links da central
 
 Avisos autorizados podem abrir a mesma ficha por `/projects/tasks?taskId=…`. Essa consulta não depende da primeira página ou dos filtros carregados; exige leitura atual da tarefa no workspace ativo. Erro ou perda de acesso esconde o conteúdo anterior. Abrir ou ler o aviso não modifica status, checklist, prazo ou dependências.
+
+
+## Histórico e revalidação de acesso
+
+O seletor preserva o status personalizado. Sem esse vínculo, apresenta o status básico como **(status atual)**, sem gravar correção automática. As opções são carregadas pela autorização da tarefa, sem carregar todas as tarefas da lista. Durante uma nova conferência de acesso, os campos ficam ocultos, bloqueados e não interativos; o rascunho local é preservado. Se a tarefa deixar de estar disponível, a ficha é retirada.

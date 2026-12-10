@@ -1,3 +1,4 @@
+import { useReferenceIdentity } from "./project-reference-picker";
 // Origem do projeto: cliente, contato, negócio(s), contrato, serviço, item de origem, responsável
 // operacional e pendências. Negócios sem acesso aparecem só como "sem acesso", sem nome nem valor.
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
@@ -46,7 +47,8 @@ export function ProjectOriginCard({ projectId }: { projectId: string }) {
   const get = useServerFn(getProjectDeliveryOrigin);
   const setOwner = useServerFn(setProjectOperationalOwner);
   const members = useWorkspaceMembers();
-  const key = ["project-delivery-origin", projectId];
+  const { identity } = useReferenceIdentity();
+  const key = ["project-delivery-origin", projectId, identity];
   const q = useQuery({ queryKey: key, queryFn: () => get({ data: { projectId } }) });
   const m = useMutation({
     mutationFn: (userId: string | null) => setOwner({ data: { projectId, userId } }),
