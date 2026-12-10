@@ -6,7 +6,9 @@ const [dependent = "", base = ""] = Object.entries(PERMISSION_DEPENDENCIES)[0] ?
 
 describe("planScopeSelection", () => {
   it("permite trocar escopo sem dependências", () => {
-    expect(planScopeSelection(new Set(["a.view.own"]), ["a.view.workspace"], ["a.view.own"]).error).toBeNull();
+    expect(
+      planScopeSelection(new Set(["a.view.own"]), ["a.view.workspace"], ["a.view.own"]).error,
+    ).toBeNull();
   });
   it("barra conceder chave dependente sem a base", () => {
     expect(planScopeSelection(new Set(), [dependent], []).error).toMatch(/permissão-base/);

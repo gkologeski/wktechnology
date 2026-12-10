@@ -13,10 +13,12 @@ vi.mock("@tanstack/react-start", () => ({
     const chain = {
       middleware: (m: unknown[]) => ((mw = m), chain),
       inputValidator: (fn: typeof validate) => ((validate = fn), chain),
-      handler: (fn: (input: unknown) => unknown) => async (input: { data?: unknown; context: unknown }) => {
-        for (const m of mw as Array<{ check: () => void }>) m.check();
-        return fn({ ...input, data: validate(input.data) });
-      },
+      handler:
+        (fn: (input: unknown) => unknown) =>
+        async (input: { data?: unknown; context: unknown }) => {
+          for (const m of mw as Array<{ check: () => void }>) m.check();
+          return fn({ ...input, data: validate(input.data) });
+        },
     };
     return chain;
   },

@@ -171,4 +171,10 @@ function MyHoursPageContent() {
   );
 }
 
-export function MyHoursPage() { return <HrScreenAccess resources={["techprojects.time_entries", "techprojects.timesheet"]}><MyHoursPageContent /></HrScreenAccess>; }
+export function MyHoursPage() {
+  return (
+    <HrScreenAccess resources={["techprojects.time_entries", "techprojects.timesheet"]}>
+      <MyHoursPageContent />
+    </HrScreenAccess>
+  );
+}

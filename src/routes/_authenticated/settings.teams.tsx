@@ -903,8 +903,8 @@ function UsersPage() {
                         </SelectContent>
                       </Select>
                       <p className="text-xs text-muted-foreground pt-1">
-                        Define o que o usuário poderá ver e fazer ao aceitar o convite. Para dar
-                        o acesso de um cargo (ex.: Desenvolvedor), use o campo Cargo.
+                        Define o que o usuário poderá ver e fazer ao aceitar o convite. Para dar o
+                        acesso de um cargo (ex.: Desenvolvedor), use o campo Cargo.
                       </p>
                     </div>
                     <fieldset className="space-y-1.5">

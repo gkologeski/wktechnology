@@ -14,8 +14,6 @@ export const LEAD_STATUS_LABELS: Record<string, string> = {
  */
 export function sanitizeLeadStatusFilter(value: unknown): string[] | null {
   if (!Array.isArray(value)) return null;
-  const valid = value.filter(
-    (s): s is string => typeof s === "string" && s in LEAD_STATUS_LABELS,
-  );
+  const valid = value.filter((s): s is string => typeof s === "string" && s in LEAD_STATUS_LABELS);
   return valid.length > 0 ? valid : null;
 }

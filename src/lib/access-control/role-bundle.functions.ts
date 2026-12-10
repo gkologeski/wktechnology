@@ -410,7 +410,14 @@ export const bulkSetRolePermissions = createServerFn({ method: "POST" })
     const workspaceId = await resolveActiveWorkspace(supabase, userId);
     await assertWorkspaceAdmin(supabase, userId, workspaceId);
     await assertDependencies(supabase, workspaceId, data.role_id, data.keys, data.granted);
-    const setId = await applyRoleKeys(supabase, userId, workspaceId, data.role_id, data.keys, data.granted);
+    const setId = await applyRoleKeys(
+      supabase,
+      userId,
+      workspaceId,
+      data.role_id,
+      data.keys,
+      data.granted,
+    );
     return { ok: true, set_id: setId, count: data.keys.length };
   });
 

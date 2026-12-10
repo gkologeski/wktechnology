@@ -51,7 +51,6 @@ import {
   asKeys,
 } from "@/lib/prospecting/permission-keys";
 
-
 const CONTACT_LIFECYCLE_LABELS: Record<string, string> = {
   subscriber: "Assinante",
   lead: "Lead",
