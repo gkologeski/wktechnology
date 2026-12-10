@@ -3858,6 +3858,20 @@
       "when": 1796900611594,
       "tag": "0550_record_merge_permission_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 551,
+      "version": "7",
+      "when": 1796907632144,
+      "tag": "0551_record_merge_private_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 552,
+      "version": "7",
+      "when": 1796907890657,
+      "tag": "0552_record_merge_wrappers_fix",
+      "breakpoints": true
     }
   ]
 }
