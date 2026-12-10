@@ -199,6 +199,37 @@ describe("mandatory permission impact gate", () => {
     f.c.database.push({ file, symbol: "pgrst", sql_surface: "schema_cache_notify" });
     expect(f.run().findings.some((x) => x.code === "control_definition")).toBe(true);
   });
+  it.each([
+    "-- release marker\nNOTIFY pgrst, 'reload schema';",
+    "-- release marker\r\n-- no business data\r\nNOTIFY pgrst, 'reload schema';\r\n",
+  ])("inventories a separately typed literal cache release marker: %s", (source) => {
+    const f = fixture(),
+      file = "drizzle/migrations/0001_release.sql";
+    f.write(file, source);
+    f.c.files[file] = hash(source);
+    f.c.database.push({ file, symbol: "pgrst", sql_surface: "schema_cache_release_marker" });
+    expect(f.run().findings).toEqual([]);
+  });
+  it.each([
+    "-- marker\nNOTIFY other, 'reload schema';",
+    "-- marker\nNOTIFY pgrst, 'private data';",
+    "-- marker\nNOTIFY pgrst, 'reload schema'; GRANT SELECT ON public.records TO PUBLIC;",
+    "-- marker\nNOTIFY pgrst, 'reload schema'; INSERT INTO public.records VALUES (1);",
+    "-- marker\nNOTIFY pgrst, 'reload schema'; NOTIFY pgrst, 'reload schema';",
+    "-- marker\nSELECT pg_notify('pgrst', 'reload schema');",
+    "/* marker */ NOTIFY pgrst, 'reload schema';",
+    "-- marker\nDO $$ BEGIN EXECUTE 'NOTIFY pgrst'; END $$;",
+    "-- marker\rNOTIFY pgrst, 'reload schema';",
+    "-- marker\nNOTIFY pgrst, 'reload schema'; -- trailing text",
+    "-- NOTIFY pgrst, 'reload schema';",
+  ])("rejects any non-literal or extra effect in a cache release marker: %s", (source) => {
+    const f = fixture(),
+      file = "drizzle/migrations/0001_release.sql";
+    f.write(file, source);
+    f.c.files[file] = hash(source);
+    f.c.database.push({ file, symbol: "pgrst", sql_surface: "schema_cache_release_marker" });
+    expect(f.run().findings.some((x) => x.code === "control_definition")).toBe(true);
+  });
   it("requires the actual channel and a SQL file for the schema-cache surface", () => {
     const f = fixture(),
       file = "drizzle/migrations/0001_reload.sql",
