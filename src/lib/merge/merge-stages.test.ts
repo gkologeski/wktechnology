@@ -18,7 +18,7 @@ describe("moveInStages", () => {
     let first = true;
     await moveInStages(async (limit) => {
       limits.push(limit);
-      if (first) return (first = false), { moved: 0, timeout: true, error: null };
+      if (first) return ((first = false), { moved: 0, timeout: true, error: null });
       return { moved: 0, timeout: false, error: null };
     });
     expect(limits).toEqual([STAGE_START, STAGE_START / 2]);
@@ -33,7 +33,11 @@ describe("moveInStages", () => {
 
   it("repassa o erro do servidor", async () => {
     await expect(
-      moveInStages(async () => ({ moved: 0, timeout: false, error: "Sem permissão para mesclar." })),
+      moveInStages(async () => ({
+        moved: 0,
+        timeout: false,
+        error: "Sem permissão para mesclar.",
+      })),
     ).rejects.toThrow("Sem permissão para mesclar.");
   });
 });

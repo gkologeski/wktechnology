@@ -693,21 +693,42 @@ it("joint release bulk moves linked rows and undo preserves their content and un
       select ${MB}::uuid,'original-'||n from generate_series(1,2000) n`;
     await tx`insert into project_merge_fixture_refs(company_id,note) values(${MA},'existing-primary')`;
     await tx`set local role authenticated`;
-    expect((await tx`select record_merge_stage_chunk('companies',${MA},${MB},200) n`)[0].n).toBe(200);
-    expect((await tx`select record_merge_stage_chunk('companies',${MA},${MB},1000) n`)[0].n).toBe(1000);
-    const id = (await tx`select record_merge_apply('companies',${MA},${MB},ARRAY[]::text[]) id`)[0].id;
+    expect((await tx`select record_merge_stage_chunk('companies',${MA},${MB},200) n`)[0].n).toBe(
+      200,
+    );
+    expect((await tx`select record_merge_stage_chunk('companies',${MA},${MB},1000) n`)[0].n).toBe(
+      1000,
+    );
+    const id = (await tx`select record_merge_apply('companies',${MA},${MB},ARRAY[]::text[]) id`)[0]
+      .id;
     await tx`set local role postgres`;
-    expect(Number((await tx`select count(*) n from project_merge_fixture_refs where company_id=${MA}`)[0].n)).toBe(2001);
+    expect(
+      Number(
+        (await tx`select count(*) n from project_merge_fixture_refs where company_id=${MA}`)[0].n,
+      ),
+    ).toBe(2001);
     const log = (await tx`select moved_refs from record_merges where id=${id}`)[0].moved_refs;
     expect(log).toHaveLength(3);
-    expect(log.every((entry: {op: string}) => entry.op === 'bulk_update')).toBe(true);
-    expect(log.reduce((n: number, entry: {keys: unknown[]}) => n+entry.keys.length,0)).toBe(2000);
-    expect(Number((await tx`select count(*) n from merge_private.record_merge_staging`)[0].n)).toBe(0);
+    expect(log.every((entry: { op: string }) => entry.op === "bulk_update")).toBe(true);
+    expect(log.reduce((n: number, entry: { keys: unknown[] }) => n + entry.keys.length, 0)).toBe(
+      2000,
+    );
+    expect(Number((await tx`select count(*) n from merge_private.record_merge_staging`)[0].n)).toBe(
+      0,
+    );
     await tx`set local role authenticated`;
     await tx`select record_merge_undo(${id})`;
     await tx`set local role postgres`;
-    expect(Number((await tx`select count(*) n from project_merge_fixture_refs where company_id=${MB} and note like 'original-%'`)[0].n)).toBe(2000);
-    expect((await tx`select note from project_merge_fixture_refs where company_id=${MA}`)).toEqual([{note:'existing-primary'}]);
+    expect(
+      Number(
+        (
+          await tx`select count(*) n from project_merge_fixture_refs where company_id=${MB} and note like 'original-%'`
+        )[0].n,
+      ),
+    ).toBe(2000);
+    expect(await tx`select note from project_merge_fixture_refs where company_id=${MA}`).toEqual([
+      { note: "existing-primary" },
+    ]);
   }));
 it("joint release can cancel staged rows without merging the companies", () =>
   subject(async (tx) => {
@@ -718,35 +739,66 @@ it("joint release can cancel staged rows without merging the companies", () =>
     expect((await tx`select record_merge_stage_chunk('companies',${MA},${MB},25) n`)[0].n).toBe(25);
     expect((await tx`select record_merge_stage_revert('companies',${MA},${MB}) n`)[0].n).toBe(25);
     await tx`set local role postgres`;
-    expect(Number((await tx`select count(*) n from project_merge_fixture_refs where company_id=${MB}`)[0].n)).toBe(50);
+    expect(
+      Number(
+        (await tx`select count(*) n from project_merge_fixture_refs where company_id=${MB}`)[0].n,
+      ),
+    ).toBe(50);
     expect((await tx`select deleted_at from companies where id=${MB}`)[0].deleted_at).toBeNull();
-    expect(Number((await tx`select count(*) n from merge_private.record_merge_staging`)[0].n)).toBe(0);
+    expect(Number((await tx`select count(*) n from merge_private.record_merge_staging`)[0].n)).toBe(
+      0,
+    );
   }));
 it("joint staged merge denies missing permission", () =>
-  subject(async (tx) => {
-    await mergeFixtureRows(tx);
-    await expect(tx`select record_merge_stage_chunk('companies',${MA},${MB},25)`).rejects.toMatchObject({code:'42501'});
-  },{ missing: "techsales.companies.merge.workspace" }));
+  subject(
+    async (tx) => {
+      await mergeFixtureRows(tx);
+      await expect(
+        tx`select record_merge_stage_chunk('companies',${MA},${MB},25)`,
+      ).rejects.toMatchObject({ code: "42501" });
+    },
+    { missing: "techsales.companies.merge.workspace" },
+  ));
 it("joint staged merge denies explicit deny", () =>
-  subject(async (tx) => {
-    await mergeFixtureRows(tx);
-    await expect(tx`select record_merge_stage_chunk('companies',${MA},${MB},25)`).rejects.toMatchObject({code:'42501'});
-  },{ deny: "techsales.companies.merge.workspace" }));
+  subject(
+    async (tx) => {
+      await mergeFixtureRows(tx);
+      await expect(
+        tx`select record_merge_stage_chunk('companies',${MA},${MB},25)`,
+      ).rejects.toMatchObject({ code: "42501" });
+    },
+    { deny: "techsales.companies.merge.workspace" },
+  ));
 it("joint staged merge denies foreign active workspace", () =>
-  subject(async (tx) => {
-    await mergeFixtureRows(tx);
-    await expect(tx`select record_merge_stage_chunk('companies',${MA},${MB},25)`).rejects.toMatchObject({code:'42501'});
-  },{ foreign: true }));
+  subject(
+    async (tx) => {
+      await mergeFixtureRows(tx);
+      await expect(
+        tx`select record_merge_stage_chunk('companies',${MA},${MB},25)`,
+      ).rejects.toMatchObject({ code: "42501" });
+    },
+    { foreign: true },
+  ));
 it("joint staged merge denies inactive membership", () =>
-  subject(async (tx) => {
-    await mergeFixtureRows(tx);
-    await expect(tx`select record_merge_stage_chunk('companies',${MA},${MB},25)`).rejects.toMatchObject({code:'42501'});
-  },{ inactive: true }));
+  subject(
+    async (tx) => {
+      await mergeFixtureRows(tx);
+      await expect(
+        tx`select record_merge_stage_chunk('companies',${MA},${MB},25)`,
+      ).rejects.toMatchObject({ code: "42501" });
+    },
+    { inactive: true },
+  ));
 it("joint staged merge denies read-only review", () =>
-  subject(async (tx) => {
-    await mergeFixtureRows(tx);
-    await expect(tx`select record_merge_stage_chunk('companies',${MA},${MB},25)`).rejects.toMatchObject({code:'42501'});
-  },{ readOnly: true }));
+  subject(
+    async (tx) => {
+      await mergeFixtureRows(tx);
+      await expect(
+        tx`select record_merge_stage_chunk('companies',${MA},${MB},25)`,
+      ).rejects.toMatchObject({ code: "42501" });
+    },
+    { readOnly: true },
+  ));
 it("joint SQL security denies missing merge permission", () =>
   subject(
     async (tx) => {

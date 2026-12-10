@@ -53,7 +53,9 @@ export function MergeSelectedButton(props: {
         size="sm"
         className="h-7"
         disabled={!enabled}
-        title={enabled ? "Mesclar os 2 selecionados" : "Selecione exatamente 2 registros diferentes"}
+        title={
+          enabled ? "Mesclar os 2 selecionados" : "Selecione exatamente 2 registros diferentes"
+        }
         onClick={() => setOpen(true)}
       >
         <GitMerge className="mr-1 h-3.5 w-3.5" /> Mesclar

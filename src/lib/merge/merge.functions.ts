@@ -236,9 +236,7 @@ const pairSchema = z.object({
 /** Move uma etapa de vínculos numerosos (ex.: milhares de atividades); 0 quando não resta nada. */
 export const stageMergeChunk = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i) =>
-    pairSchema.extend({ limit: z.number().int().min(1).max(1000) }).parse(i),
-  )
+  .inputValidator((i) => pairSchema.extend({ limit: z.number().int().min(1).max(1000) }).parse(i))
   .handler(async ({ data, context }) => {
     if (data.primaryId === data.secondaryId) throw new Error(SAME_RECORD_MESSAGE);
     await assertMergeAllowed(context.supabase, context.userId, data.entity);
