@@ -3942,6 +3942,13 @@
       "when": 1796925688308,
       "tag": "0562_record_merge_staged_chunks",
       "breakpoints": true
+    },
+    {
+      "idx": 563,
+      "version": "7",
+      "when": 1796927053039,
+      "tag": "0563_email_calendar_owner_or_admin",
+      "breakpoints": true
     }
   ]
 }

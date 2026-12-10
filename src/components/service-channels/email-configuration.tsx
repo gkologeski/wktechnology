@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { transportCapabilities } from "@/lib/prospecting/sdr/channel-permissions";
 import { usePermissions } from "@/lib/access-control/use-permissions";
 import { GOOGLE_OAUTH_ORIGIN } from "@/lib/platform-domains";
@@ -121,7 +122,14 @@ export function EmailConfiguration({
     }
   };
 
-  const items = data?.items ?? [];
+  const [scope, setScope] = useState<"mine" | "all">("mine");
+  const isAdmin = data?.is_admin === true;
+  const allItems = data?.items ?? [];
+  // CONTA-PROPRIA: cada pessoa vê a própria conta; o admin pode ver todas.
+  const items =
+    isAdmin && scope === "all"
+      ? allItems
+      : allItems.filter((a) => a.owner_id === data?.current_user_id);
 
   if (!canView) return <p>Sem permissão para visualizar contas de e-mail.</p>;
   return (
@@ -152,7 +160,29 @@ export function EmailConfiguration({
       </Card>
 
       <div className="space-y-2">
-        <h3 className="text-sm font-medium text-muted-foreground">Contas conectadas</h3>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-medium text-muted-foreground">Contas conectadas</h3>
+          {isAdmin && (
+            <div role="group" aria-label="Quais contas mostrar" className="flex gap-1">
+              <Button
+                size="sm"
+                variant={scope === "mine" ? "default" : "outline"}
+                aria-pressed={scope === "mine"}
+                onClick={() => setScope("mine")}
+              >
+                Minhas contas
+              </Button>
+              <Button
+                size="sm"
+                variant={scope === "all" ? "default" : "outline"}
+                aria-pressed={scope === "all"}
+                onClick={() => setScope("all")}
+              >
+                Todas do workspace
+              </Button>
+            </div>
+          )}
+        </div>
         {isLoading ? (
           <p className="text-sm text-muted-foreground">Carregando…</p>
         ) : isError ? (

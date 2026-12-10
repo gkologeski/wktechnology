@@ -1,6 +1,7 @@
 import { assertSalesRecord } from "@/lib/access-control/sales-core.server";
 import { requireSalesPermission } from "@/lib/access-control/sales-permission.middleware";
 import { createServerFn } from "@tanstack/react-start";
+import { assertChannelAccountOwnerOrAdmin } from "@/lib/access-control/channel-account-guard.server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { buildGmailAuthUrl, callbackRedirectUri, signState } from "@/lib/email-oauth.server";
@@ -36,7 +37,13 @@ export const listEmailAccounts = createServerFn({ method: "GET" })
       )
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
-    return { items: data ?? [] };
+    const ws = await resolveActiveWorkspace(context.userId);
+    const { isWorkspaceAdmin } = await import("@/lib/workspace/admin-guard.server");
+    return {
+      items: data ?? [],
+      current_user_id: context.userId,
+      is_admin: await isWorkspaceAdmin(context.userId, ws),
+    };
   });
 
 // Salva a assinatura (HTML) usada ao compor e-mails a partir desta conta.
@@ -49,6 +56,12 @@ export const saveEmailSignature = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     if (data.id) await assertSalesRecord(context.supabase, "email_accounts", data.id, "update");
+    await assertChannelAccountOwnerOrAdmin(
+      context.supabase,
+      "email_accounts",
+      data.id,
+      context.userId,
+    );
 
     const { error } = await context.supabase
       .from("email_accounts")
@@ -66,6 +79,12 @@ export const disconnectEmailAccount = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     if (data.id) await assertSalesRecord(context.supabase, "email_accounts", data.id, "delete");
+    await assertChannelAccountOwnerOrAdmin(
+      context.supabase,
+      "email_accounts",
+      data.id,
+      context.userId,
+    );
 
     const { error } = await context.supabase.from("email_accounts").delete().eq("id", data.id);
     if (error) throw new Error(error.message);

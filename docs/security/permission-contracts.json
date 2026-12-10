@@ -4696,7 +4696,7 @@
         "techsales.email_accounts.delete.own",
         "system.whatsapp_templates.view.workspace"
       ],
-      "rationale": "Existing WhatsApp, Gmail and widget configuration forms are shared by original routes and the new central screen, not duplicated or embedded via iframe. TransportCapabilities gates view and each mutation independently using current effective permissions and active workspace. Existing server handlers and RLS remain unchanged; no channel-management permission grants access to transport credentials. Health reads existing finite metadata endpoints only; it never reads tokens or app secrets and distinguishes unavailable/error states. Legacy WhatsApp live inspection occurs only after an authorized cloud metadata read identifies no matching Meta number. Widgets describe installation readiness, not unverified external connectivity. Gmail OAuth uses the same signed state/callback and trusted origin listener; only its local return path changes. Revisão 21/11/2026: central Meta de modelos no workspace; navegação e ações exigem as novas permissões específicas, preservando gates anteriores e consumidores de envio aprovados. Credenciais privadas e perfis restritos permanecem protegidos.",
+      "rationale": "Existing WhatsApp, Gmail and widget configuration forms are shared by original routes and the new central screen, not duplicated or embedded via iframe. TransportCapabilities gates view and each mutation independently using current effective permissions and active workspace. Existing server handlers and RLS remain unchanged; no channel-management permission grants access to transport credentials. Health reads existing finite metadata endpoints only; it never reads tokens or app secrets and distinguishes unavailable/error states. Legacy WhatsApp live inspection occurs only after an authorized cloud metadata read identifies no matching Meta number. Widgets describe installation readiness, not unverified external connectivity. Gmail OAuth uses the same signed state/callback and trusted origin listener; only its local return path changes. Revisão 21/11/2026: central Meta de modelos no workspace; navegação e ações exigem as novas permissões específicas, preservando gates anteriores e consumidores de envio aprovados. Credenciais privadas e perfis restritos permanecem protegidos. CONTA-PROPRIA: list shows only the caller's own accounts; workspace admins may toggle to all (server/RLS still decide).",
       "controls": [
         {
           "file": "src/lib/access-control/use-permissions.tsx",
@@ -4754,7 +4754,7 @@
       "files": {
         "src/components/service-channels/connection-configuration.tsx": "d6f9c79e99812ed2f16be8f343b472ee3419718460df2f870889686ce36e16a7",
         "src/components/service-channels/whatsapp-configuration.tsx": "5e22986df0536ca45e8e7c4ac4ad45512bccf0fe30aeae9ed7d7640e945eac9b",
-        "src/components/service-channels/email-configuration.tsx": "e6b66f3eae964ca0188509161496f3d503de89de2bdac89b399c8999be614c14",
+        "src/components/service-channels/email-configuration.tsx": "c67834373447cc060f9764e01a22be3255b5f72e99a214a3cd54de77cd8f0ff2",
         "src/components/service-channels/widget-configuration.tsx": "91c4e76deaab8216b997f81200667ab809b657641fb3cdce57c122346581b297",
         "src/components/service-channels/channel-health.tsx": "ac72b26098079215810f52acb866e4836e3fd1b50571495742a9ebf83a9ca57e",
         "src/routes/_authenticated/settings.email.tsx": "891552262648430e13927eb1edb3c91b1a92122d1eecb5e3ecc62aee5b249c90",
@@ -12235,7 +12235,7 @@
         "system.calendars.view.workspace",
         "system.calendars.manage.workspace"
       ],
-      "rationale": "Plano DESLIGA-AGENDA (07/11/2026): listCalendarAccounts and pushActivityToCalendar keep requireSalesPermission system.calendars + assertSalesRecord; push now also refuses another member's calendar unless isWorkspaceAdmin, and refuses disconnected accounts. Google refresh failures for deleted/revoked accounts turn sync_enabled off. Meeting dialog only offers own (or admin: workspace) usable accounts. No new endpoint, grant or key.",
+      "rationale": "Plano DESLIGA-AGENDA (07/11/2026): listCalendarAccounts and pushActivityToCalendar keep requireSalesPermission system.calendars + assertSalesRecord; push now also refuses another member's calendar unless isWorkspaceAdmin, and refuses disconnected accounts. Google refresh failures for deleted/revoked accounts turn sync_enabled off. Meeting dialog only offers own (or admin: workspace) usable accounts. No new endpoint, grant or key. CONTA-PROPRIA: account actions also require owner or active workspace admin via assertChannelAccountOwnerOrAdmin (restrictive RLS in 0563).",
       "controls": [
         {
           "file": "src/lib/access-control/sales-permission.middleware.ts",
@@ -12248,6 +12248,10 @@
         {
           "file": "src/lib/calendar/meeting-account.ts",
           "symbol": "selectableCalendarAccounts"
+        },
+        {
+          "file": "src/lib/access-control/channel-account-guard.server.ts",
+          "symbol": "assertChannelAccountOwnerOrAdmin"
         }
       ],
       "database": [
@@ -12279,7 +12283,7 @@
         }
       },
       "files": {
-        "src/lib/calendar.functions.ts": "086afe367d2540bf555e758904cc84645b529e71476bd6536988fc9511a90bf5",
+        "src/lib/calendar.functions.ts": "90492488a32d165a1fdc0fa062e391a72912b227a2a45cfd5beae77784a93a44",
         "src/lib/meetings.functions.ts": "e5f265b9a765f90af5189563eb3da9cab65c9a7c7e64acb9a07fe06cd1a99fa6",
         "src/components/meetings/meeting-dialog.tsx": "5975886c2de72e469aad6088fdbb7da988255d6e84adbf9138a91a6889d35f15"
       }
@@ -12686,7 +12690,7 @@
         "techsales.proposal_send.manage.workspace",
         "techsales.inbox.email.create.own"
       ],
-      "rationale": "PROPOSTA-EMAIL: UI composes existing gated server functions only. Email goes out through sendGmailEmail (techsales.inbox.email create, sender restricted to the caller's own Gmail account, assertSalesReferences on the deal); the public token through getSalesPublicToken (proposal_share manage); sealing through sendProposal (proposal_send manage). No new endpoint, grant, policy or schema change. listEmailAccounts additionally projects owner_id (same RLS rows) so the dialog offers only the caller's own accounts. Inbox package2: the existing authenticated email action adds a local scoped attempt UUID and coarse email-create visibility. Retry retains its UUID; confirmed email acceptance clears it before the existing independent seal/mark phase. Approval/row/source gates and document permissions are unchanged; this UUID is not authorization or provider acceptance.",
+      "rationale": "PROPOSTA-EMAIL: UI composes existing gated server functions only. Email goes out through sendGmailEmail (techsales.inbox.email create, sender restricted to the caller's own Gmail account, assertSalesReferences on the deal); the public token through getSalesPublicToken (proposal_share manage); sealing through sendProposal (proposal_send manage). No new endpoint, grant, policy or schema change. listEmailAccounts additionally projects owner_id (same RLS rows) so the dialog offers only the caller's own accounts. Inbox package2: the existing authenticated email action adds a local scoped attempt UUID and coarse email-create visibility. Retry retains its UUID; confirmed email acceptance clears it before the existing independent seal/mark phase. Approval/row/source gates and document permissions are unchanged; this UUID is not authorization or provider acceptance. CONTA-PROPRIA: account actions also require owner or active workspace admin via assertChannelAccountOwnerOrAdmin (restrictive RLS in 0563).",
       "controls": [
         {
           "file": "src/lib/access-control/sales-permission.middleware.ts",
@@ -12723,6 +12727,10 @@
         {
           "file": "src/hooks/use-message-send-attempt.ts",
           "symbol": "useEmailSendAttempt"
+        },
+        {
+          "file": "src/lib/access-control/channel-account-guard.server.ts",
+          "symbol": "assertChannelAccountOwnerOrAdmin"
         }
       ],
       "database": [
@@ -12758,7 +12766,7 @@
         }
       },
       "files": {
-        "src/lib/email-accounts.functions.ts": "5c6cb52bb68477a550dda2fe2242883e8b3805c6bab06cd91b107b27e148c877"
+        "src/lib/email-accounts.functions.ts": "bdedb8496fe4aa7253d673bb36a209bb311771e11a3982277ab24791c4dd3430"
       }
     },
     {
@@ -12926,7 +12934,7 @@
       "kind": "presentation",
       "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; 0527 adds type declarations for private service_role-only Clockify backup/force/undo objects; 0528 adds type declarations for private service_role-only Jibble backup/force-return/undo objects; 0529 adds type declarations for reconciliation suggestion alias RPCs (project_link_suggestion_aliases and p_allow_alias on project_link_suggestions_decide); 0531–0534 add type declarations for private service_role-only workspace_member_merge_backup/apply/undo objects and helper workspace_member_merge_row_only; declarations do not grant EXECUTE or bypass RLS. Includes generated project_reference_events row types and the two scoped TechProjects reference RPC signatures from 0536. Regeneration after 0538 adds only project_task_comments declarations and its scoped comment-removal RPC signature; declarations do not grant EXECUTE or bypass RLS. This remains a type-only schema declaration, with no execution, authority or data access. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access. | Regeneration after 0553–0556 (release marker 0558) adds only declarations for project_reference_notes and the project_hours_grid_read, project_finance_*, project_party_links_compatible and project_update_parties signatures; declarations do not grant EXECUTE or bypass RLS.",
       "files": {
-        "src/integrations/supabase/types.ts": "25d2833cb45467874eb88d47b307b9efb83799e8d8836e648c5354729b78ae8b"
+        "src/integrations/supabase/types.ts": "11031e35c24a8dccb4105fea2b04201f20930cebe02dd715873785c3098c1add"
       }
     },
     {
@@ -39218,6 +39226,71 @@
         "boundary": "No module grant, license or role mutation. Workspace licensing intersects current effective keys, retaining existing active-admin semantics. Underlying resources still require their own record/field gates.",
         "revocation": "Inactive membership, changed actor/workspace/permissions or query failure invalidates or closes the configuration; server resource authorization remains authoritative.",
         "review_by": "2027-03-10"
+      }
+    },
+    {
+      "id": "channel-account-owner-or-admin",
+      "kind": "business",
+      "resources": [
+        "techsales.email_accounts",
+        "system.calendars"
+      ],
+      "actions": [
+        "view",
+        "update",
+        "delete",
+        "manage"
+      ],
+      "scopes": [
+        "own",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techsales.email_accounts.view.own",
+        "system.calendars.view.own"
+      ],
+      "rationale": "CONTA-PROPRIA: connected email and calendar accounts are visible/changeable only by their owner or an active workspace admin. Restrictive policies email_owner_or_admin_* / calendar_owner_or_admin_* call channel_account_owner_or_admin (owner = auth.uid() OR active member AND is_workspace_admin) on top of the unchanged sales policies; no role, grant or permission is changed. The server guard reads the row with the caller's client so RLS decides.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/channel-account-guard.server.ts",
+          "symbol": "assertChannelAccountOwnerOrAdmin"
+        },
+        {
+          "file": "src/lib/access-control/enforce.server.ts",
+          "symbol": "getActiveWorkspaceId"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0563_email_calendar_owner_or_admin.sql",
+          "symbol": "channel_account_owner_or_admin"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/access-control/channel-account-guard.test.ts",
+          "name": "channel account permits owner and active workspace admin"
+        },
+        "missing_permission": {
+          "file": "src/lib/access-control/channel-account-guard.test.ts",
+          "name": "channel account rejects colleague without admin key"
+        },
+        "explicit_deny": {
+          "file": "src/lib/access-control/channel-account-guard.test.ts",
+          "name": "channel account rejects explicit deny even with workspace scope"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/access-control/channel-account-guard.test.ts",
+          "name": "channel account rejects admin of a foreign workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/access-control/channel-account-guard.test.ts",
+          "name": "channel account rejects inactive admin membership"
+        }
+      },
+      "files": {
+        "src/lib/access-control/channel-account-guard.server.ts": "271e4296fce1c408762c50cb7f5e342290f2a786bc4641d2e1df6b3b264abf87",
+        "drizzle/migrations/0563_email_calendar_owner_or_admin.sql": "ac5cd960e72e57190a6b50f51c24b506a4f6734ba682fb35de62fbf2d2eca12f"
       }
     }
   ],
