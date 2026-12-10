@@ -38889,7 +38889,7 @@
       "files": {
         "drizzle/migrations/0554_project_finance_module_gate.sql": "4c518cf79ef60b61518af6e926e6abda36e6c90fb838dc8c3cd7976bd61b1617",
         "src/lib/projects/billing.functions.ts": "3facf05945ffab0c26e7bac98f979b0f8a14975ac41c586cc9088e006c2b1d24",
-        "drizzle/migrations/0563_project_finance_calculation_compat.sql": "9682136376f24a46408ee13ff112e4539ddd2929559440ad8bb5e9bee6d73ba2"
+        "drizzle/migrations/0564_project_finance_calculation_compat.sql": "9682136376f24a46408ee13ff112e4539ddd2929559440ad8bb5e9bee6d73ba2"
       },
       "resources": [
         "techprojects.projects",
@@ -38933,7 +38933,7 @@
         "techprojects.rates.manage.workspace",
         "techprojects.rates.view.workspace"
       ],
-      "rationale": "Active-workspace caller identity, effective keys including deny and active membership, plus record RLS and private-project restrictions. UI exposes only scoped operational data. No grants, historical statuses, financial records, original files or automatic sales/purchase associations are changed. All mutations are explicit confirmed links through the canonical boundary; the hours grid only reads/selects/exports. 0561 changes only project_finance_profitability volatility to permit the existing calculation to use transaction-local temporary tables. The original body is checked by exact hash and remains unchanged, SECURITY INVOKER and ACLs remain unchanged, and project visibility plus active workspace/membership, Finance module/effective keys including deny are checked before calculation. No persistent business data is written by the wrapper.",
+      "rationale": "Active-workspace caller identity, effective keys including deny and active membership, plus record RLS and private-project restrictions. UI exposes only scoped operational data. No grants, historical statuses, financial records, original files or automatic sales/purchase associations are changed. All mutations are explicit confirmed links through the canonical boundary; the hours grid only reads/selects/exports. 0564 changes only project_finance_profitability volatility to permit the existing calculation to use transaction-local temporary tables. The original body is checked by exact hash and remains unchanged, SECURITY INVOKER and ACLs remain unchanged, and project visibility plus active workspace/membership, Finance module/effective keys including deny are checked before calculation. No persistent business data is written by the wrapper.",
       "controls": [
         {
           "file": "drizzle/migrations/0554_project_finance_module_gate.sql",
@@ -38974,7 +38974,7 @@
           "symbol": "project_finance_purchase_profitability"
         },
         {
-          "file": "drizzle/migrations/0563_project_finance_calculation_compat.sql",
+          "file": "drizzle/migrations/0564_project_finance_calculation_compat.sql",
           "symbol": "project_finance_profitability"
         }
       ],

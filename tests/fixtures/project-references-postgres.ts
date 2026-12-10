@@ -243,7 +243,7 @@ export async function setupProjectReferencesFixture() {
       RETURN jsonb_build_object('calculated',(SELECT count(*)=1 FROM pg_temp.project_profitability_scratch));
     END $$;`);
   await db.unsafe(
-    readFileSync("drizzle/migrations/0563_project_finance_calculation_compat.sql", "utf8"),
+    readFileSync("drizzle/migrations/0564_project_finance_calculation_compat.sql", "utf8"),
   );
   // An inconsistent historical source is deliberately present before the new migration.
   await db`insert into project_lists(id,workspace_id,created_by) values(${LEGACY_LIST},${W},${U})`;
