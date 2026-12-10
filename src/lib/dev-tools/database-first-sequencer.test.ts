@@ -271,10 +271,10 @@ describe("historical duration shard allocation", () => {
       "provenance",
       "schema_version",
     ]);
-    expect(historicalDurations.provenance.github_run_id).toBe("48589263865");
+    expect(historicalDurations.provenance.github_run_id).toBe("48592865187");
     expect(historicalDurations.provenance.commit).toMatch(/^[a-f0-9]{40}$/);
     expect(historicalDurations.provenance.artifact_sha256).toBe(
-      "6746598ac9d5bcd2da8df27381fc159ff454fcca640c963df2d5d378ca38e758",
+      "c352b09019ba77417da92fad96cd55c42320bcf1a9805b06a3fbb29caf7208a8",
     );
     expect(
       Object.entries(historicalDurations.duration_ms).every(
