@@ -88,9 +88,7 @@ function MergeSuggestionsDialog(props: { entity: MergeEntity; onClose: () => voi
   });
   const pairs = useMemo(
     () =>
-      (q.data?.pairs ?? []).filter(
-        (p) => !done.has(String(p.a.id)) && !done.has(String(p.b.id)),
-      ),
+      (q.data?.pairs ?? []).filter((p) => !done.has(String(p.a.id)) && !done.has(String(p.b.id))),
     [q.data, done],
   );
 
@@ -105,7 +103,8 @@ function MergeSuggestionsDialog(props: { entity: MergeEntity; onClose: () => voi
           setDone((s) => new Set([...s, String(pair.a.id), String(pair.b.id)]));
           setPair(null);
           void qc.invalidateQueries({
-            predicate: (query) => !(query.queryKey[0] === "merge" && query.queryKey[1] === "suggestions"),
+            predicate: (query) =>
+              !(query.queryKey[0] === "merge" && query.queryKey[1] === "suggestions"),
           });
         }}
       />
@@ -151,7 +150,9 @@ function MergeSuggestionsDialog(props: { entity: MergeEntity; onClose: () => voi
                   <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
                     {[p.a, p.b].map((r) => (
                       <div key={String(r.id)} className="min-w-0">
-                        <p className="truncate text-sm font-medium">{mergeRecordTitle(entity, r)}</p>
+                        <p className="truncate text-sm font-medium">
+                          {mergeRecordTitle(entity, r)}
+                        </p>
                         <p className="truncate text-xs text-muted-foreground">
                           {mergeRecordSubtitle(entity, r) || "—"}
                         </p>

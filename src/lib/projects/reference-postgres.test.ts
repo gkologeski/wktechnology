@@ -247,7 +247,8 @@ beforeAll(async () => {
   // Joint-release acceptance: real security wrappers, actual permission resolver,
   // disposable rows only. Platform admin helper is the audited production definition.
   await db.unsafe(`
-    ALTER TABLE companies ADD COLUMN name text,ADD COLUMN deleted_at timestamptz;
+    ALTER TABLE companies ADD COLUMN name text,ADD COLUMN deleted_at timestamptz,ADD COLUMN cnpj text;
+    CREATE UNIQUE INDEX companies_fixture_cnpj_active ON companies(workspace_id,cnpj) WHERE deleted_at IS NULL AND cnpj IS NOT NULL;
     CREATE TABLE view_as_test_records(table_name text,record_id uuid);
     ALTER TABLE access_audit_log ADD COLUMN action text,ADD COLUMN entity_type text,ADD COLUMN entity_id uuid;
     CREATE FUNCTION public.is_workspace_admin(_workspace uuid,_user uuid) RETURNS boolean
@@ -262,6 +263,7 @@ beforeAll(async () => {
     "0551_record_merge_private_schema.sql",
     "0552_record_merge_wrappers_fix.sql",
     "0556_record_merge_active_workspace.sql",
+    "0557_record_merge_archive_secondary_first.sql",
   ])
     await db.unsafe(readFileSync("drizzle/migrations/" + file, "utf8"));
   await db`insert into workspaces(id,created_by) values(${W},${O}),(${B},${O})`;
@@ -882,6 +884,28 @@ it("joint SQL security preserves the allowed merge and undo through invoker wrap
       "Principal fictícia",
     );
     expect((await tx`select deleted_at from companies where id=${MB}`)[0].deleted_at).toBeNull();
+  }));
+it("joint release copies a unique CNPJ after archiving and restores both companies on undo", () =>
+  subject(async (tx) => {
+    await mergeFixtureRows(tx);
+    await tx`set local role postgres`;
+    await tx`update companies set cnpj='11111111000111' where id=${MB}`;
+    await tx`set local role authenticated`;
+    const id = (await tx`select record_merge_apply('companies',${MA},${MB},ARRAY['cnpj']) id`)[0]
+      .id;
+    await tx`set local role postgres`;
+    expect((await tx`select cnpj from companies where id=${MA}`)[0].cnpj).toBe("11111111000111");
+    expect(
+      (await tx`select deleted_at is not null archived from companies where id=${MB}`)[0].archived,
+    ).toBe(true);
+    await tx`set local role authenticated`;
+    await tx`select record_merge_undo(${id})`;
+    await tx`set local role postgres`;
+    expect((await tx`select cnpj from companies where id=${MA}`)[0].cnpj).toBeNull();
+    expect((await tx`select cnpj,deleted_at from companies where id=${MB}`)[0]).toMatchObject({
+      cnpj: "11111111000111",
+      deleted_at: null,
+    });
   }));
 it("joint SQL security denies missing merge permission", () =>
   subject(

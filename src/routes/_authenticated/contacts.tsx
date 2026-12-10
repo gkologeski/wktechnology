@@ -30,7 +30,10 @@ import { buildGridSelect } from "@/lib/grid/dynamic-select";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { BulkActionBar } from "@/components/bulk-action-bar";
-import { MergeDuplicatesButton, MergeSelectedButton } from "@/components/merge/merge-suggestions-dialog";
+import {
+  MergeDuplicatesButton,
+  MergeSelectedButton,
+} from "@/components/merge/merge-suggestions-dialog";
 import { ExportMenuButton } from "@/components/export-menu-button";
 import { exportRows, type ExportFormat } from "@/lib/export/export-rows";
 import { Input } from "@/components/ui/input";

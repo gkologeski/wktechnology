@@ -32,7 +32,10 @@ function domainOf(row: Record<string, unknown>): string {
 }
 
 /** Chaves de duplicidade por cadastro: [rótulo do motivo, valor normalizado]. */
-export function duplicateKeys(entity: MergeEntity, row: Record<string, unknown>): Array<[string, string]> {
+export function duplicateKeys(
+  entity: MergeEntity,
+  row: Record<string, unknown>,
+): Array<[string, string]> {
   const keys: Array<[string, string]> = [];
   const name = normalizeName(mergeRecordTitle(entity, row));
   if (entity === "companies") {
