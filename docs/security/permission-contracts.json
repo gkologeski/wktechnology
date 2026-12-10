@@ -37158,7 +37158,7 @@
       "kind": "presentation",
       "rationale": "Pure display labels and headline helper for deal delivery status and skip reasons (adds auto_creation_retired label); no database access, network call, mutation, or authorization logic.",
       "files": {
-        "src/lib/projects/deal-delivery-labels.ts": "497109bfd8d48621314bd03078b515fb0c5796b46b54b614beebe41dbc26be16"
+        "src/lib/projects/deal-delivery-labels.ts": "d635d6d2d535e94d2f0ed68dc7950ae5bfbba872e19fabdf1a52d2a09c1e5174"
       }
     },
     {
@@ -39022,7 +39022,7 @@
         "drizzle/migrations/0555_project_parties_links.sql": "04ab5d4a455596d30087bc69de551cec3edef58bdcd4495f8e29967bc9ee9e34",
         "src/lib/projects/party-links.functions.ts": "7667deb2e83df2182902c9d3fb7dd87498344417a7d67eb12776719d51e3702c",
         "src/components/projects/project-party-links.tsx": "e451ad4e216f060a839a7ff42fd307c6ddf96851e4d2d751e4a7d96f3599fe33",
-        "src/components/projects/project-origin-card.tsx": "67d6f43b3a4c0f47a216a08cfa5310a72fbc5f2de6812d17744568a75607a6b1"
+        "src/components/projects/project-origin-card.tsx": "20788e9a85375f4e3bce1633e2f7a7172aacdbf38c690fad91971963b58d2765"
       },
       "resources": [
         "techprojects.projects",
@@ -39302,6 +39302,84 @@
       "files": {
         "src/lib/access-control/channel-account-guard.server.ts": "271e4296fce1c408762c50cb7f5e342290f2a786bc4641d2e1df6b3b264abf87",
         "drizzle/migrations/0563_email_calendar_owner_or_admin.sql": "ac5cd960e72e57190a6b50f51c24b506a4f6734ba682fb35de62fbf2d2eca12f"
+      }
+    },
+    {
+      "id": "techprojects-origin-hours-scope-20261210",
+      "kind": "business",
+      "files": {
+        "drizzle/migrations/0566_project_origin_hours_redaction.sql": "b052afce5222961076d089bf3b18a03db9a3dfbed333205f881416963f077b1d"
+      },
+      "resources": [
+        "techprojects.projects",
+        "techprojects.time_entries"
+      ],
+      "actions": [
+        "view"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techprojects.projects.view.own",
+        "techprojects.projects.view.team",
+        "techprojects.projects.view.workspace",
+        "techprojects.time_entries.view.own",
+        "techprojects.time_entries.view.team",
+        "techprojects.time_entries.view.workspace"
+      ],
+      "rationale": "The legacy SECURITY DEFINER origin RPC no longer reads project_time_entries and its compatibility logged_seconds is always null. A strict old-body hash precondition preserves the audited context, function identity and ACL. No data, grants, write policies or restrictive policies change. Origin UI reads the same SECURITY INVOKER operational RPC and user/workspace/effective-key query identity as Overview, with no legacy fallback. Caller RLS, active workspace and membership, explicit deny, project visibility and every restrictive hours policy remain authoritative. Missing/failed authorization is never zero; imported locked rows and exact seconds remain unchanged. CRM context branches are unrelated to hours and unchanged. Real PostgreSQL tests exercise the actual old and new origin body and the production operational/resolver/RLS bodies; fixture CRM links are absent and the unrelated CRM visibility stub is fail-closed.",
+      "controls": [
+        {
+          "file": "src/components/projects/project-origin-card.tsx",
+          "symbol": "ProjectOriginCard"
+        },
+        {
+          "file": "src/lib/projects/project-detail.functions.ts",
+          "symbol": "getProjectOperationalHours"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "workRpc"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0566_project_origin_hours_redaction.sql",
+          "symbol": "project_delivery_origin"
+        },
+        {
+          "file": "drizzle/migrations/0553_project_operational_hours.sql",
+          "symbol": "project_operational_hours"
+        },
+        {
+          "file": "drizzle/migrations/0559_project_hours_rls_pagination.sql",
+          "symbol": "work_time_view"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/projects/origin-hours-postgres.test.ts",
+          "name": "origin hours SQL allowed reads keep metadata but never carry a privileged hours total"
+        },
+        "missing_permission": {
+          "file": "src/lib/projects/origin-hours-postgres.test.ts",
+          "name": "origin hours SQL missing permission never exposes the legacy total"
+        },
+        "explicit_deny": {
+          "file": "src/lib/projects/origin-hours-postgres.test.ts",
+          "name": "origin hours SQL explicit deny wins over a permission set"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/projects/origin-hours-postgres.test.ts",
+          "name": "origin hours SQL foreign active workspace denies the operational total"
+        },
+        "inactive_member": {
+          "file": "src/lib/projects/origin-hours-postgres.test.ts",
+          "name": "origin hours SQL inactive member denies the operational total"
+        }
       }
     }
   ],

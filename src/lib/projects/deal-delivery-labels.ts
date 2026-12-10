@@ -236,7 +236,8 @@ export type ProjectOrigin = {
     | { visible: false; link: string }
   >;
   reviews: Array<{ id: string; kind: string; created_at: string }>;
-  logged_seconds: number;
+  /** Redacted legacy field. Read operational hours through the caller-scoped RPC. */
+  logged_seconds: null;
   pending: DeliveryPendingCode[];
   can: { edit: boolean };
 };
