@@ -790,7 +790,15 @@ export const consumeInvite = createServerFn({ method: "POST" })
         email_confirm: true,
         user_metadata: { full_name: data.full_name, phone: data.phone },
       });
-      if (cErr || !created.user) throw new Error(cErr?.message ?? "Falha ao criar usuário.");
+      if (cErr || !created.user) {
+        const raw = (cErr?.message ?? "").trim();
+        console.error("[consumeInvite] createUser failed", { status: cErr?.status, code: cErr?.code });
+        throw new Error(
+          raw && raw !== "{}"
+            ? raw
+            : "Não foi possível criar sua conta agora. Tente novamente ou peça ao administrador para revisar o convite.",
+        );
+      }
       userId = created.user.id;
     } else {
       // O token do convite fica com quem convidou, então ele NÃO prova o controle

@@ -11022,6 +11022,10 @@
         {
           "file": "drizzle/migrations/0545_workspace_invite_job_roles_audit_fix.sql",
           "symbol": "workspace_invite_apply_job_roles"
+        },
+        {
+          "file": "drizzle/migrations/0547_invite_confirm_skip_governed.sql",
+          "symbol": "consume_workspace_invites_on_confirm"
         }
       ],
       "tests": {
@@ -11052,7 +11056,7 @@
         "src/components/workflows/builder/step-forms/hiring-forms.tsx": "3609246e0df6303db1051562d2609514236297d41b8a4c52b48e80764f0f9783",
         "src/lib/people/allocations.functions.ts": "462fc4923d9722430e112cd51965545af07896ee2bed5f14632051cf221c5053",
         "src/lib/workflows/engine/actions-hiring.server.ts": "8f688c012bae973d19f27c9b8ffea768d4df9c535ceace50669ec66b0109055c",
-        "src/lib/workspace-invites.functions.ts": "408116ad09d70b0d8ef4b626113602180394d0f56c61f8ccf1a873392d7383ce",
+        "src/lib/workspace-invites.functions.ts": "1fe8dde7b621021c7e9e4a0cdf8e9c54826e39d6bb0a93f18e2ef5b123509112",
         "src/routes/_authenticated/people.$id.tsx": "7fec61238a38eac97337c9afc6d3b18aa3c4730bf2715ed7cda9652de905b691",
         "src/routes/_authenticated/settings.permissions.tsx": "a0950fe8296a5573020ae903b29b3db04c115de817a5635b71e154a024fd3b68",
         "src/routes/accept-invite.$token.tsx": "d81930c12fe257571c584fd418a5a446531cb8646654a58044cef937b93a96ef",
@@ -11068,7 +11072,8 @@
         "drizzle/migrations/0314_hiring_invite_reissue_boundary.sql": "5a7d7e936cfdc6710c8430c090a8d551954565f7280ed29419a6b32bd8b360c0",
         "drizzle/migrations/0315_hiring_role_restrictions.sql": "3ecb4dde8ce59a3d34da0edf985df2897d876a1475b84de683c16ece28baafbe",
         "drizzle/migrations/0544_workspace_invite_job_roles.sql": "43d58e5bdf2de9eca03157d59510f24eb201a4c5a2772f31697b19304d83baa8",
-        "drizzle/migrations/0545_workspace_invite_job_roles_audit_fix.sql": "4316b2d7a0f7ee37399e16199ae421c3dc33afd1a5824032753e366d96d39c7e"
+        "drizzle/migrations/0545_workspace_invite_job_roles_audit_fix.sql": "4316b2d7a0f7ee37399e16199ae421c3dc33afd1a5824032753e366d96d39c7e",
+        "drizzle/migrations/0547_invite_confirm_skip_governed.sql": "76e76c2330d4bea75a4bf11d2617cb7fc2d7c4524fb07a0afb45180fb659cdc5"
       }
     },
     {
