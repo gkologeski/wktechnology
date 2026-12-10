@@ -11064,7 +11064,7 @@
         "src/components/workflows/builder/step-forms/hiring-forms.tsx": "3609246e0df6303db1051562d2609514236297d41b8a4c52b48e80764f0f9783",
         "src/lib/people/allocations.functions.ts": "462fc4923d9722430e112cd51965545af07896ee2bed5f14632051cf221c5053",
         "src/lib/workflows/engine/actions-hiring.server.ts": "8f688c012bae973d19f27c9b8ffea768d4df9c535ceace50669ec66b0109055c",
-        "src/lib/workspace-invites.functions.ts": "1fe8dde7b621021c7e9e4a0cdf8e9c54826e39d6bb0a93f18e2ef5b123509112",
+        "src/lib/workspace-invites.functions.ts": "87d5d81cfa619c9fa188a673b98f6292a38ec012ab06a2e5639672c3ac137cec",
         "src/routes/_authenticated/people.$id.tsx": "7fec61238a38eac97337c9afc6d3b18aa3c4730bf2715ed7cda9652de905b691",
         "src/routes/_authenticated/settings.permissions.tsx": "a0950fe8296a5573020ae903b29b3db04c115de817a5635b71e154a024fd3b68",
         "src/routes/accept-invite.$token.tsx": "d81930c12fe257571c584fd418a5a446531cb8646654a58044cef937b93a96ef",
@@ -12926,7 +12926,7 @@
       "kind": "presentation",
       "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; 0527 adds type declarations for private service_role-only Clockify backup/force/undo objects; 0528 adds type declarations for private service_role-only Jibble backup/force-return/undo objects; 0529 adds type declarations for reconciliation suggestion alias RPCs (project_link_suggestion_aliases and p_allow_alias on project_link_suggestions_decide); 0531–0534 add type declarations for private service_role-only workspace_member_merge_backup/apply/undo objects and helper workspace_member_merge_row_only; declarations do not grant EXECUTE or bypass RLS. Includes generated project_reference_events row types and the two scoped TechProjects reference RPC signatures from 0536. Regeneration after 0538 adds only project_task_comments declarations and its scoped comment-removal RPC signature; declarations do not grant EXECUTE or bypass RLS. This remains a type-only schema declaration, with no execution, authority or data access. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access.",
       "files": {
-        "src/integrations/supabase/types.ts": "ccc13bd2319846dc0d41816f58403bf65974e34a3a29586a11dcf3aee493452f"
+        "src/integrations/supabase/types.ts": "9883a08b9ff07517eb6e2dfdab269df3a19caf00910795e1aa2a75c97e010bf1"
       }
     },
     {
@@ -38601,7 +38601,7 @@
         "techsales.leads.merge.workspace",
         "techsales.deals.merge.workspace"
       ],
-      "rationale": "Merge is authorized in the database: record_merge_authorize requires an authenticated caller outside read-only view, active membership in the records' workspace and either workspace admin or the effective (deny-aware) techsales.<entity>.merge.workspace key; record_merge_apply/preview/undo are SECURITY DEFINER, reject cross-workspace pairs, test-vs-real records, won-vs-lost deals and deals with signed contracts, and log to record_merges + access_audit_log. New keys are catalogued and granted to no role. Server functions use requireSupabaseAuth and the user client; reads use RLS. MergeRecordButton hides itself when record_merge_can is false (UI only; the database is authoritative).",
+      "rationale": "Merge is authorized in the database: record_merge_authorize requires an authenticated caller outside read-only view, active membership in the records' workspace and either workspace admin or the effective (deny-aware) techsales.<entity>.merge.workspace key; record_merge_apply/preview/undo are SECURITY DEFINER, reject cross-workspace pairs, test-vs-real records, won-vs-lost deals and deals with signed contracts, and log to record_merges + access_audit_log. New keys are catalogued and granted to no role. Server functions use requireSupabaseAuth and the user client; reads use RLS. MergeRecordButton hides itself when record_merge_can is false (UI only; the database is authoritative). Migration 0550 only inserts catalogue keys: its immutable file hash is reviewed above, while executable authorization is record_merge_authorize in 0549; an INSERT is not a control definition.",
       "controls": [
         {
           "file": "src/integrations/supabase/auth-middleware.ts",
@@ -38643,7 +38643,8 @@
         },
         {
           "file": "drizzle/migrations/0550_record_merge_permission_keys.sql",
-          "symbol": "permissions"
+          "symbol": "public.permissions",
+          "sql_surface": "permission_catalog_seed"
         }
       ],
       "tests": {

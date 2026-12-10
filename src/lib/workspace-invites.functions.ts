@@ -792,7 +792,10 @@ export const consumeInvite = createServerFn({ method: "POST" })
       });
       if (cErr || !created.user) {
         const raw = (cErr?.message ?? "").trim();
-        console.error("[consumeInvite] createUser failed", { status: cErr?.status, code: cErr?.code });
+        console.error("[consumeInvite] createUser failed", {
+          status: cErr?.status,
+          code: cErr?.code,
+        });
         throw new Error(
           raw && raw !== "{}"
             ? raw

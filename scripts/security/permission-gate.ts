@@ -12,7 +12,12 @@ export type Snapshot = { schema_version: 1; source_commit: string; files: Record
 type Ref = {
   file: string;
   symbol: string;
-  sql_surface?: "function_acl" | "schema_acl" | "trigger_drop" | "schema_cache_notify";
+  sql_surface?:
+    | "function_acl"
+    | "schema_acl"
+    | "trigger_drop"
+    | "schema_cache_notify"
+    | "permission_catalog_seed";
 };
 type Evidence = { file: string; name: string };
 export type Contract = {
@@ -395,6 +400,23 @@ function hasDefinition(root: string, ref: Ref): boolean {
       return (
         ref.symbol === "pgrst" &&
         /^\s*[Nn][Oo][Tt][Ii][Ff][Yy]\s+pgrst\s*,\s*'reload schema'\s*;?\s*$/.test(source)
+      );
+    }
+    if (ref.sql_surface === "permission_catalog_seed") {
+      // Catalogue metadata only, never grants or runtime authorization. Strictly
+      // one literal INSERT with the canonical columns and idempotent conflict rule.
+      const literal = "'(?:[^']|'')*'";
+      const row = `\\(${Array(7).fill(literal).join("\\s*,\\s*")}\\s*,\\s*(?:true|false)\\s*\\)`;
+      return (
+        ref.symbol === "public.permissions" &&
+        new RegExp(
+          "^\\s*INSERT\\s+INTO\\s+public\\.permissions\\s*\\(key\\s*,\\s*module\\s*,\\s*resource\\s*,\\s*action\\s*,\\s*scope\\s*,\\s*label_pt\\s*,\\s*description\\s*,\\s*is_system\\s*\\)\\s+VALUES\\s*" +
+            row +
+            "(?:\\s*,\\s*" +
+            row +
+            ")*\\s+ON\\s+CONFLICT\\s*\\(key\\)\\s+DO\\s+NOTHING\\s*;\\s*$",
+          "i",
+        ).test(source)
       );
     }
     const clean = sqlDeclarations(source);

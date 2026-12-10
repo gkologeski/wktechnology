@@ -1055,3 +1055,38 @@ describe("syntax memo reuse and retention limits", () => {
     expect(parserCalls.count).toBe(2);
   });
 });
+
+describe("permission catalogue seed inventory", () => {
+  const seed =
+    "INSERT INTO public.permissions(key, module, resource, action, scope, label_pt, description, is_system) VALUES ('demo.records.view.workspace','demo','records','view','workspace','Consultar','Descrição com ''aspas'' e ; texto',true) ON CONFLICT (key) DO NOTHING;";
+  function check(source: string, asControl = false) {
+    const f = fixture(),
+      file = "drizzle/migrations/0001_catalogue.sql";
+    f.write(file, source);
+    f.c.files[file] = hash(source);
+    const ref = {
+      file,
+      symbol: "public.permissions",
+      sql_surface: "permission_catalog_seed" as const,
+    };
+    f.c.database.push(ref);
+    if (asControl) f.c.controls.push(ref);
+    return f.run().findings;
+  }
+  it("inventories a literal idempotent catalogue insert without replacing runtime guards", () => {
+    expect(check(seed)).toEqual([]);
+  });
+  it.each([
+    seed + " GRANT ALL ON permissions TO authenticated;",
+    seed.replace("DO NOTHING", "DO UPDATE SET is_system=true"),
+    seed.replace("true)", "current_user IS NOT NULL)"),
+    "-- " + seed,
+    "DO $$ BEGIN " + seed + " END $$;",
+    seed.replace("public.permissions", "public.job_role_permission_overrides"),
+  ])("rejects nonliteral or additional database commands: %s", (source) => {
+    expect(check(source).some((f) => f.code === "control_definition")).toBe(true);
+  });
+  it("never accepts a catalogue seed as a runtime authorization control", () => {
+    expect(check(seed, true).some((f) => f.code === "control_definition")).toBe(true);
+  });
+});
