@@ -8,7 +8,7 @@ route_pattern: /projects/$id
 min_permission: techprojects.projects.view.own
 audience: internal
 sort_order: 10
-version: 12
+version: 13
 is_published: true
 ---
 
@@ -124,3 +124,7 @@ A guia **Vínculos** separa origem do cliente e compras de prestadoras. Com capa
 **Completar vínculos** permite escolher contrato principal e serviço de origem ainda ausentes. Um contrato de venda exige o papel WK fornecedora; compra exige WK contratante. **Vincular negócio** aparece para projetos de venda com empresa definida e utiliza a ação canônica de entrega. O vínculo de compras de prestadoras para a entrega do cliente permanece em **Rateio de compras**. Nenhuma ação copia preços, quantidades, horas ou prazos entre cliente e prestadora, nem gera assinatura ou financeiro.
 
 A guia **Financeiro** e o atalho correspondente exigem acesso ao TechFinance além das permissões de rentabilidade/medições e do projeto. Abrir o endereço diretamente não dispensa essas verificações.
+
+## Projetos com muitos apontamentos
+
+A visão geral soma todo o histórico permitido, sem o limite de linhas de uma página. O grid de Horas carrega páginas ordenadas de 100 registros; o período, a busca e a situação são aplicados à consulta. A quantidade de registros não amplia o seu acesso: colaboradores continuam vendo o escopo próprio, e gestores apenas os escopos concedidos pelo workspace.

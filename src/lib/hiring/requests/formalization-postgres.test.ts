@@ -1,3 +1,4 @@
+import { disposablePostgresStorageArgs } from "../../../../tests/fixtures/disposable-postgres-storage";
 import { beforeAll, afterAll, it, expect } from "vitest";
 import postgres from "postgres";
 import { execFileSync } from "node:child_process";
@@ -115,6 +116,7 @@ beforeAll(async () => {
       "run",
       "-d",
       "--rm",
+      ...disposablePostgresStorageArgs,
       "--name",
       container,
       "--env-file",

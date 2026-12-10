@@ -199,10 +199,10 @@ describe("historical duration shard allocation", () => {
     );
     expect(Math.max(...loads) - Math.min(...loads)).toBeLessThanOrEqual(1500);
   });
-  it("balances the genuine 734-module measurement without turning it into a test inventory", () => {
+  it("balances the genuine 842-module measurement without turning it into a test inventory", () => {
     const weights = historicalDurations.duration_ms;
     const files = Object.keys(weights).map((file) => specification(`/workspace/${file}`));
-    expect(files).toHaveLength(734);
+    expect(files).toHaveLength(842);
     const bins = partitionSuites(files, "/workspace", 4);
     const loads = bins.map((bin) =>
       bin.reduce(
@@ -212,7 +212,7 @@ describe("historical duration shard allocation", () => {
     );
     expect(Math.max(...loads) - Math.min(...loads)).toBeLessThanOrEqual(1000);
     const newFile = specification("/workspace/src/future-feature.test.ts");
-    expect(partitionSuites([...files, newFile], "/workspace", 4).flat()).toHaveLength(735);
+    expect(partitionSuites([...files, newFile], "/workspace", 4).flat()).toHaveLength(843);
     expect(partitionSuites([...files, newFile], "/workspace", 4).flat()).toContain(newFile);
   });
   it("uses stable conservative costs for new modules and ignores unusable timing values", () => {
@@ -271,10 +271,10 @@ describe("historical duration shard allocation", () => {
       "provenance",
       "schema_version",
     ]);
-    expect(historicalDurations.provenance.github_run_id).toBe("46300735964");
+    expect(historicalDurations.provenance.github_run_id).toBe("48592865187");
     expect(historicalDurations.provenance.commit).toMatch(/^[a-f0-9]{40}$/);
     expect(historicalDurations.provenance.artifact_sha256).toBe(
-      "6014c24da833a3e17f9664b7e42fe9e7dc39a78e4753e4f9de3aba2a74130e3d",
+      "c352b09019ba77417da92fad96cd55c42320bcf1a9805b06a3fbb29caf7208a8",
     );
     expect(
       Object.entries(historicalDurations.duration_ms).every(

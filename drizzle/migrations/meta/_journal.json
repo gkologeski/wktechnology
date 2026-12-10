@@ -3914,6 +3914,13 @@
       "when": 1796912216235,
       "tag": "0558_release_marker_0553_0556",
       "breakpoints": true
+    },
+    {
+      "idx": 559,
+      "version": "7",
+      "when": 1796914423114,
+      "tag": "0559_project_hours_rls_pagination",
+      "breakpoints": true
     }
   ]
 }

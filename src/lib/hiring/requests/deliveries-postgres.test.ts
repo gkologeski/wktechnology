@@ -1,3 +1,4 @@
+import { disposablePostgresStorageArgs } from "../../../../tests/fixtures/disposable-postgres-storage";
 import {
   captureDisposableHiringSnapshot,
   restoreDisposableHiringSnapshot,
@@ -123,6 +124,7 @@ beforeAll(async () => {
       "run",
       "-d",
       "--rm",
+      ...disposablePostgresStorageArgs,
       "--name",
       container,
       "--env-file",
