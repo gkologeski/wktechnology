@@ -322,6 +322,68 @@ it("project detail SQL manager sees led members only with team scope", () =>
     },
     { missing: HOURS },
   ));
+it("project finance wrapper permits temporary calculation without permanent writes", () =>
+  subject(async (tx) => {
+    const before = (await tx`select count(*) total from projects`)[0].total;
+    const result =
+      await tx`select project_finance_profitability(${P},'2026-10-01','2026-12-31','BRL') result`;
+    expect(result[0].result).toEqual({ calculated: true });
+    expect(
+      (
+        await tx`select relpersistence from pg_class where oid=to_regclass('pg_temp.project_profitability_scratch')`
+      )[0].relpersistence,
+    ).toBe("t");
+    expect(
+      (
+        await tx`select prosecdef,provolatile from pg_proc where oid='project_finance_profitability(uuid,date,date,text)'::regprocedure`
+      )[0],
+    ).toEqual({ prosecdef: false, provolatile: "v" });
+    expect((await tx`select count(*) total from projects`)[0].total).toBe(before);
+  }));
+it("project finance wrapper denies temporary calculation without Finance", () =>
+  subject(
+    async (tx) => {
+      await expect(
+        tx`select project_finance_profitability(${P},'2026-10-01','2026-12-31','BRL')`,
+      ).rejects.toMatchObject({ code: "42501" });
+    },
+    { missing: FINANCE },
+  ));
+it("project finance wrapper denies temporary calculation with explicit deny", () =>
+  subject(
+    async (tx) => {
+      await expect(
+        tx`select project_finance_profitability(${P},'2026-10-01','2026-12-31','BRL')`,
+      ).rejects.toMatchObject({ code: "42501" });
+    },
+    { deny: FINANCE },
+  ));
+it("project finance wrapper denies temporary calculation in a foreign workspace", () =>
+  subject(
+    async (tx) => {
+      await expect(
+        tx`select project_finance_profitability(${P},'2026-10-01','2026-12-31','BRL')`,
+      ).rejects.toMatchObject({ code: "42501" });
+    },
+    { foreign: true },
+  ));
+it("project finance wrapper denies temporary calculation for an inactive member", () =>
+  subject(
+    async (tx) => {
+      await expect(
+        tx`select project_finance_profitability(${P},'2026-10-01','2026-12-31','BRL')`,
+      ).rejects.toMatchObject({ code: "42501" });
+    },
+    { inactive: true },
+  ));
+it("legacy profitability scratch work is rejected by a read-only transaction", async () => {
+  await expect(
+    db.begin(async (tx) => {
+      await tx`set transaction read only`;
+      await tx`select project_profitability(${W},${P},null,'2026-10-01','2026-12-31','BRL')`;
+    }),
+  ).rejects.toMatchObject({ code: "25006" });
+});
 it("project finance SQL allows licensed effective finance access", () =>
   subject(async (tx) => {
     expect((await tx`select project_finance_authorize(${W})`).length).toBe(1);
@@ -623,6 +685,120 @@ it("joint release copies a unique CNPJ after archiving and restores both compani
       deleted_at: null,
     });
   }));
+it("joint release bulk moves linked rows and undo preserves their content and unrelated links", () =>
+  subject(async (tx) => {
+    await mergeFixtureRows(tx);
+    await tx`set local role postgres`;
+    await tx`insert into project_merge_fixture_refs(company_id,note)
+      select ${MB}::uuid,'original-'||n from generate_series(1,2000) n`;
+    await tx`insert into project_merge_fixture_refs(company_id,note) values(${MA},'existing-primary')`;
+    await tx`set local role authenticated`;
+    expect((await tx`select record_merge_stage_chunk('companies',${MA},${MB},200) n`)[0].n).toBe(
+      200,
+    );
+    expect((await tx`select record_merge_stage_chunk('companies',${MA},${MB},1000) n`)[0].n).toBe(
+      1000,
+    );
+    const id = (await tx`select record_merge_apply('companies',${MA},${MB},ARRAY[]::text[]) id`)[0]
+      .id;
+    await tx`set local role postgres`;
+    expect(
+      Number(
+        (await tx`select count(*) n from project_merge_fixture_refs where company_id=${MA}`)[0].n,
+      ),
+    ).toBe(2001);
+    const log = (await tx`select moved_refs from record_merges where id=${id}`)[0].moved_refs;
+    expect(log).toHaveLength(3);
+    expect(log.every((entry: { op: string }) => entry.op === "bulk_update")).toBe(true);
+    expect(log.reduce((n: number, entry: { keys: unknown[] }) => n + entry.keys.length, 0)).toBe(
+      2000,
+    );
+    expect(Number((await tx`select count(*) n from merge_private.record_merge_staging`)[0].n)).toBe(
+      0,
+    );
+    await tx`set local role authenticated`;
+    await tx`select record_merge_undo(${id})`;
+    await tx`set local role postgres`;
+    expect(
+      Number(
+        (
+          await tx`select count(*) n from project_merge_fixture_refs where company_id=${MB} and note like 'original-%'`
+        )[0].n,
+      ),
+    ).toBe(2000);
+    expect(await tx`select note from project_merge_fixture_refs where company_id=${MA}`).toEqual([
+      { note: "existing-primary" },
+    ]);
+  }));
+it("joint release can cancel staged rows without merging the companies", () =>
+  subject(async (tx) => {
+    await mergeFixtureRows(tx);
+    await tx`set local role postgres`;
+    await tx`insert into project_merge_fixture_refs(company_id,note) select ${MB}::uuid,'cancel-'||n from generate_series(1,50) n`;
+    await tx`set local role authenticated`;
+    expect((await tx`select record_merge_stage_chunk('companies',${MA},${MB},25) n`)[0].n).toBe(25);
+    expect((await tx`select record_merge_stage_revert('companies',${MA},${MB}) n`)[0].n).toBe(25);
+    await tx`set local role postgres`;
+    expect(
+      Number(
+        (await tx`select count(*) n from project_merge_fixture_refs where company_id=${MB}`)[0].n,
+      ),
+    ).toBe(50);
+    expect((await tx`select deleted_at from companies where id=${MB}`)[0].deleted_at).toBeNull();
+    expect(Number((await tx`select count(*) n from merge_private.record_merge_staging`)[0].n)).toBe(
+      0,
+    );
+  }));
+it("joint staged merge denies missing permission", () =>
+  subject(
+    async (tx) => {
+      await mergeFixtureRows(tx);
+      await expect(
+        tx`select record_merge_stage_chunk('companies',${MA},${MB},25)`,
+      ).rejects.toMatchObject({ code: "42501" });
+    },
+    { missing: "techsales.companies.merge.workspace" },
+  ));
+it("joint staged merge denies explicit deny", () =>
+  subject(
+    async (tx) => {
+      await mergeFixtureRows(tx);
+      await expect(
+        tx`select record_merge_stage_chunk('companies',${MA},${MB},25)`,
+      ).rejects.toMatchObject({ code: "42501" });
+    },
+    { deny: "techsales.companies.merge.workspace" },
+  ));
+it("joint staged merge denies foreign active workspace", () =>
+  subject(
+    async (tx) => {
+      await mergeFixtureRows(tx);
+      await expect(
+        tx`select record_merge_stage_chunk('companies',${MA},${MB},25)`,
+      ).rejects.toMatchObject({ code: "42501" });
+    },
+    { foreign: true },
+  ));
+it("joint staged merge denies inactive membership", () =>
+  subject(
+    async (tx) => {
+      await mergeFixtureRows(tx);
+      await expect(
+        tx`select record_merge_stage_chunk('companies',${MA},${MB},25)`,
+      ).rejects.toMatchObject({ code: "42501" });
+    },
+    { inactive: true },
+  ));
+it("joint staged merge denies read-only review", () =>
+  subject(
+    async (tx) => {
+      await mergeFixtureRows(tx);
+      await expect(
+        tx`select record_merge_stage_chunk('companies',${MA},${MB},25)`,
+      ).rejects.toMatchObject({ code: "42501" });
+    },
+    { readOnly: true },
+  ));
 it("joint SQL security denies missing merge permission", () =>
   subject(
     async (tx) => {

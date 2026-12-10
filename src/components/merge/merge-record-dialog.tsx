@@ -286,7 +286,10 @@ export function MergeRecordDialog(props: {
               </Button>
             </div>
             {reverseRefs !== null && reverseRefs < totalRefs && (
-              <p className="rounded-md border border-warning/40 bg-warning/10 p-2 text-xs" role="status">
+              <p
+                className="rounded-md border border-warning/40 bg-warning/10 p-2 text-xs"
+                role="status"
+              >
                 Esta escolha move {totalRefs} vínculo(s). Invertendo o principal, seriam só{" "}
                 {reverseRefs}, o que é mais rápido.
               </p>

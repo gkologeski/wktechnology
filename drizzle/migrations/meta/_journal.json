@@ -3949,6 +3949,13 @@
       "when": 1796927053039,
       "tag": "0563_email_calendar_owner_or_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 564,
+      "version": "7",
+      "when": 1796928162796,
+      "tag": "0564_project_finance_calculation_compat",
+      "breakpoints": true
     }
   ]
 }

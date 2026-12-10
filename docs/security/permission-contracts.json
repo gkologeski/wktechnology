@@ -38734,8 +38734,8 @@
         }
       },
       "files": {
-        "src/lib/merge/merge.functions.ts": "076adf5213cc3e5216b32d9eda5a6984f0cd6c5370bc0842a84a78dcfc597ad7",
-        "src/components/merge/merge-record-dialog.tsx": "a84551bca204f22cb7ceb06f820dab2e0028f68b4ab2492772f739b579ddab36",
+        "src/lib/merge/merge.functions.ts": "f2f903fc73eca26fdbd060148b6dac2b077683907d917611a742a934c1b45f4c",
+        "src/components/merge/merge-record-dialog.tsx": "4dcb8f055b328708ea85a2a73b86aa7fc64021cbb75b6bc8adb61cb9734f1981",
         "drizzle/migrations/0548_perm_action_merge.sql": "c1df39b763df774148d375eb7aa580293b4c4f2ece39fb54c773d013cb0476fa",
         "drizzle/migrations/0549_record_merge.sql": "db118eea67e30bb8bec4e7a5018bf0bc07a172373191c97a24232aac8b52ecde",
         "src/lib/merge/merge.server.ts": "89a017fb8eb102a3edeadaf9f338df37771f1a4c44ed48e6224c2e76fa2db125",
@@ -38747,7 +38747,7 @@
         "drizzle/migrations/0557_record_merge_archive_secondary_first.sql": "527ce1e601b23173259b81c0fa93eba1ffe3fca157c804b7dad2b80333eb8039",
         "src/components/leads/leads-bulk-bar.tsx": "d1c1b034418c63f77d1a8ad976c9a855223abbfcc14ffc41e0dbeb5abd1e6d24",
         "src/components/leads/leads-top-bar.tsx": "1fb7644db84f6aa80cc6dc5afa77d8fa75bd31da0e74d74c2692600fc8ab40ac",
-        "src/components/merge/merge-suggestions-dialog.tsx": "e8e3311f4f4b5f7220ac103a99a7e6abb44229e5182207584b64c20dae8a16d2",
+        "src/components/merge/merge-suggestions-dialog.tsx": "e12483a753b5a265a273f11b903a05d73a4a58492494f80e3a91e960e68fc934",
         "src/routes/_authenticated/deals.tsx": "d373a78f780d689acf3cb08d9a4c9438544139119fff3f4aae9a974a439056eb",
         "src/routes/_authenticated/leads.tsx": "c51ab5ac13acdc0d631482064203d86c81728d16f146b581397d58ceb9ce7527",
         "drizzle/migrations/0561_record_merge_bulk_move.sql": "2d04b3a326e69050e64d16dfdc233bab3fa6956d0bf7685a9a3eff0db6a3c6e0",
@@ -38896,7 +38896,8 @@
       "kind": "business",
       "files": {
         "drizzle/migrations/0554_project_finance_module_gate.sql": "4c518cf79ef60b61518af6e926e6abda36e6c90fb838dc8c3cd7976bd61b1617",
-        "src/lib/projects/billing.functions.ts": "3facf05945ffab0c26e7bac98f979b0f8a14975ac41c586cc9088e006c2b1d24"
+        "src/lib/projects/billing.functions.ts": "3facf05945ffab0c26e7bac98f979b0f8a14975ac41c586cc9088e006c2b1d24",
+        "drizzle/migrations/0564_project_finance_calculation_compat.sql": "9682136376f24a46408ee13ff112e4539ddd2929559440ad8bb5e9bee6d73ba2"
       },
       "resources": [
         "techprojects.projects",
@@ -38940,7 +38941,7 @@
         "techprojects.rates.manage.workspace",
         "techprojects.rates.view.workspace"
       ],
-      "rationale": "Active-workspace caller identity, effective keys including deny and active membership, plus record RLS and private-project restrictions. UI exposes only scoped operational data. No grants, historical statuses, financial records, original files or automatic sales/purchase associations are changed. All mutations are explicit confirmed links through the canonical boundary; the hours grid only reads/selects/exports.",
+      "rationale": "Active-workspace caller identity, effective keys including deny and active membership, plus record RLS and private-project restrictions. UI exposes only scoped operational data. No grants, historical statuses, financial records, original files or automatic sales/purchase associations are changed. All mutations are explicit confirmed links through the canonical boundary; the hours grid only reads/selects/exports. 0564 changes only project_finance_profitability volatility to permit the existing calculation to use transaction-local temporary tables. The original body is checked by exact hash and remains unchanged, SECURITY INVOKER and ACLs remain unchanged, and project visibility plus active workspace/membership, Finance module/effective keys including deny are checked before calculation. No persistent business data is written by the wrapper.",
       "controls": [
         {
           "file": "drizzle/migrations/0554_project_finance_module_gate.sql",
@@ -38979,28 +38980,32 @@
         {
           "file": "drizzle/migrations/0554_project_finance_module_gate.sql",
           "symbol": "project_finance_purchase_profitability"
+        },
+        {
+          "file": "drizzle/migrations/0564_project_finance_calculation_compat.sql",
+          "symbol": "project_finance_profitability"
         }
       ],
       "tests": {
         "allowed": {
           "file": "src/lib/projects/reference-postgres.test.ts",
-          "name": "project finance SQL allows licensed effective finance access"
+          "name": "project finance wrapper permits temporary calculation without permanent writes"
         },
         "missing_permission": {
           "file": "src/lib/projects/reference-postgres.test.ts",
-          "name": "project finance SQL denies profitability-only profiles"
+          "name": "project finance wrapper denies temporary calculation without Finance"
         },
         "explicit_deny": {
           "file": "src/lib/projects/reference-postgres.test.ts",
-          "name": "project finance SQL denies explicit finance denial"
+          "name": "project finance wrapper denies temporary calculation with explicit deny"
         },
         "foreign_workspace": {
           "file": "src/lib/projects/reference-postgres.test.ts",
-          "name": "project finance SQL denies a foreign workspace parameter"
+          "name": "project finance wrapper denies temporary calculation in a foreign workspace"
         },
         "inactive_member": {
           "file": "src/lib/projects/reference-postgres.test.ts",
-          "name": "project finance SQL denies inactive administrator before the bypass"
+          "name": "project finance wrapper denies temporary calculation for an inactive member"
         }
       }
     },

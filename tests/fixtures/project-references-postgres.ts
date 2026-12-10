@@ -233,6 +233,18 @@ export async function setupProjectReferencesFixture() {
   await db.unsafe(readFileSync("drizzle/migrations/0553_project_operational_hours.sql", "utf8"));
   await db.unsafe(readFileSync("drizzle/migrations/0559_project_hours_rls_pagination.sql", "utf8"));
   await db.unsafe(readFileSync("drizzle/migrations/0554_project_finance_module_gate.sql", "utf8"));
+  // The canonical legacy computation creates temporary scratch tables. Execute
+  // that real PostgreSQL requirement without reading/writing financial fixtures.
+  await db.unsafe(`CREATE FUNCTION public.project_profitability(uuid,uuid,uuid,date,date,text) RETURNS jsonb
+    LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=public,pg_temp AS $$ BEGIN
+      CREATE TEMP TABLE IF NOT EXISTS pg_temp.project_profitability_scratch(value integer) ON COMMIT DROP;
+      TRUNCATE pg_temp.project_profitability_scratch;
+      INSERT INTO pg_temp.project_profitability_scratch VALUES(1);
+      RETURN jsonb_build_object('calculated',(SELECT count(*)=1 FROM pg_temp.project_profitability_scratch));
+    END $$;`);
+  await db.unsafe(
+    readFileSync("drizzle/migrations/0564_project_finance_calculation_compat.sql", "utf8"),
+  );
   // An inconsistent historical source is deliberately present before the new migration.
   await db`insert into project_lists(id,workspace_id,created_by) values(${LEGACY_LIST},${W},${U})`;
   await db`insert into project_tasks(id,workspace_id,list_id,project_id) values(${LEGACY_TASK},${W},${LEGACY_LIST},${P})`;
@@ -265,6 +277,14 @@ export async function setupProjectReferencesFixture() {
     "0557_record_merge_archive_secondary_first.sql",
   ])
     await db.unsafe(readFileSync("drizzle/migrations/" + file, "utf8"));
+  // Preserve the concurrent bulk-move implementation; execute its real bodies
+  // against disposable FK rows so the joint release tests authorization and undo.
+  for (const name of ["merge_private.record_merge_apply", "merge_private.record_merge_undo"])
+    await db.unsafe(sourceFunction("drizzle/migrations/0561_record_merge_bulk_move.sql", name));
+  await db.unsafe(readFileSync("drizzle/migrations/0562_record_merge_staged_chunks.sql", "utf8"));
+  await db.unsafe(`CREATE TABLE project_merge_fixture_refs(
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),company_id uuid REFERENCES companies(id),note text);
+    CREATE INDEX ON project_merge_fixture_refs(company_id);`);
   await db`insert into workspaces(id,created_by) values(${W},${O}),(${B},${O})`;
   await db`insert into profiles(id,active_workspace_id) values(${U},${W}),(${O},${W})`;
   await db`insert into workspace_members(workspace_id,user_id) values(${W},${U}),(${B},${U})`;
