@@ -28,7 +28,9 @@ export async function resolveMergeLabels(
 ): Promise<Record<string, string>> {
   const client = supabase as SupabaseClient;
   const ids = (key: string) =>
-    Array.from(new Set(rows.map((r) => r[key]).filter((v): v is string => typeof v === "string" && !!v)));
+    Array.from(
+      new Set(rows.map((r) => r[key]).filter((v): v is string => typeof v === "string" && !!v)),
+    );
   const users = ids("assigned_to");
   const companies = ids("company_id");
   const contacts = ids("primary_contact_id");
@@ -48,7 +50,11 @@ export async function resolveMergeLabels(
     if (r.full_name) out[r.id] = r.full_name;
   for (const r of (c.data ?? []) as Array<{ id: string; name: string | null }>)
     if (r.name) out[r.id] = r.name;
-  for (const r of (p.data ?? []) as Array<{ id: string; first_name: string | null; last_name: string | null }>) {
+  for (const r of (p.data ?? []) as Array<{
+    id: string;
+    first_name: string | null;
+    last_name: string | null;
+  }>) {
     const n = [r.first_name, r.last_name].filter(Boolean).join(" ");
     if (n) out[r.id] = n;
   }

@@ -3,7 +3,11 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { MERGE_CONFIG, MERGE_ENTITIES, type MergeEntity } from "@/lib/merge/merge-config";
 
-import { assertMergeAllowed, mergeErrorMessage, resolveMergeLabels } from "@/lib/merge/merge.server";
+import {
+  assertMergeAllowed,
+  mergeErrorMessage,
+  resolveMergeLabels,
+} from "@/lib/merge/merge.server";
 import { findDuplicatePairs, type SuggestionRow } from "@/lib/merge/merge-suggestions";
 import { cleanDbError } from "@/lib/projects/time-entry.shared";
 
@@ -126,7 +130,8 @@ export const mergeRecords = createServerFn({ method: "POST" })
         p_fields: data.fields,
       } as never,
     );
-    if (error) throw new Error(mergeErrorMessage(error, cleanDbError) || "Não foi possível mesclar.");
+    if (error)
+      throw new Error(mergeErrorMessage(error, cleanDbError) || "Não foi possível mesclar.");
     return { mergeId: id as unknown as string };
   });
 
@@ -150,7 +155,8 @@ export const undoRecordMerge = createServerFn({ method: "POST" })
         p_merge: data.mergeId,
       } as never,
     );
-    if (error) throw new Error(mergeErrorMessage(error, cleanDbError) || "Não foi possível desfazer.");
+    if (error)
+      throw new Error(mergeErrorMessage(error, cleanDbError) || "Não foi possível desfazer.");
     return { ok: true };
   });
 
@@ -191,7 +197,9 @@ export const listMergeSuggestions = createServerFn({ method: "POST" })
         : data.entity === "deals"
           ? ["company_id", "stage", "value"]
           : [];
-    const cols = Array.from(new Set(["id", "created_at", ...cfg.searchColumns, ...extra])).join(",");
+    const cols = Array.from(new Set(["id", "created_at", ...cfg.searchColumns, ...extra])).join(
+      ",",
+    );
     const PAGE = 1000;
     const MAX = 40000;
     const rows: SuggestionRow[] = [];

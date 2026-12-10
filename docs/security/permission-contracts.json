@@ -5125,7 +5125,7 @@
         "src/components/contaazul/contaazul-people-review.tsx": "925feda2b1352c37963ba6beb1efe81dbbd5ba6dc86fc9fafd67fbf2f736815f",
         "src/components/integrations/pages/contaazul-integration-page.tsx": "e8815ac5d78669f0cc29445296c53adfef5ca6eb79f1b0c541b9473b500a17a7",
         "drizzle/migrations/0256_contaazul_people_audience.sql": "5b0a152fd663227562994854d3f7c9957646265850b2591b24137d5d95c37e1a",
-        "src/routes/_authenticated/companies.tsx": "bf43410ae2cdb347d72a31b27d7b0d164359194cb53f45941d30604bd72de638",
+        "src/routes/_authenticated/companies.tsx": "eee8dab402c0977e45d199dc9a51497063ff9b5fe730a9120c87dd627c1fcafb",
         "src/lib/prospecting-audience.functions.ts": "addebddb6a429506e919e0bdf0c6dd8a83387767213e76b5cb8da105d1fb4bf7"
       }
     },
@@ -33028,7 +33028,7 @@
         "src/components/contacts/contact-advanced-filters.tsx": "2256f6cecbabc6324f8e174d1c8b7c6f8530839c61130710b520eafc0e0cc00d",
         "src/components/whatsapp/audience-groups-editor.tsx": "0ed8e6fb04a781096b8071e4167dc9e27ebeb0ce2fc8ce7b4ad4aa5304f47ff3",
         "src/components/whatsapp/audience-value-combobox.tsx": "71336219facf5b430793d59b10142b96ab46fc351cc578ee6d7b33a473e453f4",
-        "src/routes/_authenticated/contacts.tsx": "687ac95be42f2a0374d7c9d2f9409a4b50caed6049598da5571afa5271ee35bf",
+        "src/routes/_authenticated/contacts.tsx": "cf1c3eb84a22a0593fb037d7b7ccdbf386c96468bdd135e50a5d602777cdbe1a",
         "drizzle/migrations/0497_contacts_advanced_search_unlimited.sql": "e9223cf426648e3cfa28adebdb6906ccfa8a44c06a1d02b26261db4b82b84091",
         "drizzle/migrations/0498_contacts_advanced_search_shared_fields.sql": "8afd17a6b571e81af4d8ddad9664adddd18b08bb2900d82a3158b1e39fca76ff"
       }
@@ -38601,7 +38601,7 @@
         "techsales.leads.merge.workspace",
         "techsales.deals.merge.workspace"
       ],
-      "rationale": "Merge is authorized in the database: record_merge_authorize requires an authenticated caller outside read-only view, active membership in the records' workspace and either workspace admin or the effective (deny-aware) techsales.<entity>.merge.workspace key; record_merge_apply/preview/undo are SECURITY DEFINER, reject cross-workspace pairs, test-vs-real records, won-vs-lost deals and deals with signed contracts, and log to record_merges + access_audit_log. New keys are catalogued and granted to no role. Server functions use requireSupabaseAuth and the user client; reads use RLS. MergeRecordButton hides itself when record_merge_can is false (UI only; the database is authoritative). Migration 0550 only inserts catalogue keys: its immutable file hash is reviewed above, while executable authorization is record_merge_authorize in 0549; an INSERT is not a control definition. Security revisions 0551-0552 preserve the same authorization inside merge_private routines, reached through SECURITY INVOKER public wrappers; journal DML is revoked from caller roles. No business data or role assignments are changed. Revision 0556 also intersects the operation workspace with the authenticated caller active workspace before the unchanged member/admin/effective-key checks; real PostgreSQL tests cover allowed merge+undo, missing permission, deny, foreign active workspace, inactive membership, read-only view and protected journal ACL.",
+      "rationale": "Merge is authorized in the database: record_merge_authorize requires an authenticated caller outside read-only view, active membership in the records' workspace and either workspace admin or the effective (deny-aware) techsales.<entity>.merge.workspace key; record_merge_apply/preview/undo are SECURITY DEFINER, reject cross-workspace pairs, test-vs-real records, won-vs-lost deals and deals with signed contracts, and log to record_merges + access_audit_log. New keys are catalogued and granted to no role. Server functions use requireSupabaseAuth and the user client; reads use RLS. MergeRecordButton hides itself when record_merge_can is false (UI only; the database is authoritative). Migration 0550 only inserts catalogue keys: its immutable file hash is reviewed above, while executable authorization is record_merge_authorize in 0549; an INSERT is not a control definition. Security revisions 0551-0552 preserve the same authorization inside merge_private routines, reached through SECURITY INVOKER public wrappers; journal DML is revoked from caller roles. No business data or role assignments are changed. Revision 0556 also intersects the operation workspace with the authenticated caller active workspace before the unchanged member/admin/effective-key checks; real PostgreSQL tests cover allowed merge+undo, missing permission, deny, foreign active workspace, inactive membership, read-only view and protected journal ACL. Concurrent main revision 0557 is preserved byte-for-byte: secondary archival precedes copying unique fields in the same authorized transaction. A disposable PostgreSQL unique-CNPJ merge/undo test verifies compatibility; list suggestions invoke the same active-workspace merge gate and caller RLS, while the listing controls remain guarded by MergeAllowed. No suggestions automatically merge data.",
       "controls": [
         {
           "file": "src/integrations/supabase/auth-middleware.ts",
@@ -38626,6 +38626,26 @@
         {
           "file": "src/lib/access-control/enforce.server.ts",
           "symbol": "getActiveWorkspaceId"
+        },
+        {
+          "file": "src/lib/merge/merge.functions.ts",
+          "symbol": "listMergeSuggestions"
+        },
+        {
+          "file": "src/components/merge/merge-suggestions-dialog.tsx",
+          "symbol": "MergeDuplicatesButton"
+        },
+        {
+          "file": "src/components/merge/merge-suggestions-dialog.tsx",
+          "symbol": "MergeSelectedButton"
+        },
+        {
+          "file": "src/components/leads/leads-top-bar.tsx",
+          "symbol": "LeadsTopBar"
+        },
+        {
+          "file": "src/components/leads/leads-bulk-bar.tsx",
+          "symbol": "LeadsBulkBar"
         }
       ],
       "database": [
@@ -38657,6 +38677,10 @@
         {
           "file": "drizzle/migrations/0556_record_merge_active_workspace.sql",
           "symbol": "record_merge_authorize"
+        },
+        {
+          "file": "drizzle/migrations/0557_record_merge_archive_secondary_first.sql",
+          "symbol": "merge_private.record_merge_apply"
         }
       ],
       "tests": {
@@ -38682,24 +38706,31 @@
         }
       },
       "files": {
-        "src/lib/merge/merge.functions.ts": "63b8e2e51660b1cd292076883e8c8834b41b2463549e5361df2475b52e2e84db",
-        "src/components/merge/merge-record-dialog.tsx": "044164e7e1b1610e1c203590ebc17bf7cd90a1dd1c43e94c82ea121a22f7b159",
+        "src/lib/merge/merge.functions.ts": "8a1e33a481f41871726c4c75b58577d77a544bf49e15eb9ae7f62f499c15fbca",
+        "src/components/merge/merge-record-dialog.tsx": "2c43c738206b944ec442cc11040ead53b340fe3d236cf1da8a748e78b2687f78",
         "drizzle/migrations/0548_perm_action_merge.sql": "c1df39b763df774148d375eb7aa580293b4c4f2ece39fb54c773d013cb0476fa",
         "drizzle/migrations/0549_record_merge.sql": "db118eea67e30bb8bec4e7a5018bf0bc07a172373191c97a24232aac8b52ecde",
-        "src/lib/merge/merge.server.ts": "ae2ef22b9b8772b4ae48d8fc7dc9b770d01892020ec99367304892b018cd2b60",
+        "src/lib/merge/merge.server.ts": "643b503ffb17f6bbedb07a8c5932786f08eba4b78a7158cace35c4097332c631",
         "src/components/merge/merge-allowed.tsx": "a07b79a477ae2d3c86ecd47d7ca995e3ec45ec7344fe429606d0b4f8e29907b0",
         "drizzle/migrations/0550_record_merge_permission_keys.sql": "152a67adbd7107f26373d5be1357eddc44c513cf8fee02ac855613f990f6af97",
         "drizzle/migrations/0551_record_merge_private_schema.sql": "73c1ed4605705532c0efe42f6e56ca407f76aa6a1a1fc7fd148e41eacdad53be",
         "drizzle/migrations/0552_record_merge_wrappers_fix.sql": "8233a44173383fc5397e0e9dc7a68aaa9ebe5017bbcb6a658c53ec82c3a2c0ed",
-        "drizzle/migrations/0556_record_merge_active_workspace.sql": "f20fb8347bc4d63434114a1eebff9383dab38635761023d12d682daede57a95c"
+        "drizzle/migrations/0556_record_merge_active_workspace.sql": "f20fb8347bc4d63434114a1eebff9383dab38635761023d12d682daede57a95c",
+        "drizzle/migrations/0557_record_merge_archive_secondary_first.sql": "527ce1e601b23173259b81c0fa93eba1ffe3fca157c804b7dad2b80333eb8039",
+        "src/components/leads/leads-bulk-bar.tsx": "d1c1b034418c63f77d1a8ad976c9a855223abbfcc14ffc41e0dbeb5abd1e6d24",
+        "src/components/leads/leads-top-bar.tsx": "1fb7644db84f6aa80cc6dc5afa77d8fa75bd31da0e74d74c2692600fc8ab40ac",
+        "src/components/merge/merge-suggestions-dialog.tsx": "f63311429c435578d1e9e48245e8ebd13f74ac03978196369e0864d5e1f78759",
+        "src/routes/_authenticated/deals.tsx": "d373a78f780d689acf3cb08d9a4c9438544139119fff3f4aae9a974a439056eb",
+        "src/routes/_authenticated/leads.tsx": "c51ab5ac13acdc0d631482064203d86c81728d16f146b581397d58ceb9ce7527"
       }
     },
     {
       "id": "techsales-record-merge-config",
       "kind": "presentation",
-      "rationale": "Pure field lists, labels, similarity scoring and default field choices for the merge dialog; no IO, server calls, routes or authorization decisions. The server re-validates allowed fields and the database authorizes the merge.",
+      "rationale": "Pure field lists, labels, similarity scoring and default field choices for the merge dialog; no IO, server calls, routes or authorization decisions. The server re-validates allowed fields and the database authorizes the merge. Duplicate-pair suggestions are pure normalization and scoring over already authorized rows, without IO or mutations.",
       "files": {
-        "src/lib/merge/merge-config.ts": "6ea890038bc858d7b6642f7a56d6107a37bc6b9f64dbe05929df1f11fa444aac"
+        "src/lib/merge/merge-config.ts": "6ea890038bc858d7b6642f7a56d6107a37bc6b9f64dbe05929df1f11fa444aac",
+        "src/lib/merge/merge-suggestions.ts": "c49016e832de30d20eca6da09df53587af3b347e899a3d35aa2a95918b9f1d0e"
       }
     },
     {
