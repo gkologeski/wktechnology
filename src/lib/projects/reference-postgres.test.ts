@@ -322,6 +322,68 @@ it("project detail SQL manager sees led members only with team scope", () =>
     },
     { missing: HOURS },
   ));
+it("project finance wrapper permits temporary calculation without permanent writes", () =>
+  subject(async (tx) => {
+    const before = (await tx`select count(*) total from projects`)[0].total;
+    const result =
+      await tx`select project_finance_profitability(${P},'2026-10-01','2026-12-31','BRL') result`;
+    expect(result[0].result).toEqual({ calculated: true });
+    expect(
+      (
+        await tx`select relpersistence from pg_class where oid=to_regclass('pg_temp.project_profitability_scratch')`
+      )[0].relpersistence,
+    ).toBe("t");
+    expect(
+      (
+        await tx`select prosecdef,provolatile from pg_proc where oid='project_finance_profitability(uuid,date,date,text)'::regprocedure`
+      )[0],
+    ).toEqual({ prosecdef: false, provolatile: "v" });
+    expect((await tx`select count(*) total from projects`)[0].total).toBe(before);
+  }));
+it("project finance wrapper denies temporary calculation without Finance", () =>
+  subject(
+    async (tx) => {
+      await expect(
+        tx`select project_finance_profitability(${P},'2026-10-01','2026-12-31','BRL')`,
+      ).rejects.toMatchObject({ code: "42501" });
+    },
+    { missing: FINANCE },
+  ));
+it("project finance wrapper denies temporary calculation with explicit deny", () =>
+  subject(
+    async (tx) => {
+      await expect(
+        tx`select project_finance_profitability(${P},'2026-10-01','2026-12-31','BRL')`,
+      ).rejects.toMatchObject({ code: "42501" });
+    },
+    { deny: FINANCE },
+  ));
+it("project finance wrapper denies temporary calculation in a foreign workspace", () =>
+  subject(
+    async (tx) => {
+      await expect(
+        tx`select project_finance_profitability(${P},'2026-10-01','2026-12-31','BRL')`,
+      ).rejects.toMatchObject({ code: "42501" });
+    },
+    { foreign: true },
+  ));
+it("project finance wrapper denies temporary calculation for an inactive member", () =>
+  subject(
+    async (tx) => {
+      await expect(
+        tx`select project_finance_profitability(${P},'2026-10-01','2026-12-31','BRL')`,
+      ).rejects.toMatchObject({ code: "42501" });
+    },
+    { inactive: true },
+  ));
+it("legacy profitability scratch work is rejected by a read-only transaction", async () => {
+  await expect(
+    db.begin(async (tx) => {
+      await tx`set transaction read only`;
+      await tx`select project_profitability(${W},${P},null,'2026-10-01','2026-12-31','BRL')`;
+    }),
+  ).rejects.toMatchObject({ code: "25006" });
+});
 it("project finance SQL allows licensed effective finance access", () =>
   subject(async (tx) => {
     expect((await tx`select project_finance_authorize(${W})`).length).toBe(1);

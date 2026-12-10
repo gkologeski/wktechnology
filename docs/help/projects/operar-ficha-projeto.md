@@ -8,7 +8,7 @@ route_pattern: /projects/$id
 min_permission: techprojects.projects.view.own
 audience: internal
 sort_order: 10
-version: 13
+version: 14
 is_published: true
 ---
 
@@ -128,3 +128,5 @@ A guia **Financeiro** e o atalho correspondente exigem acesso ao TechFinance al�
 ## Projetos com muitos apontamentos
 
 A visão geral soma todo o histórico permitido, sem o limite de linhas de uma página. O grid de Horas carrega páginas ordenadas de 100 registros; o período, a busca e a situação são aplicados à consulta. A quantidade de registros não amplia o seu acesso: colaboradores continuam vendo o escopo próprio, e gestores apenas os escopos concedidos pelo workspace.
+
+A consulta de rentabilidade apenas calcula indicadores conforme o acesso ao TechFinance. Ela não cria nem altera lançamentos financeiros.
