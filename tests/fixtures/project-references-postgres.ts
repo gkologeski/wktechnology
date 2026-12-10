@@ -33,7 +33,7 @@ const dockerRun = (...args: string[]) =>
     timeout: 90000,
     stdio: ["ignore", "pipe", "pipe"],
   }).trim();
-function sourceFunction(file: string, name: string) {
+export function sourceFunction(file: string, name: string) {
   const source = readFileSync(file, "utf8"),
     start = source.search(
       new RegExp(

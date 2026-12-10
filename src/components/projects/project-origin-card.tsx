@@ -1,3 +1,4 @@
+import { getProjectOperationalHours } from "@/lib/projects/project-detail.functions";
 import { useReferenceIdentity } from "./project-reference-picker";
 // Origem do projeto: cliente, contato, negócio(s), contrato, serviço, item de origem, responsável
 // operacional e pendências. Negócios sem acesso aparecem só como "sem acesso", sem nome nem valor.
@@ -47,7 +48,33 @@ export function ProjectOriginCard({ projectId }: { projectId: string }) {
   const get = useServerFn(getProjectDeliveryOrigin);
   const setOwner = useServerFn(setProjectOperationalOwner);
   const members = useWorkspaceMembers();
-  const { identity } = useReferenceIdentity();
+  const { identity, p, user } = useReferenceIdentity();
+  const getHours = useServerFn(getProjectOperationalHours);
+  const canViewHours =
+    !!user?.id &&
+    !!p.workspaceId &&
+    !p.isLoading &&
+    !p.isError &&
+    p.canAny(
+      ["own", "team", "workspace"].flatMap((scope) => [
+        `techprojects.time_entries.view.${scope}`,
+        `techprojects.timesheet.view.${scope}`,
+        `techpeople.timesheet.view.${scope}`,
+      ]),
+    );
+  // Same query and identity as Overview; never read the legacy definer total.
+  const hours = useQuery({
+    queryKey: [
+      "project-operational-hours",
+      projectId,
+      user?.id,
+      p.workspaceId,
+      [...p.permissions].sort().join("|"),
+    ],
+    queryFn: () => getHours({ data: { projectId } }),
+    enabled: !!user?.id && !!p.workspaceId && !p.isLoading && !p.isError && canViewHours,
+    retry: false,
+  });
   const key = ["project-delivery-origin", projectId, identity];
   const q = useQuery({ queryKey: key, queryFn: () => get({ data: { projectId } }) });
   const m = useMutation({
@@ -200,8 +227,35 @@ export function ProjectOriginCard({ projectId }: { projectId: string }) {
                 (q.data.assigned?.name ?? "Não definido")
               )}
             </Row>
-            <Row label="Horas apontadas">
-              <span className="tabular-nums">{formatHms(q.data.logged_seconds)}</span>
+            <Row
+              label={
+                hours.data?.scope === "own"
+                  ? "Minhas horas apontadas"
+                  : hours.data?.scope === "team"
+                    ? "Horas da equipe autorizada"
+                    : "Horas apontadas — escopo autorizado"
+              }
+            >
+              <span className="tabular-nums">
+                {!canViewHours
+                  ? "Sem acesso"
+                  : hours.isError
+                    ? "Indisponível"
+                    : hours.data
+                      ? formatHms(Number(hours.data.hours) * 3600)
+                      : "…"}
+              </span>
+              {canViewHours && !hours.isError && hours.data && (
+                <p className="text-xs text-muted-foreground">
+                  Todo o histórico autorizado · {Number(hours.data.entries).toLocaleString("pt-BR")}{" "}
+                  apontamentos. Não representa aprovação ou faturamento.
+                </p>
+              )}
+              {canViewHours && hours.isError && (
+                <Button variant="outline" size="sm" onClick={() => void hours.refetch()}>
+                  Tentar novamente horas
+                </Button>
+              )}
             </Row>
             {(q.data.pending.length > 0 || q.data.reviews.length > 0) && (
               <Row label="Pendências">

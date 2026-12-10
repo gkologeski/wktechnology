@@ -8,7 +8,7 @@ route_pattern: /projects/$id
 min_permission: techprojects.projects.view.own
 audience: internal
 sort_order: 10
-version: 14
+version: 15
 is_published: true
 ---
 
@@ -101,6 +101,8 @@ As abas ficam no endereço e suportam Voltar/Avançar. Links antigos de horas, e
 ## Horas conforme o acesso
 
 Na **Visão geral**, o indicador operacional usa todo o histórico de apontamentos visíveis, pela duração oficial do Dashboard (segundos ou intervalo, com os campos legados como alternativa). Os valores originais não são regravados. **Minhas horas apontadas** soma somente o próprio profissional; **Horas da equipe autorizada** respeita o escopo de equipe; o escopo de workspace continua limitado aos registros permitidos. O nome do cargo não concede acesso. O cartão informa quantidade e intervalo das datas, quando existentes. Soma de horas não é aprovação, medição nem faturamento. Acesso a horas não exige acesso a custo ou margem.
+
+Em **Vínculos → Origem e cliente**, o indicador de horas consulta o mesmo histórico autorizado da Visão geral: próprias, equipe ou workspace, conforme suas permissões. **0:00:00** significa que a consulta autorizada não encontrou horas; **Sem acesso** não é zero. Uma falha aparece como **Indisponível**, com **Tentar novamente horas**. Não use filtros diferentes na grade ao comparar os totais; limpe o período e os demais filtros para conferir todo o histórico. A origem não fornece mais um total geral independente do perfil.
 
 ## Consultar o histórico de horas
 
