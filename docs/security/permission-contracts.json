@@ -5771,7 +5771,7 @@
           "symbol": "purchase_allocations_private.allocation_context"
         },
         {
-          "file": "drizzle/migrations/0552_project_finance_module_gate.sql",
+          "file": "drizzle/migrations/0554_project_finance_module_gate.sql",
           "symbol": "project_finance_authorize"
         }
       ],
@@ -6047,7 +6047,7 @@
           "symbol": "project_time_can_track"
         },
         {
-          "file": "drizzle/migrations/0552_project_finance_module_gate.sql",
+          "file": "drizzle/migrations/0554_project_finance_module_gate.sql",
           "symbol": "project_finance_authorize"
         }
       ],
@@ -34818,7 +34818,7 @@
           "symbol": "public.purchase_profitability"
         },
         {
-          "file": "drizzle/migrations/0552_project_finance_module_gate.sql",
+          "file": "drizzle/migrations/0554_project_finance_module_gate.sql",
           "symbol": "project_finance_authorize"
         }
       ],
@@ -37973,7 +37973,7 @@
           "symbol": "public.project_timer_stop"
         },
         {
-          "file": "drizzle/migrations/0552_project_finance_module_gate.sql",
+          "file": "drizzle/migrations/0554_project_finance_module_gate.sql",
           "symbol": "project_finance_authorize"
         }
       ],
@@ -38691,7 +38691,7 @@
       "id": "techprojects-operational-detail-20261210",
       "kind": "business",
       "files": {
-        "drizzle/migrations/0551_project_operational_hours.sql": "b5375270fe1db835389b2635f42791912a8f571d1d2e6777987bf4f35705d5b8",
+        "drizzle/migrations/0553_project_operational_hours.sql": "b5375270fe1db835389b2635f42791912a8f571d1d2e6777987bf4f35705d5b8",
         "src/lib/projects/project-detail.functions.ts": "4942d658cd14ec487c610ed785a969b9bc1c0137f3be217f2e04bc73ca0b8ad7",
         "src/lib/projects/hours-grid.functions.ts": "a76ed11f45974215288fcb50465701ce96f9ce2c33af506f345ed29995f05d2a",
         "src/components/projects/project-hours-grid.tsx": "a8a40b5917d4fea46631fdd1d8dc0cfcbe8131ff3bedaf53300dd6bd2e35b084"
@@ -38759,7 +38759,7 @@
       ],
       "database": [
         {
-          "file": "drizzle/migrations/0551_project_operational_hours.sql",
+          "file": "drizzle/migrations/0553_project_operational_hours.sql",
           "symbol": "project_operational_hours"
         },
         {
@@ -38771,7 +38771,7 @@
           "symbol": "project_list_runtime_references"
         },
         {
-          "file": "drizzle/migrations/0551_project_operational_hours.sql",
+          "file": "drizzle/migrations/0553_project_operational_hours.sql",
           "symbol": "project_hours_grid_read"
         }
       ],
@@ -38802,7 +38802,7 @@
       "id": "techprojects-finance-project-intersection-20261210",
       "kind": "business",
       "files": {
-        "drizzle/migrations/0552_project_finance_module_gate.sql": "4c518cf79ef60b61518af6e926e6abda36e6c90fb838dc8c3cd7976bd61b1617",
+        "drizzle/migrations/0554_project_finance_module_gate.sql": "4c518cf79ef60b61518af6e926e6abda36e6c90fb838dc8c3cd7976bd61b1617",
         "src/lib/projects/billing.functions.ts": "3facf05945ffab0c26e7bac98f979b0f8a14975ac41c586cc9088e006c2b1d24"
       },
       "resources": [
@@ -38850,7 +38850,7 @@
       "rationale": "Active-workspace caller identity, effective keys including deny and active membership, plus record RLS and private-project restrictions. UI exposes only scoped operational data. No grants, historical statuses, financial records, original files or automatic sales/purchase associations are changed. All mutations are explicit confirmed links through the canonical boundary; the hours grid only reads/selects/exports.",
       "controls": [
         {
-          "file": "drizzle/migrations/0552_project_finance_module_gate.sql",
+          "file": "drizzle/migrations/0554_project_finance_module_gate.sql",
           "symbol": "project_finance_authorize"
         },
         {
@@ -38872,19 +38872,19 @@
       ],
       "database": [
         {
-          "file": "drizzle/migrations/0552_project_finance_module_gate.sql",
+          "file": "drizzle/migrations/0554_project_finance_module_gate.sql",
           "symbol": "project_finance_authorize"
         },
         {
-          "file": "drizzle/migrations/0552_project_finance_module_gate.sql",
+          "file": "drizzle/migrations/0554_project_finance_module_gate.sql",
           "symbol": "project_finance_profitability"
         },
         {
-          "file": "drizzle/migrations/0552_project_finance_module_gate.sql",
+          "file": "drizzle/migrations/0554_project_finance_module_gate.sql",
           "symbol": "project_finance_measurements"
         },
         {
-          "file": "drizzle/migrations/0552_project_finance_module_gate.sql",
+          "file": "drizzle/migrations/0554_project_finance_module_gate.sql",
           "symbol": "project_finance_purchase_profitability"
         }
       ],
@@ -38915,7 +38915,7 @@
       "id": "techprojects-explicit-party-links-20261210",
       "kind": "business",
       "files": {
-        "drizzle/migrations/0553_project_parties_links.sql": "04ab5d4a455596d30087bc69de551cec3edef58bdcd4495f8e29967bc9ee9e34",
+        "drizzle/migrations/0555_project_parties_links.sql": "04ab5d4a455596d30087bc69de551cec3edef58bdcd4495f8e29967bc9ee9e34",
         "src/lib/projects/party-links.functions.ts": "7667deb2e83df2182902c9d3fb7dd87498344417a7d67eb12776719d51e3702c",
         "src/components/projects/project-party-links.tsx": "e451ad4e216f060a839a7ff42fd307c6ddf96851e4d2d751e4a7d96f3599fe33",
         "src/components/projects/project-origin-card.tsx": "67d6f43b3a4c0f47a216a08cfa5310a72fbc5f2de6812d17744568a75607a6b1"
@@ -39016,15 +39016,15 @@
       ],
       "database": [
         {
-          "file": "drizzle/migrations/0553_project_parties_links.sql",
+          "file": "drizzle/migrations/0555_project_parties_links.sql",
           "symbol": "project_update_parties"
         },
         {
-          "file": "drizzle/migrations/0553_project_parties_links.sql",
+          "file": "drizzle/migrations/0555_project_parties_links.sql",
           "symbol": "project_party_links_compatible"
         },
         {
-          "file": "drizzle/migrations/0553_project_parties_links.sql",
+          "file": "drizzle/migrations/0555_project_parties_links.sql",
           "symbol": "project_reference_audit"
         },
         {

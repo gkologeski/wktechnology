@@ -232,8 +232,8 @@ beforeAll(async () => {
     CREATE POLICY work_time_view ON project_time_entries FOR SELECT TO authenticated
     USING(work_time_context_access((SELECT work_time_context()),workspace_id,project_id,user_id,'view'));
     GRANT SELECT(id,workspace_id,project_id,user_id,hours,entry_date,duration_seconds,duration_minutes,started_at,stopped_at,description,billable,task_id,source,status,start_time,end_time,locked_at,period_closing_id) ON project_time_entries TO authenticated;`);
-  await db.unsafe(readFileSync("drizzle/migrations/0551_project_operational_hours.sql", "utf8"));
-  await db.unsafe(readFileSync("drizzle/migrations/0552_project_finance_module_gate.sql", "utf8"));
+  await db.unsafe(readFileSync("drizzle/migrations/0553_project_operational_hours.sql", "utf8"));
+  await db.unsafe(readFileSync("drizzle/migrations/0554_project_finance_module_gate.sql", "utf8"));
   // An inconsistent historical source is deliberately present before the new migration.
   await db`insert into project_lists(id,workspace_id,created_by) values(${LEGACY_LIST},${W},${U})`;
   await db`insert into project_tasks(id,workspace_id,list_id,project_id) values(${LEGACY_TASK},${W},${LEGACY_LIST},${P})`;
@@ -243,7 +243,7 @@ beforeAll(async () => {
   await db.unsafe(
     readFileSync("drizzle/migrations/0537_project_reference_private_trigger_acl.sql", "utf8"),
   );
-  await db.unsafe(readFileSync("drizzle/migrations/0553_project_parties_links.sql", "utf8"));
+  await db.unsafe(readFileSync("drizzle/migrations/0555_project_parties_links.sql", "utf8"));
   await db`insert into workspaces(id,created_by) values(${W},${O}),(${B},${O})`;
   await db`insert into profiles(id,active_workspace_id) values(${U},${W}),(${O},${W})`;
   await db`insert into workspace_members(workspace_id,user_id) values(${W},${U}),(${B},${U})`;
