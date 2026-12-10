@@ -38601,7 +38601,7 @@
         "techsales.leads.merge.workspace",
         "techsales.deals.merge.workspace"
       ],
-      "rationale": "Merge is authorized in the database: record_merge_authorize requires an authenticated caller outside read-only view, active membership in the records' workspace and either workspace admin or the effective (deny-aware) techsales.<entity>.merge.workspace key; record_merge_apply/preview/undo are SECURITY DEFINER, reject cross-workspace pairs, test-vs-real records, won-vs-lost deals and deals with signed contracts, and log to record_merges + access_audit_log. New keys are catalogued and granted to no role. Server functions use requireSupabaseAuth and the user client; reads use RLS. MergeRecordButton hides itself when record_merge_can is false (UI only; the database is authoritative). Migration 0550 only inserts catalogue keys: its immutable file hash is reviewed above, while executable authorization is record_merge_authorize in 0549; an INSERT is not a control definition. Security revisions 0551-0552 preserve the same authorization inside merge_private routines, reached through SECURITY INVOKER public wrappers; journal DML is revoked from caller roles. No business data or role assignments are changed.",
+      "rationale": "Merge is authorized in the database: record_merge_authorize requires an authenticated caller outside read-only view, active membership in the records' workspace and either workspace admin or the effective (deny-aware) techsales.<entity>.merge.workspace key; record_merge_apply/preview/undo are SECURITY DEFINER, reject cross-workspace pairs, test-vs-real records, won-vs-lost deals and deals with signed contracts, and log to record_merges + access_audit_log. New keys are catalogued and granted to no role. Server functions use requireSupabaseAuth and the user client; reads use RLS. MergeRecordButton hides itself when record_merge_can is false (UI only; the database is authoritative). Migration 0550 only inserts catalogue keys: its immutable file hash is reviewed above, while executable authorization is record_merge_authorize in 0549; an INSERT is not a control definition. Security revisions 0551-0552 preserve the same authorization inside merge_private routines, reached through SECURITY INVOKER public wrappers; journal DML is revoked from caller roles. No business data or role assignments are changed. Revision 0556 also intersects the operation workspace with the authenticated caller active workspace before the unchanged member/admin/effective-key checks; real PostgreSQL tests cover allowed merge+undo, missing permission, deny, foreign active workspace, inactive membership, read-only view and protected journal ACL.",
       "controls": [
         {
           "file": "src/integrations/supabase/auth-middleware.ts",
@@ -38653,28 +38653,32 @@
         {
           "file": "drizzle/migrations/0552_record_merge_wrappers_fix.sql",
           "symbol": "record_merge_preview"
+        },
+        {
+          "file": "drizzle/migrations/0556_record_merge_active_workspace.sql",
+          "symbol": "record_merge_authorize"
         }
       ],
       "tests": {
         "allowed": {
-          "file": "src/lib/merge/merge.functions.test.ts",
-          "name": "mesclar: permite com a chave de mesclar no workspace ativo"
+          "file": "src/lib/projects/reference-postgres.test.ts",
+          "name": "joint SQL security preserves the allowed merge and undo through invoker wrappers"
         },
         "missing_permission": {
-          "file": "src/lib/merge/merge.functions.test.ts",
-          "name": "mesclar: nega sem a chave techsales.contacts.merge"
+          "file": "src/lib/projects/reference-postgres.test.ts",
+          "name": "joint SQL security denies missing merge permission"
         },
         "explicit_deny": {
-          "file": "src/lib/merge/merge.functions.test.ts",
-          "name": "mesclar: nega com deny explícito"
+          "file": "src/lib/projects/reference-postgres.test.ts",
+          "name": "joint SQL security makes explicit merge deny prevail"
         },
         "foreign_workspace": {
-          "file": "src/lib/merge/merge.functions.test.ts",
-          "name": "mesclar: nega registros de outro workspace"
+          "file": "src/lib/projects/reference-postgres.test.ts",
+          "name": "joint SQL security denies a foreign active workspace"
         },
         "inactive_member": {
-          "file": "src/lib/merge/merge.functions.test.ts",
-          "name": "mesclar: nega membro inativo"
+          "file": "src/lib/projects/reference-postgres.test.ts",
+          "name": "joint SQL security denies an inactive member"
         }
       },
       "files": {
@@ -38686,7 +38690,8 @@
         "src/components/merge/merge-allowed.tsx": "a07b79a477ae2d3c86ecd47d7ca995e3ec45ec7344fe429606d0b4f8e29907b0",
         "drizzle/migrations/0550_record_merge_permission_keys.sql": "152a67adbd7107f26373d5be1357eddc44c513cf8fee02ac855613f990f6af97",
         "drizzle/migrations/0551_record_merge_private_schema.sql": "73c1ed4605705532c0efe42f6e56ca407f76aa6a1a1fc7fd148e41eacdad53be",
-        "drizzle/migrations/0552_record_merge_wrappers_fix.sql": "8233a44173383fc5397e0e9dc7a68aaa9ebe5017bbcb6a658c53ec82c3a2c0ed"
+        "drizzle/migrations/0552_record_merge_wrappers_fix.sql": "8233a44173383fc5397e0e9dc7a68aaa9ebe5017bbcb6a658c53ec82c3a2c0ed",
+        "drizzle/migrations/0556_record_merge_active_workspace.sql": "f20fb8347bc4d63434114a1eebff9383dab38635761023d12d682daede57a95c"
       }
     },
     {

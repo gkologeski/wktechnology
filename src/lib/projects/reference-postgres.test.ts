@@ -244,13 +244,33 @@ beforeAll(async () => {
     readFileSync("drizzle/migrations/0537_project_reference_private_trigger_acl.sql", "utf8"),
   );
   await db.unsafe(readFileSync("drizzle/migrations/0555_project_parties_links.sql", "utf8"));
+  // Joint-release acceptance: real security wrappers, actual permission resolver,
+  // disposable rows only. Platform admin helper is the audited production definition.
+  await db.unsafe(`
+    ALTER TABLE companies ADD COLUMN name text,ADD COLUMN deleted_at timestamptz;
+    CREATE TABLE view_as_test_records(table_name text,record_id uuid);
+    ALTER TABLE access_audit_log ADD COLUMN action text,ADD COLUMN entity_type text,ADD COLUMN entity_id uuid;
+    CREATE FUNCTION public.is_workspace_admin(_workspace uuid,_user uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
+     SELECT EXISTS(SELECT 1 FROM workspace_members m JOIN workspaces w ON w.id=m.workspace_id
+      WHERE m.workspace_id=_workspace AND m.user_id=_user AND m.role IN('owner','admin') AND coalesce(w.status,'active')<>'deleted')
+     OR EXISTS(SELECT 1 FROM workspaces w WHERE w.id=_workspace AND w.created_by=_user AND coalesce(w.status,'active')<>'deleted') $$;
+  `);
+  for (const file of [
+    "0548_perm_action_merge.sql",
+    "0549_record_merge.sql",
+    "0551_record_merge_private_schema.sql",
+    "0552_record_merge_wrappers_fix.sql",
+    "0556_record_merge_active_workspace.sql",
+  ])
+    await db.unsafe(readFileSync("drizzle/migrations/" + file, "utf8"));
   await db`insert into workspaces(id,created_by) values(${W},${O}),(${B},${O})`;
   await db`insert into profiles(id,active_workspace_id) values(${U},${W}),(${O},${W})`;
   await db`insert into workspace_members(workspace_id,user_id) values(${W},${U}),(${B},${U})`;
   await db`insert into job_roles(id,workspace_id) values(${R},${W})`;
   await db`insert into user_job_roles(role_id,user_id,workspace_id,owner_id) values(${R},${U},${W},${U})`;
   for (const key of keys)
-    await db`insert into permissions(key,module,resource,action,scope) values(${key},'techprojects',${key.split(".")[1]},${key.split(".")[2]},'workspace')`;
+    await db`insert into permissions(key,module,resource,action,scope) values(${key},${key.split(".")[0]},${key.split(".")[1]},${key.split(".")[2]},'workspace') ON CONFLICT(key) DO NOTHING`;
   await db`insert into contracts(id,workspace_id,owner_id,role,counterparty_company_id) values(${C},${W},${U},'provider',${COMPANY}),(${BUY},${W},${U},'client',${COMPANY}),(${FOREIGN},${B},${U},'provider',${COMPANY}),(${OTHER},${W},${U},'provider',${randomUUID()})`;
   await db`insert into services(id,workspace_id,owner_id,role,contract_id) values(${S},${W},${U},'provider',${C}),(${S2},${W},${U},'client',${BUY})`;
   await db`insert into projects(id,workspace_id,owner_id,role,company_id) values(${P},${W},${U},'provider',${COMPANY}),(${P2},${W},${O},'provider',${COMPANY})`;
@@ -286,6 +306,7 @@ const keys = [
   "techservice.services.view.workspace",
   "techprojects.time_entries.view.workspace",
   "techfinance.entries.view.workspace",
+  "techsales.companies.merge.workspace",
 ];
 async function subject(
   fn: (tx: postgres.TransactionSql) => Promise<void>,
@@ -836,3 +857,88 @@ it("project hours SQL intersects export own with the broader visible workspace r
     expect(exported).toHaveLength(1);
     expect(exported[0].user_id).toBe(U);
   }));
+
+const MA = "72000000-0000-4000-8000-000000000001",
+  MB = "72000000-0000-4000-8000-000000000002";
+async function mergeFixtureRows(tx: postgres.TransactionSql) {
+  await tx`set local role postgres`;
+  await tx`insert into companies(id,workspace_id,name) values(${MA},${W},'Principal fictícia'),(${MB},${W},'Secundária fictícia')`;
+  await tx`set local role authenticated`;
+}
+it("joint SQL security preserves the allowed merge and undo through invoker wrappers", () =>
+  subject(async (tx) => {
+    await mergeFixtureRows(tx);
+    expect((await tx`select record_merge_preview('companies',${MA},${MB}) j`)[0].j).toEqual([]);
+    const id = (await tx`select record_merge_apply('companies',${MA},${MB},ARRAY['name']) id`)[0]
+      .id;
+    await tx`set local role postgres`;
+    expect((await tx`select name from companies where id=${MA}`)[0].name).toBe(
+      "Secundária fictícia",
+    );
+    await tx`set local role authenticated`;
+    await tx`select record_merge_undo(${id})`;
+    await tx`set local role postgres`;
+    expect((await tx`select name,deleted_at from companies where id=${MA}`)[0].name).toBe(
+      "Principal fictícia",
+    );
+    expect((await tx`select deleted_at from companies where id=${MB}`)[0].deleted_at).toBeNull();
+  }));
+it("joint SQL security denies missing merge permission", () =>
+  subject(
+    async (tx) => {
+      await mergeFixtureRows(tx);
+      await expect(
+        tx`select record_merge_apply('companies',${MA},${MB},ARRAY[]::text[])`,
+      ).rejects.toMatchObject({ code: "42501" });
+    },
+    { missing: "techsales.companies.merge.workspace" },
+  ));
+it("joint SQL security makes explicit merge deny prevail", () =>
+  subject(
+    async (tx) => {
+      await mergeFixtureRows(tx);
+      await expect(
+        tx`select record_merge_apply('companies',${MA},${MB},ARRAY[]::text[])`,
+      ).rejects.toMatchObject({ code: "42501" });
+    },
+    { deny: "techsales.companies.merge.workspace" },
+  ));
+it("joint SQL security denies a foreign active workspace", () =>
+  subject(
+    async (tx) => {
+      await mergeFixtureRows(tx);
+      await expect(
+        tx`select record_merge_apply('companies',${MA},${MB},ARRAY[]::text[])`,
+      ).rejects.toMatchObject({ code: "42501" });
+    },
+    { foreign: true },
+  ));
+it("joint SQL security denies an inactive member", () =>
+  subject(
+    async (tx) => {
+      await mergeFixtureRows(tx);
+      await expect(
+        tx`select record_merge_apply('companies',${MA},${MB},ARRAY[]::text[])`,
+      ).rejects.toMatchObject({ code: "42501" });
+    },
+    { inactive: true },
+  ));
+it("joint SQL security denies a read-only review", () =>
+  subject(
+    async (tx) => {
+      await mergeFixtureRows(tx);
+      await expect(
+        tx`select record_merge_apply('companies',${MA},${MB},ARRAY[]::text[])`,
+      ).rejects.toMatchObject({ code: "42501" });
+    },
+    { readOnly: true },
+  ));
+it("joint SQL security prevents caller mutation of the undo journal and anonymous execution", async () => {
+  const privileges =
+    await db`select has_table_privilege('authenticated','record_merges','update') u,has_table_privilege('authenticated','record_merges','insert') i,has_table_privilege('authenticated','record_merges','delete') d,has_function_privilege('anon','public.record_merge_apply(text,uuid,uuid,text[])','execute') e`;
+  expect(privileges[0]).toEqual({ u: false, i: false, d: false, e: false });
+  const wrappers =
+    await db`select proname,prosecdef from pg_proc where oid in('public.record_merge_apply(text,uuid,uuid,text[])'::regprocedure,'public.record_merge_undo(uuid)'::regprocedure,'public.record_merge_preview(text,uuid,uuid)'::regprocedure)`;
+  expect(wrappers).toHaveLength(3);
+  expect(wrappers.every((r) => r.prosecdef === false)).toBe(true);
+});
