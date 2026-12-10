@@ -17,6 +17,7 @@ type Ref = {
     | "schema_acl"
     | "trigger_drop"
     | "schema_cache_notify"
+    | "schema_cache_release_marker"
     | "permission_catalog_seed";
 };
 type Evidence = { file: string; name: string };
@@ -392,6 +393,16 @@ function hasDefinition(root: string, ref: Ref): boolean {
   const source = readSource(root, ref.file);
   if (ref.sql_surface !== undefined && !ref.file.endsWith(".sql")) return false;
   if (ref.file.endsWith(".sql")) {
+    if (ref.sql_surface === "schema_cache_release_marker") {
+      // Explicit inventory subtype for immutable managed-runner markers. Only
+      // whole-line prefix comments plus the one literal cache signal are valid.
+      // No authorization declaration, SQL block, dynamic payload or extra
+      // statement is accepted. The normal strict notify subtype stays unchanged.
+      return (
+        ref.symbol === "pgrst" &&
+        /^\s*(?:--[^\r\n]*(?:\r?\n|$)\s*)+[Nn][Oo][Tt][Ii][Ff][Yy]\s+pgrst\s*,\s*'reload schema'\s*;?\s*$/.test(source)
+      );
+    }
     if (ref.sql_surface === "schema_cache_notify") {
       // Inventory only the managed runner's literal schema-cache signal. Match
       // the entire raw file: comments, dynamic SQL and extra commands are not
