@@ -38601,7 +38601,7 @@
         "techsales.leads.merge.workspace",
         "techsales.deals.merge.workspace"
       ],
-      "rationale": "Merge is authorized in the database: record_merge_authorize requires an authenticated caller outside read-only view, active membership in the records' workspace and either workspace admin or the effective (deny-aware) techsales.<entity>.merge.workspace key; record_merge_apply/preview/undo are SECURITY DEFINER, reject cross-workspace pairs, test-vs-real records, won-vs-lost deals and deals with signed contracts, and log to record_merges + access_audit_log. New keys are catalogued and granted to no role. Server functions use requireSupabaseAuth and the user client; reads use RLS. MergeRecordButton hides itself when record_merge_can is false (UI only; the database is authoritative). Migration 0550 only inserts catalogue keys: its immutable file hash is reviewed above, while executable authorization is record_merge_authorize in 0549; an INSERT is not a control definition.",
+      "rationale": "Merge is authorized in the database: record_merge_authorize requires an authenticated caller outside read-only view, active membership in the records' workspace and either workspace admin or the effective (deny-aware) techsales.<entity>.merge.workspace key; record_merge_apply/preview/undo are SECURITY DEFINER, reject cross-workspace pairs, test-vs-real records, won-vs-lost deals and deals with signed contracts, and log to record_merges + access_audit_log. New keys are catalogued and granted to no role. Server functions use requireSupabaseAuth and the user client; reads use RLS. MergeRecordButton hides itself when record_merge_can is false (UI only; the database is authoritative). Migration 0550 only inserts catalogue keys: its immutable file hash is reviewed above, while executable authorization is record_merge_authorize in 0549; an INSERT is not a control definition. Security revisions 0551-0552 preserve the same authorization inside merge_private routines, reached through SECURITY INVOKER public wrappers; journal DML is revoked from caller roles. No business data or role assignments are changed.",
       "controls": [
         {
           "file": "src/integrations/supabase/auth-middleware.ts",
@@ -38645,6 +38645,14 @@
           "file": "drizzle/migrations/0550_record_merge_permission_keys.sql",
           "symbol": "public.permissions",
           "sql_surface": "permission_catalog_seed"
+        },
+        {
+          "file": "drizzle/migrations/0551_record_merge_private_schema.sql",
+          "symbol": "record_merge_apply"
+        },
+        {
+          "file": "drizzle/migrations/0552_record_merge_wrappers_fix.sql",
+          "symbol": "record_merge_preview"
         }
       ],
       "tests": {
@@ -38676,7 +38684,9 @@
         "drizzle/migrations/0549_record_merge.sql": "db118eea67e30bb8bec4e7a5018bf0bc07a172373191c97a24232aac8b52ecde",
         "src/lib/merge/merge.server.ts": "ae2ef22b9b8772b4ae48d8fc7dc9b770d01892020ec99367304892b018cd2b60",
         "src/components/merge/merge-allowed.tsx": "a07b79a477ae2d3c86ecd47d7ca995e3ec45ec7344fe429606d0b4f8e29907b0",
-        "drizzle/migrations/0550_record_merge_permission_keys.sql": "152a67adbd7107f26373d5be1357eddc44c513cf8fee02ac855613f990f6af97"
+        "drizzle/migrations/0550_record_merge_permission_keys.sql": "152a67adbd7107f26373d5be1357eddc44c513cf8fee02ac855613f990f6af97",
+        "drizzle/migrations/0551_record_merge_private_schema.sql": "73c1ed4605705532c0efe42f6e56ca407f76aa6a1a1fc7fd148e41eacdad53be",
+        "drizzle/migrations/0552_record_merge_wrappers_fix.sql": "8233a44173383fc5397e0e9dc7a68aaa9ebe5017bbcb6a658c53ec82c3a2c0ed"
       }
     },
     {
