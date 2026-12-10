@@ -5,6 +5,7 @@ import { useEffect, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ArrowLeft, Trash2, Briefcase, Building2, CalendarDays, DollarSign } from "lucide-react";
+import { MergeRecordButton } from "@/components/merge/merge-record-dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -366,6 +367,14 @@ function DealDetail() {
               </SelectContent>
             </Select>
           )}
+          <MergeRecordButton
+            entity="deals"
+            recordId={id}
+            record={deal as Record<string, unknown> | null | undefined}
+            onMerged={(pid) => {
+              if (pid !== id) navigate({ to: "/deals/$id", params: { id: pid } });
+            }}
+          />
           <TooltipProvider delayDuration={200}>
             <Tooltip>
               <TooltipTrigger asChild>

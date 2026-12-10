@@ -6336,6 +6336,7 @@ export type Database = {
           logo_source: string
           logo_updated_at: string | null
           logo_url: string | null
+          merged_into_id: string | null
           name: string
           notes: string | null
           owner_id: string
@@ -6389,6 +6390,7 @@ export type Database = {
           logo_source?: string
           logo_updated_at?: string | null
           logo_url?: string | null
+          merged_into_id?: string | null
           name: string
           notes?: string | null
           owner_id: string
@@ -6441,6 +6443,7 @@ export type Database = {
           logo_source?: string
           logo_updated_at?: string | null
           logo_url?: string | null
+          merged_into_id?: string | null
           name?: string
           notes?: string | null
           owner_id?: string
@@ -6819,6 +6822,7 @@ export type Database = {
           lifecyclestage: string | null
           linkedin_url: string | null
           marketing_status: string | null
+          merged_into_id: string | null
           mobile_phone: string | null
           mobile_phone_digits: string | null
           nivel_hierarquico: string | null
@@ -6877,6 +6881,7 @@ export type Database = {
           lifecyclestage?: string | null
           linkedin_url?: string | null
           marketing_status?: string | null
+          merged_into_id?: string | null
           mobile_phone?: string | null
           mobile_phone_digits?: never
           nivel_hierarquico?: string | null
@@ -6934,6 +6939,7 @@ export type Database = {
           lifecyclestage?: string | null
           linkedin_url?: string | null
           marketing_status?: string | null
+          merged_into_id?: string | null
           mobile_phone?: string | null
           mobile_phone_digits?: never
           nivel_hierarquico?: string | null
@@ -11950,6 +11956,7 @@ export type Database = {
           lead_id: string | null
           legal_entity_id: string | null
           lost_at: string | null
+          merged_into_id: string | null
           name: string
           notes: string | null
           num_associated_contacts: number | null
@@ -11992,6 +11999,7 @@ export type Database = {
           lead_id?: string | null
           legal_entity_id?: string | null
           lost_at?: string | null
+          merged_into_id?: string | null
           name: string
           notes?: string | null
           num_associated_contacts?: number | null
@@ -12033,6 +12041,7 @@ export type Database = {
           lead_id?: string | null
           legal_entity_id?: string | null
           lost_at?: string | null
+          merged_into_id?: string | null
           name?: string
           notes?: string | null
           num_associated_contacts?: number | null
@@ -19503,6 +19512,7 @@ export type Database = {
           last_form_submission_at: string | null
           last_name: string | null
           linkedin_url: string | null
+          merged_into_id: string | null
           mobile_phone: string | null
           mobile_phone_digits: string | null
           nivel_hierarquico: string | null
@@ -19557,6 +19567,7 @@ export type Database = {
           last_form_submission_at?: string | null
           last_name?: string | null
           linkedin_url?: string | null
+          merged_into_id?: string | null
           mobile_phone?: string | null
           mobile_phone_digits?: never
           nivel_hierarquico?: string | null
@@ -19610,6 +19621,7 @@ export type Database = {
           last_form_submission_at?: string | null
           last_name?: string | null
           linkedin_url?: string | null
+          merged_into_id?: string | null
           mobile_phone?: string | null
           mobile_phone_digits?: never
           nivel_hierarquico?: string | null
@@ -31731,6 +31743,60 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "record_layouts_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      record_merges: {
+        Row: {
+          entity: string
+          field_choices: NonNullable<Json>
+          id: string
+          merged_at: string
+          merged_by: string
+          moved_refs: NonNullable<Json>
+          primary_before: NonNullable<Json>
+          primary_id: string
+          secondary_id: string
+          undone_at: string | null
+          undone_by: string | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          entity: string
+          field_choices?: NonNullable<Json>
+          id?: string
+          merged_at?: string
+          merged_by: string
+          moved_refs?: NonNullable<Json>
+          primary_before: NonNullable<Json>
+          primary_id: string
+          secondary_id: string
+          undone_at?: string | null
+          undone_by?: string | null
+          workspace_id: string
+        }
+        Update: {
+          entity?: string
+          field_choices?: NonNullable<Json>
+          id?: string
+          merged_at?: string
+          merged_by?: string
+          moved_refs?: NonNullable<Json>
+          primary_before?: NonNullable<Json>
+          primary_id?: string
+          secondary_id?: string
+          undone_at?: string | null
+          undone_by?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "record_merges_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
@@ -46460,6 +46526,33 @@ export type Database = {
         Returns: undefined
       }
       recompute_deal_value: { Args: { _deal_id: string }; Returns: undefined }
+      record_merge_apply: {
+        Args: {
+          p_entity: string
+          p_fields: string[]
+          p_primary: string
+          p_secondary: string
+        }
+        Returns: string
+      }
+      record_merge_authorize: {
+        Args: { p_entity: string; p_ws: string }
+        Returns: boolean
+      }
+      record_merge_can: { Args: { p_entity: string }; Returns: boolean }
+      record_merge_preview: {
+        Args: { p_entity: string; p_primary: string; p_secondary: string }
+        Returns: Json
+      }
+      record_merge_refs: {
+        Args: { p_entity: string }
+        Returns: {
+          col: string
+          pk: string[]
+          rel: unknown
+        }[]
+      }
+      record_merge_undo: { Args: { p_merge: string }; Returns: undefined }
       recurring_area_authorize: {
         Args: { a?: string; r: string }
         Returns: Json
@@ -47957,6 +48050,7 @@ export type Database = {
         | "approve"
         | "assign"
         | "manage"
+        | "merge"
       perm_scope: "own" | "team" | "workspace" | "org"
       project_member_role: "manager" | "contributor" | "viewer"
       project_milestone_status: "pending" | "in_progress" | "done" | "cancelled"
@@ -48278,6 +48372,7 @@ export const Constants = {
         "approve",
         "assign",
         "manage",
+        "merge",
       ],
       perm_scope: ["own", "team", "workspace", "org"],
       project_member_role: ["manager", "contributor", "viewer"],

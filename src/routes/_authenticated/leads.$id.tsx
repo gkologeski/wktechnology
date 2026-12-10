@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ArrowLeft, Trash2 } from "lucide-react";
+import { MergeRecordButton } from "@/components/merge/merge-record-dialog";
 import { Button } from "@/components/ui/button";
 import { CreateDealFromLeadDialog } from "@/components/leads/create-deal-from-lead-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -381,6 +382,14 @@ function LeadDetail() {
             Criar negócio
           </Button>
 
+          <MergeRecordButton
+            entity="leads"
+            recordId={id}
+            record={lead as Record<string, unknown> | null | undefined}
+            onMerged={(pid) => {
+              if (pid !== id) navigate({ to: "/leads/$id", params: { id: pid } });
+            }}
+          />
           <Button
             variant="ghost"
             size="icon"
