@@ -63,9 +63,14 @@ export function useModuleAccess() {
     !unrestricted && allowedModules.length === 1 ? allowedModules[0] : null;
 
   return {
-    loading: query.isLoading,
-    isError: query.isError,
-    refetch: query.refetch,
+    // Enquanto as permissões carregam a consulta fica desativada (isLoading=false);
+    // isso é "verificando", nunca "sem acesso". Falha nas permissões vira erro com retry.
+    loading: (!!user?.id && permissions.isLoading) || (identityReady && query.isLoading),
+    isError: query.isError || (!!user?.id && permissions.isError),
+    refetch: async () => {
+      if (permissions.isError) permissions.refetch();
+      return query.refetch();
+    },
     unrestricted,
     allowedModules,
     soleModule,
