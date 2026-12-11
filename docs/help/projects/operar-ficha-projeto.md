@@ -8,7 +8,7 @@ route_pattern: /projects/$id
 min_permission: techprojects.projects.view.own
 audience: internal
 sort_order: 10
-version: 15
+version: 16
 is_published: true
 ---
 
@@ -132,3 +132,9 @@ A guia **Financeiro** e o atalho correspondente exigem acesso ao TechFinance al�
 A visão geral soma todo o histórico permitido, sem o limite de linhas de uma página. O grid de Horas carrega páginas ordenadas de 100 registros; o período, a busca e a situação são aplicados à consulta. A quantidade de registros não amplia o seu acesso: colaboradores continuam vendo o escopo próprio, e gestores apenas os escopos concedidos pelo workspace.
 
 A consulta de rentabilidade apenas calcula indicadores conforme o acesso ao TechFinance. Ela não cria nem altera lançamentos financeiros.
+
+## Blocos conforme o perfil
+
+A **Visão geral** apresenta descrição e somente os blocos autorizados: horas, indicadores financeiros e equipe. A ausência de acesso à equipe não impede consultar o projeto e não gera uma mensagem de bloqueio no resumo. A aba **Equipe** também aparece somente com permissão de consulta; tentar abri-la pelo endereço continua sujeito ao bloqueio existente.
+
+Quem pode consultar a equipe, mas não gerenciá-la, vê os membros sem o formulário de inclusão ou botões de remoção. Custo/h e Bill/h dependem das permissões próprias e ficam ocultos quando não autorizados. Os indicadores financeiros exigem TechFinance e permissão de rentabilidade; o acesso a horas permanece independente. Uma falha real de consulta continua visível, com nova tentativa para carregar a equipe, e não equivale a uma equipe vazia. Nenhuma dessas escolhas de exibição concede permissões.

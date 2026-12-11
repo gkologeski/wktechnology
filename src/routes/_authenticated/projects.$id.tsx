@@ -155,13 +155,24 @@ function ProjectDetailPage({ userId, workspaceId }: { userId: string; workspaceI
   const listSpacesFn = useServerFn(listSpaces);
   const access = useWorkCapabilities("techprojects.projects", [id]);
   const permissions = usePermissions();
-  const canViewHours = permissions.canAny(
-    ["own", "team", "workspace"].flatMap((scope) => [
-      `techprojects.time_entries.view.${scope}`,
-      `techprojects.timesheet.view.${scope}`,
-      `techpeople.timesheet.view.${scope}`,
-    ]),
-  );
+  const permissionsReady =
+    !permissions.isLoading && !permissions.isError && permissions.workspaceId === workspaceId;
+  const canViewMembers =
+    permissionsReady &&
+    permissions.canAny(
+      ["own", "team", "workspace"].map((scope) => `techprojects.members.view.${scope}`),
+    );
+  const canViewProfitability =
+    permissionsReady && canFinance && permissions.can("techprojects.profitability.view.workspace");
+  const canViewHours =
+    permissionsReady &&
+    permissions.canAny(
+      ["own", "team", "workspace"].flatMap((scope) => [
+        `techprojects.time_entries.view.${scope}`,
+        `techprojects.timesheet.view.${scope}`,
+        `techpeople.timesheet.view.${scope}`,
+      ]),
+    );
   const canViewSpaces = permissions.canAny([
     "techprojects.spaces.view.own",
     "techprojects.spaces.view.team",
@@ -417,37 +428,39 @@ function ProjectDetailPage({ userId, workspaceId }: { userId: string; workspaceI
             ]) &&
               canFinance && <TabsTrigger value="financial">Financeiro</TabsTrigger>}
             <TabsTrigger value="links">Vínculos</TabsTrigger>
-            <TabsTrigger value="members">Equipe</TabsTrigger>
+            {canViewMembers && <TabsTrigger value="members">Equipe</TabsTrigger>}
           </TabsList>
           <TabsContent value="overview" className="mt-4 space-y-5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-              <MetricTile
-                label={
-                  hoursSummary?.scope === "own"
-                    ? "Minhas horas apontadas"
-                    : hoursSummary?.scope === "team"
-                      ? "Horas da equipe autorizada"
-                      : "Horas apontadas — escopo autorizado"
-                }
-                value={
-                  !canViewHours
-                    ? "Sem acesso"
-                    : hoursError
-                      ? "Indisponível"
-                      : hoursSummary
-                        ? `${Number(hoursSummary.hours).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} h`
-                        : "…"
-                }
-              />
-              {canFinance && (
-                <ProjectProfitabilityTiles
-                  projectId={id}
-                  currency={p.contracts?.currency ?? p.services?.currency ?? "BRL"}
-                />
-              )}
-            </div>
+            {(canViewHours || canViewProfitability) && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                {canViewHours && (
+                  <MetricTile
+                    label={
+                      hoursSummary?.scope === "own"
+                        ? "Minhas horas apontadas"
+                        : hoursSummary?.scope === "team"
+                          ? "Horas da equipe autorizada"
+                          : "Horas apontadas — escopo autorizado"
+                    }
+                    value={
+                      hoursError
+                        ? "Indisponível"
+                        : hoursSummary
+                          ? `${Number(hoursSummary.hours).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} h`
+                          : "…"
+                    }
+                  />
+                )}
+                {canViewProfitability && (
+                  <ProjectProfitabilityTiles
+                    projectId={id}
+                    currency={p.contracts?.currency ?? p.services?.currency ?? "BRL"}
+                  />
+                )}
+              </div>
+            )}
 
-            {hoursSummary && (
+            {canViewHours && hoursSummary && (
               <p className="text-xs text-muted-foreground">
                 Todo o histórico autorizado · {Number(hoursSummary.entries).toLocaleString("pt-BR")}{" "}
                 apontamentos
@@ -466,9 +479,14 @@ function ProjectDetailPage({ userId, workspaceId }: { userId: string; workspaceI
                 {p.description || "Sem descrição cadastrada."}
               </p>
             </div>
-            <WorkScreenAccess resources={["techprojects.members"]}>
-              <MembersPanel projectId={id} />
-            </WorkScreenAccess>
+            {canViewMembers && (
+              <section aria-label="Equipe do projeto" className="space-y-3">
+                <h2 className="text-sm font-semibold">Equipe</h2>
+                <WorkScreenAccess resources={["techprojects.members"]}>
+                  <MembersPanel projectId={id} />
+                </WorkScreenAccess>
+              </section>
+            )}
           </TabsContent>
           <TabsContent value="tasks" className="mt-4 space-y-5">
             <ProjectListsSection projectId={id} />
@@ -1174,7 +1192,7 @@ function MembersPanel({ projectId }: { projectId: string }) {
   const list = useServerFn(listMembers);
   const add = useServerFn(addMember);
   const rm = useServerFn(removeMember);
-  const { data: members = [] } = useQuery({
+  const membersQuery = useQuery({
     queryKey: [
       "project-members",
       projectId,
@@ -1184,6 +1202,7 @@ function MembersPanel({ projectId }: { projectId: string }) {
     ],
     queryFn: () => list({ data: { projectId } }),
   });
+  const members = membersQuery.data ?? [];
   const { data: wsMembers = [] } = useWorkspaceMembers();
 
   const [userId, setUserId] = useState("");
@@ -1221,72 +1240,95 @@ function MembersPanel({ projectId }: { projectId: string }) {
     }
   };
 
+  if (membersQuery.isLoading) return <p role="status">Carregando equipe…</p>;
+  if (membersQuery.isError)
+    return (
+      <div role="alert" className="space-y-2">
+        <p>Não foi possível carregar a equipe deste projeto.</p>
+        <Button variant="outline" onClick={() => void membersQuery.refetch()}>
+          Tentar novamente equipe
+        </Button>
+      </div>
+    );
+
   return (
     <WorkCapabilityScope resource="techprojects.members" ids={members.map((m) => m.id)}>
       <div className="space-y-3">
-        <div className="rounded-lg border bg-card p-4">
-          <div className="text-sm font-medium mb-3">Adicionar membro</div>
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
-            <div className="space-y-1.5 md:col-span-2">
-              <Label>Usuário</Label>
-              <Select value={userId} onValueChange={setUserId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecione" />
-                </SelectTrigger>
-                <SelectContent>
-                  {availableMembers.map((m: any) => (
-                    <SelectItem key={m.user_id} value={m.user_id}>
-                      {m.full_name ?? m.email ?? m.user_id}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+        {canManage && (
+          <div className="rounded-lg border bg-card p-4">
+            <div className="text-sm font-medium mb-3">Adicionar membro</div>
+            <div
+              className={
+                canChangeCost
+                  ? "grid grid-cols-1 md:grid-cols-5 gap-3"
+                  : "grid grid-cols-1 md:grid-cols-3 gap-3"
+              }
+            >
+              <div className="space-y-1.5 md:col-span-2">
+                <Label>Usuário</Label>
+                <Select value={userId} onValueChange={setUserId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {availableMembers.map((m: any) => (
+                      <SelectItem key={m.user_id} value={m.user_id}>
+                        {m.full_name ?? m.email ?? m.user_id}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Papel</Label>
+                <Select value={roleInProject} onValueChange={(v) => setRoleInProject(v as any)}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="manager">Gestor</SelectItem>
+                    <SelectItem value="contributor">Colaborador</SelectItem>
+                    <SelectItem value="viewer">Observador</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {canChangeCost && (
+                <>
+                  <div className="space-y-1.5">
+                    <Label>Custo/h</Label>
+                    <Input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      disabled={!canChangeCost}
+                      value={cost}
+                      onChange={(e) => setCost(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Bill/h</Label>
+                    <Input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      disabled={!canChangeCost}
+                      value={bill}
+                      onChange={(e) => setBill(e.target.value)}
+                    />
+                  </div>
+                </>
+              )}
             </div>
-            <div className="space-y-1.5">
-              <Label>Papel</Label>
-              <Select value={roleInProject} onValueChange={(v) => setRoleInProject(v as any)}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="manager">Gestor</SelectItem>
-                  <SelectItem value="contributor">Colaborador</SelectItem>
-                  <SelectItem value="viewer">Observador</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Custo/h</Label>
-              <Input
-                type="number"
-                min="0"
-                step="0.01"
-                disabled={!canChangeCost}
-                value={cost}
-                onChange={(e) => setCost(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Bill/h</Label>
-              <Input
-                type="number"
-                min="0"
-                step="0.01"
-                disabled={!canChangeCost}
-                value={bill}
-                onChange={(e) => setBill(e.target.value)}
-              />
+            <div className="mt-3 flex justify-end">
+              <WorkAction resource="techprojects.members" action="manage">
+                {" "}
+                <Button size="sm" disabled={!canManage} onClick={submit}>
+                  <Plus className="h-4 w-4 mr-2" /> Adicionar
+                </Button>
+              </WorkAction>
             </div>
           </div>
-          <div className="mt-3 flex justify-end">
-            <WorkAction resource="techprojects.members" action="manage">
-              {" "}
-              <Button size="sm" disabled={!canManage} onClick={submit}>
-                <Plus className="h-4 w-4 mr-2" /> Adicionar
-              </Button>
-            </WorkAction>
-          </div>
-        </div>
+        )}
 
         <ProjectGroupAccessPanel projectId={projectId} canManage={canManage} />
 
@@ -1299,9 +1341,13 @@ function MembersPanel({ projectId }: { projectId: string }) {
                 <TableRow>
                   <TableHead>Nome</TableHead>
                   <TableHead>Papel</TableHead>
-                  <TableHead className="text-right">Custo/h</TableHead>
-                  <TableHead className="text-right">Bill/h</TableHead>
-                  <TableHead className="w-16"></TableHead>
+                  {canCost && (
+                    <>
+                      <TableHead className="text-right">Custo/h</TableHead>
+                      <TableHead className="text-right">Bill/h</TableHead>
+                    </>
+                  )}
+                  {canManage && <TableHead className="w-16"></TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -1313,37 +1359,40 @@ function MembersPanel({ projectId }: { projectId: string }) {
                     <TableCell>
                       <Badge variant="outline">{m.role_in_project}</Badge>
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {!canCost
-                        ? "Sem acesso"
-                        : m.cost_rate_hour == null
-                          ? "Não informado"
-                          : formatCurrency(Number(m.cost_rate_hour))}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {!canCost
-                        ? "Sem acesso"
-                        : m.bill_rate_hour == null
-                          ? "Não informado"
-                          : formatCurrency(Number(m.bill_rate_hour))}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <WorkAction resource="techprojects.members" action="manage" id={m.id}>
-                        {" "}
-                        <button
-                          disabled={!canManage}
-                          className="text-muted-foreground hover:text-destructive disabled:opacity-50"
-                          onClick={async () => {
-                            if (!canManage) return;
-                            if (!(await confirmDialog("Remover membro?"))) return;
-                            await rm({ data: { id: m.id } });
-                            qc.invalidateQueries({ queryKey: ["project-members", projectId] });
-                          }}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </WorkAction>
-                    </TableCell>
+                    {canCost && (
+                      <>
+                        <TableCell className="text-right tabular-nums">
+                          {m.cost_rate_hour == null
+                            ? "Não informado"
+                            : formatCurrency(Number(m.cost_rate_hour))}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {m.bill_rate_hour == null
+                            ? "Não informado"
+                            : formatCurrency(Number(m.bill_rate_hour))}
+                        </TableCell>
+                      </>
+                    )}
+                    {canManage && (
+                      <TableCell className="text-right">
+                        <WorkAction resource="techprojects.members" action="manage" id={m.id}>
+                          {" "}
+                          <button
+                            aria-label="Remover membro"
+                            disabled={!canManage}
+                            className="text-muted-foreground hover:text-destructive disabled:opacity-50"
+                            onClick={async () => {
+                              if (!canManage) return;
+                              if (!(await confirmDialog("Remover membro?"))) return;
+                              await rm({ data: { id: m.id } });
+                              qc.invalidateQueries({ queryKey: ["project-members", projectId] });
+                            }}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </WorkAction>
+                      </TableCell>
+                    )}
                   </TableRow>
                 ))}
               </TableBody>
@@ -1390,7 +1439,7 @@ function ProjectProfitabilityTiles({
       fn({ data: { projectId, fromMonth: period.fromMonth, toMonth: period.toMonth, currency } }),
     retry: false,
   });
-  if (!mayView) return <MetricTile label="Rentabilidade" value="Sem acesso" />;
+  if (!mayView) return null;
   if (q.isError) {
     return (
       <MetricTile label="Rentabilidade (3 meses)" value="—" hint={(q.error as Error).message} />
