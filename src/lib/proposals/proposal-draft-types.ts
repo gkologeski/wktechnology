@@ -10,6 +10,12 @@ export type ProposalDraftItem = {
   id: string;
   name: string;
   billing: string;
+  discount?: string;
+  total?: string;
+  grossAmount?: number;
+  discountAmount?: number;
+  taxAmount?: number;
+  totalAmount?: number;
   service_catalog_id: string | null;
   service_catalog_name?: string | null;
   service_catalog_code?: string | null;

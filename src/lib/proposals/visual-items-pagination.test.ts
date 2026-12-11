@@ -364,3 +364,26 @@ describe("paginação opt-in de itens comerciais", () => {
     expect(() => renderVisualDesignPagesHtml(value, ctx)).toThrow("sem variáveis de numeração");
   });
 });
+
+describe("investimento com quatro colunas opt-in", () => {
+  it("preserva desconto e total em todas as páginas da prévia e impressão", () => {
+    const value = design(true);
+    const table = value.pages[0]?.elements[0];
+    if (!table || table.type !== "table") throw new Error("Tabela necessária");
+    table.props.showItemTotals = true;
+    const rows = items(80).map((item) => ({
+      ...item,
+      discount: "R$ 5.000,00",
+      total: "R$ 25.000,00",
+    }));
+    const expected = rows.map((row) => [row.name, row.billing, row.discount, row.total]);
+    expect(readRows(renderVisualDesignPagesHtml(value, { items: rows }))).toEqual(expected);
+    expect(readRows(renderVisualDesignPrintDocument(value, { items: rows }))).toEqual(expected);
+  });
+  it("mantém duas colunas no documento sem opção explícita", () => {
+    const rows = [{ name: "Consultoria", billing: "300 × 100", discount: "5000", total: "25000" }];
+    expect(readRows(renderVisualDesignPagesHtml(design(true), { items: rows }))).toEqual([
+      ["Consultoria", "300 × 100"],
+    ]);
+  });
+});

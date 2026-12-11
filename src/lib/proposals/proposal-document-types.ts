@@ -17,7 +17,7 @@ export type ProposalDocumentData = {
     deal_id: string | null;
     quote_id: string | null;
   };
-  items: Array<{ id: string; name: string; billing: string }>;
+  items: Array<import("./visual-renderer").VisualRenderItem & { id: string }>;
   company: string | null;
   contact: string | null;
   contactEmail: string | null;

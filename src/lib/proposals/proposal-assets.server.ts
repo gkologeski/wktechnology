@@ -4,6 +4,7 @@ import { describePaymentTerms, parsePaymentTerms } from "@/lib/sales/payment-ter
 import { sanitizeHttpsLogoUrl } from "@/lib/sales/company-logo-token";
 import { collectVisualStoragePaths, type VisualDesign } from "./visual-design";
 import type { VisualRenderContext, VisualRenderItem } from "./visual-renderer";
+import { proposalInvestmentSummary } from "./proposal-investment";
 
 export const PROPOSAL_ASSETS_BUCKET = "proposal-assets";
 export const PROPOSAL_ASSETS_MAX_BYTES = 5 * 1024 * 1024;
@@ -162,6 +163,7 @@ export async function buildProposalVisualContext(
     contactEmail: input.contactEmail,
     dealName: input.dealName ?? input.title,
     total: input.totalAmount != null ? fmt(input.totalAmount) : "",
+    ...proposalInvestmentSummary(input.items, input.currency || "BRL"),
     validUntil: formatDate(input.expiresAt),
     validityDays: input.validityDays ?? "",
     date: formatDate(input.createdAt),

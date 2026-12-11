@@ -8,7 +8,7 @@ route_pattern: /settings/proposal-templates
 min_permission: techsales.proposal_templates.view.workspace
 audience: internal
 sort_order: 158
-version: 14
+version: 15
 is_published: true
 ---
 
@@ -36,6 +36,7 @@ Além do formato em **Texto rico**, é possível criar modelos **Visual (página
 
 - **Painel esquerdo:** aplique um modelo pronto como ponto de partida — **Proposta Editorial (5 págs.)** ou **Consultoria (6 págs.)** —, adicione formas, cartões comerciais, ícones, tipografia, campos dinâmicos (`{{company.name}}`, `{{company.logo}}`, `{{provider.logo}}`, `{{counterparty.name}}`, `{{signer.full_name}}`, `{{total}}`, `{{valid_until}}`, etc.), configure o **Kit da Marca** (cores, fontes e empresa prestadora) ou envie imagens privadas (PNG, JPG, WebP, GIF ou SVG até 5 MB). Em elementos de imagem, você pode vincular a origem dinâmica ao **Logo da empresa cliente** (puxado do cadastro de **Empresas**) ou ao **Logo da prestadora**.
 - **Canvas e Página Mestre:** arraste, redimensione, gire, alinhe com guias magnéticas, dê duplo clique nos textos para editar inline, controle camadas/grupos e edite a **Página mestre** para repetir cabeçalho, rodapé e numeração automática (`{{page.number_padded}}`) nas páginas internas.
+- **Investimento e desconto:** selecione a tabela vinculada aos itens e marque **Mostrar desconto e total dos itens**. Ela passa a mostrar cobrança, desconto em dinheiro (com percentual equivalente) e total de cada serviço, com páginas de continuação. No cartão de investimento, marque **Mostrar subtotal e desconto acima do total**; sem desconto, essa linha não aparece. Os campos `{{subtotal}}` e `{{discount_total}}` também estão disponíveis. Use `{{page.number_padded}}` na etiqueta de investimento para acompanhar as páginas do escopo. Alterar o modelo não altera uma proposta já enviada ou assinada; prepare uma nova versão pelo assistente.
 - **Blocos dinâmicos:** tabelas vinculadas aos itens da proposta e cartões repetíveis por serviço preenchem automaticamente os dados reais da cotação/proposta.
 - **Pré-visualização e saída única:** clique em **Pré-visualizar** para testar com uma proposta real do workspace. A renderização é a mesma na ficha interna, no link público `/proposal/<token>` e no PDF.
 - **Compatibilidade:** modelos antigos em texto rico continuam funcionando sem alterações obrigatórias.

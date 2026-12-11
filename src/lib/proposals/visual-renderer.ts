@@ -17,6 +17,12 @@ export type VisualRenderItem = {
   id?: string;
   name: string;
   billing: string;
+  discount?: string;
+  total?: string;
+  grossAmount?: number;
+  discountAmount?: number;
+  taxAmount?: number;
+  totalAmount?: number;
 };
 
 export type VisualRenderContext = {
@@ -31,6 +37,9 @@ export type VisualRenderContext = {
   contactEmail?: string | null;
   dealName?: string | null;
   total?: string | null;
+  subtotal?: string | null;
+  discountTotal?: string | null;
+  investmentSummary?: string | null;
   validUntil?: string | null;
   validityDays?: string | number | null;
   date?: string | null;
@@ -101,6 +110,8 @@ export function buildTokenMap(
     "deal.name": ctx.dealName || ctx.proposalTitle || "",
     "proposal.title": ctx.proposalTitle ?? "",
     total: ctx.total ?? "",
+    subtotal: ctx.subtotal ?? "",
+    discount_total: ctx.discountTotal ?? "",
     valid_until: ctx.validUntil ?? "",
     validity_days: ctx.validityDays != null ? String(ctx.validityDays) : "",
     date: ctx.date ?? new Date().toLocaleDateString("pt-BR"),
@@ -327,9 +338,17 @@ function renderElementHtml(
       const isBound =
         paginatedItems !== undefined ||
         (el.binding === "items" && ctx.items && ctx.items.length > 0);
-      const headers = isBound ? ["Item / Serviço", "Cobrança"] : el.props.headers;
+      const headers = isBound
+        ? el.props.showItemTotals
+          ? ["Item / Serviço", "Cobrança", "Desconto", "Total do item"]
+          : ["Item / Serviço", "Cobrança"]
+        : el.props.headers;
       const rows = isBound
-        ? (paginatedItems ?? ctx.items!).map((it) => [it.name, it.billing])
+        ? (paginatedItems ?? ctx.items ?? []).map((it) =>
+            el.props.showItemTotals
+              ? [it.name, it.billing, it.discount ?? "—", it.total ?? "—"]
+              : [it.name, it.billing],
+          )
         : el.props.rows.map((r) => r.map((cell) => resolveTokens(cell, tokens)));
       // Only the new opt-in tables receive deterministic wrapping/line height. The
       // legacy branch below remains byte-for-byte identical for sealed documents.
@@ -388,6 +407,7 @@ function renderElementHtml(
         return `<div class="vp-el" data-el-id="${escHtml(el.id)}" style="${boxStyle(el, yPos)};background:${bg};color:${fg};padding:${pad}mm;font-family:'${escHtml(font)}',system-ui,sans-serif;display:flex;flex-direction:column;justify-content:center;gap:1.5mm;overflow:hidden">
           ${eyebrow ? `<div style="font-size:8.5pt;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;color:${eyebrowCol}">${escHtml(eyebrow)}</div>` : ""}
           ${title ? `<div style="font-size:16pt;font-weight:800;line-height:1.15;color:${fg}">${escHtml(title)}</div>` : ""}
+          ${el.props.showDiscountSummary && ctx.investmentSummary ? `<div style="font-size:9.5pt;line-height:1.4;color:${mutedFg}">${escHtml(ctx.investmentSummary)}</div>` : ""}
           ${price ? `<div style="font-size:22pt;font-weight:800;line-height:1.1;color:${fg}">${escHtml(price)}</div>` : ""}
           ${subtitle ? `<div style="font-size:9.5pt;line-height:1.4;color:${mutedFg}">${formatSafeText(subtitle)}</div>` : ""}
         </div>`;
@@ -560,7 +580,8 @@ function planVisualFlowPages(design: VisualDesign, ctx: VisualRenderContext): Vi
       const border = ((table.style.borderWidth ?? 0) / 3.78) * 2;
       const fontMm = (table.style.fontSize ?? 9.5) * (25.4 / 72);
       const lineHeight = fontMm * 1.45;
-      const cellWidth = (table.w - padding - border) / 2 - 6.6;
+      const columnCount = table.props.showItemTotals ? 4 : 2;
+      const cellWidth = (table.w - padding - border) / columnCount - 6.6;
       if (cellWidth < fontMm * 1.3) {
         throw new Error("Amplie a largura da tabela de itens para paginar sem cortar o texto.");
       }
@@ -569,6 +590,12 @@ function planVisualFlowPages(design: VisualDesign, ctx: VisualRenderContext): Vi
         Math.max(
           itemCellLines("Item / Serviço", lineLimit).length,
           itemCellLines("Cobrança", lineLimit).length,
+          ...(table.props.showItemTotals
+            ? [
+                itemCellLines("Desconto", lineLimit).length,
+                itemCellLines("Total do item", lineLimit).length,
+              ]
+            : []),
         ) *
           lineHeight +
         6;
@@ -582,7 +609,13 @@ function planVisualFlowPages(design: VisualDesign, ctx: VisualRenderContext): Vi
       const rows = (ctx.items ?? []).map((item) => {
         const name = itemCellLines(item.name, lineLimit);
         const billing = itemCellLines(item.billing, lineLimit);
-        const height = Math.max(name.length, billing.length) * lineHeight + 6;
+        const extra = table.props.showItemTotals
+          ? [
+              itemCellLines(item.discount ?? "—", lineLimit).length,
+              itemCellLines(item.total ?? "—", lineLimit).length,
+            ]
+          : [];
+        const height = Math.max(name.length, billing.length, ...extra) * lineHeight + 6;
         if (height > continuationCapacity) {
           throw new Error(
             "Um item comercial ultrapassa uma página inteira. Reduza a descrição do item ou use um anexo; nenhum texto foi cortado.",

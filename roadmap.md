@@ -645,3 +645,9 @@ Pendências preservadas: C1 (68 sugestões, divergência Clockify 12 pessoas, 40
 - [x] Menu **…› Acesso** em Espaços; Ajuda `acesso-por-espaco`; contrato `techprojects-space-private-access`; 6 testes.
 - [x] Navegador (conta do Thiago): vê só Fábrica de Software e Consultoria; sem permissão de membros, o diálogo de acesso é negado.
 - [ ] Não validado no navegador como admin/Gestor (adicionar e remover convite); publicação aguarda autorização.
+
+# DESCONTO-INVESTIMENTO (P/M, previsão 1,5–2 h)
+- [x] Exibir desconto e total dos itens por opção explícita no modelo, com resumo e numeração automática; preservar documentos enviados.
+- [x] Modelo Venda/CT/Pacote de Horas salvo e relido pela edição autenticada; quadro ampliado para 50 mm, proposta enviada permanece congelada.
+- [x] 37 testes dirigidos, Ajuda 259/259, contratos sem achados, lint sem erros (avisos de tamanho existentes), compilação automática OK e navegador autenticado: R$ 30.000 − R$ 5.000 = R$ 25.000, sem cortes. Não publicado.
+- [ ] Aplicação editorial da Ajuda v15 e nova versão da proposta enviada: dependem da revisão/liberação do usuário; documento emitido não alterado.

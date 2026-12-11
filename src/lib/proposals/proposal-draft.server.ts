@@ -4,6 +4,7 @@
 import { chooseProposalSigner, type SignerCandidate } from "./proposal-signer";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describeBilling } from "@/lib/catalog/billing-model";
+import { proposalItemInvestment } from "./proposal-investment";
 import { assertSalesRecord } from "@/lib/access-control/sales-core.server";
 import {
   DEAL_LINE_ITEM_COLUMNS,
@@ -49,6 +50,7 @@ function toItems(rows: ItemRow[], currency: string): ProposalDraftItem[] {
       id: li.id,
       name: label || li.name || "Item",
       billing: describeBilling(li, fmt),
+      ...proposalItemInvestment(li, currency),
       service_catalog_id: li.service_catalog_id,
       service_catalog_name: li.service?.name ?? null,
       service_catalog_code: li.service?.code ?? null,

@@ -149,6 +149,8 @@ export const VISUAL_VARIABLES = [
   { key: "{{valid_until}}", label: "Válida até", group: "Proposta" },
   { key: "{{validity_days}}", label: "Dias de validade", group: "Proposta" },
   { key: "{{total}}", label: "Valor total", group: "Financeiro" },
+  { key: "{{subtotal}}", label: "Subtotal antes do desconto", group: "Financeiro" },
+  { key: "{{discount_total}}", label: "Desconto total", group: "Financeiro" },
   { key: "{{payment_method}}", label: "Forma de pagamento", group: "Financeiro" },
   { key: "{{installments_count}}", label: "Quantidade de parcelas", group: "Financeiro" },
   { key: "{{installment_value}}", label: "Valor da parcela", group: "Financeiro" },
@@ -278,6 +280,7 @@ export const VisualElementSchema = z.discriminatedUnion("type", [
       borderColor: ColorSchema.optional(),
       /** Opt-in: commercial items continue on additional pages instead of being clipped. */
       paginateItems: z.boolean().optional(),
+      showItemTotals: z.boolean().optional(),
     }),
   }),
   BaseElementSchema.extend({
@@ -290,6 +293,7 @@ export const VisualElementSchema = z.discriminatedUnion("type", [
       variant: z.enum(["dark", "light", "accent"]).default("dark"),
       eyebrowColor: ColorSchema.optional(),
       repeatGapMm: z.number().min(2).max(30).default(4),
+      showDiscountSummary: z.boolean().optional(),
     }),
   }),
 ]);

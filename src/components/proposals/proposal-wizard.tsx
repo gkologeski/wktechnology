@@ -41,6 +41,7 @@ import { useWorkspaceMembers } from "@/hooks/use-workspace-members";
 import { supabase } from "@/integrations/supabase/client";
 import { formatCurrency } from "@/lib/crm";
 import { tryParseVisualDesign, type VisualDesign } from "@/lib/proposals/visual-design";
+import { proposalInvestmentSummary } from "@/lib/proposals/proposal-investment";
 import {
   extractPlainSummaryFromDesign,
   type VisualRenderContext,
@@ -440,6 +441,7 @@ export function ProposalWizard({
       terms_block: renderTermsBlock(terms),
       items: draft.items,
       total: amount != null ? formatCurrency(amount, currency) : "",
+      ...proposalInvestmentSummary(draft?.items ?? [], currency),
       valid_until: expires ? format(parseISO(expires), "dd/MM/yyyy") : "",
     });
   }
@@ -722,7 +724,7 @@ export function ProposalWizard({
       installmentValue: instValFormatted,
       installmentsSummary,
       paymentTermsSummary: termsSummary || installmentsSummary,
-      items: (draft?.items ?? []).map((it) => ({ id: it.id, name: it.name, billing: it.billing })),
+      items: draft?.items ?? [],
     };
   }, [
     amount,

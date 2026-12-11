@@ -808,6 +808,29 @@ export function VisualInspector({
                     />
                   ))}
                 </div>
+                {single.binding === "items" && (
+                  <label className="flex items-start gap-2">
+                    <Checkbox
+                      disabled={!editable}
+                      checked={single.props.showItemTotals ?? false}
+                      onCheckedChange={(v) =>
+                        onUpdateElement(single.id, (cur) =>
+                          cur.type === "table"
+                            ? {
+                                ...cur,
+                                props: {
+                                  ...cur.props,
+                                  showItemTotals: Boolean(v),
+                                  paginateItems: true,
+                                },
+                              }
+                            : cur,
+                        )
+                      }
+                    />
+                    <span>Mostrar desconto e total dos itens</span>
+                  </label>
+                )}
                 {single.binding !== "items" && (
                   <Button
                     type="button"
@@ -838,6 +861,20 @@ export function VisualInspector({
 
             {single.type === "price_card" && (
               <div className="space-y-2.5 border-t border-border pt-3">
+                <label className="flex items-start gap-2">
+                  <Checkbox
+                    disabled={!editable}
+                    checked={single.props.showDiscountSummary ?? false}
+                    onCheckedChange={(v) =>
+                      onUpdateElement(single.id, (cur) =>
+                        cur.type === "price_card"
+                          ? { ...cur, props: { ...cur.props, showDiscountSummary: Boolean(v) } }
+                          : cur,
+                      )
+                    }
+                  />
+                  <span>Mostrar subtotal e desconto acima do total</span>
+                </label>
                 <div className="space-y-1">
                   <span className="text-[11px] text-muted-foreground">Estilo do cartão</span>
                   <Select

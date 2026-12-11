@@ -5,6 +5,7 @@ import { workRpc } from "@/lib/access-control/work-core.server";
 import type { AcceptedProposalSource } from "@/lib/contracts/accepted-proposal.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describeBilling } from "@/lib/catalog/billing-model";
+import { proposalItemInvestment } from "./proposal-investment";
 import {
   DEAL_LINE_ITEM_COLUMNS,
   type DealLineItemRow,
@@ -128,6 +129,7 @@ export async function loadProposalDocument(
       li.name ||
       "Item",
     billing: describeBilling(li, fmt),
+    ...proposalItemInvestment(li, currency),
   }));
   const companyName = companyData?.name ?? null;
   const contactName = c ? `${c.first_name ?? ""} ${c.last_name ?? ""}`.trim() || null : null;
