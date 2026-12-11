@@ -1,26 +1,24 @@
-# DESCONTO-ESCOPO — Desconto sem estouro e respostas do escopo no lugar do texto padrão
+# DESCONTO-INVESTIMENTO — Quadro de Investimento mostra desconto e total
 
-Estimativa total: Porte M, 2,5–3,5 h (parte 1: P, 30–45 min; parte 2: M, 2–2,5 h). Dependências: nenhuma externa.
+Porte P/M · estimativa 1,5–2 h (código, modelo "Venda/CT/Pacote de Horas", testes, Ajuda).
 
-## 1. Desconto do item de linha (erro "numeric field overflow")
-- Campo de desconto em % aceita só 0 a 100; acima disso mostra aviso "Para desconto em dinheiro, alterne para R$" e não grava.
-- Antes de gravar, o valor em % é limitado a 0–100 (defesa no salvamento do item).
-- Se o banco ainda recusar por tamanho de número, a tela mostra mensagem em português em vez do texto técnico.
+## Problema
+Na página "Investimento e condições comerciais" a tabela mostra só "R$ 300,00/hora × 100" (= R$ 30.000) e o quadro escuro mostra R$ 25.000,00. O desconto de R$ 5.000 não aparece em lugar nenhum, então a conta parece errada.
 
-## 2. Proposta 3757c1a4 (CT/Brooks/Sergio/Pacote 100 horas) e modelo "Venda/CT/Pacote de Horas"
-Hoje: as páginas 02 Diagnóstico, 03 Metodologia, 04 Entregáveis e 05 Cronograma e Equipe trazem texto padrão e as respostas do formulário (objetivo, entregáveis, aceite, responsabilidades do cliente, resultado esperado, exclusões, prazo, atividades, metodologia, participação) entram em páginas extras no final.
+## O que muda
+1. Tabela "Serviços contemplados" (vinculada aos itens) ganha duas colunas: **Desconto** e **Total do item**.
+   - Ex.: Consultoria Técnica · R$ 300,00/hora × 100 · − R$ 5.000,00 (16,67%) · R$ 25.000,00
+   - Item sem desconto mostra "—".
+2. Novos campos do modelo: `{{subtotal}}` (antes do desconto) e `{{discount_total}}` (desconto total), disponíveis na lista de campos do editor visual.
+3. Quadro escuro "Investimento total" no modelo Venda/CT/Pacote de Horas e na proposta 3757c1a4: linha acima do valor "Subtotal R$ 30.000,00 · Desconto − R$ 5.000,00", depois o total R$ 25.000,00 em destaque. Sem desconto, a linha some.
+4. Número da página: "07 / INVESTIMENTO" passa a seguir a sequência das páginas de escopo (ex.: 04).
 
-Depois:
-- As páginas 02–05 do modelo passam a ser "substituíveis pelo escopo". Quando a proposta tem respostas, elas somem e, no lugar delas (entre a Capa e o Investimento), entram páginas com cada pergunta como título e a resposta como texto.
-- As novas páginas mantêm a formatação visual do modelo: etiqueta numerada em azul ("02 / OBJETIVO"…), filete azul, títulos e textos com as mesmas fontes, cores e cabeçalho/rodapé.
-- Capa e Investimento permanecem iguais. Sem respostas, o modelo mostra o texto padrão como hoje.
-- Vale para tela da proposta, link público e PDF (mesma fonte única do documento).
-- Aplicado ao modelo original e à proposta 3757c1a4 (que copiou o desenho do modelo). Outras propostas e modelos não mudam.
+Propostas já assinadas/enviadas mantêm o documento congelado; nenhum outro modelo muda.
 
 ## Detalhes técnicos
-- Parte 1: `DiscountField` (`line-item-fields.tsx`) com min/max e aviso; clamp em `use-line-items.ts` antes de INSERT/UPDATE; `errorMessage` mapeia `22003`/"numeric field overflow"; teste do clamp (1000 → recusa, 100 → aceita, -5 → 0).
-- Parte 2: flag opcional `scopeSlot: true` em `VisualPage` (`visual-design.ts`, parser tolerante). `appendServiceScopePages` em `proposal-service-scope-renderer.ts`: se houver páginas com `scopeSlot` e seções, remove-as e insere as páginas de escopo na posição da primeira; senão, comportamento atual (anexar ao final). Estilo das páginas geradas copia a etiqueta/filete/heading da primeira página substituída (fonte, cor, tamanho), com a mesma paginação determinística e limite de 40 páginas.
-- Dados: marcar `scopeSlot` nas páginas 02–05 de `design_json` do modelo e da proposta 3757c1a4 (UPDATE pontual, só esse campo). Proposta travada usa snapshot e não é alterada.
-- Testes: renderer (substitui no lugar, mantém Capa/Investimento, sem respostas mantém padrão, sem flag anexa ao final); Playwright abrindo a proposta e o PDF.
-- Ajuda: atualizar artigo de modelos de proposta (bump de versão); `permissions:check`, `help:coverage`, build.
-- Sem mudança de permissões, RLS ou schema.
+- Valores vêm dos campos salvos do item (o mesmo cálculo do salvamento em `quotes.functions.ts`/`use-line-items.ts`), nunca recalculados de forma independente no documento (ponto de atenção registrado: hoje tela, link público e PDF calculam separado).
+- `VisualRenderItem` em `visual-renderer.ts` ganha `discount` e `total` (strings formatadas); `toItems` em `proposal-draft.server.ts` preenche. Tabela com 4 colunas; paginação (`itemCellLines`/`cellWidth`) ajustada para 4 colunas; caminho legado de documentos selados intacto.
+- Tokens novos no mapa de `visual-design.ts` e no resolvedor; `{{total}}` inalterado.
+- Atualização do elemento price_card do modelo e da proposta via ajuste de dados (sem migração de schema).
+- Testes: item com desconto em %, em R$, sem desconto; soma subtotal − desconto = total; paginação com 4 colunas.
+- Contratos de permissões (hash) e artigo "Manter modelos de proposta comercial" (versão 15); `permissions:check`, `help:coverage`, build.

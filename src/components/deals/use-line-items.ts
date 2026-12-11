@@ -137,7 +137,15 @@ export function persistableFields<T extends Record<string, unknown>>(patch: T) {
   for (const [key, value] of Object.entries(patch)) {
     if (PERSISTABLE.has(key)) out[key] = value;
   }
+  if ("discount_pct" in out) out["discount_pct"] = clampDiscountPct(out["discount_pct"]);
   return out;
+}
+
+/** Desconto percentual sempre entre 0 e 100 (coluna numeric(6,3)). */
+export function clampDiscountPct(value: unknown): number {
+  const num = Number(value);
+  if (!Number.isFinite(num) || num <= 0) return 0;
+  return Math.min(100, Math.round(num * 1000) / 1000);
 }
 
 export const lineItemsQueryKey = (dealId: string) => ["deal_line_items", dealId, "full"] as const;
@@ -274,6 +282,9 @@ export function useLineItemsEditor(dealId: string) {
   function errorMessage(message: string) {
     if (/row-level security/i.test(message)) {
       return "Você não tem permissão para alterar os itens deste negócio.";
+    }
+    if (/numeric field overflow/i.test(message)) {
+      return "Valor numérico inválido. O desconto em porcentagem deve ficar entre 0% e 100%. Se o desconto for em dinheiro, alterne para R$.";
     }
     if (isTransientDatabaseError({ message })) {
       return "Não foi possível salvar o item agora (banco ocupado). Tente novamente em instantes.";

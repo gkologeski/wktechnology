@@ -164,6 +164,7 @@ export function DiscountField({
   const [pctText, setPctText] = useState(String(n(discountPct)));
   const [pctFocused, setPctFocused] = useState(false);
   const pctEdited = useRef(false);
+  const [pctOverflow, setPctOverflow] = useState(false);
   const basePct = committedPct ?? n(discountPct);
   useEffect(() => {
     if (!pctFocused) setPctText(String(n(discountPct)));
@@ -190,8 +191,11 @@ export function DiscountField({
           <Input
             type="number"
             step="0.01"
+            min={0}
+            max={100}
             className="pr-14"
             value={pctText}
+            aria-invalid={Number(pctText) > 100 || Number(pctText) < 0}
             aria-label="Desconto em porcentagem"
             onFocus={() => {
               setPctFocused(true);
@@ -208,6 +212,15 @@ export function DiscountField({
             onBlur={() => {
               setPctFocused(false);
               const num = Number(pctText);
+              if (!Number.isNaN(num) && (num > 100 || num < 0)) {
+                // Fora de 0–100%: não grava; volta ao valor salvo e mantém o aviso.
+                setPctText(String(basePct));
+                onDraftPct?.(basePct);
+                setPctOverflow(true);
+                pctEdited.current = false;
+                return;
+              }
+              setPctOverflow(false);
               if (pctEdited.current && !Number.isNaN(num) && num !== basePct) onCommitPct(num);
               pctEdited.current = false;
             }}
@@ -240,9 +253,15 @@ export function DiscountField({
           </button>
         </div>
       </div>
-      <p className="text-[10px] text-muted-foreground">
-        {discountType === "amount" ? "Valor total da linha" : "% do subtotal da linha"}
-      </p>
+      {discountType === "pct" && pctOverflow ? (
+        <p className="text-[10px] text-destructive" role="alert">
+          O desconto em % vai de 0 a 100. Para desconto em dinheiro, alterne para R$.
+        </p>
+      ) : (
+        <p className="text-[10px] text-muted-foreground">
+          {discountType === "amount" ? "Valor total da linha" : "% do subtotal da linha"}
+        </p>
+      )}
     </div>
   );
 }
