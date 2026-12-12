@@ -15758,7 +15758,7 @@
       "rationale": "Reuse SalesCapabilityScope for all summary cards instead of simultaneous per-card requests. Summary capability batching reads user/RLS rows once and reuses unchanged view/parent/provenance checks for supported delete/manage actions; unsupported actions remain false. Calendar recurrence counting uses only series present among candidate contact events, at most six visible siblings per series, preserving the exact account/recurrence/title and caller RLS semantics. No grants or timeout changes.",
       "files": {
         "drizzle/migrations/0354_summary_capabilities_calendar_candidates.sql": "c2d536bced5f937b27914d030e754aab8d37394fff9d86a0ecf921b933420a83",
-        "src/components/ai/ai-summary-panel.tsx": "b9d7b7c4140c928bc22453de5930be65a7639aaa8b9d8fc95f7d0182579f1432"
+        "src/components/ai/ai-summary-panel.tsx": "33bf9f7e4bbf42c74f8bd77c7230d0d1c793ad0e62001bdd4df9bf1cd98bc31d"
       },
       "controls": [
         {
@@ -39512,6 +39512,76 @@
         "src/components/activity/calendar-discard-action.tsx": "f241de11bf0a5c759fcbb88cd6b17cd78cf9eca900f446bc8faa1ace9c288729",
         "src/lib/calendar/discard.server.ts": "8a51d33489a149bd8c02cbb0bf68b5b6f3e93faea95b13883644217d12998c44",
         "src/lib/calendar/cancellation.ts": "47d9dc1323f60d0c42ad2ef635556900c5cfc4fa16addd43d96fa224245d49fe"
+      }
+    },
+    {
+      "id": "ai-summary-single-per-user-20261212",
+      "kind": "business",
+      "resources": [
+        "techsales.ai_summaries"
+      ],
+      "actions": [
+        "view",
+        "create",
+        "update"
+      ],
+      "scopes": [
+        "own"
+      ],
+      "permission_keys": [
+        "techsales.ai_summaries.view.own",
+        "techsales.ai_summaries.create.own"
+      ],
+      "rationale": "RESUMO-UNICO: at most one AI summary per user per record. Listing filters owner_id = caller; generation upserts on the unique (workspace_id, owner_id, entity, entity_id) index. New UPDATE policy sales_replace_own allows only the owner and re-checks the unchanged create context; no grants, roles or keys change.",
+      "files": {
+        "drizzle/migrations/0568_ai_summaries_single_per_user.sql": "4a7a2a7d087144f9919f544253f40eb87a63f0717bccdba955d86d8cfe9e55b7",
+        "src/lib/ai-summaries.functions.ts": "126adec47cfc9fc3b589e05036871c41101410b065c0df5754064164eb615972"
+      },
+      "controls": [
+        {
+          "file": "src/lib/access-control/sales-permission.middleware.ts",
+          "symbol": "requireSalesPermission"
+        },
+        {
+          "file": "src/lib/access-control/sales-core.server.ts",
+          "symbol": "assertSalesRecord"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0568_ai_summaries_single_per_user.sql",
+          "symbol": "sales_replace_own"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/access-control/sales-rls-fast-path.test.ts",
+          "name": "sales fast path allows an active member with the workspace view key"
+        },
+        "missing_permission": {
+          "file": "src/lib/access-control/sales-rls-fast-path.test.ts",
+          "name": "sales fast path refuses a member without the view key"
+        },
+        "explicit_deny": {
+          "file": "src/lib/access-control/sales-rls-fast-path.test.ts",
+          "name": "sales fast path keeps an explicit deny of the workspace key"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/access-control/sales-rls-fast-path.test.ts",
+          "name": "sales fast path refuses rows from a foreign workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/access-control/sales-rls-fast-path.test.ts",
+          "name": "sales fast path refuses an inactive member"
+        }
+      }
+    },
+    {
+      "id": "ai-summary-single-slot-helper",
+      "kind": "presentation",
+      "rationale": "Pure conflict-key constant and slot comparison for the one-summary-per-user rule; no IO, server calls or authorization decisions. The server function and RLS authorize writes.",
+      "files": {
+        "src/lib/ai-summaries/single-summary.ts": "37442547a3557cb20192b6b23bb21da244ce7a4a13fa73ed939337b070677ca1"
       }
     }
   ],

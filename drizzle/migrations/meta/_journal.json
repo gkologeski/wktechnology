@@ -3977,6 +3977,13 @@
       "when": 1796935321933,
       "tag": "0567_release_marker_0566_pgrst_reload",
       "breakpoints": true
+    },
+    {
+      "idx": 568,
+      "version": "7",
+      "when": 1797045957884,
+      "tag": "0568_ai_summaries_single_per_user",
+      "breakpoints": true
     }
   ]
 }

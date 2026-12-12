@@ -7,6 +7,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { deleteByIdGuarded } from "@/lib/db/delete-guarded";
+import { SUMMARY_UPSERT_CONFLICT } from "@/lib/ai-summaries/single-summary";
 
 const ENTITY = z.enum(["lead", "contact", "deal", "ticket"]);
 const KIND = z.enum(["conversation", "call", "meeting", "email", "notes", "tasks", "all"]);
@@ -522,22 +523,28 @@ export const generateAiSummary = createServerFn({ method: "POST" })
     const windowTo = msgs[msgs.length - 1].at;
     const { data: row, error } = await supabase
       .from("ai_summaries")
-      .insert({
-        workspace_id: workspaceId,
-        owner_id: userId,
-        entity: data.entity,
-        entity_id: data.entity_id,
-        kind: data.kind,
-        summary: ai.summary,
-        key_points: ai.key_points,
-        next_actions: ai.next_actions,
-        sentiment: ai.sentiment,
-        model: DEFAULT_MODEL,
-        window_from: windowFrom,
-        window_to: windowTo,
-        source_count: msgs.length,
-        source_refs: msgs.map((m) => m.source),
-      } as never)
+      // Um resumo por usuário em cada registro: gerar substitui o anterior.
+      .upsert(
+        {
+          workspace_id: workspaceId,
+          owner_id: userId,
+          entity: data.entity,
+          entity_id: data.entity_id,
+          kind: data.kind,
+          summary: ai.summary,
+          key_points: ai.key_points,
+          next_actions: ai.next_actions,
+          sentiment: ai.sentiment,
+          model: DEFAULT_MODEL,
+          window_from: windowFrom,
+          window_to: windowTo,
+          source_count: msgs.length,
+          source_refs: msgs.map((m) => m.source),
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        } as never,
+        { onConflict: SUMMARY_UPSERT_CONFLICT },
+      )
       .select("*")
       .single();
     if (error) throw error;
@@ -556,14 +563,16 @@ export const listAiSummaries = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
-    const { supabase } = context;
+    const { supabase, userId } = context;
+    // O resumo é pessoal: cada usuário vê só o seu (no máximo 1 por registro).
     const { data: rows, error } = await supabase
       .from("ai_summaries")
       .select("*")
       .eq("entity", data.entity)
       .eq("entity_id", data.entity_id)
+      .eq("owner_id", userId)
       .order("created_at", { ascending: false })
-      .limit(data.limit);
+      .limit(1);
     if (error) throw error;
     return rows ?? [];
   });

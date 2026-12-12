@@ -96,7 +96,7 @@ export function AiSummaryPanel({ entity, entityId }: { entity: Entity; entityId:
     setLoading(true);
     try {
       const data = (await list({
-        data: { entity, entity_id: entityId, limit: 10 },
+        data: { entity, entity_id: entityId, limit: 1 },
       })) as SummaryRow[];
       setRows(data);
     } catch (e) {
@@ -119,7 +119,7 @@ export function AiSummaryPanel({ entity, entityId }: { entity: Entity; entityId:
       if (res && res.skipped) {
         toast.info(res.reason ?? "Sem dados suficientes para resumir.");
       } else {
-        toast.success("Resumo gerado");
+        toast.success("Resumo atualizado — o anterior foi substituído");
         await load();
       }
     } catch (e) {
