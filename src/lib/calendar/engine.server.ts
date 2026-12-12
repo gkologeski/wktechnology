@@ -3,6 +3,11 @@ import { workspaceOfSource } from "@/lib/workspace-source.server";
 // Server-only Google Calendar sync engine.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { isGoogleAccountGone } from "./meeting-account";
+import {
+  calendarCancellationFilter,
+  calendarMasterId,
+  isConfirmedCalendarAbsence,
+} from "./cancellation";
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const CAL_API = "https://www.googleapis.com/calendar/v3";
@@ -872,6 +877,91 @@ async function gcalFetch(token: string, path: string, init?: RequestInit) {
   return res.json();
 }
 
+/** Never infer absence from a failed/partial listing. Probe the exact calendar first. */
+export async function confirmCalendarEventRemoved(
+  accountId: string,
+  eventId: string,
+): Promise<boolean> {
+  const { data: account, error } = await supabaseAdmin
+    .from("calendar_accounts")
+    .select(
+      "id, owner_id, provider, email, primary_calendar_id, access_token, refresh_token, expires_at, sync_token, sync_page_token, sync_enabled, last_synced_at",
+    )
+    .eq("id", accountId)
+    .single();
+  if (error || !account || account.provider !== "google")
+    throw new Error("Agenda Google indisponível.");
+  const token = await ensureAccessToken(account as CalendarAccountRow);
+  const path = `${CAL_API}/calendars/${encodeURIComponent(account.primary_calendar_id || "primary")}`;
+  const calendar = await fetch(path, { headers: { Authorization: `Bearer ${token}` } });
+  if (!calendar.ok)
+    throw new Error("Não foi possível conferir a agenda no Google. Tente novamente.");
+  const event = await fetch(`${path}/events/${encodeURIComponent(eventId)}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const status = event.ok ? ((await event.json()) as { status?: string }).status : undefined;
+  if (!event.ok && event.status !== 404 && event.status !== 410)
+    throw new Error("Não foi possível conferir o evento no Google. Tente novamente.");
+  return isConfirmedCalendarAbsence(calendar.status, event.status, status);
+}
+
+async function removeFutureCalendarOccurrences(
+  accountId: string,
+  workspaceId: string,
+  providerId: string,
+): Promise<number> {
+  const { data, error } = await supabaseAdmin
+    .from("calendar_events")
+    .delete()
+    .eq("calendar_account_id", accountId)
+    .eq("workspace_id", workspaceId)
+    .gt("start_at", new Date().toISOString())
+    .or(calendarCancellationFilter(providerId))
+    .select("id");
+  if (error) throw new Error(error.message);
+  return data?.length ?? 0;
+}
+
+async function reconcileMissingCalendarSeries(
+  account: CalendarAccountRow,
+  workspaceId: string,
+): Promise<number> {
+  // Oldest checked rows first: successful probes rotate, without downloading the entire calendar.
+  const { data: rows, error } = await supabaseAdmin
+    .from("calendar_events")
+    .select("provider_event_id, recurring_event_id")
+    .eq("calendar_account_id", account.id)
+    .eq("workspace_id", workspaceId)
+    .gt("start_at", new Date().toISOString())
+    .order("last_synced_at", { ascending: true, nullsFirst: true })
+    .order("id")
+    .limit(25);
+  if (error) throw new Error(error.message);
+  const ids = [
+    ...new Set(
+      (rows ?? []).map(
+        (r) => r.recurring_event_id || calendarMasterId(r.provider_event_id) || r.provider_event_id,
+      ),
+    ),
+  ].slice(0, 5);
+  let deleted = 0;
+  for (const id of ids) {
+    if (await confirmCalendarEventRemoved(account.id, id))
+      deleted += await removeFutureCalendarOccurrences(account.id, workspaceId, id);
+    else {
+      const { error: updateError } = await supabaseAdmin
+        .from("calendar_events")
+        .update({ last_synced_at: new Date().toISOString() })
+        .eq("calendar_account_id", account.id)
+        .eq("workspace_id", workspaceId)
+        .gt("start_at", new Date().toISOString())
+        .or(calendarCancellationFilter(id));
+      if (updateError) throw new Error(updateError.message);
+    }
+  }
+  return deleted;
+}
+
 async function pullGoogleEvents(
   account: CalendarAccountRow,
 ): Promise<{ imported: number; deleted: number; partial: boolean }> {
@@ -969,17 +1059,12 @@ async function pullGoogleEvents(
       const { error: upErr } = await supabaseAdmin
         .from("calendar_events")
         .upsert(upsertRows as never, { onConflict: "calendar_account_id,provider_event_id" });
-      if (!upErr) imported += upsertRows.length;
+      if (upErr) throw new Error(upErr.message);
+      imported += upsertRows.length;
     }
-    // Deleções em lote.
-    if (cancelledIds.length > 0) {
-      const { error: delErr } = await supabaseAdmin
-        .from("calendar_events")
-        .delete()
-        .eq("calendar_account_id", account.id)
-        .in("provider_event_id", cancelledIds);
-      if (!delErr) deleted += cancelledIds.length;
-    }
+    // A master cancellation includes legacy children, not just its exact ID.
+    for (const id of cancelledIds)
+      deleted += await removeFutureCalendarOccurrences(account.id, sourceWorkspace, id);
 
     pageToken = json.nextPageToken;
     if (!pageToken && json.nextSyncToken) nextSyncToken = json.nextSyncToken;
@@ -995,6 +1080,8 @@ async function pullGoogleEvents(
       return { imported, deleted, partial };
     }
   } while (pageToken);
+
+  deleted += await reconcileMissingCalendarSeries(account, sourceWorkspace);
 
   // Acabou a paginação — limpa o page token e grava sync_token + last_synced_at.
   await supabaseAdmin
@@ -1036,7 +1123,7 @@ async function pushPendingMeetings(
     // Skip activities already linked to a Google event — updates happen via
     // the explicit pushActivityToCalendar flow. Pushing every meeting on every
     // tick generates 100+ subrequests and trips the Worker limit.
-    if (existingEventId) continue;
+    if (existingEventId || ext.source === "google_calendar" || ext.calendar_event_id) continue;
     const start = a.due_date as string;
     const end = new Date(new Date(start).getTime() + 30 * 60000).toISOString();
     const body = {

@@ -651,3 +651,10 @@ Pendências preservadas: C1 (68 sugestões, divergência Clockify 12 pessoas, 40
 - [x] Modelo Venda/CT/Pacote de Horas salvo e relido pela edição autenticada; quadro ampliado para 50 mm, proposta enviada permanece congelada.
 - [x] 37 testes dirigidos, Ajuda 259/259, contratos sem achados, lint sem erros (avisos de tamanho existentes), compilação automática OK e navegador autenticado: R$ 30.000 − R$ 5.000 = R$ 25.000, sem cortes. Não publicado.
 - [ ] Aplicação editorial da Ajuda v15 e nova versão da proposta enviada: dependem da revisão/liberação do usuário; documento emitido não alterado.
+
+# AGENDA-DESMARCA (M, 1,5–2,5 h)
+
+- [x] Google reconfirmado: 703 ocorrências futuras removidas e auditadas; 24 passadas preservadas.
+- [x] Sync por mestre/exceção e conciliação limitada de ausência; descarte confirmado com cliente do usuário, dono/admin e exclusão autorizada; Google nunca é alterado pela ação.
+- [x] 42 testes dirigidos, contratos sem achados, Ajuda 259/259 e artigo v6 aplicado; navegador autenticado validou confirmação/cancelamento e ausência da ocorrência de março com reunião passada preservada. Sem publicar.
+- [ ] CI integral e publicação aguardam revisão; cenários de outros usuários/RLS real e ciclo cron no publicado não exercitados.

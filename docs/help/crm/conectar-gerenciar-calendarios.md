@@ -8,7 +8,7 @@ route_pattern: /settings/calendars
 min_permission: system.calendars.view.workspace
 audience: internal
 sort_order: 313
-version: 5
+version: 6
 is_published: true
 ---
 # Conectar e gerenciar calendários
@@ -49,3 +49,11 @@ is_published: true
 
 ## Relacionados
 - [Criar e gerenciar páginas de agendamento](/ajuda/crm/criar-gerenciar-paginas-agendamento)
+
+## Reunião desmarcada ainda na timeline
+- Cancelamentos no Google removem as ocorrências futuras correspondentes; o histórico passado permanece. Cancelar uma ocorrência não cancela a série inteira.
+- O sincronizador também confere, em lotes limitados, séries antigas que desapareceram da origem. Falhas de acesso ou do Google não autorizam remoção.
+- Na reunião futura, use **Remover da timeline** e confirme **Conferir e remover**. O sistema verifica o Google antes de remover somente aquela ocorrência local. Não exclui nem altera eventos no Google.
+- A ação exige a permissão de exclusão de `system.calendars`, acesso à própria agenda ou administração ativa do workspace e autorização do registro. Outras pessoas não podem remover eventos da sua agenda.
+- Se o evento ainda existir no Google, desmarque na origem. Se a conferência falhar, tente novamente: nada será removido. Reuniões passadas são preservadas.
+- A conferência de ausência e o pedido de remoção ficam registrados na auditoria; uma exclusão recusada não é apresentada como sucesso.

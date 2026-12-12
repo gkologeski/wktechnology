@@ -473,3 +473,17 @@ export const listCalendarEvents = createServerFn({ method: "GET" })
     if (error) throw new Error(error.message);
     return { items: rows ?? [] };
   });
+
+/** Local discard only after Google confirms removal; caller RLS remains authoritative. */
+export const discardCalendarEvent = createServerFn({ method: "POST" })
+  .middleware([requireSalesPermission("system.calendars", "delete")])
+  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { discardCalendarEventAsUser } = await import("./calendar/discard.server");
+    const { confirmCalendarEventRemoved } = await import("./calendar/engine.server");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    return discardCalendarEventAsUser(data, context, {
+      confirmRemoved: confirmCalendarEventRemoved,
+      audit: async (row) => supabaseAdmin.from("audit_logs").insert(row),
+    });
+  });

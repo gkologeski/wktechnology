@@ -2145,7 +2145,7 @@
       "files": {
         "drizzle/migrations/0251_deal_related_activity_history.sql": "074748f2edde9e44c7e3a76e998e93223c0766f01dd1d43735e0cff118ae654a",
         "src/components/activity-timeline.tsx": "6962d8d7ebf556676f108eedac5d0516f914cc61c25411ba3a9020eaf79edc61",
-        "src/components/activity/activity-timeline-item.tsx": "15b71c0cc7292193aa9e768cebdd539a189122826e3be8a84992cbfe5d1d5297",
+        "src/components/activity/activity-timeline-item.tsx": "22f2c0e2dc5f083de6ea99dca63467a987c7b65973c670683713583f6147ba7d",
         "src/components/activity/use-timeline-feed.ts": "1a5812c7fba9f36ad29dfe0da95cdd3d18ff6aaafed727778936c64db21a8411",
         "src/lib/timeline/activity-fetch.ts": "16c4f0d719b0d5db4e200d6c112a02dca0485d4e9a066096fb994b8c4ff17945"
       }
@@ -12250,7 +12250,7 @@
         }
       },
       "files": {
-        "src/lib/calendar/engine.server.ts": "ec2426316904a285984189bfb316c972d9469953b1935badebc1711482915ab1"
+        "src/lib/calendar/engine.server.ts": "4e83bb1e974229678b9f26b58d9404aa1d93c6fbd9bdfb17d88ecac71fb5485e"
       }
     },
     {
@@ -12319,7 +12319,7 @@
         }
       },
       "files": {
-        "src/lib/calendar.functions.ts": "90492488a32d165a1fdc0fa062e391a72912b227a2a45cfd5beae77784a93a44",
+        "src/lib/calendar.functions.ts": "0debeb4566f933715584aff8ec5248acc94705816caa491f8a792ed76bfa7a81",
         "src/lib/meetings.functions.ts": "e5f265b9a765f90af5189563eb3da9cab65c9a7c7e64acb9a07fe06cd1a99fa6",
         "src/components/meetings/meeting-dialog.tsx": "5975886c2de72e469aad6088fdbb7da988255d6e84adbf9138a91a6889d35f15"
       }
@@ -39200,7 +39200,7 @@
       "id": "module-self-access-cache-isolation-20261210",
       "kind": "personal",
       "files": {
-        "src/hooks/use-module-access.ts": "089626f71e41cbb5d4a74b412c132e9edb73d830f7b05629d2ffc6a4c8be9e52"
+        "src/hooks/use-module-access.ts": "ece5dc874f4dfbda1b7cf8a5d4445ca6fe101b616324eb0759fc31483d36260c"
       },
       "resources": [
         "techprojects.projects",
@@ -39423,6 +39423,95 @@
           "file": "src/lib/projects/origin-hours-postgres.test.ts",
           "name": "origin hours SQL inactive member denies the operational total"
         }
+      }
+    },
+    {
+      "id": "calendar-confirmed-discard-20261212",
+      "kind": "business",
+      "resources": [
+        "system.calendars"
+      ],
+      "actions": [
+        "view",
+        "delete"
+      ],
+      "scopes": [
+        "own",
+        "workspace"
+      ],
+      "permission_keys": [
+        "system.calendars.view.own",
+        "system.calendars.view.workspace",
+        "system.calendars.delete.own",
+        "system.calendars.delete.workspace"
+      ],
+      "rationale": "AGENDA-DESMARCA: discardCalendarEvent requires existing delete middleware, active workspace, calendar account record delete authority and owner/active-admin account RLS. Actual deletion uses caller RLS and requires one returned row. Exact future occurrence only after readable Google calendar and definitive event absence, with append-only confirmed-attempt audit; errors preserve rows, historical meetings and Google data. UI eligibility reads event/account through caller RLS, scoped to active workspace, with confirmation. Pure cancellation filter escapes the legacy underscore, distinguishes a single exception from a master and rejects unsafe IDs. Handler tests inject provider/audit and simulate policy responses; they do not claim live multi-user RLS acceptance.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/sales-permission.middleware.ts",
+          "symbol": "requireSalesPermission"
+        },
+        {
+          "file": "src/lib/access-control/sales-core.server.ts",
+          "symbol": "assertSalesRecord"
+        },
+        {
+          "file": "src/lib/access-control/channel-account-guard.server.ts",
+          "symbol": "assertChannelAccountOwnerOrAdmin"
+        },
+        {
+          "file": "src/lib/access-control/enforce.server.ts",
+          "symbol": "getActiveWorkspaceId"
+        },
+        {
+          "file": "src/lib/access-control/use-permissions.tsx",
+          "symbol": "usePermissions"
+        },
+        {
+          "file": "src/lib/calendar.functions.ts",
+          "symbol": "discardCalendarEvent"
+        },
+        {
+          "file": "src/lib/calendar/cancellation.ts",
+          "symbol": "calendarMasterId"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0476_optimize_sales_context_and_timeline_single_pass.sql",
+          "symbol": "get_timeline_calendar_page"
+        },
+        {
+          "file": "drizzle/migrations/0563_email_calendar_owner_or_admin.sql",
+          "symbol": "channel_account_owner_or_admin"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/calendar/discard.test.ts",
+          "name": "discard allows authorized owner after confirmed Google removal"
+        },
+        "missing_permission": {
+          "file": "src/lib/calendar/discard.test.ts",
+          "name": "discard rejects missing permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/calendar/discard.test.ts",
+          "name": "discard rejects explicit deny"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/calendar/discard.test.ts",
+          "name": "discard rejects foreign workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/calendar/discard.test.ts",
+          "name": "discard rejects inactive membership"
+        }
+      },
+      "files": {
+        "src/components/activity/calendar-discard-action.tsx": "f241de11bf0a5c759fcbb88cd6b17cd78cf9eca900f446bc8faa1ace9c288729",
+        "src/lib/calendar/discard.server.ts": "8a51d33489a149bd8c02cbb0bf68b5b6f3e93faea95b13883644217d12998c44",
+        "src/lib/calendar/cancellation.ts": "47d9dc1323f60d0c42ad2ef635556900c5cfc4fa16addd43d96fa224245d49fe"
       }
     }
   ],

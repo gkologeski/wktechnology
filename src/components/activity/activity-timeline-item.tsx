@@ -1,3 +1,4 @@
+import { CalendarDiscardAction } from "./calendar-discard-action";
 import { isContractHandoffTask } from "@/lib/activity-task-options";
 import { usePermissions } from "@/lib/access-control/use-permissions";
 // Card de uma atividade na timeline: cabeçalho, blocos por tipo (pesquisa,
@@ -105,6 +106,12 @@ export function ActivityTimelineItem({
   const atts = (a as unknown as { attachments?: Attachment[] }).attachments ?? [];
   const icon = ICONS[a.type as ActivityType] ?? <Send className="h-4 w-4" />;
   const notice = externalNotice(a);
+  const externalIds = (a.external_ids ?? {}) as Record<string, unknown>;
+  const calendarEventId = a.id.startsWith("cal_")
+    ? a.id.slice(4)
+    : externalIds.source === "google_calendar" && typeof externalIds.calendar_event_id === "string"
+      ? externalIds.calendar_event_id
+      : null;
   const typeLabel = ACTIVITY_TYPES.find((t) => t.value === a.type)?.label ?? "Atividade";
   const actorId =
     a.type === "task"
@@ -168,6 +175,7 @@ export function ActivityTimelineItem({
             )}
           </div>
           <div className="flex items-center gap-1 whitespace-nowrap">
+            {calendarEventId && <CalendarDiscardAction eventId={calendarEventId} />}
             <ActivityActionsMenu
               activity={a}
               canEdit={!notice}
