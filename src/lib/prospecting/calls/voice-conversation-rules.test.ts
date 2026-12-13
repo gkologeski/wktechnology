@@ -109,6 +109,33 @@ describe("VOZ-HUMANO-URA", () => {
     expect(screening).toContain("Não tente contornar, enganar ou convencer");
   });
 
+  it("reconhece a triagem real com Olá inicial sem consumir a abertura humana", () => {
+    const prompt = buildVoiceConversationPrompt("Olá, Guilherme. Você consegue me ouvir bem?");
+    expect(prompt).toContain(
+      "Olá, se você disser seu nome e o motivo da chamada, poderei ver se esta pessoa está disponível",
+    );
+    expect(prompt).toContain('mesmo começando com "Olá"');
+    expect(prompt).toContain("sem precisar presumir a marca do aparelho ou do robô");
+    expect(prompt).toContain("A resposta curta à triagem não consome a abertura humana");
+    expect(prompt).toContain("UMA frase declarativa");
+    expect(prompt).toContain("Não use saudação ao destinatário, pergunta de áudio");
+  });
+
+  it("distingue espera fragmentada da entrada humana combinada e impede repetição", () => {
+    const prompt = buildVoiceConversationPrompt("Olá, Guilherme. Você consegue me ouvir bem?");
+    expect(prompt).toContain('"Permaneça na linha" e um novo "Alô?"');
+    expect(prompt).toContain("não retorne espaço de espera");
+    expect(prompt).toContain("depois que a abertura completa tiver sido falada em qualquer turno");
+    expect(prompt).toContain("nunca a repita");
+    expect(prompt).toContain("procure no histórico uma fala anterior da assistente");
+    expect(prompt).toContain("toda formulação automática posterior de nome e motivo");
+    expect(prompt).toContain("mesmo com outras palavras");
+    expect(prompt).toContain("exige somente o espaço ASCII de espera");
+    expect(prompt).toContain(
+      "Se você disser seu nome e o motivo da chamada, verei se a pessoa está disponível",
+    );
+  });
+
   it("encerra sem recado na indisponibilidade seguida de convite para deixar mensagem", () => {
     const automated = ruleSection("Caixa postal e URA convencional");
     expect(automated).toContain(
