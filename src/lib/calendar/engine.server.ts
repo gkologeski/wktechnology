@@ -877,6 +877,8 @@ async function gcalFetch(token: string, path: string, init?: RequestInit) {
   return res.json();
 }
 
+class CalendarProbeUnavailableError extends Error {}
+
 /** Never infer absence from a failed/partial listing. Probe the exact calendar first. */
 export async function confirmCalendarEventRemoved(
   accountId: string,
@@ -893,15 +895,29 @@ export async function confirmCalendarEventRemoved(
     throw new Error("Agenda Google indisponível.");
   const token = await ensureAccessToken(account as CalendarAccountRow);
   const path = `${CAL_API}/calendars/${encodeURIComponent(account.primary_calendar_id || "primary")}`;
-  const calendar = await fetch(path, { headers: { Authorization: `Bearer ${token}` } });
+  const calendar = await fetch(path, { headers: { Authorization: `Bearer ${token}` } }).catch(
+    () => {
+      throw new CalendarProbeUnavailableError(
+        "Não foi possível conferir a agenda no Google. Tente novamente.",
+      );
+    },
+  );
   if (!calendar.ok)
-    throw new Error("Não foi possível conferir a agenda no Google. Tente novamente.");
+    throw new CalendarProbeUnavailableError(
+      "Não foi possível conferir a agenda no Google. Tente novamente.",
+    );
   const event = await fetch(`${path}/events/${encodeURIComponent(eventId)}`, {
     headers: { Authorization: `Bearer ${token}` },
+  }).catch(() => {
+    throw new CalendarProbeUnavailableError(
+      "Não foi possível conferir o evento no Google. Tente novamente.",
+    );
   });
   const status = event.ok ? ((await event.json()) as { status?: string }).status : undefined;
   if (!event.ok && event.status !== 404 && event.status !== 410)
-    throw new Error("Não foi possível conferir o evento no Google. Tente novamente.");
+    throw new CalendarProbeUnavailableError(
+      "Não foi possível conferir o evento no Google. Tente novamente.",
+    );
   return isConfirmedCalendarAbsence(calendar.status, event.status, status);
 }
 
@@ -910,14 +926,21 @@ async function removeFutureCalendarOccurrences(
   workspaceId: string,
   providerId: string,
 ): Promise<number> {
-  const { data, error } = await supabaseAdmin
+  let cancellationFilter: string | null = null;
+  try {
+    cancellationFilter = calendarCancellationFilter(providerId);
+  } catch {
+    // Externally sourced IDs are still safe as an exact value, never as a raw OR filter.
+  }
+  const query = supabaseAdmin
     .from("calendar_events")
     .delete()
     .eq("calendar_account_id", accountId)
     .eq("workspace_id", workspaceId)
-    .gt("start_at", new Date().toISOString())
-    .or(calendarCancellationFilter(providerId))
-    .select("id");
+    .gt("start_at", new Date().toISOString());
+  const { data, error } = await (
+    cancellationFilter ? query.or(cancellationFilter) : query.eq("provider_event_id", providerId)
+  ).select("id");
   if (error) throw new Error(error.message);
   return data?.length ?? 0;
 }
@@ -926,10 +949,10 @@ async function reconcileMissingCalendarSeries(
   account: CalendarAccountRow,
   workspaceId: string,
 ): Promise<number> {
-  // Oldest checked rows first: successful probes rotate, without downloading the entire calendar.
+  // Oldest checked rows first: every completed probe rotates, without downloading the entire calendar.
   const { data: rows, error } = await supabaseAdmin
     .from("calendar_events")
-    .select("provider_event_id, recurring_event_id")
+    .select("id, provider_event_id, recurring_event_id")
     .eq("calendar_account_id", account.id)
     .eq("workspace_id", workspaceId)
     .gt("start_at", new Date().toISOString())
@@ -937,27 +960,38 @@ async function reconcileMissingCalendarSeries(
     .order("id")
     .limit(25);
   if (error) throw new Error(error.message);
-  const ids = [
-    ...new Set(
-      (rows ?? []).map(
-        (r) => r.recurring_event_id || calendarMasterId(r.provider_event_id) || r.provider_event_id,
-      ),
-    ),
-  ].slice(0, 5);
+  const rowIdsByProviderId = new Map<string, string[]>();
+  for (const row of rows ?? []) {
+    const id =
+      row.recurring_event_id || calendarMasterId(row.provider_event_id) || row.provider_event_id;
+    rowIdsByProviderId.set(id, [...(rowIdsByProviderId.get(id) ?? []), row.id]);
+  }
+  const ids = [...rowIdsByProviderId.keys()].slice(0, 5);
   let deleted = 0;
   for (const id of ids) {
-    if (await confirmCalendarEventRemoved(account.id, id))
-      deleted += await removeFutureCalendarOccurrences(account.id, workspaceId, id);
-    else {
-      const { error: updateError } = await supabaseAdmin
-        .from("calendar_events")
-        .update({ last_synced_at: new Date().toISOString() })
-        .eq("calendar_account_id", account.id)
-        .eq("workspace_id", workspaceId)
-        .gt("start_at", new Date().toISOString())
-        .or(calendarCancellationFilter(id));
-      if (updateError) throw new Error(updateError.message);
+    let removed = false;
+    try {
+      removed = await confirmCalendarEventRemoved(account.id, id);
+    } catch (probeError) {
+      if (!(probeError instanceof CalendarProbeUnavailableError)) throw probeError;
+      // A failed probe is inconclusive: preserve rows and rotate the bounded queue.
+      console.warn("[calendar reconciliation] probe failed", {
+        event_id: id,
+        error: probeError instanceof Error ? probeError.message : String(probeError),
+      });
     }
+    if (removed) {
+      deleted += await removeFutureCalendarOccurrences(account.id, workspaceId, id);
+      continue;
+    }
+    const { error: updateError } = await supabaseAdmin
+      .from("calendar_events")
+      .update({ last_synced_at: new Date().toISOString() })
+      .eq("calendar_account_id", account.id)
+      .eq("workspace_id", workspaceId)
+      .gt("start_at", new Date().toISOString())
+      .in("id", rowIdsByProviderId.get(id) ?? []);
+    if (updateError) throw new Error(updateError.message);
   }
   return deleted;
 }

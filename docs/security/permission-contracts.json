@@ -12214,7 +12214,7 @@
       "permission_keys": [
         "system.workflows.manage.workspace"
       ],
-      "rationale": "Review 07/11/2026: Google token refresh returning invalid_grant (account deleted/revoked) marks the existing calendar account last_status disconnected and returns a friendly reconnect message instead of a raw 400. Same service-side update of the same row already selected by the caller's flow; no new endpoint, grant, key or data exposure. | DESLIGA-AGENDA 07/11/2026: deleted/revoked Google accounts (isGoogleAccountGone) also get sync_enabled=false.",
+      "rationale": "Review 07/11/2026: Google token refresh returning invalid_grant (account deleted/revoked) marks the existing calendar account last_status disconnected and returns a friendly reconnect message instead of a raw 400. Same service-side update of the same row already selected by the caller's flow; no new endpoint, grant, key or data exposure. | DESLIGA-AGENDA 07/11/2026: deleted/revoked Google accounts (isGoogleAccountGone) also get sync_enabled=false. | Calendar sync resilience 13/12/2026: nonstandard external IDs use exact account/workspace-scoped deletion instead of raw OR filters; failed HTTP/transport probes preserve rows and rotate the bounded queue without blocking sync bookkeeping. Authentication/account failures still abort, and only definitive confirmed absence deletes future occurrences. No permission, grant, schema or data-access change.",
       "controls": [
         {
           "file": "src/lib/access-control/sales-account-job.server.ts",
@@ -12250,7 +12250,7 @@
         }
       },
       "files": {
-        "src/lib/calendar/engine.server.ts": "4e83bb1e974229678b9f26b58d9404aa1d93c6fbd9bdfb17d88ecac71fb5485e"
+        "src/lib/calendar/engine.server.ts": "413dc5e88ff7107a858b69fcdfba581b741fc066d5e03a5707a1367cd37d0444"
       }
     },
     {
