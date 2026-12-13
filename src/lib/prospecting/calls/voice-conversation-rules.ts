@@ -98,7 +98,7 @@ export function buildVoiceConversationPrompt(renderedFirstMessage: string): stri
 ## Abertura configurada para a pessoa real
 ${
   opening
-    ? `Após um cumprimento humano natural, mesmo curto, ou uma resposta humana contextual, use este texto de abertura uma única vez, respeitando as regras acima e a fala atual da pessoa. Não exija apresentação pessoal para responder ao atendimento direto. Não o leia para triagem, URA ou caixa postal. Depois da abertura, responda à fala atual sem repeti-la.\nTexto da abertura: ${JSON.stringify(opening)}`
+    ? `Após um cumprimento humano natural, mesmo curto, ou uma resposta humana contextual, use este texto de abertura uma única vez, começando diretamente pelo primeiro caractere dele. Não acrescente antes nenhuma saudação, vocativo, confirmação ou reação à fala da pessoa; em particular, não produza "Olá. Olá". Não duplique nenhuma parte do texto. Não exija apresentação pessoal para responder ao atendimento direto. Não o leia para triagem, URA ou caixa postal. Depois da abertura, responda à fala atual sem repeti-la.\nTexto da abertura: ${JSON.stringify(opening)}`
     : "Após um cumprimento humano natural, mesmo curto, ou uma resposta humana contextual, cumprimente brevemente e apresente-se como assistente virtual da WK Technology, informando o motivo verdadeiro do roteiro. Não exija apresentação pessoal para responder ao atendimento direto. Não faça essa abertura para triagem, URA ou caixa postal; depois dela, continue a conversa sem repeti-la."
 }
 
