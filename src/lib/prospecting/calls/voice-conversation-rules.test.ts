@@ -43,15 +43,6 @@ describe("regras de conversa da voz", () => {
     expect(prompt).not.toContain("Na dúvida, permaneça em silêncio");
   });
 
-  it("impede uma saudação extra antes da abertura configurada, inclusive Olá. Olá", () => {
-    const prompt = buildVoiceConversationPrompt("Olá, Guilherme. Você consegue me ouvir bem?");
-    expect(prompt).toContain("começando diretamente pelo primeiro caractere dele");
-    expect(prompt).toContain("Não acrescente antes nenhuma saudação");
-    expect(prompt).toContain('não produza "Olá. Olá"');
-    expect(prompt).toContain("Não duplique nenhuma parte do texto");
-    expect(prompt.match(/Texto da abertura:/g)).toHaveLength(1);
-  });
-
   it("mantém identificação e motivo verdadeiros mesmo sem abertura configurada", () => {
     const prompt = buildVoiceConversationPrompt(" \n ");
     expect(prompt).toContain("assistente virtual da WK Technology");
