@@ -1,13 +1,14 @@
 // Unified matrix editor: Role × (Resource × Action × Scope).
-// Reads catalog + roles via getAccessBundle; grava via bulkSetRolePermissions.
-// System roles are read-only. Custom roles can be created / duplicated / renamed / deleted.
+// Reads catalog + roles via getAccessBundle; grava via setRoleScopeSelection ao salvar.
+// Alterações ficam em rascunho local e só são gravadas em "Salvar alterações";
+// cargos modelo também são editáveis (pacote local do workspace). Custom roles can be created / duplicated / renamed / deleted.
 import { useEffect, useMemo, useState, Fragment } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { useBlocker } from "@tanstack/react-router";
 import { getAccessBundle, type AccessBundle } from "@/lib/access-control/access.functions";
 import { usePermissions } from "@/lib/access-control/use-permissions";
 import {
-  bulkSetRolePermissions,
   setRoleScopeSelection,
   getMatrixState,
   createJobRole,
@@ -150,9 +151,11 @@ type Role = AccessBundle["job_roles"][number];
 export function PermissionsMatrix() {
   const getBundleFn = useServerFn(getAccessBundle);
   const getMatrixFn = useServerFn(getMatrixState);
-  const bulkFn = useServerFn(bulkSetRolePermissions);
   const scopeFn = useServerFn(setRoleScopeSelection);
-  const [savingRoles, setSavingRoles] = useState<ReadonlySet<string>>(() => new Set());
+  // Rascunho: conjunto efetivo de chaves por cargo alterado, ainda não salvo.
+  const [draft, setDraft] = useState<Record<string, string[]>>({});
+  const [saving, setSaving] = useState(false);
+  const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
   const createRoleFn = useServerFn(createJobRole);
   const duplicateRoleFn = useServerFn(duplicateJobRole);
   const renameRoleFn = useServerFn(renameJobRole);
@@ -201,61 +204,32 @@ export function PermissionsMatrix() {
     toRevoke: string[];
   } | null>(null);
 
+  const dropDraft = (roleId: string) =>
+    setDraft((prev) => {
+      if (!(roleId in prev)) return prev;
+      const next = { ...prev };
+      delete next[roleId];
+      return next;
+    });
+
+  const dirty = Object.keys(draft).length > 0;
+  useEffect(() => {
+    if (!dirty) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [dirty]);
+  useBlocker({
+    shouldBlockFn: () =>
+      dirty && !window.confirm("Há alterações de permissões não salvas. Sair e descartá-las?"),
+    enableBeforeUnload: false,
+  });
+
   const invalidateAll = () => {
     qc.invalidateQueries({ queryKey: ["access"] });
   };
-
-  // Gravação granular por chave permanece disponível via bulkSetRolePermissions.
-
-  const bulkMut = useMutation({
-    mutationFn: (v: { role_id: string; keys: string[]; granted: boolean }) => bulkFn({ data: v }),
-    onSuccess: () => {
-      invalidateAll();
-      toast.success("Permissões atualizadas.");
-    },
-    onError: (err: Error) => toast.error(err.message ?? "Falha ao atualizar em massa"),
-  });
-
-  // Troca de escopo de uma célula: concede a chave do escopo escolhido e
-  // remove as demais chaves da mesma ação/recurso (escopo é exclusivo).
-  const scopeMut = useMutation({
-    mutationFn: async (v: {
-      role_id: string;
-      grant: string[];
-      revoke: string[];
-      feedback?: string;
-    }) => scopeFn({ data: { role_id: v.role_id, grant: v.grant, revoke: v.revoke } }),
-    onMutate: async (v) => {
-      setSavingRoles((prev) => new Set(prev).add(v.role_id));
-      await qc.cancelQueries({ queryKey: ["access", "matrix"] });
-      const prev = qc.getQueryData<Record<string, string[]>>(["access", "matrix"]);
-      qc.setQueryData<Record<string, string[]>>(["access", "matrix"], (old) => {
-        const next = { ...(old ?? {}) };
-        const cur = new Set(next[v.role_id] ?? []);
-        for (const k of v.revoke) cur.delete(k);
-        for (const k of v.grant) cur.add(k);
-        next[v.role_id] = Array.from(cur);
-        return next;
-      });
-      return { prev };
-    },
-    onError: (err: Error, _v, ctx) => {
-      if (ctx?.prev) qc.setQueryData(["access", "matrix"], ctx.prev);
-      toast.error(err.message ?? "Falha ao atualizar permissão");
-    },
-    onSuccess: (_data, v) => {
-      // Só a matriz é revalidada, em segundo plano; catálogo/pacotes não mudam.
-      void qc.invalidateQueries({ queryKey: ["access", "matrix"] });
-      if (v.feedback) toast.success(v.feedback);
-    },
-    onSettled: (_d, _e, v) => {
-      setSavingRoles((prev) => {
-        const next = new Set(prev);
-        next.delete(v.role_id);
-        return next;
-      });
-    },
-  });
 
   const createMut = useMutation({
     mutationFn: (v: { name: string; description?: string | null }) => createRoleFn({ data: v }),
@@ -302,7 +276,8 @@ export function PermissionsMatrix() {
 
   const restoreMut = useMutation({
     mutationFn: (v: { role_id: string }) => restoreFn({ data: v }),
-    onSuccess: (res) => {
+    onSuccess: (res, v) => {
+      dropDraft(v.role_id);
       invalidateAll();
       toast.success(`Padrões restaurados (${(res as { count: number }).count} permissões).`);
     },
@@ -316,7 +291,8 @@ export function PermissionsMatrix() {
       mode: "merge" | "replace";
       module?: string;
     }) => copyPermsFn({ data: v }),
-    onSuccess: (res) => {
+    onSuccess: (res, v) => {
+      dropDraft(v.target_role_id);
       invalidateAll();
       const r = res as { granted: number; revoked: number };
       setCopyTarget(null);
@@ -413,7 +389,61 @@ export function PermissionsMatrix() {
   }
 
   const matrix = matrixQ.data ?? {};
-  const grantedByRole = (roleId: string) => new Set(matrix[roleId] ?? []);
+  const grantedByRole = (roleId: string) => new Set(draft[roleId] ?? matrix[roleId] ?? []);
+  const stageKeys = (roleId: string, grant: string[], revoke: string[]) => {
+    setDraft((prev) => {
+      const cur = new Set(prev[roleId] ?? matrix[roleId] ?? []);
+      for (const k of revoke) cur.delete(k);
+      for (const k of grant) cur.add(k);
+      const original = new Set(matrix[roleId] ?? []);
+      const next = { ...prev };
+      const same = cur.size === original.size && [...cur].every((k) => original.has(k));
+      if (same) delete next[roleId];
+      else next[roleId] = Array.from(cur);
+      return next;
+    });
+  };
+  const changes = Object.entries(draft).map(([roleId, keys]) => {
+    const original = new Set(matrix[roleId] ?? []);
+    const next = new Set(keys);
+    return {
+      roleId,
+      roleName: roles.find((x) => x.id === roleId)?.name ?? roleId,
+      grant: keys.filter((k) => !original.has(k)),
+      revoke: [...original].filter((k) => !next.has(k)),
+    };
+  });
+  const changeCount = changes.reduce((n, c) => n + c.grant.length + c.revoke.length, 0);
+  const isChanged = (roleId: string, keys: string[]) => {
+    if (!(roleId in draft)) return false;
+    const a = new Set(matrix[roleId] ?? []);
+    const b = new Set(draft[roleId]);
+    return keys.some((k) => a.has(k) !== b.has(k));
+  };
+
+  const saveDraft = async () => {
+    setSaving(true);
+    let ok = 0;
+    try {
+      for (const c of changes) {
+        try {
+          await scopeFn({ data: { role_id: c.roleId, grant: c.grant, revoke: c.revoke } });
+          dropDraft(c.roleId);
+          ok += 1;
+        } catch (err) {
+          toast.error(
+            `Falha ao salvar "${c.roleName}": ${(err as Error).message ?? "erro desconhecido"}. As demais alterações deste cargo continuam pendentes.`,
+          );
+        }
+      }
+      if (ok > 0) toast.success(`Permissões salvas para ${ok} cargo(s).`);
+    } finally {
+      setSaving(false);
+      setConfirmSaveOpen(false);
+      void qc.invalidateQueries({ queryKey: ["access"] });
+    }
+  };
+
   const applyScope = (roleId: string, row: ScopeMatrixRow, next: string) => {
     const scope = next === NONE_VALUE ? null : (next as ScopeValue);
     const { grant, revoke } = keysForSelection(row, scope);
@@ -421,7 +451,7 @@ export function PermissionsMatrix() {
     const toRevoke = revoke.filter((k) => current.has(k));
     const toGrant = grant.filter((k) => !current.has(k));
     if (!toRevoke.length && !toGrant.length) return;
-    scopeMut.mutate({ role_id: roleId, grant: toGrant, revoke: toRevoke });
+    stageKeys(roleId, toGrant, toRevoke);
   };
 
   const executeResourceScope = (
@@ -431,13 +461,9 @@ export function PermissionsMatrix() {
     toGrant: string[],
     toRevoke: string[],
   ) => {
-    const label = scope === null ? NONE_LABEL : SCOPE_SELECT_LABELS[scope];
-    scopeMut.mutate({
-      role_id: role.id,
-      grant: toGrant,
-      revoke: toRevoke,
-      feedback: `${group.resourceLabel} (${role.name}): "${label}" aplicado a todas as ações.`,
-    });
+    void group;
+    void scope;
+    stageKeys(role.id, toGrant, toRevoke);
   };
 
   const requestResourceScope = (role: Role, group: ScopeResourceGroup, next: string) => {
@@ -488,6 +514,32 @@ export function PermissionsMatrix() {
           className="pl-9"
         />
       </div>
+
+      {canManage && (
+        <div
+          className="sticky top-0 z-50 flex flex-wrap items-center justify-between gap-2 rounded-md border bg-background p-2"
+          aria-live="polite"
+        >
+          <span className="text-sm text-muted-foreground">
+            {dirty
+              ? `${changeCount} alteração(ões) não salva(s) em ${changes.length} cargo(s)`
+              : "Nenhuma alteração pendente"}
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!dirty || saving}
+              onClick={() => setDraft({})}
+            >
+              Descartar
+            </Button>
+            <Button size="sm" disabled={!dirty || saving} onClick={() => setConfirmSaveOpen(true)}>
+              {saving ? "Salvando…" : "Salvar alterações"}
+            </Button>
+          </div>
+        </div>
+      )}
 
       <div className="rounded-md border overflow-auto">
         <table className="w-full text-sm border-separate border-spacing-0">
@@ -624,9 +676,19 @@ export function PermissionsMatrix() {
                   {roles.map((r) => {
                     const granted = grantedByRole(r.id);
                     const value = resourceSelectValue(group.rows, granted);
-                    const disabled = !canManage || r.is_system || savingRoles.has(r.id);
+                    const disabled = !canManage || saving;
                     return (
-                      <td key={r.id} className="p-2 border-b align-middle text-center bg-muted/40">
+                      <td
+                        key={r.id}
+                        className={`p-2 border-b align-middle text-center ${
+                          isChanged(
+                            r.id,
+                            group.rows.flatMap((x) => x.allKeys),
+                          )
+                            ? "bg-primary/10"
+                            : "bg-muted/40"
+                        }`}
+                      >
                         <Select
                           value={value}
                           disabled={disabled}
@@ -702,9 +764,13 @@ export function PermissionsMatrix() {
                       const granted = grantedByRole(r.id);
                       const value = selectValue(row, granted);
                       const locked = row.lockedScope !== null;
-                      const disabled = !canManage || r.is_system || savingRoles.has(r.id);
+                      const disabled = !canManage || saving;
                       return (
-                        <td key={r.id} className="p-2 border-b align-middle text-center">
+                        <td
+                          key={r.id}
+                          className={`p-2 border-b align-middle text-center ${isChanged(r.id, row.allKeys) ? "bg-primary/10 ring-1 ring-inset ring-primary/40" : ""}`}
+                          data-changed={isChanged(r.id, row.allKeys) || undefined}
+                        >
                           <Select
                             value={value}
                             disabled={disabled}
@@ -756,15 +822,15 @@ export function PermissionsMatrix() {
                 size="sm"
                 variant="outline"
                 className="h-7 px-2 text-xs"
-                disabled={!canManage || r.is_system || bulkMut.isPending}
+                disabled={!canManage || saving}
                 onClick={() =>
-                  bulkMut.mutate({
-                    role_id: r.id,
-                    keys: scopeRows.flatMap((row) =>
+                  stageKeys(
+                    r.id,
+                    scopeRows.flatMap((row) =>
                       row.options[0] ? [row.keysByScope[row.options[0]]] : [],
                     ),
-                    granted: true,
-                  })
+                    [],
+                  )
                 }
               >
                 Conceder todas
@@ -773,13 +839,13 @@ export function PermissionsMatrix() {
                 size="sm"
                 variant="outline"
                 className="h-7 px-2 text-xs"
-                disabled={!canManage || r.is_system || bulkMut.isPending}
+                disabled={!canManage || saving}
                 onClick={() =>
-                  bulkMut.mutate({
-                    role_id: r.id,
-                    keys: scopeRows.flatMap((row) => row.allKeys),
-                    granted: false,
-                  })
+                  stageKeys(
+                    r.id,
+                    [],
+                    scopeRows.flatMap((row) => row.allKeys),
+                  )
                 }
               >
                 Remover todas
@@ -1095,7 +1161,7 @@ export function PermissionsMatrix() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              disabled={scopeMut.isPending}
+              disabled={saving}
               onClick={() => {
                 if (!pendingResourceBulk) return;
                 const { role, group, scope, toGrant, toRevoke } = pendingResourceBulk;
@@ -1104,6 +1170,39 @@ export function PermissionsMatrix() {
               }}
             >
               Confirmar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={confirmSaveOpen} onOpenChange={(o) => !saving && setConfirmSaveOpen(o)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Salvar alterações de permissões?</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-1 text-sm">
+                {changes.map((c) => (
+                  <p key={c.roleId}>
+                    <strong>{c.roleName}</strong>: {c.grant.length} concedida(s), {c.revoke.length}{" "}
+                    removida(s)
+                  </p>
+                ))}
+                <p className="pt-1">
+                  As alterações em cargos modelo valem somente para este workspace.
+                </p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={saving}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={saving}
+              onClick={(e) => {
+                e.preventDefault();
+                void saveDraft();
+              }}
+            >
+              {saving ? "Salvando…" : "Salvar"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

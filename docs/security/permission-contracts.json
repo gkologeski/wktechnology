@@ -32858,7 +32858,7 @@
       "id": "permissions-matrix-resource-bulk",
       "kind": "business",
       "files": {
-        "src/components/access-control/permissions-matrix.tsx": "aa663d9a676bafe4d72eb3d7f6a2d7faff3832e44aab3a2e2ee5d7f1be03b89d",
+        "src/components/access-control/permissions-matrix.tsx": "3d6b7cae6f7f58b1678aaec95111093e219cc268f515f42d81f1595401be9621",
         "src/lib/access-control/role-bundle.functions.ts": "24e51cbfdf0828fdae404ee5fe27f60806e2bfe1616854f09d9bc8c290ecaf3f",
         "src/lib/access-control/scope-selection-plan.ts": "0cbea3949a573d0d24c991382678d3646fcfd7282693779a909f6c12044a987c"
       },
@@ -32876,7 +32876,7 @@
         "system.roles.view.workspace",
         "system.roles.manage.workspace"
       ],
-      "rationale": "Adds a per-resource bulk scope header row to the existing /settings/permissions matrix UI. Reuses the existing bulkSetRolePermissions server function protected by assertActiveWorkspaceAdmin and assertAccessManagementPermission (active owner/admin membership in active workspace, non-read-only, system roles immutable) and requires explicit confirmation for workspace/none bulk changes. No schema, RLS or permission key changes. Scope changes now go through setRoleScopeSelection (one request; same assertActiveWorkspaceAdmin + dependency checks as bulkSetRolePermissions) and the matrix reads only permission sets linked to the active workspace's roles.",
+      "rationale": "Adds a per-resource bulk scope header row to the existing /settings/permissions matrix UI. Reuses the existing bulkSetRolePermissions server function protected by assertActiveWorkspaceAdmin and assertAccessManagementPermission (active owner/admin membership in active workspace, non-read-only, system roles immutable) and requires explicit confirmation for workspace/none bulk changes. No schema, RLS or permission key changes. Scope changes now go through setRoleScopeSelection (one request; same assertActiveWorkspaceAdmin + dependency checks as bulkSetRolePermissions) and the matrix reads only permission sets linked to the active workspace's roles. | SALVA-PERMISSOES: matrix edits (cells, resource rows, module bulk buttons) are staged client-side and written only on explicit Salvar via the same setRoleScopeSelection per role; template (system) roles are editable in the matrix because the server writes workspace-local bundle items and grant/deny overrides, never the global defaults. Rename/delete of system roles stay blocked by assertRoleEditable.",
       "controls": [
         {
           "file": "src/lib/access-control/use-permissions.tsx",
