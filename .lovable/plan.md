@@ -1,32 +1,25 @@
-# ATENDE-LEAD — Atendimento do WhatsApp após a Lia e tarefas da Eduarda
+# SALVA-PERMISSOES — Editar qualquer cargo e salvar só no botão
 
-Porte M, estimativa 2–3 h (implementação, testes direcionados e verificação no navegador). Nada é publicado sem sua autorização.
+Porte M, estimativa 2–3 h (tela, gravação em lote, testes e verificação no navegador). Sem publicação até sua autorização.
 
-## Parte 1 — Conversa do WhatsApp sem responsável (o "Sim")
+## O que muda para você
 
-Diagnóstico já confirmado: quando a conversa nasce, o identificador da empresa é gravado no lugar do responsável; ao passar para "Humano atendendo", ninguém é atribuído e ninguém é avisado. Afeta 328 conversas do WK.
+1. **Todos os cargos editáveis**, inclusive os modelos (Gerente Comercial, Vendedor, Diretor…). Hoje os combos dos modelos ficam travados na tela.
+2. **Nada é gravado ao mexer nos combos.** Cada alteração fica como rascunho, marcada visualmente na célula, com um contador "N alterações não salvas".
+3. **Botão "Salvar alterações"** (e "Descartar") fixo no topo da matriz. Ao salvar, tudo é processado de uma vez, com uma confirmação resumindo cargos e permissões que serão concedidas/retiradas.
+4. Aviso ao sair da página ou trocar de módulo com alterações pendentes (o rascunho vale para todos os módulos até salvar).
+5. Ações de "conceder/retirar tudo" da coluna e "aplicar a todo o recurso" também viram rascunho.
 
-1. Ao criar a conversa, o responsável fica vazio (nunca a empresa).
-2. Na passagem da Lia para humano: atribuir à pessoa citada pelo cliente quando o nome bate com um único usuário ativo; senão ao responsável do Lead/Contato; senão ao responsável do roteiro de atendimento; se ninguém se encaixar, a conversa vai para a fila "sem responsável" visível aos administradores.
-3. Avisar o responsável na Central de notificações, uma vez por passagem.
-4. Corrigir as conversas existentes que têm a empresa como responsável: limpar o campo (sem inventar dono); a conversa de +55 48 9225‑2912 é atribuída a você (pediu por Guilherme).
+## O que continua igual
 
-## Parte 2 — Eduarda Astran (Gerente Comercial)
-
-Diagnóstico confirmado no banco: o cargo Gerente Comercial no WK só pode **ver** tarefas e notas. Não tem criar nem alterar tarefas, nem criar notas. Por isso:
-- o menu "Mais" mostra só os registros (e-mail, chamada…), sem "Criar tarefa"/"Nota";
-- o acompanhamento é uma tarefa, e o banco recusou ("Atividade salva, mas a tarefa de acompanhamento falhou");
-- concluir uma tarefa aberta é uma alteração de tarefa, também negada.
-
-Correção (ajuste local ao WK, sem mexer em outros workspaces nem em outros cargos):
-- conceder ao Gerente Comercial: criar/alterar tarefas e criar/alterar notas no escopo próprio, e alterar tarefas da equipe (para concluir tarefas atribuídas a ela ou ao time), alinhado ao que já tem em atividades.
-- não inclui excluir, exportar ou aprovar.
-- verificar entrando "Ver como" Eduarda: menu com Tarefa/Nota, acompanhamento salvo, conclusão de tarefa aberta.
-
-Pergunta implícita: outros cargos comerciais (Vendedor, Vendedor Interno) também não têm essas chaves; ficam fora deste plano salvo pedido seu.
+- Somente dono/administrador ativo pode salvar (checado no servidor e no banco).
+- Alterar um cargo modelo vale **só para este workspace**: o modelo global e os outros workspaces não mudam. "Restaurar padrão" continua disponível para voltar ao modelo original.
+- Renomear e excluir cargos modelo continuam bloqueados (só as permissões ficam livres).
+- Regra de "negar" prevalece.
 
 ## Detalhes técnicos
 
-- Parte 1: `webhook-processor.server.ts` deixa de gravar `owner_id = workspace_id`; trigger `sync_responsible_columns` passa a ignorar ids que não são membros ativos; resolução do responsável do handoff num serviço único em `src/lib/whatsapp/` com testes (nome citado único, ambíguo, sem match, inativo); notificação com deduplicação por handoff; backfill por migração (`assigned_to/owner_id = null` onde valor = workspace_id).
-- Parte 2: inserir em `job_role_permission_overrides` (workspace WK, role `aaaaaaaa-…0002`, effect grant): `techsales.tasks.create.own`, `techsales.tasks.update.own`, `techsales.tasks.update.team`, `techsales.notes.create.own`, `techsales.notes.update.own`, com foto de backup conforme regra RBAC; testes de permissão (permitido, sem chave, deny, outro workspace, inativo).
-- Gates: `permissions:check`, testes direcionados, Ajuda atualizada se o comportamento de atendimento mudar.
+- `src/components/access-control/permissions-matrix.tsx`: remover `r.is_system` dos `disabled` de célula/recurso/coluna; trocar `scopeMut`/`bulkMut` imediatos por um estado local `draft: Map<roleId, {grant:Set, revoke:Set}>` aplicado sobre a matriz carregada (célula mostra valor do rascunho + marcador); barra com contador, Salvar, Descartar; `useBlocker` do TanStack Router + `beforeunload`.
+- Nova server function `saveRolePermissionDraft` em `role-bundle.functions.ts`: recebe lista `{role_id, grant[], revoke[]}`, valida admin/membership ativo/workspace, valida com `planScopeSelection` por cargo e aplica via `applyRoleKeys` (já grava em pacote local do workspace, inclusive para cargos de sistema); retorna resumo; erro parcial informa qual cargo falhou. As server fns atuais ficam (outros pontos podem usá-las).
+- Permissão: reutiliza `system.roles.manage.workspace` (mesma ação); contrato em `permission-contracts.json` atualizado; testes: admin salva, sem chave negado, deny, outro workspace, inativo, e cargo de sistema altera só o workspace ativo.
+- Ajuda: atualizar artigo de Permissões (salvar explícito, modelos editáveis), bump de `version`.
