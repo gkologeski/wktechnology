@@ -8,7 +8,7 @@ route_pattern: /contracts
 min_permission:
 audience: internal
 sort_order: 22
-version: 3
+version: 4
 is_published: true
 ---
 # Criar contrato a partir de cotação, proposta ou modelo
@@ -31,6 +31,7 @@ Contrato criado com a origem comercial registrada; caso a origem já tenha gerad
 ## Regras e limites
 - A listagem sem contexto de negócio não oferece busca universal de cotações/propostas.
 - Cotação: itens viram serviços. Proposta: preserva proposta e cotação de origem.
+- Proposta aceita: entra automaticamente em **Anexos do contrato**, destinada ao cliente, e segue no pacote de assinatura. Remova o vínculo na ficha se ela não deve acompanhar o contrato.
 - No modelo, tipo vem do modelo; empresa, valores e vigência vêm do negócio e modelo.
 - Conversão já feita não deve ser repetida para criar duplicata.
 

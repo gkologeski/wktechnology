@@ -410,7 +410,16 @@ export async function contractFromSales(
       dealId,
       items: loaded ? loaded.items : null,
     });
-    return { contract: result.contract, reused: false, servicesCreated: 0, amendment: n };
+    const annex = proposal
+      ? await attachAcceptedProposal(supabase, result.contract.id, proposal.id)
+      : null;
+    return {
+      contract: result.contract,
+      reused: false,
+      servicesCreated: 0,
+      amendment: n,
+      ...(annex ?? {}),
+    };
   }
 
   // Contrato principal: usa o modelo vinculado ao serviço do catálogo.
@@ -495,12 +504,43 @@ export async function contractFromSales(
     bodyHtml: acceptedDraftBody ?? bodyHtml,
     ...(contractTerms ? { paymentTerms: contractTerms } : {}),
   });
+  const annex = proposal
+    ? await attachAcceptedProposal(supabase, result.contract.id, proposal.id)
+    : null;
   return {
     contract: result.contract,
     reused: false,
     servicesCreated: result.servicesCreated,
     templateName: (template?.name as string | undefined) ?? null,
+    ...(annex ?? {}),
   };
+}
+
+const PROPOSAL_ANNEX_WARNING =
+  "Contrato criado, mas a proposta aceita não foi anexada automaticamente. Vincule-a no quadro Anexos do contrato antes de enviar para assinatura.";
+
+/**
+ * ANEXA-PROPOSTA: a proposta aceita que originou o contrato segue como anexo
+ * destinado ao cliente, para entrar no pacote de assinatura. Usa a mesma ação
+ * de vínculo da ficha (permissão de edição do contrato e acesso à proposta
+ * validados no banco). Falha aqui não desfaz o contrato: devolve o aviso.
+ */
+export async function attachAcceptedProposal(
+  supabase: SupabaseClient,
+  contractId: string,
+  proposalId: string,
+): Promise<{ proposalAttached: boolean; warning?: string }> {
+  const { error } = await supabase.rpc(
+    "contract_attachment_manage" as never,
+    {
+      p_contract: contractId,
+      p_action: "link",
+      p_data: { kind: "proposal", source_id: proposalId },
+    } as never,
+  );
+  if (!error) return { proposalAttached: true };
+  console.error("[sales-flow] proposal annex link failed", { contractId, code: error.code });
+  return { proposalAttached: false, warning: PROPOSAL_ANNEX_WARNING };
 }
 
 /** Contratos principais ativos da empresa da proposta/cotação. */

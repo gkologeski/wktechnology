@@ -448,6 +448,7 @@ function DealContractingJourneyContent({ dealId, companyId, origin, onOriginChan
           ? "Contrato existente carregado; nada foi duplicado."
           : "Contrato preparado a partir da minuta aceita.",
       );
+      if ("warning" in r && typeof r.warning === "string") toast.warning(r.warning);
     });
   const doc = j.contract ?? j.draft ?? j.proposal ?? j.quote;
   const heading =

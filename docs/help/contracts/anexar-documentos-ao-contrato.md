@@ -8,7 +8,7 @@ route_pattern: /contracts/$id
 min_permission:
 audience: internal
 sort_order: 31
-version: 3
+version: 4
 is_published: true
 ---
 
@@ -36,6 +36,8 @@ Este seletor é destinado aos contratos de **venda**. Na compra de Fábrica de S
 5. Use **Ver cotação** para abrir e conferir o conteúdo.
 
 ### Vincular uma proposta
+
+Quando o contrato ou o termo aditivo é criado a partir de uma **proposta aceita**, essa proposta já entra automaticamente na lista de anexos, destinada ao cliente, e passa a constar em **Documentos incluídos na assinatura**. Se ela não deve acompanhar a assinatura, remova o vínculo antes de preparar o envio. Contratos criados antes desta regra, ou a partir de cotação, continuam com o vínculo manual abaixo.
 
 1. No mesmo seletor **Escolher cotação ou proposta**, selecione a proposta desejada.
 2. Clique em **Vincular documento**.
@@ -119,6 +121,7 @@ Os arquivos ficam preservados na ficha. Os anexos revisados para o público corr
 
 - **Falha ao carregar os documentos:** use **Tentar novamente**. Uma falha não significa que não há anexos; não prossiga se faltar algum anexo esperado.
 - **Cotação ou proposta não aparece no seletor:** confira se ela está vinculada ao contrato ou ao negócio e se você tem acesso a ela.
+- **"Contrato criado, mas a proposta aceita não foi anexada automaticamente":** o contrato foi criado normalmente; vincule a proposta pelo seletor **Escolher cotação ou proposta**. Costuma ocorrer quando quem criou o contrato não pode editá-lo.
 - **Arquivo recusado:** confira o formato e o limite de 20 MB.
 - **Arquivo não entrou no pacote:** confira se foi revisado para o cliente ou a prestadora corretos. Arquivos internos ficam disponíveis na ficha; arquivos com público incompatível ou sem revisão precisam ser conferidos antes do envio.
 

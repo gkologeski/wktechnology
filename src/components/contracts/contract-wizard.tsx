@@ -527,6 +527,7 @@ export function ContractWizard({
           },
         });
         if (r.reused) toast.info("Este documento já gerou um contrato — abrindo o existente.");
+        if ("warning" in r && r.warning) toast.warning(r.warning);
         id = r.contract.id;
       }
       if (currentContext.current !== expectedContext) return;
