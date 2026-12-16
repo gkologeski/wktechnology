@@ -8,7 +8,7 @@ route_pattern: /proposals/$id
 min_permission:
 audience: internal
 sort_order: 203
-version: 14
+version: 15
 is_published: true
 ---
 
@@ -43,6 +43,7 @@ A edição atualiza a proposta. A solicitação de revisão mostra "Aprovação 
 - O revisor precisa de permissão de aprovação. Você não pode aprovar a própria solicitação.
 - "Enviar ao cliente aprovar por e-mail" e "Copiar link para cliente aprovar" aparecem para propostas em rascunho ou aprovadas, conforme a permissão `techsales.proposal_send`. O sistema confere as permissões, as aprovações e o escopo técnico e sela a proposta antes de chamar sua conta de e-mail conectada. Se a validação falhar, o e-mail não é enviado. Se o transporte falhar depois do selo, a proposta continua selada: tente enviar o convite novamente, sem reabrir ou alterar a versão. A confirmação de e-mail é independente do estado da proposta; selo não significa entrega da mensagem, aceite ou assinatura. Sem conta conectada, a janela oferece o atalho para conectar.
 - O cliente só consegue aprovar ou recusar pelo link depois que a proposta estiver "Enviada".
+- A validade inclui todo o dia escolhido, até 23:59 no horário de São Paulo. A proposta só fica expirada no dia seguinte; uma validade anterior exige editar a data antes do envio.
 - Os itens não são alterados no assistente. Edite a cotação ou os itens de linha do negócio de origem.
 - Alterar o conteúdo ou o escopo de uma proposta editável gera uma nova versão em rascunho. Uma aprovação da versão anterior não aprova a nova versão.
 - O seletor de modelos do TechSales oferece modelos de venda ao cliente. Modelos de compra, em que a WK contrata a prestadora, são utilizados no contrato de compra no TechContracts.

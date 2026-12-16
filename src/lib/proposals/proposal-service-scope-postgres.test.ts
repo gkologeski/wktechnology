@@ -31,8 +31,14 @@ const Q = "50000000-0000-4000-8000-000000000001",
   L3 = "50000000-0000-4000-8000-000000000005",
   CAT = "50000000-0000-4000-8000-000000000006",
   FOREIGN = "50000000-0000-4000-8000-000000000007";
-const native = process.platform === "darwin" && process.env.TECHERP_NATIVE_PG === "1";
-const pgBin = "/Applications/Postgres.app/Contents/Versions/16/bin/";
+const native =
+  (process.platform === "darwin" || process.platform === "linux") &&
+  process.env.TECHERP_NATIVE_PG === "1";
+const pgBin =
+  process.env.TECHERP_PG_BIN ??
+  (process.platform === "darwin"
+    ? "/Applications/Postgres.app/Contents/Versions/16/bin/"
+    : "/usr/bin/");
 let nativeStarted = false;
 let endpoint = "",
   temporary = "",
@@ -82,7 +88,7 @@ beforeAll(async () => {
         "-l",
         join(temporary, "postgres.log"),
         "-o",
-        "-k " + temporary + " -h '' -F",
+        "-k " + temporary + " -h '' -F -p 5432",
         "-w",
         "start",
       ],
@@ -166,24 +172,29 @@ beforeAll(async () => {
     ["0222_order4_sales_prepare", "sales_context_access"],
     ["0222_order4_sales_prepare", "sales_record_context_access"],
     ["0222_order4_sales_prepare", "sales_record_access"],
+    ["0222_order4_sales_prepare", "sales_area_authorize"],
     ["0289_sales_row_guard_child_skip_context", "sales_row_guard"],
   ])
     await db.unsafe(sourceFunction("drizzle/migrations/" + file + ".sql", name));
   await db.unsafe(readFileSync("tests/fixtures/contract-proposal.sql", "utf8"));
-  await db.unsafe(`CREATE SCHEMA extensions;CREATE EXTENSION pgcrypto WITH SCHEMA extensions;
+  await db.unsafe(`CREATE SCHEMA extensions;CREATE EXTENSION pgcrypto WITH SCHEMA extensions;GRANT USAGE ON SCHEMA extensions TO authenticated;
     ALTER TABLE companies ADD COLUMN legal_name text,ADD COLUMN trade_name text;
     ALTER TABLE proposals ADD COLUMN variables jsonb DEFAULT '{}',ADD COLUMN design_json jsonb,
       ADD COLUMN expires_at timestamptz,ADD COLUMN updated_at timestamptz DEFAULT now(),
+      ADD COLUMN esign_document_id uuid,
       ADD COLUMN legal_entity_id uuid,ADD COLUMN proposal_template_id uuid,
       ADD COLUMN installments_count integer,ADD COLUMN installments_due_day integer,
       ADD COLUMN validity_days integer DEFAULT 90,ADD COLUMN payment_method text,
       ADD COLUMN payment_notes text,ADD COLUMN payment_terms jsonb DEFAULT '{}';
-    CREATE TABLE quotes(id uuid PRIMARY KEY,workspace_id uuid,owner_id uuid,assigned_to uuid);
+    CREATE TYPE quote_status AS ENUM('draft','published','sent','accepted','declined','expired');
+    CREATE TYPE proposal_status AS ENUM('draft','in_review','approved','sent','accepted','rejected','expired','canceled');
+    CREATE TABLE quotes(id uuid PRIMARY KEY,workspace_id uuid,owner_id uuid,assigned_to uuid,status text,valid_until date,public_token text,accepted_at timestamptz,declined_at timestamptz,signature_name text);
     ALTER TABLE quotes ENABLE ROW LEVEL SECURITY;ALTER TABLE deals ENABLE ROW LEVEL SECURITY;
     GRANT SELECT ON quotes,deals TO authenticated;
     CREATE POLICY source_quote_view ON quotes FOR SELECT TO authenticated USING(sales_context_access((SELECT sales_access_context()),workspace_id,'techsales.quotes','view',ARRAY[coalesce(assigned_to,owner_id)]));
     CREATE POLICY source_deal_view ON deals FOR SELECT TO authenticated USING(sales_context_access((SELECT sales_access_context()),workspace_id,'techsales.deals','view',ARRAY[coalesce(assigned_to,owner_id)]));
     CREATE TABLE proposal_approvals(proposal_id uuid,status text,reviewer_id uuid,requested_by uuid,review_version integer);
+    GRANT SELECT ON proposal_approvals TO authenticated;
     CREATE TABLE contract_templates(id uuid PRIMARY KEY,workspace_id uuid,role text,status text);
     CREATE TABLE proposal_templates(id uuid PRIMARY KEY,workspace_id uuid,contract_template_id uuid);
     ALTER TABLE proposal_templates ENABLE ROW LEVEL SECURITY;
@@ -230,6 +241,7 @@ beforeAll(async () => {
   await db`insert into proposals(id,workspace_id,owner_id,title,body,version,status,locked,proposal_template_id,quote_id,deal_id,variables) values(${LEGACY_PURCHASE},${W},${U},'Legado compra','Texto legado',1,'draft',false,${templateId(3)},${Q},${D},'{}')`;
   await db`insert into proposals(id,workspace_id,owner_id,title,body,version,status,locked,sent_at,proposal_template_id,quote_id,deal_id,variables) values(${LEGACY_SENT},${W},${U},'Legado enviado','Texto selado',1,'sent',true,now(),${templateId(3)},${Q},${D},'{}')`;
   await db.unsafe(readFileSync("drizzle/migrations/0492_proposal_template_audience.sql", "utf8"));
+  await db.unsafe(readFileSync("drizzle/migrations/0569_proposal_civil_expiry.sql", "utf8"));
 }, 120000);
 afterAll(async () => {
   if (db) await db.end();
@@ -298,7 +310,8 @@ async function subject(
             if (options.publisherOnly && action !== "view") continue;
             await tx`insert into job_role_permission_overrides(workspace_id,role_id,permission_key,effect) values(${ws},${role},${"techsales.proposals." + action + (options.ownOnly ? ".own" : ".workspace")},${options.deny && action !== "view" ? "deny" : "grant"})`;
           }
-          await tx`insert into job_role_permission_overrides(workspace_id,role_id,permission_key,effect) values(${ws},${role},'techsales.proposal_send.manage.workspace','grant')`;
+          for (const action of ["view", "manage"])
+            await tx`insert into job_role_permission_overrides(workspace_id,role_id,permission_key,effect) values(${ws},${role},${"techsales.proposal_send." + action + ".workspace"},'grant')`;
           for (const resource of ["quotes", "deals"])
             await tx`insert into job_role_permission_overrides(workspace_id,role_id,permission_key,effect) values(${ws},${role},${"techsales." + resource + ".view.workspace"},'grant')`;
           if (!options.noTemplateView)
@@ -789,4 +802,126 @@ it("sales template SQL does not grant direct execution of the private audience g
           await tx`select has_function_privilege('authenticated',${signature},'EXECUTE') allowed`
         )[0]!.allowed,
       ).toBe(false);
+  }));
+
+it("proposal expiry SQL publishes and seals a draft valid on the current civil day", () =>
+  subject(async (tx) => {
+    await tx`update proposals set expires_at=((clock_timestamp() AT TIME ZONE 'UTC')::date::timestamp AT TIME ZONE 'UTC') where id=${P}`;
+    const result = (await tx`select proposal_publish_with_esign(${P},null,null) result`)[0]!.result;
+    expect(result.ok).toBe(true);
+    const row = (await tx`select status,locked,sent_at from proposals where id=${P}`)[0]!;
+    expect(row.status).toBe("sent");
+    expect(row.locked).toBe(true);
+    expect(row.sent_at).not.toBeNull();
+  }));
+
+it("proposal expiry SQL still rejects a publication expired before the current civil day", async () => {
+  await expect(
+    subject(async (tx) => {
+      await tx.savepoint(async (sp) => {
+        await sp`update proposals set expires_at=(((clock_timestamp() AT TIME ZONE 'UTC')::date-1)::timestamp AT TIME ZONE 'UTC') where id=${P}`;
+        await sp`select proposal_publish_with_esign(${P},null,null)`;
+      });
+    }),
+  ).rejects.toThrow("A validade da proposta expirou");
+});
+
+it("proposal expiry SQL preserves publish denial for missing permission", async () => {
+  await expect(
+    subject(
+      async (tx) => {
+        await tx`select proposal_publish_with_esign(${P},null,null)`;
+      },
+      { keys: false },
+    ),
+  ).rejects.toThrow();
+});
+
+it("proposal expiry SQL preserves publish denial for another workspace", async () => {
+  await expect(
+    subject(
+      async (tx) => {
+        await tx`select proposal_publish_with_esign(${P},null,null)`;
+      },
+      { workspace: B },
+    ),
+  ).rejects.toThrow();
+});
+
+it("proposal expiry SQL preserves publish denial for inactive membership", async () => {
+  await expect(
+    subject(
+      async (tx) => {
+        await tx`select proposal_publish_with_esign(${P},null,null)`;
+      },
+      { inactive: true },
+    ),
+  ).rejects.toThrow();
+});
+
+it("proposal expiry SQL preserves an explicit deny for the sender", async () => {
+  await expect(
+    subject(async (tx) => {
+      await admin(tx, async () => {
+        await tx`delete from job_role_permission_overrides where role_id=${R} and permission_key='techsales.proposal_send.manage.workspace'`;
+        await tx`insert into job_role_permission_overrides(workspace_id,role_id,permission_key,effect) values(${W},${R},'techsales.proposal_send.manage.workspace','deny')`;
+      });
+      await tx`select proposal_publish_with_esign(${P},null,null)`;
+    }),
+  ).rejects.toThrow();
+});
+
+it("proposal expiry SQL accepts one public response on the current day and blocks a second", () =>
+  subject(async (tx) => {
+    await tx`update proposals set expires_at=((clock_timestamp() AT TIME ZONE 'UTC')::date::timestamp AT TIME ZONE 'UTC') where id=${P}`;
+    await tx`select proposal_publish_with_esign(${P},null,null)`;
+    await tx.unsafe("RESET ROLE");
+    await tx`select set_config('request.jwt.claims',${JSON.stringify({ role: "service_role" })},true)`;
+    await tx.unsafe("SET LOCAL ROLE service_role");
+    await tx`update proposals set public_token='current-day-proposal-token' where id=${P}`;
+    const accepted = (
+      await tx`select sales_public_decision('proposals','current-day-proposal-token','accept',null) result`
+    )[0]!.result;
+    expect(accepted.ok).toBe(true);
+    expect((await tx`select status from proposals where id=${P}`)[0]!.status).toBe("accepted");
+    await expect(
+      tx.savepoint(
+        async (sp) =>
+          sp`select sales_public_decision('proposals','current-day-proposal-token','decline',null)`,
+      ),
+    ).rejects.toThrow("Proposta indisponível ou já respondida");
+  }));
+
+it("proposal expiry SQL keeps public responses blocked before publication and with an invalid token", () =>
+  subject(async (tx) => {
+    await tx.unsafe("RESET ROLE");
+    await tx`select set_config('request.jwt.claims',${JSON.stringify({ role: "service_role" })},true)`;
+    await tx.unsafe("SET LOCAL ROLE service_role");
+    await tx`update proposals set public_token='draft-proposal-token' where id=${P}`;
+    await expect(
+      tx.savepoint(
+        async (sp) =>
+          sp`select sales_public_decision('proposals','draft-proposal-token','accept',null)`,
+      ),
+    ).rejects.toThrow("Proposta indisponível ou já respondida");
+    await expect(
+      tx.savepoint(
+        async (sp) =>
+          sp`select sales_public_decision('proposals','unknown-proposal-token','accept',null)`,
+      ),
+    ).rejects.toThrow("Proposta indisponível ou já respondida");
+  }));
+
+it("proposal expiry SQL keeps a previously expired proposal unavailable for public response", () =>
+  subject(async (tx) => {
+    await tx.unsafe("RESET ROLE");
+    await tx`select set_config('request.jwt.claims',${JSON.stringify({ role: "service_role" })},true)`;
+    await tx.unsafe("SET LOCAL ROLE service_role");
+    await tx`update proposals set status='sent',locked=true,sent_at=clock_timestamp(),public_token='expired-proposal-token',expires_at=(((clock_timestamp() AT TIME ZONE 'UTC')::date-1)::timestamp AT TIME ZONE 'UTC') where id=${P}`;
+    await expect(
+      tx.savepoint(
+        async (sp) =>
+          sp`select sales_public_decision('proposals','expired-proposal-token','accept',null)`,
+      ),
+    ).rejects.toThrow("Proposta indisponível ou já respondida");
   }));

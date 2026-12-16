@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ProposalDocument } from "@/components/proposals/proposal-document";
 import { getProposalByToken, respondToProposal } from "@/lib/proposals/proposal-document.functions";
+import { isProposalExpired } from "@/lib/proposals/proposal-expiry";
 import { PROPOSAL_STATUS_LABEL } from "@/lib/proposals/proposal-document-types";
 
 export const Route = createFileRoute("/proposal/$token")({
@@ -58,7 +59,7 @@ function PublicProposalPage() {
     );
 
   const p = data.proposal;
-  const expired = !!p.expires_at && new Date(p.expires_at) < new Date();
+  const expired = isProposalExpired(p.expires_at);
   return (
     <div className="min-h-screen bg-muted/30 py-8 print:bg-transparent">
       <div className="mx-auto max-w-4xl space-y-4 px-4">

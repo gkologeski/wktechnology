@@ -13849,7 +13849,7 @@
     {
       "id": "dados-contrato-pure",
       "kind": "presentation",
-      "rationale": "DADOS-CONTRATO/ROLAGEM-CONTRATO pure helpers: contract term defaults and clamps, proposal draft type fields, and the lazy editor wrapper forwarding maxHeight. No I/O, routes, actions or data access; writes stay under contract-accepted-proposal-mapping. TEXTO-PROPOSTA: pure proposal terms block helper. TEXTO-CONSULTORIA: pure signer choice helper. TABELA-FINAL: pure items-table placement helper and proposal document/PDF ordering (presentation only; same data, same token gate). PROPOSTA-COMPLETA: pure payment-terms completeness check; wizards require installments/due day (UI validation only, writes unchanged). EMPRESA-PROPOSTA: pure issuing legal entity preselection and friendly error message. CONTAS-A-PAGAR-COMPRA: pure purchase payables proposal and sum check (no I/O); generation stays under purchase-contract-payables.",
+      "rationale": "DADOS-CONTRATO/ROLAGEM-CONTRATO pure helpers: contract term defaults and clamps, proposal draft type fields, and the lazy editor wrapper forwarding maxHeight. No I/O, routes, actions or data access; writes stay under contract-accepted-proposal-mapping. TEXTO-PROPOSTA: pure proposal terms block helper. TEXTO-CONSULTORIA: pure signer choice helper. TABELA-FINAL: pure items-table placement helper and proposal document/PDF ordering (presentation only; same data, same token gate). PROPOSTA-COMPLETA: pure payment-terms completeness check; wizards require installments/due day (UI validation only, writes unchanged). EMPRESA-PROPOSTA: pure issuing legal entity preselection and friendly error message. CONTAS-A-PAGAR-COMPRA: pure purchase payables proposal and sum check (no I/O); generation stays under purchase-contract-payables. VALIDADE-PROPOSTA: pure civil-date expiry and day-only formatting for proposal screens/PDF, with no I/O or authorization decision; server/token gates remain authoritative.",
       "files": {
         "src/lib/proposals/proposal-scope-catalog.ts": "53328709c8ea558ff2690dae88651dabd662ed78003ffb3ebda1765e1c8f689b",
         "src/lib/proposals/proposal-scope-forms.ts": "e60004481bd4954fa13f2d0d878079a723c6a1cd32072e07b2e55e739914abd3",
@@ -13858,7 +13858,8 @@
         "src/lib/proposals/proposal-terms-block.ts": "5621b6a6e969fcefa16a9474adad912378338c750c3a5683f2779dcb74e5478b",
         "src/lib/proposals/proposal-signer.ts": "2310c24c8b7a1b9e652a1530974c697671fb89c77c8f75793d2eb577c1a56e0d",
         "src/lib/proposals/proposal-items-placement.ts": "1a5de997747831baffb6a877b730bb5ab162bca1885f655701cfcf25bfce3442",
-        "src/components/proposals/proposal-document.tsx": "84a96ba55ffb9fd210d476be72787cd868ebd4dad507ad1a980b98d78d0bbd21",
+        "src/lib/proposals/proposal-expiry.ts": "ef2feda885ec7581a89be06964637293c329631a2565f20892a1506448adfe16",
+        "src/components/proposals/proposal-document.tsx": "6a04adcfa199442760a1db126b2694f0acfd2cb7c749fc08e65c361ad157802a",
         "src/lib/proposals/proposal-pdf-rules.ts": "8bdfc0a514dcc11b1798d5bab756ddf63569fad299f46f8ac0af12d2dc1c9f15",
         "src/lib/proposals/proposal-terms-check.ts": "0d102ff46a544c4c0082238a7c1812340e56b161b72baadf206f5a18432b86a7",
         "src/lib/contracts/payment-schedule-text.ts": "c5c25669c1678812bee6b8a4194cac1962265f97659eb784f9fa0195795ada59",
@@ -29510,7 +29511,7 @@
         "drizzle/migrations/0473_proposal_assets_storage_policies.sql": "b8fcbc0ff60d53a8cc088b7bb31c41681dcd01d83afadb4adf87c233d865da8b",
         "drizzle/migrations/0474_grant_proposals_design_json_columns.sql": "b58bdeacd874f23ac6b7aaee7e03105536753900e8d2927864bad1e903899f92",
         "src/lib/proposals/proposal-assets.functions.ts": "804812f175f703eda8351757cb2b991826fdd8f92dc83c36e7b0dd89bfe07737",
-        "src/lib/proposals/proposal-assets.server.ts": "00e610aef74532a53d77bce1f7f4ac65d050a36ec0ae8fc54e5392859b91e2cc",
+        "src/lib/proposals/proposal-assets.server.ts": "0d15847b33f2a834cc04babeaa0214a501a42208746613e5e557537d84030e6f",
         "src/components/proposals/visual-editor/visual-canvas.tsx": "742779d84d00e403ab821b640fd94411fa522e8909077c82351a446a908ecd38",
         "src/components/proposals/visual-editor/visual-element-view.tsx": "9b0fdb9266ad4f2073ecb4410f858b766fbe8228e359d2eb7076f2f9728d6a67",
         "src/components/proposals/visual-editor/visual-inspector.tsx": "f1fa3029eff33ff0c4030c6861fa9aeef5088af8a94bf6717bd62954af3b3879",
@@ -31562,6 +31563,79 @@
         "src/lib/contracts/purchase-proposal.types.ts": "16c7bfab300758ed40bc28d1b649b9938a63d7f4e3c65e7d15d48373738bf95c",
         "src/lib/contracts/purchase-proposal-render.ts": "bf386e9c04b470682844882cba503e69d67a59644a93c6d51b15128a9e43e91e",
         "src/lib/contracts/purchase-proposal-amounts.ts": "91c2a7766a7f11b97ae6b84c2040528873f52b6a6e1920ea8d84220be8e77322"
+      }
+    },
+    {
+      "id": "proposal-civil-expiry",
+      "kind": "business",
+      "resources": [
+        "techsales.proposals",
+        "techsales.proposal_send"
+      ],
+      "actions": [
+        "view",
+        "update",
+        "manage"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techsales.proposals.view.own",
+        "techsales.proposals.view.team",
+        "techsales.proposals.view.workspace",
+        "techsales.proposal_send.manage.own",
+        "techsales.proposal_send.manage.team",
+        "techsales.proposal_send.manage.workspace"
+      ],
+      "rationale": "VALIDADE-PROPOSTA: compares the UTC calendar day stored by the date picker with the current civil day in America/Sao_Paulo, so the selected validity day remains publishable and answerable through 23:59 local time. Updates no records and changes no grants, permissions, approvals, seals or tenant checks. Publishing still requires active membership, proposal visibility and proposal_send.manage; public response remains a service-role-only capability bound to one random token, sent/locked state and the same civil validity.",
+      "controls": [
+        {
+          "file": "src/lib/proposals/proposal-expiry.ts",
+          "symbol": "isProposalExpired"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0569_proposal_civil_expiry.sql",
+          "symbol": "public.proposal_publish_with_esign"
+        },
+        {
+          "file": "drizzle/migrations/0569_proposal_civil_expiry.sql",
+          "symbol": "public.sales_proposal_guard"
+        },
+        {
+          "file": "drizzle/migrations/0569_proposal_civil_expiry.sql",
+          "symbol": "public.sales_public_decision"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/proposals/proposal-service-scope-postgres.test.ts",
+          "name": "proposal expiry SQL publishes and seals a draft valid on the current civil day"
+        },
+        "missing_permission": {
+          "file": "src/lib/proposals/proposal-service-scope-postgres.test.ts",
+          "name": "proposal expiry SQL preserves publish denial for missing permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/proposals/proposal-service-scope-postgres.test.ts",
+          "name": "proposal expiry SQL preserves an explicit deny for the sender"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/proposals/proposal-service-scope-postgres.test.ts",
+          "name": "proposal expiry SQL preserves publish denial for another workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/proposals/proposal-service-scope-postgres.test.ts",
+          "name": "proposal expiry SQL preserves publish denial for inactive membership"
+        }
+      },
+      "files": {
+        "drizzle/migrations/0569_proposal_civil_expiry.sql": "04ba9c8f9835c5d16e35ec98bd839e73035734ecfc8aad13361b1a555f12af21",
+        "src/routes/proposal.$token.tsx": "52d0a7ba1be5b932c9ed8f89a67410a3c3e8c451124c9739c7b329fe059f4fb4"
       }
     },
     {

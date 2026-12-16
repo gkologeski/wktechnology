@@ -4,6 +4,7 @@ import { forwardRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { sanitizeHtml } from "@/components/rich-html-editor";
 import { formatCurrency, formatDateTime } from "@/lib/crm";
+import { formatProposalExpiry, isProposalExpired } from "@/lib/proposals/proposal-expiry";
 import { stripLegacyInvestment } from "@/lib/proposals/proposal-items-placement";
 import type { ProposalDocumentData } from "@/lib/proposals/proposal-document-types";
 
@@ -25,7 +26,7 @@ export const ProposalDocument = forwardRef<HTMLDivElement, { doc: ProposalDocume
       );
     }
     const body = stripLegacyInvestment(p.body);
-    const expired = !!p.expires_at && new Date(p.expires_at) < new Date();
+    const expired = isProposalExpired(p.expires_at);
     return (
       <Card ref={ref} className="print:shadow-none print:border-0">
         <CardContent className="space-y-6 p-8">
@@ -51,7 +52,7 @@ export const ProposalDocument = forwardRef<HTMLDivElement, { doc: ProposalDocume
               <div>Emitida em {formatDateTime(p.created_at)}</div>
               {p.expires_at && (
                 <div className={expired ? "text-destructive" : ""}>
-                  Válida até {formatDateTime(p.expires_at)}
+                  Válida até {formatProposalExpiry(p.expires_at)}
                 </div>
               )}
             </div>

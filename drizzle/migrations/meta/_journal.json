@@ -3984,6 +3984,13 @@
       "when": 1797045957884,
       "tag": "0568_ai_summaries_single_per_user",
       "breakpoints": true
+    },
+    {
+      "idx": 569,
+      "version": "7",
+      "when": 1797449696129,
+      "tag": "0569_proposal_civil_expiry",
+      "breakpoints": true
     }
   ]
 }
