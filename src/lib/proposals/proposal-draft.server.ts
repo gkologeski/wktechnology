@@ -152,6 +152,7 @@ async function buildProposalDraftContent(
       .from("proposals")
       .select("id")
       .eq("quote_id", src.quoteId)
+      .neq("status", "canceled")
       .limit(1)
       .maybeSingle();
     if (existing) return { reused: true, existingId: (existing as { id: string }).id };

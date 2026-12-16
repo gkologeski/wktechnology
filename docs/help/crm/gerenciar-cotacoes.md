@@ -8,7 +8,7 @@ route_pattern: /settings/quotes
 min_permission:
 audience: internal
 sort_order: 204
-version: 6
+version: 7
 is_published: true
 ---
 # Gerenciar cotações e gerar propostas
@@ -52,7 +52,7 @@ A cotação reabre com a empresa prestadora e as condições de pagamento salvas
 - Ao criar ou editar uma cotação no negócio, é possível escolher a **Empresa prestadora (CNPJ WK)** ativa do workspace. Depois que a cotação é aceita pelo cliente, a empresa prestadora fica bloqueada para edição.
 - Ao reabrir, a cotação mantém o CNPJ escolhido e as condições de pagamento já gravadas. As sugestões iniciais de pagamento só são usadas quando ainda não há condições salvas.
 - A proposta reaproveita empresa, contato, negócio, moeda, valor, validade e responsável, salvo ajustes feitos no assistente.
-- Se já existir proposta para a cotação, ela é reutilizada. O contrato também evita duplicação para a mesma origem.
+- Se já existir proposta não cancelada para a cotação, ela é reutilizada. Se houver somente propostas canceladas, "Gerar proposta" abre um novo rascunho e preserva o histórico das anteriores. O contrato também evita duplicação para a mesma origem.
 - A escolha automática do modelo de contrato considera os serviços do catálogo, priorizando modelos publicados e padrão elegíveis.
 - O assistente de proposta não altera os itens da cotação.
 - No negócio, o menu "Ações" da cotação oferece "Copiar link" e "Baixar PDF" fora do status de rascunho. A lista geral não tem botão próprio de PDF.

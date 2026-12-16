@@ -135,6 +135,7 @@ async function existingProposalId(supabase: SupabaseClient, quoteId: string) {
     .from("proposals")
     .select("id")
     .eq("quote_id", quoteId)
+    .neq("status", "canceled")
     .limit(1)
     .maybeSingle();
   return (data as { id: string } | null)?.id ?? null;
