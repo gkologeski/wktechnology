@@ -47,6 +47,13 @@ async function loadCurrentNotice(client: SupabaseClient, notice: ContractApprova
   )
     return null;
 
+  const eligibility = await client.rpc("contract_handoff_user_ready", {
+    p_ws: notice.workspaceId,
+    p_user: notice.recipientId,
+    p_step: notice.step,
+  });
+  if (eligibility.error || eligibility.data !== true) return null;
+
   const [handoffResult, approvalResult, contractResult, memberResult] = await Promise.all([
     client
       .from("contract_handoffs")

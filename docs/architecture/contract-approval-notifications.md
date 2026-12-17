@@ -17,4 +17,6 @@ Antes da chamada ao provedor, o servidor relê encaminhamento, aprovação, cont
 
 ## Autorização e testes
 
+O remetente usa `contract_handoff_user_ready` em cada revalidação, inclusive no callback imediatamente anterior ao envio. Somente `service_role` pode executar essa consulta; membership e permissões efetivas atuais (incluindo deny) são conferidos pela mesma função da orquestração. Revogação entre o tick e o envio impede o e-mail sem desfazer a tarefa ou a aprovação.
+
 A configuração usa a permissão de encaminhamentos; abrir/decidir o contrato conserva as permissões próprias. O worker só é alcançado pelo cron autenticado e não aceita destinatário, workspace ou conteúdo arbitrários. Os testes PostgreSQL cobrem as duas cadeias, deduplicação, bloqueio por inatividade/deny e os cinco cenários de acesso existentes. Testes do servidor usam provedor simulado e verificam link, idempotência, revalidação, supressão e falha sanitizada.

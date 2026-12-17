@@ -33,6 +33,7 @@ function fixture() {
     error: null,
   });
   const client = {
+    rpc: vi.fn().mockResolvedValue({ data: true, error: null }),
     auth: { admin: { getUserById } },
     from(table: string) {
       if (table === "contract_handoff_events") {
@@ -110,6 +111,30 @@ it("does not send to an inactive member", async () => {
     skipped: 1,
   });
   expect(sendTemplateEmail).not.toHaveBeenCalled();
+});
+
+it("does not send when effective permission is denied", async () => {
+  const { client } = fixture();
+  vi.mocked(client.rpc).mockResolvedValue({ data: false, error: null } as never);
+  await expect(dispatchContractApprovalEmails(client, [notice])).resolves.toMatchObject({
+    attempted: 0,
+    skipped: 1,
+  });
+  expect(sendTemplateEmail).not.toHaveBeenCalled();
+});
+
+it("rechecks permission after dispatch and blocks revoked access before provider acceptance", async () => {
+  const { client, events } = fixture();
+  vi.mocked(client.rpc)
+    .mockResolvedValueOnce({ data: true, error: null } as never)
+    .mockResolvedValueOnce({ data: false, error: null } as never);
+  await expect(dispatchContractApprovalEmails(client, [notice])).resolves.toMatchObject({
+    attempted: 1,
+    accepted: 0,
+    failed: 1,
+  });
+  expect(client.rpc).toHaveBeenCalledTimes(2);
+  expect(events[0]).toMatchObject({ kind: "approval_email_failed" });
 });
 
 it("records suppression without retrying or claiming acceptance", async () => {

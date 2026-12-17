@@ -10,6 +10,7 @@ import {
   Text,
 } from "@react-email/components";
 import type { TemplateEntry } from "./registry";
+import { CANONICAL_APP_ORIGIN } from "@/lib/platform-domains";
 
 type Props = {
   stageLabel?: string;
@@ -70,6 +71,6 @@ export const template = {
   previewData: {
     stageLabel: "Jurídico",
     contractTitle: "Contrato de exemplo",
-    link: "https://app.wktechnology.com.br/contracts",
+    link: `${CANONICAL_APP_ORIGIN}/contracts`,
   },
 } satisfies TemplateEntry;

@@ -191,6 +191,9 @@ beforeAll(async () => {
   await db.unsafe(
     readFileSync("drizzle/migrations/0573_contract_handoff_state_signature_compat.sql", "utf8"),
   );
+  await db.unsafe(
+    readFileSync("drizzle/migrations/0575_contract_approval_email_permission_recheck.sql", "utf8"),
+  );
 }, 120000);
 afterAll(async () => {
   if (db) await db.end();
@@ -300,6 +303,13 @@ async function createAndApprove() {
 it("handoff allows authorized active configuration", async () => {
   await reset();
   expect((await db`select enabled from contract_handoff_settings`)[0].enabled).toBe(true);
+});
+it("email eligibility can only be checked by the internal service", async () => {
+  const [access] = await db`select
+    has_function_privilege('service_role', 'contract_handoff_user_ready(uuid,uuid,text)', 'execute') service,
+    has_function_privilege('authenticated', 'contract_handoff_user_ready(uuid,uuid,text)', 'execute') member,
+    has_function_privilege('anon', 'contract_handoff_user_ready(uuid,uuid,text)', 'execute') visitor`;
+  expect(access).toMatchObject({ service: true, member: false, visitor: false });
 });
 it("handoff rejects missing permission", async () => {
   await reset();

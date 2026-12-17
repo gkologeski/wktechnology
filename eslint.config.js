@@ -11,6 +11,7 @@ import quality from "./eslint-rules/index.cjs";
 export default tseslint.config(
   {
     ignores: [
+      ".oj-cache",
       "dist",
       ".output",
       ".vinxi",

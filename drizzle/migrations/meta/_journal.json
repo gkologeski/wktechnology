@@ -4026,6 +4026,13 @@
       "when": 1797503039451,
       "tag": "0574_contract_approval_substitution_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 575,
+      "version": "7",
+      "when": 1797504644799,
+      "tag": "0575_contract_approval_email_permission_recheck",
+      "breakpoints": true
     }
   ]
 }

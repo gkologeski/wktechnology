@@ -9757,7 +9757,7 @@
       "files": {
         "src/lib/email-templates/hiring-demand-approval.tsx": "1ec191604ab92237bfee6311fe6c5f852409bf1d6310850dabc1f8368945f3b7",
         "src/lib/email-templates/registry.ts": "14fc036b4ee5cca8f224fc11ded96d068773583f484ec61c08baad8af7720f0d",
-        "src/lib/email-templates/contract-approval-pending.tsx": "6cefdb0226d1b2a789dd5992797cbbe09bb638be48f9e04096a5de6f31d56eba"
+        "src/lib/email-templates/contract-approval-pending.tsx": "639ac50cd14c7f6f2a04c20cb3813c0b6c685cf66e3e37105dcb9ebe98b6f39c"
       },
       "controls": []
     },
@@ -16805,6 +16805,10 @@
         {
           "file": "drizzle/migrations/0574_contract_approval_substitution_notifications.sql",
           "symbol": "contract_approval_assume"
+        },
+        {
+          "file": "drizzle/migrations/0575_contract_approval_email_permission_recheck.sql",
+          "symbol": "contract_handoff_user_ready"
         }
       ],
       "tests": {
@@ -16846,8 +16850,9 @@
         "drizzle/migrations/0363_contract_handoff_terminal_state.sql": "91e9dd8741fae95dfcd6397d20d15bdf115035d29eb10dec1aec2ad7e2a43791",
         "drizzle/migrations/0572_contract_approval_notifications.sql": "7d523d34cb72f6d9aa4b40f96145d52caae86070c1c0e2e47cfae19a355b8051",
         "drizzle/migrations/0573_contract_handoff_state_signature_compat.sql": "1daddc2975a0c88f7958053acf020232e412baf09aac69a300eead7c859331d1",
-        "src/lib/contracts/approval-email.server.ts": "878eef75c0d464d741b1f71c9b04873bcc04a2dbc7286bd1c3eb083accb9064a",
-        "drizzle/migrations/0574_contract_approval_substitution_notifications.sql": "a2b09475ce9bfbeea7041743f476c72a33e31bedd09dd29e6e3f92f83fae1d6e"
+        "src/lib/contracts/approval-email.server.ts": "1ece240adc3f11601efd6ea187f74e03ccae82256d332c405f1acca0833f4abc",
+        "drizzle/migrations/0574_contract_approval_substitution_notifications.sql": "a2b09475ce9bfbeea7041743f476c72a33e31bedd09dd29e6e3f92f83fae1d6e",
+        "drizzle/migrations/0575_contract_approval_email_permission_recheck.sql": "f608cfbfc6f08eee0600cd9ac94e7319b8e2a7297dea70322463fdca296792ef"
       }
     },
     {
