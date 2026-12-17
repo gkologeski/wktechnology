@@ -4,7 +4,8 @@
 - [x] Configuração na tela, sininho e e-mail da etapa vigente com revalidação de permissões e idempotência; substituição inclui Compras.
 - [x] 87 testes dirigidos PostgreSQL/servidor/interface, Ajuda e contratos de permissão; navegador desktop/mobile sem salvar ou enviar e-mail real.
 - [ ] Verificação geral/CI: testes legados dependem de Docker/Postgres local e lint global excedeu 20 min; tipos e lint dirigido aprovados. Performance global depende de verify completo.
-- [ ] Publicação e aceite final aguardam autorização; responsável de Compras será escolhido pelo usuário.
+- [x] Guilherme Kologeski aplicado como responsável de Compras no WK; demais configurações preservadas, histórico registrado e Playwright confirmou a persistência após recarregar. Gravação completa da tela permanece bloqueada pelas permissões atuais de Sabrina.
+- [ ] Publicação e aceite final aguardam autorização.
 
 # CRIA-COMPRA (M, 60–90 min)
 
