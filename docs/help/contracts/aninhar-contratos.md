@@ -8,7 +8,7 @@ route_pattern: /contracts/$id
 min_permission:
 audience: internal
 sort_order: 40
-version: 11
+version: 12
 is_published: true
 ---
 # Aninhar contratos de compra sob uma prestação
@@ -49,6 +49,7 @@ Contrato de compra associado à prestação e apresentado sob ela na listagem.
 - "Gerar contas a pagar" exige permissão de criar lançamentos financeiros; quem não tem vê apenas o aviso de que o Financeiro precisa confirmar.
 - As contas a pagar só são geradas com o contrato assinado e o valor total preenchido, a soma das parcelas precisa fechar exatamente esse valor e cada contrato gera uma única vez.
 - "Contratar fornecedor" exige permissão de criar contratos; o botão não aparece para quem não tem.
+- A empresa WK usada na criação e no preenchimento do modelo vem do campo **Empresa contratante** da venda ou da compra. Não é necessário liberar campos internos nem alterar permissões de cargos para essa leitura; criar e editar contratos continuam exigindo seus acessos próprios.
 - O contato precisa ser da empresa escolhida. Pessoa física deve ser um contato sem empresa vinculada.
 - "Preencher com dados do fornecedor" só aparece em contratos de compra em rascunho, para quem pode editar contratos, e substitui o texto atual.
 - Compra representa a WK como contratante do profissional; prestação representa a WK prestadora.

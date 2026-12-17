@@ -1,3 +1,10 @@
+# CRIA-COMPRA (M, 60–90 min)
+
+- [x] Confirmar bloqueio no SELECT de contracts.legal_entity_id; retirar operação técnica experimental com migration reversora, sem efeito final em acessos/registro.
+- [x] Usar contracting_legal_entity_id na criação e no preenchimento de compra; 11 testes dirigidos, incluindo PostgreSQL real/cinco perfis e retirada do experimento.
+- [x] Ajuda v12/catálogo preparados; 17 testes aprovados, gate de permissões sem achados, 259/259 telas cobertas, lint sem erros (avisos antigos) e prévia autenticada: leitura antiga negada, leitura corrigida permitida, gravador original com rollback e zero registros.
+- [ ] Publicação e aplicação editorial da Ajuda aguardam autorização; nenhuma compra definitiva criada na validação.
+
 # PROJETOS-ESPACOS-UNIFICACAO (G, estimativa 8–11 h)
 
 - [x] Fase 1 — Estrutura e regularização no banco: migration `0539_project_space_unification.sql` aplicada (`projects.space_id` e `folder_id` opcional com GRANT por coluna preservando `planned_cost`, espaço padrão "Sem espaço", lista "Geral" + regularização das 15.864 tarefas soltas com backup reversível no lote `8ebcc373-b13f-4405-8342-4dd0dee25316`, 1 lista sem projeto preservada, gatilhos de integridade/sincronização e importação ClickUp atualizada).

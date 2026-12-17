@@ -26,7 +26,6 @@ type Sale = {
   quote_id: string | null;
   deal_id: string | null;
   contracting_legal_entity_id: string | null;
-  legal_entity_id?: string | null;
   currency: string | null;
   starts_at: string | null;
   ends_at: string | null;
@@ -54,7 +53,7 @@ export async function purchaseFromSale(
   const { data: saleRow, error } = await supabase
     .from("contracts")
     .select(
-      "id,title,number,role,document_kind,workspace_id,proposal_id,quote_id,deal_id,contracting_legal_entity_id,legal_entity_id,currency,starts_at,ends_at",
+      "id,title,number,role,document_kind,workspace_id,proposal_id,quote_id,deal_id,contracting_legal_entity_id,currency,starts_at,ends_at",
     )
     .eq("id", input.saleContractId)
     .eq("workspace_id", workspaceId)
@@ -164,7 +163,7 @@ export async function purchaseFromSale(
       proposal_id: null,
       quote_id: null,
       deal_id: null,
-      contracting_legal_entity_id: sale.contracting_legal_entity_id ?? sale.legal_entity_id ?? null,
+      contracting_legal_entity_id: sale.contracting_legal_entity_id ?? null,
       currency: sale.currency ?? "BRL",
       total_value: 0,
       starts_at: term.starts_at,
@@ -199,7 +198,7 @@ export async function fillPurchaseBody(
   const { data: c, error } = await sb
     .from("contracts")
     .select(
-      "id,role,status,title,starts_at,counterparty_kind,counterparty_company_id,counterparty_contact_id,contracting_legal_entity_id,legal_entity_id,metadata",
+      "id,role,status,title,starts_at,counterparty_kind,counterparty_company_id,counterparty_contact_id,contracting_legal_entity_id,metadata",
     )
     .eq("id", input.contractId)
     .eq("workspace_id", workspaceId)
@@ -236,8 +235,8 @@ export async function fillPurchaseBody(
         : {}),
       ...(!person && c.counterparty_company_id ? { companyId: c.counterparty_company_id } : {}),
       ...(!person && c.counterparty_contact_id ? { contactId: c.counterparty_contact_id } : {}),
-      ...((c.contracting_legal_entity_id ?? c.legal_entity_id)
-        ? { contractingLegalEntityId: c.contracting_legal_entity_id ?? c.legal_entity_id }
+      ...(c.contracting_legal_entity_id
+        ? { contractingLegalEntityId: c.contracting_legal_entity_id }
         : {}),
     },
     t,
