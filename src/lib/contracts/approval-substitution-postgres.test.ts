@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import postgres from "postgres";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chownSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
@@ -10,8 +10,17 @@ import { disposablePostgresStorageArgs } from "../../../tests/fixtures/disposabl
 // Synthetic PostgreSQL authorization fixtures, never a configured/shared database.
 // SQL role claims do not stand in for a browser login or a real approval.
 const MIGRATION = "drizzle/migrations/0486_contract_approval_substitution.sql";
-const PG = "/Applications/Postgres.app/Contents/Versions/16/bin/";
-const useNative = process.platform === "darwin" && process.env.TECHERP_NATIVE_PG === "1";
+const PG = process.env.TECHERP_PG_BIN ?? "/Applications/Postgres.app/Contents/Versions/16/bin/";
+const useNative = process.env.TECHERP_NATIVE_PG === "1";
+const root = process.platform === "linux" && process.getuid?.() === 0;
+function pg(command: string, args: string[]) {
+  return root
+    ? execFileSync("runuser", ["-u", "nobody", "--", PG + command, ...args], {
+        stdio: "pipe",
+        timeout: 30000,
+      })
+    : execFileSync(PG + command, args, { stdio: "pipe", timeout: 30000 });
+}
 const docker =
   process.platform === "darwin"
     ? "/Applications/Docker.app/Contents/Resources/bin/docker"
@@ -28,6 +37,7 @@ const C = "40000000-0000-4000-8000-000000000001";
 const OTHER = "40000000-0000-4000-8000-000000000002";
 const LEGAL = "50000000-0000-4000-8000-000000000001";
 const FINANCE = "50000000-0000-4000-8000-000000000002";
+const PURCHASE = "50000000-0000-4000-8000-000000000003";
 const GEN = "60000000-0000-4000-8000-000000000001";
 const D = "70000000-0000-4000-8000-000000000001";
 const HANDOFF = "80000000-0000-4000-8000-000000000001";
@@ -75,34 +85,27 @@ function sourceFunction(file: string, name: string) {
 beforeAll(async () => {
   temporary = mkdtempSync(join(tmpdir(), "techerp-approval-substitution-"));
   if (useNative) {
-    execFileSync(
-      PG + "initdb",
-      [
-        "-D",
-        join(temporary, "data"),
-        "-U",
-        "postgres",
-        "--auth-local=trust",
-        "--auth-host=reject",
-        "--no-locale",
-        "--encoding=UTF8",
-      ],
-      { stdio: "pipe", timeout: 30000 },
-    );
-    execFileSync(
-      PG + "pg_ctl",
-      [
-        "-D",
-        join(temporary, "data"),
-        "-l",
-        join(temporary, "pg.log"),
-        "-o",
-        "-k " + temporary + " -h '' -F",
-        "-w",
-        "start",
-      ],
-      { stdio: "pipe", timeout: 30000 },
-    );
+    if (root) chownSync(temporary, 65534, 65534);
+    pg("initdb", [
+      "-D",
+      join(temporary, "data"),
+      "-U",
+      "postgres",
+      "--auth-local=trust",
+      "--auth-host=reject",
+      "--no-locale",
+      "--encoding=UTF8",
+    ]);
+    pg("pg_ctl", [
+      "-D",
+      join(temporary, "data"),
+      "-l",
+      join(temporary, "pg.log"),
+      "-o",
+      "-k " + temporary + " -h '' -F",
+      "-w",
+      "start",
+    ]);
     nativeStarted = true;
     db = postgres({
       host: temporary,
@@ -221,6 +224,8 @@ beforeAll(async () => {
     if (start < 0) throw Error("Missing production handoff table: " + name);
     await db.unsafe(handoffSource.slice(start, handoffSource.indexOf(");", start) + 2));
   }
+  await db.unsafe(`ALTER TABLE contract_handoffs DROP CONSTRAINT contract_handoffs_step_check;
+    ALTER TABLE contract_handoffs ADD CONSTRAINT contract_handoffs_step_check CHECK(step IN('draft','approval_legal','approval_finance','approval_purchasing','esign'));`);
   await db.unsafe(
     sourceFunction("drizzle/migrations/0362_contract_handoffs.sql", "contract_handoff_task_guard"),
   );
@@ -255,6 +260,12 @@ beforeAll(async () => {
   if (baselineRevokes.length < 2) throw Error("Missing production core evidence ACLs");
   for (const statement of baselineRevokes) await db.unsafe(statement);
   await db.unsafe(readFileSync(MIGRATION, "utf8"));
+  await db.unsafe(
+    readFileSync(
+      "drizzle/migrations/0574_contract_approval_substitution_notifications.sql",
+      "utf8",
+    ),
+  );
   await db`insert into workspaces(id) values(${W}),(${B})`;
   await db`insert into profiles(id,active_workspace_id,full_name) values(${U},${W},'Responsável substituto'),(${O},${W},'Responsável original')`;
   await db`insert into workspace_members(workspace_id,user_id) values(${W},${U}),(${W},${O}),(${B},${U})`;
@@ -273,11 +284,7 @@ beforeAll(async () => {
 afterAll(async () => {
   if (db) await db.end();
   if (started) dockerRun("rm", "-f", "-v", container);
-  if (nativeStarted)
-    execFileSync(PG + "pg_ctl", ["-D", join(temporary, "data"), "-m", "fast", "-w", "stop"], {
-      stdio: "pipe",
-      timeout: 30000,
-    });
+  if (nativeStarted) pg("pg_ctl", ["-D", join(temporary, "data"), "-m", "fast", "-w", "stop"]);
   if (temporary) rmSync(temporary, { recursive: true, force: true });
 }, 30000);
 
@@ -336,10 +343,11 @@ async function decide(tx: postgres.TransactionSql, approval = LEGAL) {
     await tx`select contract_approval_decide(${approval}::uuid,'approved','Conferência registrada pelo responsável atual.') as r`;
   return row.r as { status: string; contractStatus: string | null };
 }
-async function createHandoff(tx: postgres.TransactionSql, status = "pending") {
+async function createHandoff(tx: postgres.TransactionSql, status = "pending", approval = LEGAL) {
   await tx.unsafe("SET LOCAL ROLE postgres");
+  const step = approval === PURCHASE ? "approval_purchasing" : "approval_legal";
   await tx`insert into contract_handoffs(id,workspace_id,deal_id,contract_id,step,source_id,cycle,status,actor_id,requested_user_id,assignee_id,assignee_name,activity_id,subject,href,due_at)
-    values(${HANDOFF},${W},${D},${C},'approval_legal',${LEGAL},${GEN},${status},${O},${O},${O},'Responsável original',${ACTIVITY},'Conferir aprovação jurídica',${`/contracts/${C}`},now()+interval '2 days')`;
+    values(${HANDOFF},${W},${D},${C},${step},${approval},${GEN},${status},${O},${O},${O},'Responsável original',${ACTIVITY},'Conferir aprovação',${`/contracts/${C}`},now()+interval '2 days')`;
   await tx`insert into activities(id,workspace_id,owner_id,assigned_to,created_by,type,related_deal_id,due_date,completed,task_status)
     select ${ACTIVITY},${W},${O},${O},${O},'task',${D},due_at,false,'NOT_STARTED' from contract_handoffs where id=${HANDOFF}`;
 }
@@ -629,7 +637,7 @@ it("an existing pending task follows the substitute while preserving its deadlin
       requested_user_id: U,
       actor_id: O,
       activity_id: ACTIVITY,
-      status: "pending",
+      status: "queued",
     });
     expect(after.due_at).toEqual(before.due_at);
     const [task] =
@@ -646,6 +654,31 @@ it("an existing pending task follows the substitute while preserving its deadlin
       approval_id: LEGAL,
       reason: REASON,
     });
+  });
+});
+
+it("purchasing substitution queues one fresh attempt for the current substitute", async () => {
+  await subject(async (tx) => {
+    await tx.unsafe("SET LOCAL ROLE postgres");
+    await tx`insert into contract_approvals(id,workspace_id,owner_id,assigned_to,contract_id,stage,sort_order,status,approver_id,generation)
+      values(${PURCHASE},${W},${O},${O},${C},'purchasing',-1,'pending',${O},${GEN})`;
+    await createHandoff(tx, "pending", PURCHASE);
+    await tx.unsafe("SET LOCAL ROLE authenticated");
+    await assume(tx, PURCHASE);
+    await tx.unsafe("SET LOCAL ROLE postgres");
+    const [handoff] =
+      await tx`select step,assignee_id,requested_user_id,status,blocked_reason,next_check_at<=now() as ready from contract_handoffs where source_id=${PURCHASE}`;
+    expect(handoff).toEqual({
+      step: "approval_purchasing",
+      assignee_id: U,
+      requested_user_id: U,
+      status: "queued",
+      blocked_reason: null,
+      ready: true,
+    });
+    expect(
+      await tx`select id from contract_handoff_events where handoff_id=${HANDOFF} and kind='approver_substituted'`,
+    ).toHaveLength(1);
   });
 });
 

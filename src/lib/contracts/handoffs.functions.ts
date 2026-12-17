@@ -7,7 +7,13 @@ import { assertWorkRecord, workRpc } from "@/lib/access-control/work-core.server
 import { assertNotReadOnlyView } from "@/lib/view-as-guard.server";
 export type Handoff = {
   id: string;
-  step: "legal" | "finance" | "signature" | "approval_legal" | "approval_finance";
+  step:
+    | "legal"
+    | "finance"
+    | "signature"
+    | "approval_legal"
+    | "approval_finance"
+    | "approval_purchasing";
   status: "queued" | "pending" | "blocked" | "done" | "canceled";
   assignee_name: string | null;
   subject: string;
@@ -50,6 +56,7 @@ const settings = z.object({
   enabled: z.boolean(),
   legal_user_id: z.string().uuid().nullable(),
   finance_user_id: z.string().uuid().nullable(),
+  purchasing_user_id: z.string().uuid().nullable(),
   signature_user_id: z.string().uuid().nullable(),
   operator_user_id: z.string().uuid().nullable(),
   escalation_user_id: z.string().uuid().nullable(),
@@ -66,6 +73,7 @@ export type HandoffSettingsResponse = {
     name: string;
     legal: boolean;
     finance: boolean;
+    purchasing: boolean;
     signature: boolean;
     operator: boolean;
   }[];

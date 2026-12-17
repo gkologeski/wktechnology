@@ -20,6 +20,7 @@ const settings = {
   enabled: true,
   legal_user_id: "u",
   finance_user_id: "u",
+  purchasing_user_id: "u",
   signature_user_id: "u",
   operator_user_id: "u",
   escalation_user_id: "u",
@@ -40,6 +41,7 @@ beforeEach(() => {
         name: "Pessoa autorizada",
         legal: true,
         finance: true,
+        purchasing: true,
         signature: true,
         operator: true,
       },
@@ -80,6 +82,8 @@ it("does not fetch or render configuration without manage permission", async () 
 it("shows the persisted responsible and working-day settings", async () => {
   await render();
   expect(host.textContent).toContain("Pessoa autorizada");
+  expect(host.textContent).toContain("Aprovação de Compras");
+  expect(host.textContent).toContain("também envia e-mail ao responsável");
   expect(host.querySelector<HTMLInputElement>("#sla-finance_days")?.value).toBe("2");
   expect(m.save).not.toHaveBeenCalled();
 });

@@ -8,7 +8,7 @@ route_pattern: /contracts/$id
 min_permission:
 audience: internal
 sort_order: 32
-version: 2
+version: 3
 is_published: true
 ---
 # Iniciar e reiniciar aprovações de contrato
@@ -25,7 +25,7 @@ is_published: true
 ![Tela: Iniciar e reiniciar aprovações de contrato, sem dados pessoais reais](/help-media/contracts/iniciar-aprovacoes.webp)
 
 ## Resultado esperado
-"Fluxo de aprovação iniciado" ou "Fluxo reiniciado"; contrato em revisão.
+"Fluxo de aprovação iniciado" ou "Fluxo reiniciado"; contrato em revisão. Somente o responsável da etapa atual recebe tarefa, aviso no sininho e e-mail com o link da ficha, normalmente em até dois minutos. A etapa seguinte é avisada somente depois da aprovação anterior.
 
 ## Regras e limites
 - Prestação: Jurídico → Financeiro. Compra: Compras → Financeiro → Jurídico.
@@ -33,6 +33,9 @@ is_published: true
 - Iniciar sem reiniciar reutiliza o fluxo existente.
 - Reiniciar preserva decisões antigas no histórico e abre nova geração.
 - Ativos, encerrados e rescindidos não iniciam esse processo.
+- Em compra, o responsável de Compras precisa ser escolhido previamente nos encaminhamentos automáticos; sem uma pessoa elegível, a etapa fica impedida e o escalonamento é avisado.
+- O e-mail não aprova o contrato nem concede acesso. Falha ou supressão do envio não desfaz a tarefa, o sininho ou uma decisão registrada.
+- Cadeias antigas não geram uma leva retroativa de e-mails; use a reconciliação explícita somente quando necessário.
 
 ## Erros comuns
 "Contrato encerrado ou vigente: use aditivo para novo processo." ou "A cadeia de aprovação não pode ser omitida ou reduzida.": respeite o processo indicado.

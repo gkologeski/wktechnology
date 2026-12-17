@@ -7904,6 +7904,7 @@ export type Database = {
           legal_days: number
           legal_user_id: string | null
           operator_user_id: string | null
+          purchasing_user_id: string | null
           signature_days: number
           signature_user_id: string | null
           timezone: string
@@ -7920,6 +7921,7 @@ export type Database = {
           legal_days?: number
           legal_user_id?: string | null
           operator_user_id?: string | null
+          purchasing_user_id?: string | null
           signature_days?: number
           signature_user_id?: string | null
           timezone?: string
@@ -7935,6 +7937,7 @@ export type Database = {
           legal_days?: number
           legal_user_id?: string | null
           operator_user_id?: string | null
+          purchasing_user_id?: string | null
           signature_days?: number
           signature_user_id?: string | null
           timezone?: string

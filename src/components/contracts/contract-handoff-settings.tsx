@@ -24,6 +24,7 @@ const empty: HandoffSettings = {
   enabled: false,
   legal_user_id: null,
   finance_user_id: null,
+  purchasing_user_id: null,
   signature_user_id: null,
   operator_user_id: null,
   escalation_user_id: null,
@@ -55,6 +56,7 @@ function SettingsForm() {
         enabled: s.enabled,
         legal_user_id: s.legal_user_id,
         finance_user_id: s.finance_user_id,
+        purchasing_user_id: s.purchasing_user_id,
         signature_user_id: s.signature_user_id,
         operator_user_id: s.operator_user_id,
         escalation_user_id: s.escalation_user_id,
@@ -77,6 +79,7 @@ function SettingsForm() {
   const roles = [
     ["legal_user_id", "Revisão jurídica da minuta", "legal"],
     ["finance_user_id", "Preparação e aprovações do contrato", "finance"],
+    ["purchasing_user_id", "Aprovação de Compras", "purchasing"],
     ["signature_user_id", "Envio para assinatura", "signature"],
     ["escalation_user_id", "Impedimentos e prazos vencidos", "operator"],
     ["operator_user_id", "Operador autorizado da automação", "operator"],
@@ -89,8 +92,9 @@ function SettingsForm() {
       <h2 className="text-lg font-semibold">Encaminhamentos automáticos</h2>
       <p className="text-sm text-muted-foreground">
         Proposta aceita → minuta; minuta aceita → Financeiro; contrato aprovado → conferência dos
-        signatários e envio. O sistema cria tarefas e avisos em até dois minutos. Não aprova
-        documentos nem dispara convites ao cliente sozinho.
+        signatários e envio. O sistema cria tarefas e avisos em até dois minutos. A etapa de
+        aprovação vigente também envia e-mail ao responsável. Não aprova documentos nem dispara
+        convites ao cliente sozinho.
       </p>
       {q.isLoading ? (
         <p role="status">Carregando responsáveis…</p>

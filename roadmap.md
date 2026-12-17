@@ -1,3 +1,10 @@
+# AVISA-APROVACAO (M, 3–5 h)
+
+- [x] Responsável de Compras e etapa de aprovação de compra aplicados no banco, sem fila de e-mails.
+- [ ] Configuração na tela, sininho e e-mail da etapa vigente com revalidação e idempotência.
+- [ ] Testes PostgreSQL/servidor/interface, Ajuda, contratos de permissão e validação no navegador.
+- [ ] Publicação e aceite final aguardam autorização; responsável de Compras será escolhido pelo usuário.
+
 # CRIA-COMPRA (M, 60–90 min)
 
 - [x] Confirmar bloqueio no SELECT de contracts.legal_entity_id; retirar operação técnica experimental com migration reversora, sem efeito final em acessos/registro.

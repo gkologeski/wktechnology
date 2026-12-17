@@ -28,6 +28,7 @@ import { template as hiringDemandApproval } from "./hiring-demand-approval";
 import { template as contractSignatureRequest } from "./contract-signature-request";
 import { template as hiringDraftCode } from "./hiring-draft-code";
 import { template as notificationUpdate } from "./notification-update";
+import { template as contractApprovalPending } from "./contract-approval-pending";
 
 export const TEMPLATES: Record<string, TemplateEntry> = {
   "notification-update": notificationUpdate,
@@ -39,4 +40,5 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   "activity-reminder": activityReminder,
   "role-profile-approval": roleProfileApproval,
   "hiring-demand-approval": hiringDemandApproval,
+  "contract-approval-pending": contractApprovalPending,
 };

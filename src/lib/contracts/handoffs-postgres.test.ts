@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import postgres from "postgres";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chownSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
@@ -25,8 +25,17 @@ const IDs = [
   "50000000-0000-4000-8000-000000000002",
   "50000000-0000-4000-8000-000000000003",
 ];
-const native = process.platform === "darwin" && process.env.TECHERP_NATIVE_PG === "1";
-const pgBin = "/Applications/Postgres.app/Contents/Versions/16/bin/";
+const native = process.env.TECHERP_NATIVE_PG === "1";
+const pgBin = process.env.TECHERP_PG_BIN ?? "/Applications/Postgres.app/Contents/Versions/16/bin/";
+const root = process.platform === "linux" && process.getuid?.() === 0;
+function pg(command: string, args: string[]) {
+  return root
+    ? execFileSync("runuser", ["-u", "nobody", "--", pgBin + command, ...args], {
+        stdio: "pipe",
+        timeout: 30000,
+      })
+    : execFileSync(pgBin + command, args, { stdio: "pipe", timeout: 30000 });
+}
 let nativeStarted = false;
 let endpoint = "",
   temporary = "",
@@ -54,34 +63,27 @@ function sourceFunction(file: string, name: string) {
 beforeAll(async () => {
   if (native) {
     temporary = mkdtempSync(join(tmpdir(), "techerp-journey-pg-"));
-    execFileSync(
-      pgBin + "initdb",
-      [
-        "-D",
-        join(temporary, "data"),
-        "-U",
-        "postgres",
-        "--auth-local=trust",
-        "--auth-host=reject",
-        "--no-locale",
-        "--encoding=UTF8",
-      ],
-      { stdio: "pipe", timeout: 30000 },
-    );
-    execFileSync(
-      pgBin + "pg_ctl",
-      [
-        "-D",
-        join(temporary, "data"),
-        "-l",
-        join(temporary, "postgres.log"),
-        "-o",
-        "-k " + temporary + " -h '' -F",
-        "-w",
-        "start",
-      ],
-      { stdio: "pipe", timeout: 30000 },
-    );
+    if (root) chownSync(temporary, 65534, 65534);
+    pg("initdb", [
+      "-D",
+      join(temporary, "data"),
+      "-U",
+      "postgres",
+      "--auth-local=trust",
+      "--auth-host=reject",
+      "--no-locale",
+      "--encoding=UTF8",
+    ]);
+    pg("pg_ctl", [
+      "-D",
+      join(temporary, "data"),
+      "-l",
+      join(temporary, "postgres.log"),
+      "-o",
+      "-k " + temporary + " -h '' -F -p 5432",
+      "-w",
+      "start",
+    ]);
     nativeStarted = true;
     db = postgres({
       host: temporary,
@@ -183,15 +185,17 @@ beforeAll(async () => {
   await db.unsafe(
     readFileSync("drizzle/migrations/0363_contract_handoff_terminal_state.sql", "utf8"),
   );
+  await db.unsafe(
+    readFileSync("drizzle/migrations/0572_contract_approval_notifications.sql", "utf8"),
+  );
+  await db.unsafe(
+    readFileSync("drizzle/migrations/0573_contract_handoff_state_signature_compat.sql", "utf8"),
+  );
 }, 120000);
 afterAll(async () => {
   if (db) await db.end();
   if (started) dockerRun("rm", "-f", "-v", container);
-  if (nativeStarted)
-    execFileSync(pgBin + "pg_ctl", ["-D", join(temporary, "data"), "-m", "fast", "-w", "stop"], {
-      stdio: "pipe",
-      timeout: 15000,
-    });
+  if (nativeStarted) pg("pg_ctl", ["-D", join(temporary, "data"), "-m", "fast", "-w", "stop"]);
   if (temporary) rmSync(temporary, { recursive: true, force: true });
 });
 const L = "10000000-0000-4000-8000-000000000004",
@@ -227,6 +231,7 @@ const config = () => ({
   enabled: true,
   legal_user_id: L,
   finance_user_id: F,
+  purchasing_user_id: P,
   signature_user_id: F,
   escalation_user_id: U,
   operator_user_id: U,
@@ -245,7 +250,7 @@ async function reset() {
   );
   await db`insert into workspaces values(${W}),(${B})`;
   for (const u of [U, L, F, P]) {
-    await db`insert into profiles values(${u},${W},${u === L ? "Legal" : u === F ? "Financeiro" : "Operador"})`;
+    await db`insert into profiles values(${u},${W},${u === L ? "Legal" : u === F ? "Financeiro" : u === P ? "Compras" : "Operador"})`;
     await db`insert into workspace_members values(${W},${u},'active',${u === F ? "member" : "admin"})`;
     for (const k of needed) await db`insert into grants values(${u},${W},${k},'grant')`;
   }
@@ -588,6 +593,76 @@ it("internal approvals get sequential tasks and notifications for their actual a
     "pending",
   );
   expect(await db`select id from activities`).toHaveLength(5);
+});
+
+it("purchase approvals notify only Purchasing, then Finance, then Legal using the internal sale link", async () => {
+  await reset();
+  const parent = "60000000-0000-4000-8000-000000000010";
+  const purchase = "60000000-0000-4000-8000-000000000011";
+  await db`insert into contracts(id,workspace_id,owner_id,title,deal_id) values(${parent},${W},${F},'Venda fixture',${deal})`;
+  await db`insert into contracts(id,workspace_id,owner_id,title,role,parent_contract_id) values(${purchase},${W},${F},'Compra fixture','client',${parent})`;
+  await asUser(F);
+  await db`select contract_approval_start(${purchase})`;
+  const chain =
+    await db`select id,stage,approver_id from contract_approvals where contract_id=${purchase} order by sort_order`;
+  expect(chain.map((a) => a.stage)).toEqual(["purchasing", "finance", "legal"]);
+  expect(chain.map((a) => a.approver_id)).toEqual([P, F, L]);
+
+  let result = await ready();
+  expect(result.notices).toHaveLength(1);
+  expect(result.notices[0]).toMatchObject({ step: "approval_purchasing", recipientId: P });
+  expect(
+    (
+      await db`select status,assignee_id,deal_id from contract_handoffs where step='approval_purchasing'`
+    )[0],
+  ).toMatchObject({ status: "pending", assignee_id: P, deal_id: deal });
+  expect(
+    await db`select id from contract_handoffs where step in ('approval_finance','approval_legal')`,
+  ).toHaveLength(0);
+  expect((await ready()).notices).toHaveLength(0);
+
+  await asUser(P);
+  await db`select contract_approval_decide(${chain[0].id},'approved')`;
+  result = await ready();
+  expect(result.notices).toHaveLength(1);
+  expect(result.notices[0]).toMatchObject({ step: "approval_finance", recipientId: F });
+  expect(await db`select id from contract_handoffs where step='approval_legal'`).toHaveLength(0);
+
+  await asUser(F);
+  await db`select contract_approval_decide(${chain[1].id},'approved')`;
+  result = await ready();
+  expect(result.notices).toHaveLength(1);
+  expect(result.notices[0]).toMatchObject({ step: "approval_legal", recipientId: L });
+
+  await asUser(L);
+  await db`select contract_approval_decide(${chain[2].id},'approved')`;
+  expect((await ready()).notices).toHaveLength(0);
+  expect(await db`select id from contract_handoffs where step='signature'`).toHaveLength(0);
+  expect(await db`select id from activities`).toHaveLength(3);
+});
+
+it("inactive or denied Purchasing blocks safely without producing an email notice", async () => {
+  for (const mode of ["inactive", "deny"]) {
+    await reset();
+    const parent = randomUUID();
+    const purchase = randomUUID();
+    await db`insert into contracts(id,workspace_id,owner_id,title,deal_id) values(${parent},${W},${F},'Venda fixture',${deal})`;
+    await db`insert into contracts(id,workspace_id,owner_id,title,role,parent_contract_id) values(${purchase},${W},${F},'Compra fixture','client',${parent})`;
+    await asUser(F);
+    await db`select contract_approval_start(${purchase})`;
+    if (mode === "inactive")
+      await db`update workspace_members set status='inactive' where workspace_id=${W} and user_id=${P}`;
+    else
+      await db`insert into grants values(${P},${W},'techcontracts.approvals.approve.workspace','deny')`;
+    const result = await ready();
+    expect(result.notices).toHaveLength(0);
+    expect(
+      (await db`select status from contract_handoffs where step='approval_purchasing'`)[0].status,
+    ).toBe("blocked");
+    expect(
+      await db`select id from contract_handoffs where step in ('approval_finance','approval_legal')`,
+    ).toHaveLength(0);
+  }
 });
 
 it("fully signed native evidence closes the send task even when links were shared manually", async () => {

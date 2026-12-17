@@ -4005,6 +4005,27 @@
       "when": 1797467163173,
       "tag": "0571_retire_unused_contract_writer",
       "breakpoints": true
+    },
+    {
+      "idx": 572,
+      "version": "7",
+      "when": 1797502097252,
+      "tag": "0572_contract_approval_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 573,
+      "version": "7",
+      "when": 1797502702404,
+      "tag": "0573_contract_handoff_state_signature_compat",
+      "breakpoints": true
+    },
+    {
+      "idx": 574,
+      "version": "7",
+      "when": 1797503039451,
+      "tag": "0574_contract_approval_substitution_notifications",
+      "breakpoints": true
     }
   ]
 }

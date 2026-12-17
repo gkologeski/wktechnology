@@ -9756,7 +9756,8 @@
       "rationale": "Email presentation and template registry only; no data reads, writes, credentials or recipients resolved here.",
       "files": {
         "src/lib/email-templates/hiring-demand-approval.tsx": "1ec191604ab92237bfee6311fe6c5f852409bf1d6310850dabc1f8368945f3b7",
-        "src/lib/email-templates/registry.ts": "1fb988e3bb84d1cf878cd911805d45b1afcfb02c67eae0343f0d501fd71f5408"
+        "src/lib/email-templates/registry.ts": "14fc036b4ee5cca8f224fc11ded96d068773583f484ec61c08baad8af7720f0d",
+        "src/lib/email-templates/contract-approval-pending.tsx": "6cefdb0226d1b2a789dd5992797cbbe09bb638be48f9e04096a5de6f31d56eba"
       },
       "controls": []
     },
@@ -12968,9 +12969,9 @@
     {
       "id": "whatsapp-cloud-database-types",
       "kind": "presentation",
-      "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; 0527 adds type declarations for private service_role-only Clockify backup/force/undo objects; 0528 adds type declarations for private service_role-only Jibble backup/force-return/undo objects; 0529 adds type declarations for reconciliation suggestion alias RPCs (project_link_suggestion_aliases and p_allow_alias on project_link_suggestions_decide); 0531–0534 add type declarations for private service_role-only workspace_member_merge_backup/apply/undo objects and helper workspace_member_merge_row_only; declarations do not grant EXECUTE or bypass RLS. Includes generated project_reference_events row types and the two scoped TechProjects reference RPC signatures from 0536. Regeneration after 0538 adds only project_task_comments declarations and its scoped comment-removal RPC signature; declarations do not grant EXECUTE or bypass RLS. This remains a type-only schema declaration, with no execution, authority or data access. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access. | Regeneration after 0553–0556 (release marker 0558) adds only declarations for project_reference_notes and the project_hours_grid_read, project_finance_*, project_party_links_compatible and project_update_parties signatures; declarations do not grant EXECUTE or bypass RLS.",
+      "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; 0527 adds type declarations for private service_role-only Clockify backup/force/undo objects; 0528 adds type declarations for private service_role-only Jibble backup/force-return/undo objects; 0529 adds type declarations for reconciliation suggestion alias RPCs (project_link_suggestion_aliases and p_allow_alias on project_link_suggestions_decide); 0531–0534 add type declarations for private service_role-only workspace_member_merge_backup/apply/undo objects and helper workspace_member_merge_row_only; declarations do not grant EXECUTE or bypass RLS. Includes generated project_reference_events row types and the two scoped TechProjects reference RPC signatures from 0536. Regeneration after 0538 adds only project_task_comments declarations and its scoped comment-removal RPC signature; declarations do not grant EXECUTE or bypass RLS. This remains a type-only schema declaration, with no execution, authority or data access. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access. | Regeneration after 0553–0556 (release marker 0558) adds only declarations for project_reference_notes and the project_hours_grid_read, project_finance_*, project_party_links_compatible and project_update_parties signatures; declarations do not grant EXECUTE or bypass RLS. | Regeneration after 0572/0573 adds only purchasing_user_id and the existing handoff function declarations; no runtime grant or access change is conferred by these types.",
       "files": {
-        "src/integrations/supabase/types.ts": "11031e35c24a8dccb4105fea2b04201f20930cebe02dd715873785c3098c1add"
+        "src/integrations/supabase/types.ts": "6d0dcadfbbecf2bb293b83db4f109e89b1ce02c8f2aa9baa948a0bce0f4a7d47"
       }
     },
     {
@@ -16721,7 +16722,7 @@
         "techsales.deals.view.team",
         "techsales.deals.view.workspace"
       ],
-      "rationale": "Durable source-transition handoffs with current membership/deny/workspace checks. Summary reads inherit exact readable deal/contract source, revealing no document content or financial values. Settings/retry/reconcile require explicit manage and readonly rejection. Service-only bounded queue worker validates configured active operator and participant permissions before opening canonical drafts or creating source-bound tasks/notifications. No external signatures or approvals are performed. Tasks close only from source truth; FK/workspace and activity canonical guard remain enforced. Nothing is granted to roles in this schema migration. Existing task displays disable source-controlled completion/dates/assignment/delete using a non-authoritative metadata hint, while the database resolves the true link by activity id; existing task read/write permissions and RLS remain unchanged. Package 4 review: optional neutral external notification delivery uses service-only versioned recipient RPC and fenced delivery worker. Existing legacy paths preserved; final pre-POST permission/lease guard is delegated by Cloud helper without changing other callers.",
+      "rationale": "Durable source-transition handoffs with current membership/deny/workspace checks. Summary reads inherit exact readable deal/contract source, revealing no document content or financial values. Settings/retry/reconcile require explicit manage and readonly rejection. Service-only bounded queue worker validates configured active operator and participant permissions before opening canonical drafts or creating source-bound tasks/notifications. No external signatures or approvals are performed. Current internal approval stages additionally use the same bounded cron to send a fixed managed email to the eligible current approver, with canonical link, per-attempt idempotency and pre-send revalidation; no browser recipient/template, email queue, retroactive batch or blind uncertain retry. Tasks close only from source truth; FK/workspace and activity canonical guard remain enforced. Nothing is granted to roles in this schema migration. Existing task displays disable source-controlled completion/dates/assignment/delete using a non-authoritative metadata hint, while the database resolves the true link by activity id; existing task read/write permissions and RLS remain unchanged. Package 4 review: optional neutral external notification delivery uses service-only versioned recipient RPC and fenced delivery worker. Existing legacy paths preserved; final pre-POST permission/lease guard is delegated by Cloud helper without changing other callers.",
       "controls": [
         {
           "file": "src/lib/access-control/enforce.server.ts",
@@ -16738,6 +16739,10 @@
         {
           "file": "src/lib/access-control/work-core.server.ts",
           "symbol": "workRpc"
+        },
+        {
+          "file": "src/lib/email-templates/send-email.ts",
+          "symbol": "sendTemplateEmail"
         },
         {
           "file": "src/lib/access-control/use-permissions.tsx",
@@ -16788,6 +16793,18 @@
         {
           "file": "drizzle/migrations/0363_contract_handoff_terminal_state.sql",
           "symbol": "contract_handoff_state"
+        },
+        {
+          "file": "drizzle/migrations/0572_contract_approval_notifications.sql",
+          "symbol": "contract_handoff_tick"
+        },
+        {
+          "file": "drizzle/migrations/0573_contract_handoff_state_signature_compat.sql",
+          "symbol": "contract_handoff_state"
+        },
+        {
+          "file": "drizzle/migrations/0574_contract_approval_substitution_notifications.sql",
+          "symbol": "contract_approval_assume"
         }
       ],
       "tests": {
@@ -16820,13 +16837,17 @@
       },
       "files": {
         "drizzle/migrations/0362_contract_handoffs.sql": "6c00748bea9d41dec8334c0603abd3eedd48c1a8facc2d08e4e23d6301519811",
-        "src/lib/contracts/handoffs.functions.ts": "58db32e47fb0392a097f403ad628deda3bdf101c11a2120c36426ca144669288",
+        "src/lib/contracts/handoffs.functions.ts": "b55e7bf41224e3f767ba5935f3571a6fd4be732bf45e702071f5d60a307318a7",
         "src/components/contracts/contract-handoffs.tsx": "0d8a4034b23300f822c28ea3584908964cd7fd0fb495e3d638acecb4eb6ed90c",
-        "src/components/contracts/contract-handoff-settings.tsx": "3928bbe6690b74f487fab848d5a943f8c3f85802f3ef07a18f58f67ab95883ff",
-        "src/routes/api/public/hooks/workflows-tick.ts": "65efa1cb10721bead1797e8b1a4388fc0c4b447da2f2f8d1141e134723c8f4d5",
+        "src/components/contracts/contract-handoff-settings.tsx": "3f5b614eca19866c355de3b24f31dc18c67006541523ee9f361a4dbebea34933",
+        "src/routes/api/public/hooks/workflows-tick.ts": "988de116bc1cdf607d1737dd244a9ad2e940745fee627ab2447091c36b2af0e4",
         "src/components/activity/activity-card-controls.tsx": "82420449efa44e8421c611d908f7857b7af2b8eda8a35bcda9a0b1b2a74bd483",
         "src/routes/_authenticated/tasks.$id.tsx": "da49a3b7024c23bce2e0bbaaf72b2569abebb7369e77518aead863ddf2d7370e",
-        "drizzle/migrations/0363_contract_handoff_terminal_state.sql": "91e9dd8741fae95dfcd6397d20d15bdf115035d29eb10dec1aec2ad7e2a43791"
+        "drizzle/migrations/0363_contract_handoff_terminal_state.sql": "91e9dd8741fae95dfcd6397d20d15bdf115035d29eb10dec1aec2ad7e2a43791",
+        "drizzle/migrations/0572_contract_approval_notifications.sql": "7d523d34cb72f6d9aa4b40f96145d52caae86070c1c0e2e47cfae19a355b8051",
+        "drizzle/migrations/0573_contract_handoff_state_signature_compat.sql": "1daddc2975a0c88f7958053acf020232e412baf09aac69a300eead7c859331d1",
+        "src/lib/contracts/approval-email.server.ts": "878eef75c0d464d741b1f71c9b04873bcc04a2dbc7286bd1c3eb083accb9064a",
+        "drizzle/migrations/0574_contract_approval_substitution_notifications.sql": "a2b09475ce9bfbeea7041743f476c72a33e31bedd09dd29e6e3f92f83fae1d6e"
       }
     },
     {

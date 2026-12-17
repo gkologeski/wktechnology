@@ -6,6 +6,10 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { tickWorkflows } from "@/lib/workflows/engine.server";
 import { requireCronAuth } from "@/lib/cron-auth.server";
 import { runCronWithLogging } from "@/lib/cron-observability.server";
+import {
+  dispatchContractApprovalEmails,
+  type ContractHandoffTickResult,
+} from "@/lib/contracts/approval-email.server";
 
 export const Route = createFileRoute("/api/public/hooks/workflows-tick")({
   server: {
@@ -28,11 +32,15 @@ export const Route = createFileRoute("/api/public/hooks/workflows-tick")({
           ]);
           const [workflows, handoffs, notifications] = await Promise.allSettled([
             tickWorkflows(supabaseAdmin, 50),
-            workRpc<Record<string, number>>(supabaseAdmin, "contract_handoff_tick", {
+            workRpc<ContractHandoffTickResult>(supabaseAdmin, "contract_handoff_tick", {
               p_limit: 30,
             }),
             tickNotificationDeliveries(supabaseAdmin, 20),
           ]);
+          const approvalEmails =
+            handoffs.status === "fulfilled"
+              ? await dispatchContractApprovalEmails(supabaseAdmin, handoffs.value.notices ?? [])
+              : null;
           if (
             technical.status === "rejected" ||
             workflows.status === "rejected" ||
@@ -46,6 +54,7 @@ export const Route = createFileRoute("/api/public/hooks/workflows-tick")({
             ...workflows.value,
             contract_handoffs: handoffs.value,
             notifications: notifications.value,
+            approval_emails: approvalEmails,
             technical_scope: technical.value,
           } as unknown as Record<string, unknown>;
         });
