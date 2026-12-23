@@ -82,39 +82,11 @@ export const getVoiceAccessToken = createServerFn({ method: "POST" })
       return { ok: false, error: "TWILIO_TWIML_APP_SID inválido (deve começar com AP)." } as const;
     }
 
-    // Diagnóstico: valida o par API Key SID/Secret contra a Twilio REST API.
-    // Se a credencial não bate, retornamos um erro claro ao invés de um JWT
-    // que vai falhar como "AccessTokenInvalid (20101)" no client.
-    const probe = await fetch(
-      `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Keys/${apiKeySid}.json`,
-      { headers: { Authorization: `Basic ${btoa(`${apiKeySid}:${apiKeySecret}`)}` } },
-    );
-    {
-      const { saveCallHealth } = await import("@/lib/twilio-voice-probe.server");
-      const { mapProbeStatus } = await import("@/lib/twilio-voice-probe");
-      await saveCallHealth(mapProbeStatus(probe.status));
-    }
+    const { probeTwilioVoiceCredentials, saveCallHealth } = await import("@/lib/twilio-voice-probe.server");
+    const probe = await probeTwilioVoiceCredentials();
+    await saveCallHealth(probe);
     if (!probe.ok) {
-      const body = await probe.text();
-      console.error("[twilio-voice] credential probe failed", probe.status, body);
-      if (probe.status === 401) {
-        return {
-          ok: false,
-          error:
-            "Credenciais Twilio rejeitadas (401). O TWILIO_API_KEY_SECRET não corresponde ao TWILIO_API_KEY_SID, ou a API Key não pertence ao TWILIO_ACCOUNT_SID informado. Recrie a API Key no Console (Account → API keys & tokens) na MESMA conta do Account SID e cole SID+Secret novamente.",
-        } as const;
-      }
-      if (probe.status === 404) {
-        return {
-          ok: false,
-          error:
-            "API Key não encontrada nessa conta (404). O TWILIO_API_KEY_SID existe em outra subconta diferente do TWILIO_ACCOUNT_SID.",
-        } as const;
-      }
-      return {
-        ok: false,
-        error: `Falha ao validar credenciais Twilio (${probe.status}): ${body.slice(0, 200)}`,
-      } as const;
+      return { ok: false, error: probe.reason ?? "Falha ao validar telefonia" } as const;
     }
 
     const identity = `user_${context.userId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
