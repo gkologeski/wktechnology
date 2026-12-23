@@ -311,6 +311,8 @@ export const createRecordingUploadUrl = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
+    const { checkUploadWindow } = await import("@/lib/upload-window.server");
+    checkUploadWindow();
     // Preserve legacy DTO typing; this is the caller client, never the service client.
     const database = context.supabase as Awaited<ReturnType<typeof getSupabaseAdmin>>;
 
@@ -328,9 +330,11 @@ export const createRecordingUploadUrl = createServerFn({ method: "POST" })
 
     const safe = data.filename.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-120);
     const path = `${workspaceId}/${m.id}/${Date.now()}-${safe}`;
+    checkUploadWindow();
     const { data: signed, error } = await supabaseAdmin.storage
       .from("meeting-recordings")
       .createSignedUploadUrl(path);
+    checkUploadWindow();
     if (error || !signed) throw new Error(error?.message ?? "Falha ao criar URL de upload");
     return { uploadUrl: signed.signedUrl, token: signed.token, path };
   });

@@ -373,6 +373,8 @@ export const createSdrMaterialUpload = createServerFn({ method: "POST" })
       .parse(i),
   )
   .handler(async ({ data, context }) => {
+    const { checkUploadWindow } = await import("@/lib/upload-window.server");
+    checkUploadWindow();
     await assertAdmin(context.supabase, context.userId, data.workspaceId);
     const allowed =
       /^(application\/pdf|application\/(msword|vnd\.openxmlformats-officedocument\.[a-z.]+|vnd\.ms-(excel|powerpoint))|image\/(jpeg|png|webp)|video\/(mp4|3gpp)|text\/plain)$/;
@@ -383,9 +385,11 @@ export const createSdrMaterialUpload = createServerFn({ method: "POST" })
       .slice(-120);
     const path = `${data.workspaceId}/${crypto.randomUUID()}/${safe}`;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    checkUploadWindow();
     const { data: up, error } = await supabaseAdmin.storage
       .from("sdr-materials")
       .createSignedUploadUrl(path);
+    checkUploadWindow();
     if (error || !up) throw new Error(error?.message ?? "Falha ao preparar envio.");
     return { path, token: up.token };
   });

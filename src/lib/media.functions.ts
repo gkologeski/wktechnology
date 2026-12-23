@@ -63,6 +63,8 @@ export const createMediaUploadUrl = createServerFn({ method: "POST" })
         .parse(d),
   )
   .handler(async ({ data, context }) => {
+    const { checkUploadWindow } = await import("@/lib/upload-window.server");
+    checkUploadWindow();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const userId = context.userId;
     if (data.mime && !ALLOWED_MIMES.includes(data.mime.toLowerCase())) {
@@ -75,9 +77,11 @@ export const createMediaUploadUrl = createServerFn({ method: "POST" })
       folder: data.folder ?? null,
     });
 
+    checkUploadWindow();
     const { data: signed, error } = await supabaseAdmin.storage
       .from(BUCKET)
       .createSignedUploadUrl(path);
+    checkUploadWindow();
     if (error || !signed) throw new Error(error?.message || "Falha ao gerar URL de upload");
     return {
       path,

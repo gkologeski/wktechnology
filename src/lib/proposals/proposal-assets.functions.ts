@@ -54,6 +54,8 @@ export const createProposalAssetUpload = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
+    const { checkUploadWindow } = await import("@/lib/upload-window.server");
+    checkUploadWindow();
     const { resolveActiveWorkspace } = await import("@/lib/active-workspace.server");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { PROPOSAL_ASSETS_BUCKET, slugifyProposalAssetName } =
@@ -66,9 +68,11 @@ export const createProposalAssetUpload = createServerFn({ method: "POST" })
     }
     const safeName = slugifyProposalAssetName(data.filename);
     const path = `${workspaceId}/${crypto.randomUUID()}-${safeName}`;
+    checkUploadWindow();
     const { data: signed, error } = await supabaseAdmin.storage
       .from(PROPOSAL_ASSETS_BUCKET)
       .createSignedUploadUrl(path);
+    checkUploadWindow();
     if (error || !signed) throw new Error(error?.message || "Falha ao preparar upload da imagem.");
     return {
       bucket: PROPOSAL_ASSETS_BUCKET,

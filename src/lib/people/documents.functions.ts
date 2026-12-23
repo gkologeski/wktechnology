@@ -178,6 +178,8 @@ export const createDocumentUpload = createServerFn({ method: "POST" })
       .parse(i),
   )
   .handler(async ({ data, context }) => {
+    const { checkUploadWindow } = await import("@/lib/upload-window.server");
+    checkUploadWindow();
     if (data.document_id) {
       await assertHrRecordAccess(context.supabase, "documents", "update", data.document_id);
       const doc = await context.supabase
@@ -206,9 +208,11 @@ export const createDocumentUpload = createServerFn({ method: "POST" })
     const key = `${ownerId}/${data.person_id}/${Date.now()}-${safe}`;
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    checkUploadWindow();
     const { data: signed, error } = await supabaseAdmin.storage
       .from("people-documents")
       .createSignedUploadUrl(key);
+    checkUploadWindow();
     if (error) throw new Error(error.message);
     return { path: signed.path, token: signed.token, signedUrl: signed.signedUrl };
   });
