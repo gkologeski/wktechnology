@@ -20,7 +20,7 @@ export async function probeTwilioVoiceCredentials(): Promise<ProbeResult> {
       `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Applications/${twimlAppSid}.json`,
       {
         method: "GET",
-        redirect: "error",
+        redirect: "manual",
         headers: { Authorization: `Basic ${btoa(`${apiKeySid}:${apiKeySecret}`)}` },
         signal: AbortSignal.timeout(5000),
       },

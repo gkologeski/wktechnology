@@ -21,10 +21,10 @@ it('confere conta e app nos dois fluxos sem POST',async()=>{
  expect(request).toHaveBeenCalledTimes(2)
  for(const [url,options] of request.mock.calls){
  expect(url).toBe('https://api.twilio.com/2010-04-01/Accounts/'+ac+'/Applications/'+ap+'.json')
- expect(options).toMatchObject({method:'GET',redirect:'error'})
+ expect(options).toMatchObject({method:'GET',redirect:'manual'})
  }
 })
-it.each([401,403,404,500])('recusa %s sem emitir token',async status=>{
+it.each([301,302,307,308,401,403,404,500])('recusa %s sem emitir token',async status=>{
  request.mockImplementation(async()=>new Response('private',{status}))
  const r=await issue();expect(r.ok).toBe(false);expect(r.token).toBeUndefined();expect(JSON.stringify(r)).not.toContain('private')
 })
