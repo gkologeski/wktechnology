@@ -674,3 +674,7 @@ Pendências preservadas: C1 (68 sugestões, divergência Clockify 12 pessoas, 40
 - [x] Sync por mestre/exceção e conciliação limitada de ausência; descarte confirmado com cliente do usuário, dono/admin e exclusão autorizada; Google nunca é alterado pela ação.
 - [x] 42 testes dirigidos, contratos sem achados, Ajuda 259/259 e artigo v6 aplicado; navegador autenticado validou confirmação/cancelamento e ausência da ocorrência de março com reunião passada preservada. Sem publicar.
 - [ ] CI integral e publicação aguardam revisão; cenários de outros usuários/RLS real e ciclo cron no publicado não exercitados.
+
+## MIGRA-P2 — controles temporários (24/12/2026)
+- Feito: migração 0576 aplicada (barreira e transporte desligados), código de servidor e testes fictícios.
+- Pendente (depende de decisão/segredo): contratos de permissão dos arquivos novos; segredos `TECHERP_PROD_TRANSFER_URL` e `TECHERP_PROD_TRANSFER_SIGNING_KEY`; destino techerp-prod com o contrato; publicação; cobertura de envios privilegiados, Auth, demais recebimentos e gravações em tabelas (hoje impedem o selo).

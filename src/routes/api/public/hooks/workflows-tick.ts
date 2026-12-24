@@ -17,6 +17,11 @@ export const Route = createFileRoute("/api/public/hooks/workflows-tick")({
       POST: async ({ request }) => {
         const unauth = requireCronAuth(request);
         if (unauth) return unauth;
+        // Migração P2: transporte seletivo. Sem destino e chave configurados no
+        // servidor, ou sem estar armado no banco, não faz nada.
+        const { tickSelectiveTransfer } =
+          await import("@/lib/migration/selective-transport.server");
+        await tickSelectiveTransfer(supabaseAdmin);
         const run = await runCronWithLogging("workflows-tick", async () => {
           const { cleanupExpiredRoleViews } = await import("@/lib/view-as.server");
           const cleanup = await cleanupExpiredRoleViews();

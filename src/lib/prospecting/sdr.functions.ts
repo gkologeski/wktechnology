@@ -386,11 +386,21 @@ export const createSdrMaterialUpload = createServerFn({ method: "POST" })
     const path = `${data.workspaceId}/${crypto.randomUUID()}/${safe}`;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     checkUploadWindow();
+    const { admitSignedUpload } = await import("@/lib/migration/write-barrier.server");
+    const admission = await admitSignedUpload(
+      supabaseAdmin,
+      "sdr_signed_url",
+      "sdr-materials",
+      path,
+    );
     const { data: up, error } = await supabaseAdmin.storage
       .from("sdr-materials")
       .createSignedUploadUrl(path);
     checkUploadWindow();
-    if (error || !up) throw new Error(error?.message ?? "Falha ao preparar envio.");
+    if (error || !up) {
+      await admission.fail();
+      throw new Error(error?.message ?? "Falha ao preparar envio.");
+    }
     return { path, token: up.token };
   });
 

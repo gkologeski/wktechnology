@@ -2,6 +2,7 @@
 // Envolve a execução de um cron com log estruturado (cron_run_logs)
 // e dispara um platform_alert_event em caso de falha.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { beginScheduledJob } from "@/lib/migration/write-barrier.server";
 
 export type CronRunResult<T> = {
   status: "success" | "error";
@@ -18,16 +19,26 @@ export async function runCronWithLogging<T extends Record<string, unknown>>(
   const startedAt = new Date();
   const t0 = Date.now();
 
-  const { data: logRow, error: logErr } = await (supabaseAdmin as any)
-    .from("cron_run_logs")
-    .insert({ job_name: jobName, started_at: startedAt.toISOString(), status: "running" })
-    .select("id")
-    .single();
-
-  if (logErr) {
-    console.warn(`[cron:${jobName}] failed to open run log`, logErr.message);
+  // Migração P2: a abertura do registro passa pela barreira de escrita. Com a
+  // barreira ativa a tarefa não inicia (filas e entradas ficam preservadas).
+  const admission = await beginScheduledJob(supabaseAdmin, jobName);
+  if (admission.kind === "blocked") {
+    console.log(`[cron:${jobName}] skipped: write barrier active`);
+    return { status: "success", duration_ms: 0, metrics: { skipped: "write_barrier" } };
   }
-  const logId: string | undefined = logRow?.id;
+  let logId: string | undefined = admission.kind === "admitted" ? admission.logId : undefined;
+  if (admission.kind === "unavailable") {
+    const { data: logRow, error: logErr } = await (supabaseAdmin as any)
+      .from("cron_run_logs")
+      .insert({ job_name: jobName, started_at: startedAt.toISOString(), status: "running" })
+      .select("id")
+      .single();
+
+    if (logErr) {
+      console.warn(`[cron:${jobName}] failed to open run log`, logErr.message);
+    }
+    logId = logRow?.id;
+  }
 
   try {
     const result = await fn();

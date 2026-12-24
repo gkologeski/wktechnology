@@ -44133,6 +44133,35 @@ export type Database = {
         Args: { p_actor: string; p_role: string; p_user: string; w: string }
         Returns: undefined
       }
+      migration_p2_admit: {
+        Args: {
+          p_bucket: string
+          p_object_hash: string
+          p_operation: string
+          p_ttl_seconds: number
+          p_writer: string
+        }
+        Returns: Json
+      }
+      migration_p2_complete: {
+        Args: { p_admission: string; p_state: string }
+        Returns: boolean
+      }
+      migration_p2_gate: { Args: Record<PropertyKey, never>; Returns: boolean }
+      migration_p2_job_begin: { Args: { p_job: string }; Returns: Json }
+      migration_p2_transfer_claim: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      migration_p2_transfer_receipt: {
+        Args: {
+          p_http_status: number
+          p_receipt_digest: string
+          p_state: string
+          p_transfer: string
+        }
+        Returns: boolean
+      }
       my_perm_workspaces: { Args: { _key: string }; Returns: string[] }
       my_team_member_ids: {
         Args: Record<PropertyKey, never>

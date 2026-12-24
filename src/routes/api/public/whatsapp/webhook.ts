@@ -44,6 +44,12 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
           .single();
         if (selErr || !row) return new Response("storage error", { status: 500 });
 
+        // Migração P2: com a barreira de escrita ativa a entrada fica gravada
+        // (deduplicada) e o processamento é retomado depois, sem automações agora.
+        const { inlineProcessingAllowed } = await import("@/lib/migration/write-barrier.server");
+        if (!(await inlineProcessingAllowed(supabaseAdmin)))
+          return new Response("ok", { status: 200 });
+
         if (!row.processed_at) await processEvent(admin, row);
         // Recuperação de pendências antigas (limitada para caber no prazo).
         await processPending(admin, 5).catch(() => {});

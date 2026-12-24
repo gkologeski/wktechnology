@@ -1,0 +1,392 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import postgres from "postgres";
+import { execFileSync } from "node:child_process";
+import { chownSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createHash } from "node:crypto";
+
+// Banco PostgreSQL descartável e local, somente com dados fictícios. Nunca um
+// banco configurado ou compartilhado. Rode com TECHERP_NATIVE_PG=1 e
+// TECHERP_PG_BIN apontando para os binários; sem isso o arquivo é ignorado.
+const MIGRATION = "drizzle/migrations/0576_migration_p2_private_controls.sql";
+const PG = process.env["TECHERP_PG_BIN"] ?? "";
+const native = process.env["TECHERP_NATIVE_PG"] === "1" && PG !== "";
+const root = process.platform === "linux" && process.getuid?.() === 0;
+const pg = (command: string, args: string[]) =>
+  root
+    ? execFileSync("runuser", ["-u", "nobody", "--", PG + command, ...args], {
+        stdio: "pipe",
+        timeout: 30000,
+      })
+    : execFileSync(PG + command, args, { stdio: "pipe", timeout: 30000 });
+const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+
+const WS = "aaaaaaaa-0000-4000-8000-00000000000a";
+const CONV = "bbbbbbbb-0000-4000-8000-000000000001";
+const OTHER_CONV = "bbbbbbbb-0000-4000-8000-000000000002";
+const ENR = "cccccccc-0000-4000-8000-000000000001";
+const OTHER_ENR = "cccccccc-0000-4000-8000-000000000002";
+const PATH_HASH = sha("ws-ficticio/arquivo.png");
+
+let db: ReturnType<typeof postgres>;
+let dir = "";
+let started = false;
+type Json = Record<string, any>;
+const one = async (query: string): Promise<Json> => {
+  const rows = await db.unsafe(`SELECT (${query}) AS v`);
+  return rows[0]!["v"] as Json;
+};
+const asRole = <T>(role: string, fn: (tx: postgres.TransactionSql) => Promise<T>) =>
+  db.begin(async (tx) => {
+    await tx.unsafe(`SET LOCAL ROLE ${role}`);
+    return fn(tx);
+  });
+const denied = async (role: string, query: string) => {
+  await expect(asRole(role, (tx) => tx.unsafe(query))).rejects.toMatchObject({ code: "42501" });
+};
+
+describe.skipIf(!native)("migration P2 private controls (disposable PostgreSQL)", () => {
+  beforeAll(async () => {
+    dir = mkdtempSync(join(tmpdir(), "techerp-migration-p2-"));
+    if (root) chownSync(dir, 65534, 65534);
+    pg("initdb", [
+      "-D",
+      join(dir, "data"),
+      "-U",
+      "postgres",
+      "--auth-local=trust",
+      "--auth-host=reject",
+      "--no-locale",
+      "--encoding=UTF8",
+    ]);
+    pg("pg_ctl", [
+      "-D",
+      join(dir, "data"),
+      "-l",
+      join(dir, "pg.log"),
+      "-o",
+      "-k " + dir + " -h '' -F",
+      "-w",
+      "start",
+    ]);
+    started = true;
+    db = postgres({
+      host: dir,
+      database: "postgres",
+      username: "postgres",
+      max: 3,
+      connect_timeout: 5,
+      onnotice: () => {},
+    });
+    await db.unsafe(`
+      CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;
+      CREATE ROLE service_role NOLOGIN BYPASSRLS;
+      CREATE SCHEMA storage;
+      CREATE TABLE storage.objects (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), bucket_id text,
+        name text, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now());
+      ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+      CREATE POLICY base ON storage.objects FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+      GRANT USAGE ON SCHEMA storage TO anon, authenticated;
+      GRANT ALL ON storage.objects TO anon, authenticated;
+      CREATE TABLE public.cron_run_logs (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        job_name text NOT NULL, started_at timestamptz NOT NULL DEFAULT now(),
+        finished_at timestamptz, status text NOT NULL DEFAULT 'running');
+      CREATE TABLE public.workspaces (id uuid PRIMARY KEY, name text);
+      CREATE TABLE public.sdr_enrollments (id uuid PRIMARY KEY, workspace_id uuid, status text);
+      CREATE TABLE public.whatsapp_conversations (id uuid PRIMARY KEY, workspace_id uuid,
+        sdr_enrollment_id uuid, note text);
+      CREATE TABLE public.whatsapp_messages (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        workspace_id uuid, conversation_id uuid, raw jsonb);
+      CREATE TABLE public.sdr_turn_jobs (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        workspace_id uuid, enrollment_id uuid, status text);
+      CREATE TABLE public.sdr_actions (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        workspace_id uuid, enrollment_id uuid, status text);
+    `);
+    await db.unsafe(readFileSync(MIGRATION, "utf8"));
+    await db.unsafe(`
+      INSERT INTO public.workspaces VALUES ('${WS}', 'Workspace fictício');
+      INSERT INTO public.sdr_enrollments VALUES ('${ENR}', '${WS}', 'paused'), ('${OTHER_ENR}', '${WS}', 'active');
+      INSERT INTO public.whatsapp_conversations VALUES ('${CONV}', '${WS}', '${ENR}', 'fictícia'),
+        ('${OTHER_CONV}', '${WS}', '${OTHER_ENR}', 'fora do perfil');
+      INSERT INTO public.whatsapp_messages (workspace_id, conversation_id, raw)
+        SELECT '${WS}', '${CONV}', jsonb_build_object('n', g, 'texto', 'ação fictícia') FROM generate_series(1, 14) g;
+      INSERT INTO public.whatsapp_messages (workspace_id, conversation_id, raw)
+        SELECT '${WS}', '${OTHER_CONV}', '{}'::jsonb FROM generate_series(1, 3);
+      INSERT INTO public.sdr_turn_jobs (workspace_id, enrollment_id, status)
+        SELECT '${WS}', '${ENR}', (ARRAY['sent','failed','skipped','discarded'])[1 + g % 4] FROM generate_series(1, 9) g;
+      INSERT INTO public.sdr_actions (workspace_id, enrollment_id, status)
+        SELECT '${WS}', '${ENR}', 'success' FROM generate_series(1, 6);
+    `);
+  }, 120000);
+
+  afterAll(async () => {
+    await db?.end({ timeout: 2 }).catch(() => {});
+    if (started) {
+      try {
+        pg("pg_ctl", ["-D", join(dir, "data"), "-m", "immediate", "stop"]);
+      } catch {
+        /* best effort */
+      }
+    }
+    if (dir) rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("both controls start disabled", async () => {
+    const barrier = await one("migration_private.barrier_state()");
+    const transfer = await one("migration_private.transfer_state()");
+    expect(barrier["effective"]).toBe("open");
+    expect(barrier["version"]).toBe(0);
+    expect(transfer["enabled"]).toBe(false);
+    expect(transfer["manifest_rows"]).toEqual({});
+  });
+
+  it("administrative control and private tables are denied to every client role", async () => {
+    for (const role of ["anon", "authenticated", "service_role"]) {
+      await denied(role, "SELECT migration_private.barrier_activate(10)");
+      await denied(role, "SELECT migration_private.barrier_deactivate()");
+      await denied(role, "SELECT migration_private.barrier_seal()");
+      await denied(role, "SELECT migration_private.barrier_state()");
+      await denied(role, "SELECT migration_private.transfer_manifest_seal()");
+      await denied(role, "SELECT migration_private.transfer_arm(5)");
+      await denied(role, "SELECT migration_private.transfer_state()");
+      await denied(role, "SELECT migration_private.transfer_snapshot()");
+      await denied(role, "SELECT * FROM migration_private.write_admissions");
+      await denied(role, "SELECT * FROM migration_private.transfer_manifest");
+    }
+    for (const role of ["anon", "authenticated"]) {
+      await denied(
+        role,
+        `SELECT public.migration_p2_admit('media_signed_url','create','b','${PATH_HASH}',7200)`,
+      );
+      await denied(role, "SELECT public.migration_p2_job_begin('demo-tick')");
+      await denied(role, "SELECT public.migration_p2_gate()");
+      await denied(role, "SELECT public.migration_p2_transfer_claim()");
+    }
+  });
+
+  it("while disabled, uploads, admissions and jobs work as before", async () => {
+    await asRole("authenticated", (tx) =>
+      tx.unsafe("INSERT INTO storage.objects (bucket_id, name) VALUES ('b', 'direto/aberto.txt')"),
+    );
+    const admitted = await asRole("service_role", (tx) =>
+      tx.unsafe(
+        `SELECT public.migration_p2_admit('media_signed_url','create','b','${PATH_HASH}',7200) AS v`,
+      ),
+    );
+    expect(admitted[0]!["v"]["admitted"]).toBe(true);
+    const job = await asRole("service_role", (tx) =>
+      tx.unsafe("SELECT public.migration_p2_job_begin('demo-tick') AS v"),
+    );
+    expect(job[0]!["v"]["admitted"]).toBe(true);
+    const unknown = await one(
+      `public.migration_p2_admit('direct_upload_browser','create','b','${PATH_HASH}',7200)`,
+    );
+    expect(unknown).toMatchObject({ admitted: false, reason: "unknown_writer" });
+  });
+
+  it("activation is capped at 60 minutes and never extends", async () => {
+    expect((await one("migration_private.barrier_activate(61)"))["ok"]).toBe(false);
+    expect((await one("migration_private.barrier_activate(0)"))["ok"]).toBe(false);
+    expect((await one("migration_private.barrier_activate(60)"))["ok"]).toBe(true);
+    expect(await one("migration_private.barrier_activate(60)")).toMatchObject({
+      ok: false,
+      reason: "already_active_no_extension",
+    });
+    const window = await db.unsafe(
+      "SELECT extract(epoch FROM (expires_at - activated_at)) AS s FROM migration_private.write_barrier",
+    );
+    expect(Number(window[0]!["s"])).toBe(3600);
+    await expect(
+      db.unsafe(
+        "UPDATE migration_private.write_barrier SET expires_at = activated_at + interval '61 minutes'",
+      ),
+    ).rejects.toMatchObject({ code: "23514" });
+  });
+
+  it("while active, writes are refused and reads keep working", async () => {
+    await expect(
+      asRole("authenticated", (tx) =>
+        tx.unsafe(
+          "INSERT INTO storage.objects (bucket_id, name) VALUES ('b', 'direto/fechado.txt')",
+        ),
+      ),
+    ).rejects.toMatchObject({ code: "42501" });
+    const removed = await asRole("authenticated", (tx) =>
+      tx.unsafe("DELETE FROM storage.objects RETURNING id"),
+    );
+    expect(removed.length).toBe(0);
+    const read = await asRole("authenticated", (tx) =>
+      tx.unsafe("SELECT count(*)::int AS n FROM storage.objects"),
+    );
+    expect(read[0]!["n"]).toBe(1);
+    expect(
+      await one(`public.migration_p2_admit('media_signed_url','create','b','${PATH_HASH}',7200)`),
+    ).toMatchObject({ admitted: false, reason: "barrier_active" });
+    expect(await one("public.migration_p2_job_begin('demo-tick')")).toMatchObject({
+      admitted: false,
+      reason: "barrier_active",
+    });
+    expect((await db.unsafe("SELECT public.migration_p2_gate() AS v"))[0]!["v"]).toBe(false);
+  });
+
+  it("refuses to seal with uncovered writers, old links or operations without terminal proof", async () => {
+    const refused = await one("migration_private.barrier_seal()");
+    expect(refused["sealed"]).toBe(false);
+    expect(refused["blockers"]).toEqual({
+      uncovered_writers: 7,
+      old_put_risk_writers: 5,
+      admissions_without_terminal_proof: 1,
+      jobs_without_terminal_proof: 1,
+    });
+    // Fictitious world where every writer has ledger coverage older than any link.
+    await db.unsafe(
+      "UPDATE migration_private.writers SET coverage = 'ledger', covered_since = now() - interval '3 hours'",
+    );
+    expect((await one("migration_private.barrier_seal()"))["blockers"]).toMatchObject({
+      uncovered_writers: 0,
+      old_put_risk_writers: 0,
+      admissions_without_terminal_proof: 1,
+      jobs_without_terminal_proof: 1,
+    });
+    // An unused link is not voided while it can still be used.
+    const open = await db.unsafe(
+      "SELECT id FROM migration_private.write_admissions WHERE state = 'admitted'",
+    );
+    expect(await one(`migration_private.barrier_void('${open[0]!["id"]}')`)).toMatchObject({
+      voided: false,
+      reason: "link_still_usable",
+    });
+    // Terminal proof: the object exists and the job finished.
+    await db.unsafe(
+      "INSERT INTO storage.objects (bucket_id, name) VALUES ('b', 'ws-ficticio/arquivo.png')",
+    );
+    await db.unsafe("UPDATE public.cron_run_logs SET status = 'success', finished_at = now()");
+    expect((await one("migration_private.barrier_seal()"))["sealed"]).toBe(true);
+    const state = await one("migration_private.barrier_state()");
+    expect(state["effective"]).toBe("sealed");
+    expect(state["admissions"]).toEqual({ completed: 1 });
+  });
+
+  it("expires by the database clock, expiry is never a drain, and manual off works", async () => {
+    await db.unsafe(
+      "UPDATE migration_private.write_barrier SET state = 'draining', sealed_at = NULL, activated_at = now() - interval '50 minutes', expires_at = now() - interval '1 second'",
+    );
+    expect((await one("migration_private.barrier_state()"))["effective"]).toBe("expired_open");
+    expect((await db.unsafe("SELECT public.migration_p2_gate() AS v"))[0]!["v"]).toBe(true);
+    expect(await one("migration_private.barrier_seal()")).toMatchObject({
+      sealed: false,
+      reason: "barrier_not_active",
+    });
+    expect((await one("migration_private.barrier_activate(5)"))["ok"]).toBe(true);
+    expect((await one("migration_private.barrier_deactivate()"))["ok"]).toBe(true);
+    expect((await one("migration_private.barrier_state()"))["effective"]).toBe("open");
+    await asRole("authenticated", (tx) =>
+      tx.unsafe(
+        "INSERT INTO storage.objects (bucket_id, name) VALUES ('b', 'direto/reaberto.txt')",
+      ),
+    );
+    const events = await db.unsafe(
+      "SELECT detail::text AS d FROM migration_private.control_events",
+    );
+    expect(events.map((e) => e["d"]).join(" ")).not.toContain("arquivo");
+  });
+
+  it("the transfer stays closed until the manifest is sealed and the control armed", async () => {
+    expect(await one("public.migration_p2_transfer_claim()")).toMatchObject({
+      claimed: false,
+      reason: "not_armed",
+    });
+    expect(await one("migration_private.transfer_arm(5)")).toMatchObject({
+      ok: false,
+      reason: "manifest_not_sealed",
+    });
+  });
+
+  it("seals exactly the fixed set, with one hash per row and no caller selection", async () => {
+    const sealed = await one("migration_private.transfer_manifest_seal()");
+    expect(sealed).toMatchObject({ ok: true, rows: 32 });
+    expect(await one("migration_private.transfer_manifest_seal()")).toMatchObject({
+      ok: false,
+      reason: "manifest_already_sealed",
+    });
+    const state = await one("migration_private.transfer_state()");
+    expect(state["manifest_rows"]).toEqual({
+      whatsapp_conversations: 1,
+      whatsapp_messages: 14,
+      sdr_enrollments: 1,
+      sdr_turn_jobs: 9,
+      sdr_actions: 6,
+      workspaces: 1,
+    });
+    expect(state["manifest_still_valid"]).toBe(true);
+    expect(state["enabled"]).toBe(false);
+    expect(JSON.stringify(state)).not.toContain("fictíci");
+    const outside = await db.unsafe(
+      `SELECT count(*)::int AS n FROM migration_private.transfer_manifest WHERE row_id = '${OTHER_CONV}'`,
+    );
+    expect(outside[0]!["n"]).toBe(0);
+  });
+
+  it("one armed window yields one integrity-checked package and a data-free receipt", async () => {
+    expect((await one("migration_private.transfer_arm(16)"))["ok"]).toBe(false);
+    expect((await one("migration_private.transfer_arm(5)"))["ok"]).toBe(true);
+    const claim = await one("public.migration_p2_transfer_claim()");
+    expect(claim["claimed"]).toBe(true);
+    expect(claim["rows"]).toHaveLength(32);
+    expect(claim["expires_at"] - claim["issued_at"]).toBe(300);
+    for (const row of claim["rows"] as Array<Record<string, string>>)
+      expect(sha(row["row_text"]!)).toBe(row["sha256"]);
+    expect(await one("public.migration_p2_transfer_claim()")).toMatchObject({
+      claimed: false,
+      reason: "not_armed",
+    });
+    // An attempt without a recorded outcome blocks the next one.
+    await one("migration_private.transfer_arm(5)");
+    expect(await one("public.migration_p2_transfer_claim()")).toMatchObject({
+      claimed: false,
+      reason: "unresolved_attempt",
+    });
+    const id = claim["transfer_id"] as string;
+    const bad = await db.unsafe(
+      `SELECT public.migration_p2_transfer_receipt('${id}', 'accepted', 200, NULL) AS v`,
+    );
+    expect(bad[0]!["v"]).toBe(false);
+    const ok = await db.unsafe(
+      `SELECT public.migration_p2_transfer_receipt('${id}', 'accepted', 200, '${"c".repeat(64)}') AS v`,
+    );
+    expect(ok[0]!["v"]).toBe(true);
+    expect(await one("migration_private.transfer_arm(5)")).toMatchObject({
+      ok: false,
+      reason: "already_accepted",
+    });
+    expect(await one("migration_private.transfer_reset()")).toMatchObject({ ok: false });
+    const stored = await db.unsafe(
+      "SELECT row_to_json(a)::text AS t FROM migration_private.transfer_attempts a",
+    );
+    expect(stored.map((r) => r["t"]).join(" ")).not.toContain("fictíci");
+  });
+
+  it("any change to the set after sealing closes the transfer", async () => {
+    await db.unsafe("DELETE FROM migration_private.transfer_attempts WHERE id IS NOT NULL");
+    await db.unsafe(
+      `UPDATE public.whatsapp_messages SET raw = raw || '{"alterada": true}' WHERE id = (SELECT id FROM public.whatsapp_messages WHERE conversation_id = '${CONV}' LIMIT 1)`,
+    );
+    expect((await one("migration_private.transfer_state()"))["manifest_still_valid"]).toBe(false);
+    await one("migration_private.transfer_arm(5)");
+    expect(await one("public.migration_p2_transfer_claim()")).toMatchObject({
+      claimed: false,
+      reason: "manifest_mismatch",
+    });
+    // Rollback of the preparation, then a 15th message breaks the fixed profile.
+    expect((await one("migration_private.transfer_reset()"))["ok"]).toBe(true);
+    await db.unsafe(
+      `INSERT INTO public.whatsapp_messages (workspace_id, conversation_id, raw) VALUES ('${WS}', '${CONV}', '{}')`,
+    );
+    expect(await one("migration_private.transfer_manifest_seal()")).toMatchObject({
+      ok: false,
+      reason: "profile_must_match_exactly_one",
+      matches: 0,
+    });
+  });
+});

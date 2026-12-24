@@ -69,11 +69,21 @@ export const createProposalAssetUpload = createServerFn({ method: "POST" })
     const safeName = slugifyProposalAssetName(data.filename);
     const path = `${workspaceId}/${crypto.randomUUID()}-${safeName}`;
     checkUploadWindow();
+    const { admitSignedUpload } = await import("@/lib/migration/write-barrier.server");
+    const admission = await admitSignedUpload(
+      supabaseAdmin,
+      "proposals_signed_url",
+      PROPOSAL_ASSETS_BUCKET,
+      path,
+    );
     const { data: signed, error } = await supabaseAdmin.storage
       .from(PROPOSAL_ASSETS_BUCKET)
       .createSignedUploadUrl(path);
     checkUploadWindow();
-    if (error || !signed) throw new Error(error?.message || "Falha ao preparar upload da imagem.");
+    if (error || !signed) {
+      await admission.fail();
+      throw new Error(error?.message || "Falha ao preparar upload da imagem.");
+    }
     return {
       bucket: PROPOSAL_ASSETS_BUCKET,
       path,

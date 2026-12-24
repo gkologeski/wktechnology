@@ -78,11 +78,16 @@ export const createMediaUploadUrl = createServerFn({ method: "POST" })
     });
 
     checkUploadWindow();
+    const { admitSignedUpload } = await import("@/lib/migration/write-barrier.server");
+    const admission = await admitSignedUpload(supabaseAdmin, "media_signed_url", BUCKET, path);
     const { data: signed, error } = await supabaseAdmin.storage
       .from(BUCKET)
       .createSignedUploadUrl(path);
     checkUploadWindow();
-    if (error || !signed) throw new Error(error?.message || "Falha ao gerar URL de upload");
+    if (error || !signed) {
+      await admission.fail();
+      throw new Error(error?.message || "Falha ao gerar URL de upload");
+    }
     return {
       path,
       token: signed.token,

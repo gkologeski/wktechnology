@@ -331,11 +331,21 @@ export const createRecordingUploadUrl = createServerFn({ method: "POST" })
     const safe = data.filename.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-120);
     const path = `${workspaceId}/${m.id}/${Date.now()}-${safe}`;
     checkUploadWindow();
+    const { admitSignedUpload } = await import("@/lib/migration/write-barrier.server");
+    const admission = await admitSignedUpload(
+      supabaseAdmin,
+      "meetings_signed_url",
+      "meeting-recordings",
+      path,
+    );
     const { data: signed, error } = await supabaseAdmin.storage
       .from("meeting-recordings")
       .createSignedUploadUrl(path);
     checkUploadWindow();
-    if (error || !signed) throw new Error(error?.message ?? "Falha ao criar URL de upload");
+    if (error || !signed) {
+      await admission.fail();
+      throw new Error(error?.message ?? "Falha ao criar URL de upload");
+    }
     return { uploadUrl: signed.signedUrl, token: signed.token, path };
   });
 

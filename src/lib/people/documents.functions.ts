@@ -209,11 +209,21 @@ export const createDocumentUpload = createServerFn({ method: "POST" })
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     checkUploadWindow();
+    const { admitSignedUpload } = await import("@/lib/migration/write-barrier.server");
+    const admission = await admitSignedUpload(
+      supabaseAdmin,
+      "people_signed_url",
+      "people-documents",
+      key,
+    );
     const { data: signed, error } = await supabaseAdmin.storage
       .from("people-documents")
       .createSignedUploadUrl(key);
     checkUploadWindow();
-    if (error) throw new Error(error.message);
+    if (error) {
+      await admission.fail();
+      throw new Error(error.message);
+    }
     return { path: signed.path, token: signed.token, signedUrl: signed.signedUrl };
   });
 
