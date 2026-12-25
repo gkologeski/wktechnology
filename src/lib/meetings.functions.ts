@@ -343,7 +343,7 @@ export const createRecordingUploadUrl = createServerFn({ method: "POST" })
       .createSignedUploadUrl(path);
     checkUploadWindow();
     if (error || !signed) {
-      await admission.fail();
+      await admission.fail(error);
       throw new Error(error?.message ?? "Falha ao criar URL de upload");
     }
     return { uploadUrl: signed.signedUrl, token: signed.token, path };

@@ -72,7 +72,10 @@ vi.mock("@/lib/active-workspace.server", () => ({
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
     // Migração P2: a emissão do link pede admissão à barreira de escrita (aberta aqui).
-    rpc: async () => ({ data: { admitted: true, admission_id: "admissao-ficticia" }, error: null }),
+    rpc: async () => ({
+      data: { admitted: true, admission_id: "admissao-ficticia", version: 0 },
+      error: null,
+    }),
     storage: {
       from: () => ({
         createSignedUploadUrl: assetMocks.createSignedUploadUrl,

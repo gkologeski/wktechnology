@@ -81,7 +81,7 @@ export const createProposalAssetUpload = createServerFn({ method: "POST" })
       .createSignedUploadUrl(path);
     checkUploadWindow();
     if (error || !signed) {
-      await admission.fail();
+      await admission.fail(error);
       throw new Error(error?.message || "Falha ao preparar upload da imagem.");
     }
     return {

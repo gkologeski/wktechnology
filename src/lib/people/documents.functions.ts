@@ -221,7 +221,7 @@ export const createDocumentUpload = createServerFn({ method: "POST" })
       .createSignedUploadUrl(key);
     checkUploadWindow();
     if (error) {
-      await admission.fail();
+      await admission.fail(error);
       throw new Error(error.message);
     }
     return { path: signed.path, token: signed.token, signedUrl: signed.signedUrl };

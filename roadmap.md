@@ -678,3 +678,5 @@ Pendências preservadas: C1 (68 sugestões, divergência Clockify 12 pessoas, 40
 ## MIGRA-P2 — controles temporários (24/12/2026)
 - Feito: migração 0576 aplicada (barreira e transporte desligados), código de servidor e testes fictícios.
 - Pendente (depende de decisão/segredo): contratos de permissão dos arquivos novos; segredos `TECHERP_PROD_TRANSFER_URL` e `TECHERP_PROD_TRANSFER_SIGNING_KEY`; destino techerp-prod com o contrato; publicação; cobertura de envios privilegiados, Auth, demais recebimentos e gravações em tabelas (hoje impedem o selo).
+- Feito (25/12/2026): migração 0577 aplicada — desfecho de envio, anulação e selo exigem comprovante terminal; os cinco emissores gravam o comprovante de recusa explícita (código ainda não publicado).
+- Pendente (depende de decisão): canal de recibo confiável para arquivo enviado pelo navegador por link (hoje não existe, o selo recusa); integração dos envios privilegiados do servidor; contratos de permissão das migrações 0576/0577 e arquivos da P2.

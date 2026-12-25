@@ -85,7 +85,7 @@ export const createMediaUploadUrl = createServerFn({ method: "POST" })
       .createSignedUploadUrl(path);
     checkUploadWindow();
     if (error || !signed) {
-      await admission.fail();
+      await admission.fail(error);
       throw new Error(error?.message || "Falha ao gerar URL de upload");
     }
     return {

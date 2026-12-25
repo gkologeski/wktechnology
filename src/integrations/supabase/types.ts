@@ -44162,6 +44162,20 @@ export type Database = {
         }
         Returns: boolean
       }
+      migration_p2_upload_proof: {
+        Args: {
+          p_admission: string
+          p_barrier_version: number
+          p_bucket: string
+          p_object_hash: string
+          p_operation: string
+          p_outcome: string
+          p_receipt_sha256: string
+          p_request: string
+          p_writer: string
+        }
+        Returns: Json
+      }
       my_perm_workspaces: { Args: { _key: string }; Returns: string[] }
       my_team_member_ids: {
         Args: Record<PropertyKey, never>

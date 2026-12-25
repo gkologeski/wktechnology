@@ -4,6 +4,7 @@ import {
   beginScheduledJob,
   inlineProcessingAllowed,
   sha256Hex,
+  storageRefusal,
   SIGNED_UPLOAD_TTL_SECONDS,
   WriteBarrierClosedError,
 } from "./write-barrier.server";
@@ -19,7 +20,7 @@ function client(result: { data?: unknown; error?: { message: string } | null }) 
 
 describe("write barrier server helpers", () => {
   it("admits a signed upload sending only the path hash, never the path", async () => {
-    const c = client({ data: { admitted: true, admission_id: "adm-1" } });
+    const c = client({ data: { admitted: true, admission_id: "adm-1", version: 0 } });
     const path = "ws-ficticio/pasta/arquivo-secreto.pdf";
     const admission = await admitSignedUpload(c, "media_signed_url", "media", path);
     expect(admission.id).toBe("adm-1");
@@ -47,7 +48,12 @@ describe("write barrier server helpers", () => {
       admitSignedUpload(client({ error: { message: "down" } }), "people_signed_url", "b", "p"),
     ).rejects.toThrow("Não foi possível preparar o envio");
     await expect(
-      admitSignedUpload(client({ data: { admitted: true } }), "people_signed_url", "b", "p"),
+      admitSignedUpload(
+        client({ data: { admitted: true, version: 0 } }),
+        "people_signed_url",
+        "b",
+        "p",
+      ),
     ).rejects.toThrow("Não foi possível preparar o envio");
     await expect(
       admitSignedUpload(
@@ -59,14 +65,64 @@ describe("write barrier server helpers", () => {
     ).rejects.not.toBeInstanceOf(WriteBarrierClosedError);
   });
 
-  it("records a terminal failure when the link was not issued", async () => {
-    const c = client({ data: { admitted: true, admission_id: "adm-2" } });
-    const admission = await admitSignedUpload(c, "meetings_signed_url", "b", "p");
-    await admission.fail();
-    expect(c.rpc.mock.calls[1]).toEqual([
+  it("records a terminal failure only with the storage service's explicit refusal", async () => {
+    const c = client({ data: { admitted: true, admission_id: "adm-2", version: 3 } });
+    const admission = await admitSignedUpload(c, "meetings_signed_url", "b", "pasta/segredo.mp4");
+    c.rpc.mockResolvedValueOnce({ data: { recorded: true, idempotent: false }, error: null });
+    c.rpc.mockResolvedValueOnce({ data: true, error: null });
+    const refusal = Object.assign(new Error("mensagem com pasta/segredo.mp4"), {
+      __isStorageError: true,
+      name: "StorageApiError",
+      status: 400,
+      statusCode: "InvalidKey",
+    });
+    expect(await admission.fail(refusal)).toBe(true);
+    const [name, args] = c.rpc.mock.calls[1]!;
+    expect(name).toBe("migration_p2_upload_proof");
+    expect(args).toMatchObject({
+      p_admission: "adm-2",
+      p_writer: "meetings_signed_url",
+      p_operation: "create",
+      p_bucket: "b",
+      p_object_hash: await sha256Hex("pasta/segredo.mp4"),
+      p_barrier_version: 3,
+      p_outcome: "failed",
+      p_receipt_sha256: await sha256Hex("storage-refusal:v1|400|InvalidKey"),
+    });
+    expect(String(args!["p_request"])).toMatch(/^[0-9a-f-]{36}$/);
+    expect(JSON.stringify(args)).not.toContain("segredo");
+    expect(c.rpc.mock.calls[2]).toEqual([
       "migration_p2_complete",
       { p_admission: "adm-2", p_state: "failed" },
     ]);
+  });
+
+  it("leaves the admission open when there is no receipt or it is not stored", async () => {
+    const storageError = (name: string, status?: number) =>
+      Object.assign(new Error("x"), { __isStorageError: true, name, status });
+    for (const cause of [
+      null,
+      undefined,
+      new Error("timeout"),
+      storageError("StorageUnknownError"),
+      storageError("StorageApiError", 408),
+      storageError("StorageApiError", 504),
+      { name: "StorageApiError", status: 400 },
+    ]) {
+      expect(storageRefusal(cause)).toBeNull();
+      const c = client({ data: { admitted: true, admission_id: "adm-3", version: 0 } });
+      const admission = await admitSignedUpload(c, "media_signed_url", "b", "p");
+      expect(await admission.fail(cause)).toBe(false);
+      expect(c.rpc).toHaveBeenCalledTimes(1);
+    }
+    const c = client({ data: { admitted: true, admission_id: "adm-4", version: 0 } });
+    const admission = await admitSignedUpload(c, "media_signed_url", "b", "p");
+    c.rpc.mockResolvedValueOnce({
+      data: { recorded: false, reason: "binding_mismatch" },
+      error: null,
+    });
+    expect(await admission.fail(storageError("StorageApiError", 403))).toBe(false);
+    expect(c.rpc).toHaveBeenCalledTimes(2);
   });
 
   it("scheduled jobs: admitted, blocked by the barrier, or legacy path on failure", async () => {

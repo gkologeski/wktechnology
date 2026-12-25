@@ -45,9 +45,29 @@ export async function sha256Hex(text: string): Promise<string> {
 
 export type WriteAdmission = {
   id: string;
-  /** Registra que o link não chegou a ser emitido (desfecho terminal). */
-  fail: () => Promise<void>;
+  /**
+   * O link não foi emitido. Só vira desfecho terminal quando o serviço de
+   * armazenamento recusou explicitamente o pedido do servidor (comprovante);
+   * queda de rede, tempo esgotado ou resposta ambígua não provam nada: a
+   * admissão continua aberta e impede o selo. Devolve se o desfecho foi gravado.
+   */
+  fail: (error: unknown) => Promise<boolean>;
 };
+
+/**
+ * Recusa explícita do serviço de armazenamento ao pedido autenticado do
+ * servidor: resposta HTTP 4xx (exceto 408). Erros de rede, tempo esgotado e
+ * 5xx de intermediários não contam como comprovante.
+ */
+export function storageRefusal(error: unknown): { status: number; code: string } | null {
+  if (typeof error !== "object" || error === null || !("__isStorageError" in error)) return null;
+  const e = error as { name?: unknown; status?: unknown; statusCode?: unknown };
+  if (e.name !== "StorageApiError" || typeof e.status !== "number") return null;
+  if (!Number.isInteger(e.status) || e.status < 400 || e.status > 499 || e.status === 408)
+    return null;
+  const code = typeof e.statusCode === "string" ? e.statusCode.slice(0, 80) : "";
+  return { status: e.status, code };
+}
 
 /**
  * Pede admissão antes de emitir um link assinado de envio. Falha fechada: sem
@@ -59,26 +79,60 @@ export async function admitSignedUpload(
   bucket: string,
   path: string,
 ): Promise<WriteAdmission> {
+  const objectHash = await sha256Hex(path);
+  const requestId = crypto.randomUUID();
   const { data, error } = await call(client, "migration_p2_admit", {
     p_writer: writer,
     p_operation: "create",
     p_bucket: bucket,
-    p_object_hash: await sha256Hex(path),
+    p_object_hash: objectHash,
     p_ttl_seconds: SIGNED_UPLOAD_TTL_SECONDS,
   });
-  const row = (data ?? {}) as { admitted?: unknown; admission_id?: unknown; reason?: unknown };
+  const row = (data ?? {}) as {
+    admitted?: unknown;
+    admission_id?: unknown;
+    reason?: unknown;
+    version?: unknown;
+  };
   if (!error && row.admitted === false && row.reason === "barrier_active")
     throw new WriteBarrierClosedError();
-  if (error || row.admitted !== true || typeof row.admission_id !== "string")
+  if (
+    error ||
+    row.admitted !== true ||
+    typeof row.admission_id !== "string" ||
+    typeof row.version !== "number"
+  )
     throw new Error("Não foi possível preparar o envio agora. Tente novamente.");
   const id = row.admission_id;
+  const version = row.version;
   return {
     id,
-    fail: async () => {
+    fail: async (cause) => {
+      const refusal = storageRefusal(cause);
+      if (!refusal) return false;
       try {
-        await call(client, "migration_p2_complete", { p_admission: id, p_state: "failed" });
+        // O comprovante guarda só o resumo da recusa (status e código), nunca a mensagem.
+        const proof = await call(client, "migration_p2_upload_proof", {
+          p_admission: id,
+          p_request: requestId,
+          p_writer: writer,
+          p_operation: "create",
+          p_bucket: bucket,
+          p_object_hash: objectHash,
+          p_barrier_version: version,
+          p_outcome: "failed",
+          p_receipt_sha256: await sha256Hex(`storage-refusal:v1|${refusal.status}|${refusal.code}`),
+        });
+        if (proof.error || (proof.data as { recorded?: unknown } | null)?.recorded !== true)
+          return false;
+        const done = await call(client, "migration_p2_complete", {
+          p_admission: id,
+          p_state: "failed",
+        });
+        return !done.error && done.data === true;
       } catch {
-        // Sem desfecho registrado a admissão continua aberta e impede o selo.
+        // Sem comprovante gravado a admissão continua aberta e impede o selo.
+        return false;
       }
     },
   };

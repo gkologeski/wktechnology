@@ -4226,7 +4226,7 @@
         "src/lib/sdr-agent.functions.ts": "5b72111380ad8cf6e83b58d9d8a70cf0950ffca91e80fb60fbe70e3645f468ee",
         "src/components/prospecting/sdr-operation-panels.tsx": "880e0f7df9cf909598cfd72235fadc57c9cbc7b550351eebcae9276d53c627a4",
         "src/components/prospecting/sdr-results-panel.tsx": "3c876914d9e89abcb5aa9d7ee43b3ba385c5603d7e506035f60655ed4346059f",
-        "src/lib/prospecting/sdr.functions.ts": "8181896cd8bda09fa5c6ddbb4370ca56c621050a54e5465ad916e4331431adff"
+        "src/lib/prospecting/sdr.functions.ts": "d17509542c936197a06925e3eb1bcd182063a637d80a9007cc76b75de87ec273"
       }
     },
     {
@@ -12321,7 +12321,7 @@
       },
       "files": {
         "src/lib/calendar.functions.ts": "0debeb4566f933715584aff8ec5248acc94705816caa491f8a792ed76bfa7a81",
-        "src/lib/meetings.functions.ts": "a0cce796e1e24ba249a6e738256cbe7bc9f5ed9ab1ccb398118b1e85dfb35ff7",
+        "src/lib/meetings.functions.ts": "3eff4ab93295d167be2252e7c92334430896e8ed0f1963167a4a78b40e729f06",
         "src/components/meetings/meeting-dialog.tsx": "5975886c2de72e469aad6088fdbb7da988255d6e84adbf9138a91a6889d35f15"
       }
     },
@@ -12971,7 +12971,7 @@
       "kind": "presentation",
       "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; 0527 adds type declarations for private service_role-only Clockify backup/force/undo objects; 0528 adds type declarations for private service_role-only Jibble backup/force-return/undo objects; 0529 adds type declarations for reconciliation suggestion alias RPCs (project_link_suggestion_aliases and p_allow_alias on project_link_suggestions_decide); 0531–0534 add type declarations for private service_role-only workspace_member_merge_backup/apply/undo objects and helper workspace_member_merge_row_only; declarations do not grant EXECUTE or bypass RLS. Includes generated project_reference_events row types and the two scoped TechProjects reference RPC signatures from 0536. Regeneration after 0538 adds only project_task_comments declarations and its scoped comment-removal RPC signature; declarations do not grant EXECUTE or bypass RLS. This remains a type-only schema declaration, with no execution, authority or data access. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access. | Regeneration after 0553–0556 (release marker 0558) adds only declarations for project_reference_notes and the project_hours_grid_read, project_finance_*, project_party_links_compatible and project_update_parties signatures; declarations do not grant EXECUTE or bypass RLS. | Regeneration after 0572/0573 adds only purchasing_user_id and the existing handoff function declarations; no runtime grant or access change is conferred by these types.",
       "files": {
-        "src/integrations/supabase/types.ts": "b55fb1dbcf50d8e51ec5a8e028bc33a8fd252dc6acaf1313cb286df58462ed6c"
+        "src/integrations/supabase/types.ts": "f1e9636a7fab9a140d24b584384d8dad580d1862e2a33e3e20c2f64446c2fd7d"
       }
     },
     {
@@ -29536,7 +29536,7 @@
         "drizzle/migrations/0472_proposal_visual_templates_schema.sql": "685dfe312963a52bfbef153a20b85167d82026671ccc819818c1d52dd8470049",
         "drizzle/migrations/0473_proposal_assets_storage_policies.sql": "b8fcbc0ff60d53a8cc088b7bb31c41681dcd01d83afadb4adf87c233d865da8b",
         "drizzle/migrations/0474_grant_proposals_design_json_columns.sql": "b58bdeacd874f23ac6b7aaee7e03105536753900e8d2927864bad1e903899f92",
-        "src/lib/proposals/proposal-assets.functions.ts": "f9b4f0f5559a5bc53b5b289a690dd372de8be6f7a622f48d2543f35f51dc9858",
+        "src/lib/proposals/proposal-assets.functions.ts": "255fc5430233c7393943743257b4b5ec648a9bb6ca304c07f6f695253a1356f5",
         "src/lib/proposals/proposal-assets.server.ts": "0d15847b33f2a834cc04babeaa0214a501a42208746613e5e557537d84030e6f",
         "src/components/proposals/visual-editor/visual-canvas.tsx": "742779d84d00e403ab821b640fd94411fa522e8909077c82351a446a908ecd38",
         "src/components/proposals/visual-editor/visual-element-view.tsx": "9b0fdb9266ad4f2073ecb4410f858b766fbe8228e359d2eb7076f2f9728d6a67",
