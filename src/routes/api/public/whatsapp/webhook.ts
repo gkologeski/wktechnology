@@ -1,6 +1,7 @@
 // Recebe mensagens e avisos de status do WhatsApp pela conexão Lovable.
 import { createFileRoute } from "@tanstack/react-router";
 import { verifyWebhookRequest } from "@lovable.dev/webhooks-js";
+import { inlineProcessingAllowed } from "@/lib/migration/write-barrier.server";
 
 export const Route = createFileRoute("/api/public/whatsapp/webhook")({
   server: {
@@ -46,7 +47,6 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
 
         // Migração P2: com a barreira de escrita ativa a entrada fica gravada
         // (deduplicada) e o processamento é retomado depois, sem automações agora.
-        const { inlineProcessingAllowed } = await import("@/lib/migration/write-barrier.server");
         if (!(await inlineProcessingAllowed(supabaseAdmin)))
           return new Response("ok", { status: 200 });
 

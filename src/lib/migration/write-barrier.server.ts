@@ -1,20 +1,26 @@
 // Barreira de escrita temporária da migração P2 (desligada por padrão).
-// O servidor só pede admissão e registra o desfecho; ligar, desligar, selar e
+// O servidor só pede admissão, faz ele mesmo a escrita no armazenamento e
+// registra o desfecho com a resposta definitiva do armazenamento; ligar, desligar, selar e
 // consultar ficam em funções privadas do banco, fora do alcance do aplicativo.
 // Nada aqui grava ou registra caminho, nome de arquivo ou conteúdo: o objeto é
 // identificado apenas pelo SHA-256 do caminho.
 
-/** Validade de um link assinado de envio no armazenamento (2 horas). */
-export const SIGNED_UPLOAD_TTL_SECONDS = 2 * 60 * 60;
-
-export const SIGNED_UPLOAD_WRITERS = [
+/**
+ * Identificadores dos cinco escritores de envio no registro da barreira. Os
+ * nomes vêm da revisão 0576 (quando eram links assinados); hoje todo envio
+ * desses fluxos é feito pelo próprio servidor e nenhum link é emitido.
+ */
+export const UPLOAD_WRITERS = [
   "media_signed_url",
   "meetings_signed_url",
   "people_signed_url",
   "proposals_signed_url",
   "sdr_signed_url",
 ] as const;
-export type SignedUploadWriter = (typeof SIGNED_UPLOAD_WRITERS)[number];
+export type UploadWriter = (typeof UPLOAD_WRITERS)[number];
+
+/** Janela informativa de uma escrita feita pelo servidor; nunca conta como prova. */
+const SERVER_WRITE_WINDOW_SECONDS = 15 * 60;
 
 export const WRITE_BARRIER_MESSAGE =
   "Envio de arquivos temporariamente suspenso para manutenção. Tente novamente em alguns minutos.";
@@ -43,17 +49,6 @@ export async function sha256Hex(text: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export type WriteAdmission = {
-  id: string;
-  /**
-   * O link não foi emitido. Só vira desfecho terminal quando o serviço de
-   * armazenamento recusou explicitamente o pedido do servidor (comprovante);
-   * queda de rede, tempo esgotado ou resposta ambígua não provam nada: a
-   * admissão continua aberta e impede o selo. Devolve se o desfecho foi gravado.
-   */
-  fail: (error: unknown) => Promise<boolean>;
-};
-
 /**
  * Recusa explícita do serviço de armazenamento ao pedido autenticado do
  * servidor: resposta HTTP 4xx (exceto 408). Erros de rede, tempo esgotado e
@@ -69,24 +64,81 @@ export function storageRefusal(error: unknown): { status: number; code: string }
   return { status: e.status, code };
 }
 
+/** O mesmo identificador de envio já foi usado: nada é gravado de novo. */
+export class UploadReplayError extends Error {
+  constructor() {
+    super("Este envio já foi recebido. Selecione o arquivo e envie novamente.");
+    this.name = "UploadReplayError";
+  }
+}
+
+/** Sem resposta definitiva do armazenamento: a admissão fica aberta e impede o selo. */
+export class UploadUncertainError extends Error {
+  constructor() {
+    super("Não foi possível confirmar o envio do arquivo. Tente novamente em instantes.");
+    this.name = "UploadUncertainError";
+  }
+}
+
+/** O armazenamento recusou explicitamente a operação (nada foi gravado). */
+export class UploadRefusedError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "UploadRefusedError";
+    this.status = status;
+  }
+}
+
+type StorageAnswer<T> = { data: T | null; error: unknown };
+/** Cliente de serviço com armazenamento; estrutural, sem acoplar aos tipos gerados. */
+export type BarrierStorageClient = BarrierRpcClient & {
+  storage: { from: (bucket: string) => unknown };
+};
+type BucketApi = {
+  upload: (
+    path: string,
+    body: ArrayBuffer,
+    options: { contentType: string; upsert: false },
+  ) => PromiseLike<StorageAnswer<{ id?: unknown; path?: unknown }>>;
+  remove: (paths: string[]) => PromiseLike<StorageAnswer<Array<{ name?: unknown }>>>;
+};
+
+export async function sha256OfBytes(bytes: ArrayBuffer): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+type Admitted = {
+  id: string;
+  version: number;
+  requestId: string;
+  writer: UploadWriter;
+  operation: "create" | "delete";
+  bucket: string;
+  objectHash: string;
+};
+
 /**
- * Pede admissão antes de emitir um link assinado de envio. Falha fechada: sem
- * resposta válida do banco, o link não é emitido.
+ * Admissão durável no banco antes de qualquer byte ser enviado. Falha fechada:
+ * sem resposta válida, barreira ativa ou identificador repetido, nada é escrito.
  */
-export async function admitSignedUpload(
+async function admitServerWrite(
   client: BarrierRpcClient,
-  writer: SignedUploadWriter,
+  requestId: string,
+  writer: UploadWriter,
+  operation: "create" | "delete",
   bucket: string,
   path: string,
-): Promise<WriteAdmission> {
+): Promise<Admitted> {
   const objectHash = await sha256Hex(path);
-  const requestId = crypto.randomUUID();
-  const { data, error } = await call(client, "migration_p2_admit", {
+  const { data, error } = await call(client, "migration_p2_admit_server", {
+    p_request: requestId,
     p_writer: writer,
-    p_operation: "create",
+    p_operation: operation,
     p_bucket: bucket,
     p_object_hash: objectHash,
-    p_ttl_seconds: SIGNED_UPLOAD_TTL_SECONDS,
+    p_ttl_seconds: SERVER_WRITE_WINDOW_SECONDS,
   });
   const row = (data ?? {}) as {
     admitted?: unknown;
@@ -96,6 +148,8 @@ export async function admitSignedUpload(
   };
   if (!error && row.admitted === false && row.reason === "barrier_active")
     throw new WriteBarrierClosedError();
+  if (!error && row.admitted === false && row.reason === "duplicate_request")
+    throw new UploadReplayError();
   if (
     error ||
     row.admitted !== true ||
@@ -103,39 +157,176 @@ export async function admitSignedUpload(
     typeof row.version !== "number"
   )
     throw new Error("Não foi possível preparar o envio agora. Tente novamente.");
-  const id = row.admission_id;
-  const version = row.version;
   return {
-    id,
-    fail: async (cause) => {
-      const refusal = storageRefusal(cause);
-      if (!refusal) return false;
-      try {
-        // O comprovante guarda só o resumo da recusa (status e código), nunca a mensagem.
-        const proof = await call(client, "migration_p2_upload_proof", {
-          p_admission: id,
-          p_request: requestId,
-          p_writer: writer,
-          p_operation: "create",
-          p_bucket: bucket,
-          p_object_hash: objectHash,
-          p_barrier_version: version,
-          p_outcome: "failed",
-          p_receipt_sha256: await sha256Hex(`storage-refusal:v1|${refusal.status}|${refusal.code}`),
-        });
-        if (proof.error || (proof.data as { recorded?: unknown } | null)?.recorded !== true)
-          return false;
-        const done = await call(client, "migration_p2_complete", {
-          p_admission: id,
-          p_state: "failed",
-        });
-        return !done.error && done.data === true;
-      } catch {
-        // Sem comprovante gravado a admissão continua aberta e impede o selo.
-        return false;
-      }
-    },
+    id: row.admission_id,
+    version: row.version,
+    requestId,
+    writer,
+    operation,
+    bucket,
+    objectHash,
   };
+}
+
+/**
+ * Grava o comprovante terminal (resumo da resposta definitiva do armazenamento
+ * ao pedido do próprio servidor) e encerra a admissão. Devolve se o registro
+ * ficou encerrado; sem comprovante gravado a admissão continua aberta.
+ */
+async function settleServerWrite(
+  client: BarrierRpcClient,
+  adm: Admitted,
+  outcome: "completed" | "deleted" | "failed",
+  receipt: string,
+): Promise<boolean> {
+  try {
+    const proof = await call(client, "migration_p2_upload_proof", {
+      p_admission: adm.id,
+      p_request: adm.requestId,
+      p_writer: adm.writer,
+      p_operation: adm.operation,
+      p_bucket: adm.bucket,
+      p_object_hash: adm.objectHash,
+      p_barrier_version: adm.version,
+      p_outcome: outcome,
+      p_receipt_sha256: await sha256Hex(receipt),
+    });
+    if (proof.error || (proof.data as { recorded?: unknown } | null)?.recorded !== true)
+      return false;
+    const done = await call(client, "migration_p2_complete", {
+      p_admission: adm.id,
+      p_state: outcome,
+    });
+    return !done.error && done.data === true;
+  } catch {
+    return false;
+  }
+}
+
+function bucketApi(client: BarrierStorageClient, bucket: string): BucketApi {
+  return client.storage.from(bucket) as BucketApi;
+}
+
+export type ProvenUpload = {
+  /** SHA-256 dos bytes recebidos e gravados. */
+  sha256: string;
+  size: number;
+  /** O comprovante terminal ficou gravado e a admissão encerrada. */
+  ledgerClosed: boolean;
+};
+
+/**
+ * Envia um arquivo ao armazenamento pelo servidor, sem link de escrita para o
+ * navegador. Ordem: conferência de integridade → admissão durável → envio →
+ * comprovante com a resposta definitiva do armazenamento. Resposta ausente ou
+ * ambígua (rede, tempo esgotado, 5xx) nunca vira desfecho: a admissão fica
+ * aberta. Nada de caminho, nome ou conteúdo é registrado.
+ */
+export async function provenStorageUpload(
+  client: BarrierStorageClient,
+  input: {
+    writer: UploadWriter;
+    bucket: string;
+    path: string;
+    /** Identificador único do envio, gerado por quem pediu; idempotente. */
+    requestId: string;
+    bytes: ArrayBuffer;
+    contentType: string;
+    /** SHA-256 declarado por quem enviou; divergência recusa antes de admitir. */
+    expectedSha256: string;
+  },
+): Promise<ProvenUpload> {
+  const sha256 = await sha256OfBytes(input.bytes);
+  if (sha256 !== input.expectedSha256.toLowerCase())
+    throw new Error("O arquivo chegou alterado no envio. Selecione o arquivo e envie novamente.");
+  const adm = await admitServerWrite(
+    client,
+    input.requestId,
+    input.writer,
+    "create",
+    input.bucket,
+    input.path,
+  );
+  let answer: StorageAnswer<{ id?: unknown; path?: unknown }>;
+  try {
+    answer = await bucketApi(client, input.bucket).upload(input.path, input.bytes, {
+      contentType: input.contentType,
+      upsert: false,
+    });
+  } catch {
+    throw new UploadUncertainError();
+  }
+  if (answer.error) {
+    const refusal = storageRefusal(answer.error);
+    if (!refusal) throw new UploadUncertainError();
+    await settleServerWrite(
+      client,
+      adm,
+      "failed",
+      `storage-refusal:v1|${refusal.status}|${refusal.code}`,
+    );
+    const message = (answer.error as { message?: unknown }).message;
+    throw new UploadRefusedError(
+      refusal.status,
+      typeof message === "string" && message ? message : "O armazenamento recusou o arquivo.",
+    );
+  }
+  const stored = answer.data;
+  if (!stored || stored.path !== input.path || typeof stored.id !== "string" || !stored.id)
+    throw new UploadUncertainError();
+  const ledgerClosed = await settleServerWrite(
+    client,
+    adm,
+    "completed",
+    `storage-accept:v1|create|${stored.id}|${adm.objectHash}|${sha256}|${input.bytes.byteLength}`,
+  );
+  return { sha256, size: input.bytes.byteLength, ledgerClosed };
+}
+
+export type ProvenRemoval = "deleted" | "not_deleted" | "uncertain";
+
+/**
+ * Exclui um objeto pelo servidor com admissão e comprovante. Barreira ativa ou
+ * admissão não confirmada interrompem antes de excluir. "uncertain" significa
+ * que o armazenamento não deu resposta definitiva: a admissão fica aberta.
+ */
+export async function provenStorageRemove(
+  client: BarrierStorageClient,
+  input: { writer: UploadWriter; bucket: string; path: string },
+): Promise<ProvenRemoval> {
+  const adm = await admitServerWrite(
+    client,
+    crypto.randomUUID(),
+    input.writer,
+    "delete",
+    input.bucket,
+    input.path,
+  );
+  let answer: StorageAnswer<Array<{ name?: unknown }>>;
+  try {
+    answer = await bucketApi(client, input.bucket).remove([input.path]);
+  } catch {
+    return "uncertain";
+  }
+  if (answer.error) {
+    const refusal = storageRefusal(answer.error);
+    if (!refusal) return "uncertain";
+    await settleServerWrite(
+      client,
+      adm,
+      "failed",
+      `storage-refusal:v1|${refusal.status}|${refusal.code}`,
+    );
+    return "not_deleted";
+  }
+  if (!Array.isArray(answer.data)) return "uncertain";
+  if (answer.data.some((o) => o.name === input.path)) {
+    await settleServerWrite(client, adm, "deleted", `storage-accept:v1|delete|${adm.objectHash}|1`);
+    return "deleted";
+  }
+  // Resposta definitiva de que nada foi excluído (o objeto não estava lá).
+  await settleServerWrite(client, adm, "failed", `storage-accept:v1|delete|${adm.objectHash}|0`);
+  return "not_deleted";
 }
 
 export type JobAdmission =

@@ -12,6 +12,7 @@ import { createHash } from "node:crypto";
 const MIGRATIONS = [
   "drizzle/migrations/0576_migration_p2_private_controls.sql",
   "drizzle/migrations/0577_migration_p2_upload_terminal_proofs.sql",
+  "drizzle/migrations/0578_migration_p2_server_routed_uploads.sql",
 ];
 const PG = process.env["TECHERP_PG_BIN"] ?? "";
 const native = process.env["TECHERP_NATIVE_PG"] === "1" && PG !== "";
@@ -188,6 +189,187 @@ describe.skipIf(!native)("migration P2 private controls (disposable PostgreSQL)"
     expect(unknown).toMatchObject({ admitted: false, reason: "unknown_writer" });
   });
 
+  it("p2 service role admits one durable server write per request id while the barrier is open", async () => {
+    const REQ = "eeeeeeee-0000-4000-8000-000000000001";
+    const HASH = sha("ws-ficticio/pessoa/documento.pdf");
+    const admit = async (request: string, hash = HASH, writer = "people_signed_url", ttl = 900) =>
+      (
+        await asRole("service_role", (tx) =>
+          tx.unsafe(
+            `SELECT public.migration_p2_admit_server('${request}', '${writer}', 'create', 'docs', '${hash}', ${ttl}) AS v`,
+          ),
+        )
+      )[0]!["v"] as Json;
+    const first = await admit(REQ);
+    expect(first).toMatchObject({ admitted: true, version: 0 });
+    expect(await admit(REQ)).toEqual({
+      admitted: false,
+      reason: "duplicate_request",
+      state: "admitted",
+      same_binding: true,
+    });
+    expect(await admit(REQ, sha("outro"))).toMatchObject({
+      reason: "duplicate_request",
+      same_binding: false,
+    });
+    expect(
+      await admit("eeeeeeee-0000-4000-8000-000000000002", HASH, "people_signed_url", 7200),
+    ).toEqual({ admitted: false, reason: "invalid_request" });
+    const rows = await db.unsafe(
+      `SELECT transport, request_id::text AS r, state FROM migration_private.write_admissions WHERE id = '${first["admission_id"]}'`,
+    );
+    expect(rows[0]).toMatchObject({ transport: "server", r: REQ, state: "admitted" });
+    // Neither kind of admission starts the coverage clock: only the operator declares it.
+    const clock = await db.unsafe(
+      "SELECT count(*)::int AS n FROM migration_private.writers WHERE put_ttl IS NOT NULL AND covered_since IS NOT NULL",
+    );
+    expect(clock[0]!["n"]).toBe(0);
+  });
+
+  it("p2 server write admission is denied to anon and authenticated callers", async () => {
+    const call = `SELECT public.migration_p2_admit_server('eeeeeeee-0000-4000-8000-000000000003', 'media_signed_url', 'create', 'b', '${PATH_HASH}', 900)`;
+    for (const role of ["anon", "authenticated"]) await denied(role, call);
+    for (const role of ["anon", "authenticated", "service_role"])
+      await denied(role, "SELECT migration_private.barrier_open_admissions()");
+    expect(
+      (
+        await db.unsafe(
+          "SELECT count(*)::int AS n FROM migration_private.write_admissions WHERE request_id = 'eeeeeeee-0000-4000-8000-000000000003'",
+        )
+      )[0]!["n"],
+    ).toBe(0);
+  });
+
+  it("p2 writers without ledger coverage cannot be admitted by the server path", async () => {
+    for (const writer of [
+      "privileged_upload_server",
+      "direct_upload_browser",
+      "auth_service",
+      "inexistente",
+    ]) {
+      const rows = await asRole("service_role", (tx) =>
+        tx.unsafe(
+          `SELECT public.migration_p2_admit_server(gen_random_uuid(), '${writer}', 'create', 'b', '${PATH_HASH}', 900) AS v`,
+        ),
+      );
+      expect(rows[0]!["v"]).toEqual({ admitted: false, reason: "unknown_writer" });
+    }
+  });
+
+  it("p2 terminal receipt bound to another request, object or operation is refused", async () => {
+    const REQ = "eeeeeeee-0000-4000-8000-000000000001";
+    const HASH = sha("ws-ficticio/pessoa/documento.pdf");
+    const id = (
+      await db.unsafe(
+        `SELECT id FROM migration_private.write_admissions WHERE request_id = '${REQ}'`,
+      )
+    )[0]!["id"] as string;
+    const RECEIPT = sha("storage-accept:v1|create|objeto-ficticio");
+    const proof = async (over: Record<string, string> = {}) => {
+      const a = { request: REQ, bucket: "docs", hash: HASH, outcome: "completed", ...over };
+      const rows = await asRole("service_role", (tx) =>
+        tx.unsafe(
+          `SELECT public.migration_p2_upload_proof('${id}', '${a.request}', 'people_signed_url', 'create', '${a.bucket}', '${a.hash}', 0, '${a.outcome}', '${RECEIPT}') AS v`,
+        ),
+      );
+      return rows[0]!["v"] as Json;
+    };
+    const complete = async (state: string) =>
+      (
+        await asRole("service_role", (tx) =>
+          tx.unsafe(`SELECT public.migration_p2_complete('${id}', '${state}') AS v`),
+        )
+      )[0]!["v"];
+    expect(await proof({ request: "eeeeeeee-0000-4000-8000-00000000000f" })).toEqual({
+      recorded: false,
+      reason: "binding_mismatch",
+    });
+    expect(await proof({ bucket: "outro" })).toEqual({
+      recorded: false,
+      reason: "binding_mismatch",
+    });
+    expect(await proof({ hash: sha("outro") })).toEqual({
+      recorded: false,
+      reason: "binding_mismatch",
+    });
+    for (const outcome of ["replaced", "deleted", "voided"])
+      expect(await proof({ outcome })).toEqual({
+        recorded: false,
+        reason: "no_trusted_receipt_for_outcome",
+      });
+    // Without a stored receipt nothing closes the admission.
+    expect(await complete("completed")).toBe(false);
+    expect(await proof()).toEqual({ recorded: true, idempotent: false });
+    expect(await proof()).toEqual({ recorded: true, idempotent: true });
+    expect(await complete("failed")).toBe(false);
+    expect(await complete("completed")).toBe(true);
+    // A removal is closed the same way, by its own definitive answer.
+    const DEL = "eeeeeeee-0000-4000-8000-000000000004";
+    const del = (
+      await asRole("service_role", (tx) =>
+        tx.unsafe(
+          `SELECT public.migration_p2_admit_server('${DEL}', 'people_signed_url', 'delete', 'docs', '${HASH}', 900) AS v`,
+        ),
+      )
+    )[0]!["v"] as Json;
+    const closeDelete = async (outcome: string) =>
+      (
+        await asRole("service_role", (tx) =>
+          tx.unsafe(
+            `SELECT public.migration_p2_upload_proof('${del["admission_id"]}', '${DEL}', 'people_signed_url', 'delete', 'docs', '${HASH}', 0, '${outcome}', '${sha("storage-accept:v1|delete|1")}') AS v`,
+          ),
+        )
+      )[0]!["v"] as Json;
+    expect(await closeDelete("completed")).toMatchObject({ recorded: false });
+    expect(await closeDelete("deleted")).toMatchObject({ recorded: true });
+    const done = await asRole("service_role", (tx) =>
+      tx.unsafe(`SELECT public.migration_p2_complete('${del["admission_id"]}', 'deleted') AS v`),
+    );
+    expect(done[0]!["v"]).toBe(true);
+    expect(await one("migration_private.barrier_open_admissions()")).toMatchObject({
+      open_by_transport: { signed_url: 1 },
+      signed_link_writers_without_declared_end: 5,
+    });
+  });
+
+  it("p2 closing waits for an admission in progress and a closed barrier admits nothing", async () => {
+    const REQ = "eeeeeeee-0000-4000-8000-000000000005";
+    let activated = false;
+    let closing: Promise<Json> = Promise.resolve({});
+    await db.begin(async (tx) => {
+      await tx.unsafe("SET LOCAL ROLE service_role");
+      const rows = await tx.unsafe(
+        `SELECT public.migration_p2_admit_server('${REQ}', 'sdr_signed_url', 'create', 'b', '${PATH_HASH}', 900) AS v`,
+      );
+      expect(rows[0]!["v"]["admitted"]).toBe(true);
+      closing = one("migration_private.barrier_activate(5)").then((v) => {
+        activated = true;
+        return v;
+      });
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      // The closing cannot overtake the admission that is still being recorded.
+      expect(activated).toBe(false);
+    });
+    expect((await closing)["ok"]).toBe(true);
+    const open = await db.unsafe(
+      `SELECT state FROM migration_private.write_admissions WHERE request_id = '${REQ}'`,
+    );
+    expect(open[0]!["state"]).toBe("admitted");
+    const refused = await asRole("service_role", (tx) =>
+      tx.unsafe(
+        `SELECT public.migration_p2_admit_server(gen_random_uuid(), 'sdr_signed_url', 'create', 'b', '${PATH_HASH}', 900) AS v`,
+      ),
+    );
+    expect(refused[0]!["v"]).toMatchObject({ admitted: false, reason: "barrier_active" });
+    // The write in flight stays open (and would block a seal) until its own receipt arrives.
+    expect(await one("migration_private.barrier_open_admissions()")).toMatchObject({
+      open_by_transport: { signed_url: 1, server: 1 },
+    });
+    // Test cleanup only, by the database owner, so the later cases keep their counts.
+    await db.unsafe(`DELETE FROM migration_private.write_admissions WHERE request_id = '${REQ}'`);
+    expect((await one("migration_private.barrier_deactivate()"))["ok"]).toBe(true);
+  });
+
   it("activation is capped at 60 minutes and never extends", async () => {
     expect((await one("migration_private.barrier_activate(61)"))["ok"]).toBe(false);
     expect((await one("migration_private.barrier_activate(0)"))["ok"]).toBe(false);
@@ -271,7 +453,11 @@ describe.skipIf(!native)("migration P2 private controls (disposable PostgreSQL)"
       );
       expect(done[0]!["v"]).toBe(false);
     }
-    expect((await one("migration_private.barrier_state()"))["admissions"]).toEqual({ admitted: 1 });
+    expect((await one("migration_private.barrier_state()"))["admissions"]).toEqual({
+      admitted: 1,
+      completed: 1,
+      deleted: 1,
+    });
   });
 
   it("accepts one bound terminal receipt per admission, idempotently, from the server only", async () => {
@@ -361,14 +547,14 @@ describe.skipIf(!native)("migration P2 private controls (disposable PostgreSQL)"
     expect(await complete("failed")).toBe(false);
     expect(await proof()).toEqual({ recorded: true, idempotent: true });
     const state = await one("migration_private.barrier_state()");
-    expect(state["admissions"]).toEqual({ admitted: 1, failed: 1 });
-    expect(state["terminal_proofs"]).toEqual({ failed: 1 });
+    expect(state["admissions"]).toEqual({ admitted: 1, completed: 1, deleted: 1, failed: 1 });
+    expect(state["terminal_proofs"]).toEqual({ completed: 1, deleted: 1, failed: 1 });
     expect(state["terminal_admissions_without_proof"]).toBe(0);
     expect(
       (
         await db.unsafe("SELECT count(*)::int AS n FROM migration_private.upload_terminal_proofs")
       )[0]!["n"],
-    ).toBe(1);
+    ).toBe(3);
   });
 
   it("seals only with a receipt for every admission and re-checks a seal already given", async () => {
@@ -377,23 +563,33 @@ describe.skipIf(!native)("migration P2 private controls (disposable PostgreSQL)"
       admissions_without_terminal_proof: 1,
       jobs_without_terminal_proof: 0,
     });
-    // Fictitious receipt written by the database owner, standing in for a
-    // trusted channel that does not exist for browser uploads today.
+    // A link issued before the change has no receipt for a finished upload: even a
+    // row written by the database owner does not close it (old links are never presumed done).
     await db.unsafe(
       `INSERT INTO migration_private.upload_terminal_proofs (admission_id, request_id, writer, operation, bucket, object_hash, barrier_version, proof_sha256, outcome, finished_at)
        SELECT a.id, gen_random_uuid(), a.writer, a.operation, a.bucket, a.object_hash, a.barrier_version, '${"e".repeat(64)}', 'completed', clock_timestamp()
        FROM migration_private.write_admissions a WHERE a.state = 'admitted'`,
     );
+    expect((await one("migration_private.barrier_seal()"))["blockers"]).toMatchObject({
+      admissions_without_terminal_proof: 1,
+    });
+    // Fictitious explicit refusal, standing in for the only receipt such a link can have.
+    await db.unsafe(
+      "UPDATE migration_private.upload_terminal_proofs SET outcome = 'failed' WHERE proof_sha256 = '" +
+        "e".repeat(64) +
+        "'",
+    );
     const sealed = await one("migration_private.barrier_seal()");
     expect(sealed["sealed"]).toBe(true);
     expect((await one("migration_private.barrier_state()"))["admissions"]).toEqual({
       completed: 1,
-      failed: 1,
+      deleted: 1,
+      failed: 2,
     });
     expect(await one("migration_private.barrier_seal()")).toEqual(sealed);
     // A terminal state that no receipt backs withdraws the seal.
     await db.unsafe(
-      "UPDATE migration_private.write_admissions SET state = 'completed' WHERE state = 'failed'",
+      "UPDATE migration_private.write_admissions SET state = 'completed' WHERE state = 'failed' AND transport = 'signed_url'",
     );
     expect(await one("migration_private.barrier_seal()")).toEqual({
       sealed: false,

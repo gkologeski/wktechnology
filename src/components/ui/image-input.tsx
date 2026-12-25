@@ -1,4 +1,5 @@
 // Controle reutilizável de imagem/arquivo: aceita URL, upload local ou seleção da biblioteca.
+import { buildUploadForm } from "@/lib/upload-form";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -22,8 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
-import { createMediaUploadUrl, registerMediaAsset, listMediaAssets } from "@/lib/media.functions";
+import { uploadMediaFile, registerMediaAsset, listMediaAssets } from "@/lib/media.functions";
 
 const DEFAULT_MAX_BYTES = 20 * 1024 * 1024;
 
@@ -89,7 +89,7 @@ export function ImageInput({
     if (open) setUrlDraft(value ?? "");
   }, [open, value]);
 
-  const createUpload = useServerFn(createMediaUploadUrl);
+  const createUpload = useServerFn(uploadMediaFile);
   const registerAsset = useServerFn(registerMediaAsset);
 
   const handleFile = useCallback(
@@ -106,15 +106,8 @@ export function ImageInput({
       setUploading(true);
       try {
         const init = await createUpload({
-          data: { filename: file.name, mime: file.type, size_bytes: file.size, folder },
+          data: await buildUploadForm(file, { filename: file.name, ...(folder ? { folder } : {}) }),
         });
-        const { error } = await supabase.storage
-          .from(init.bucket)
-          .uploadToSignedUrl(init.path, init.token, file, {
-            contentType: file.type || "application/octet-stream",
-            upsert: false,
-          });
-        if (error) throw error;
 
         let width: number | undefined;
         let height: number | undefined;

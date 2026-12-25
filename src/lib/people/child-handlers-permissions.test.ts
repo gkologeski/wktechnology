@@ -17,6 +17,9 @@ vi.mock("@tanstack/react-start", () => ({
   },
 }));
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
+vi.mock("@/lib/access-control/active-workspace.middleware", () => ({
+  requireWorkspaceContext: () => ({}),
+}));
 vi.mock("@/lib/access-control/hr-records.server", () => ({
   assertHrChildMutation: mocks.child,
   assertHrRecordAccess: mocks.record,
@@ -85,9 +88,9 @@ it.each([
   expect(mocks.record).toHaveBeenCalledWith(client, resource, "delete", "row");
   expect(mocks.from).not.toHaveBeenCalled();
 });
-it("document upload authorization occurs before elevated signing", async () => {
+it("document upload authorization occurs before the elevated storage write", async () => {
   await expect(
-    call(createDocumentUpload, { person_id: "person", file_name: "test.pdf" }),
+    call(createDocumentUpload, { meta: { person_id: "person", file_name: "test.pdf" } }),
   ).rejects.toThrow("Row denied");
   expect(mocks.record).toHaveBeenCalledWith(client, "person_documents", "create", "person");
   expect(mocks.from).not.toHaveBeenCalled();
@@ -101,9 +104,7 @@ it("document download checks the document row, not membership alone", async () =
 it("replacing an existing document file requires update rather than create", async () => {
   await expect(
     call(createDocumentUpload, {
-      person_id: "person",
-      document_id: "document",
-      file_name: "test.pdf",
+      meta: { person_id: "person", document_id: "document", file_name: "test.pdf" },
     }),
   ).rejects.toThrow("Row denied");
   expect(mocks.record).toHaveBeenCalledWith(client, "documents", "update", "document");

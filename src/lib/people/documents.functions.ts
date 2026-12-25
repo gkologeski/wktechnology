@@ -6,7 +6,9 @@ import { getActiveWorkspaceId } from "@/lib/access-control/enforce.server";
 // Server functions para documentos de pessoas.
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { readUploadForm, SERVER_UPLOAD_MAX_BYTES } from "@/lib/upload-form";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireWorkspaceContext } from "@/lib/access-control/active-workspace.middleware";
 import { deleteByIdGuarded } from "@/lib/db/delete-guarded";
 
 export const PEOPLE_DOC_STATUSES = ["valid", "expiring", "expired", "missing"] as const;
@@ -42,7 +44,8 @@ const upsertSchema = z.object({
 });
 
 export const listPersonDocuments = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  // Leitura pelo cliente do usuário (RLS decide as linhas); exige membro ativo e workspace selecionado.
+  .middleware([requireWorkspaceContext()])
   .inputValidator((i) => z.object({ person_id: z.string().uuid() }).parse(i))
   .handler(async ({ data, context }) => {
     const { data: rows, error } = await context.supabase
@@ -138,7 +141,8 @@ export const deletePersonDocument = createServerFn({ method: "POST" })
   });
 
 export const listPersonTimeline = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  // Leitura pelo cliente do usuário (RLS decide as linhas); exige membro ativo e workspace selecionado.
+  .middleware([requireWorkspaceContext()])
   .inputValidator((i) =>
     z
       .object({ person_id: z.string().uuid(), limit: z.number().int().min(1).max(200).default(50) })
@@ -164,67 +168,62 @@ export const listPersonTimeline = createServerFn({ method: "POST" })
     }>;
   });
 
-// --- Storage: signed URLs para upload/download ---------------------------
+// --- Storage: envio pelo servidor e link assinado só para leitura ---------
 
+const DocumentUploadMeta = z.object({
+  person_id: z.string().uuid(),
+  document_id: z.string().uuid().nullable().optional(),
+  file_name: z.string().min(1).max(200),
+});
+
+/** Envia o arquivo do documento pelo servidor; o navegador não recebe link de escrita. */
 export const createDocumentUpload = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i) =>
-    z
-      .object({
-        person_id: z.string().uuid(),
-        document_id: z.string().uuid().nullable().optional(),
-        file_name: z.string().min(1).max(200),
-      })
-      .parse(i),
-  )
+  .inputValidator((i: FormData) => readUploadForm(i, DocumentUploadMeta, SERVER_UPLOAD_MAX_BYTES))
   .handler(async ({ data, context }) => {
     const { checkUploadWindow } = await import("@/lib/upload-window.server");
     checkUploadWindow();
-    if (data.document_id) {
-      await assertHrRecordAccess(context.supabase, "documents", "update", data.document_id);
+    const meta = data.meta;
+    if (meta.document_id) {
+      await assertHrRecordAccess(context.supabase, "documents", "update", meta.document_id);
       const doc = await context.supabase
         .from("people_documents")
         .select("person_id")
-        .eq("id", data.document_id)
+        .eq("id", meta.document_id)
         .maybeSingle();
       if (doc.error) throw new Error(doc.error.message);
-      if (!doc.data || doc.data.person_id !== data.person_id)
+      if (!doc.data || doc.data.person_id !== meta.person_id)
         throw new Error("O documento não pertence à pessoa informada.");
     } else {
-      await assertHrRecordAccess(context.supabase, "person_documents", "create", data.person_id);
+      await assertHrRecordAccess(context.supabase, "person_documents", "create", meta.person_id);
     }
     const { supabase } = context;
     const { data: person, error: perr } = await supabase
       .from("people")
       .select("owner_id")
-      .eq("id", data.person_id)
+      .eq("id", meta.person_id)
       .maybeSingle();
     if (perr) throw new Error(perr.message);
     if (!person) throw new Error("Pessoa não encontrada");
     const ownerId = (person as { owner_id: string }).owner_id;
 
     // Sanitiza filename.
-    const safe = data.file_name.replace(/[^a-zA-Z0-9._-]+/g, "_").slice(-160);
-    const key = `${ownerId}/${data.person_id}/${Date.now()}-${safe}`;
+    const safe = meta.file_name.replace(/[^a-zA-Z0-9._-]+/g, "_").slice(-160);
+    const key = `${ownerId}/${meta.person_id}/${data.uploadId}-${safe}`;
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     checkUploadWindow();
-    const { admitSignedUpload } = await import("@/lib/migration/write-barrier.server");
-    const admission = await admitSignedUpload(
-      supabaseAdmin,
-      "people_signed_url",
-      "people-documents",
-      key,
-    );
-    const { data: signed, error } = await supabaseAdmin.storage
-      .from("people-documents")
-      .createSignedUploadUrl(key);
-    checkUploadWindow();
-    if (error) {
-      await admission.fail(error);
-      throw new Error(error.message);
-    }
-    return { path: signed.path, token: signed.token, signedUrl: signed.signedUrl };
+    const { provenStorageUpload } = await import("@/lib/migration/write-barrier.server");
+    await provenStorageUpload(supabaseAdmin, {
+      writer: "people_signed_url",
+      bucket: "people-documents",
+      path: key,
+      requestId: data.uploadId,
+      bytes: await data.file.arrayBuffer(),
+      contentType: data.file.type || "application/octet-stream",
+      expectedSha256: data.sha256,
+    });
+    return { path: key };
   });
 
 export const getDocumentDownloadUrl = createServerFn({ method: "POST" })
@@ -284,7 +283,8 @@ export type ExpiringDocumentRow = {
 };
 
 export const listExpiringDocuments = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  // Leitura pelo cliente do usuário (RLS decide as linhas); exige membro ativo e workspace selecionado.
+  .middleware([requireWorkspaceContext()])
   .inputValidator((i) =>
     z
       .object({

@@ -1,3 +1,4 @@
+import { buildUploadForm } from "@/lib/upload-form";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -15,7 +16,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
 import { usePermissions } from "@/lib/access-control/use-permissions";
 import { useAuth } from "@/lib/auth";
 import {
@@ -312,21 +312,8 @@ export function VisualProposalEditor({
       setUploading(true);
       try {
         const prep = await createUploadFn({
-          data: {
-            filename: file.name,
-            mime: file.type as
-              | "image/png"
-              | "image/jpeg"
-              | "image/webp"
-              | "image/gif"
-              | "image/svg+xml",
-            size_bytes: file.size,
-          },
+          data: await buildUploadForm(file, { filename: file.name }),
         });
-        const { error: upErr } = await supabase.storage
-          .from(prep.bucket)
-          .uploadToSignedUrl(prep.path, prep.token, file, { contentType: file.type });
-        if (upErr) throw new Error(upErr.message);
         const signed = await signUrlsFn({ data: { paths: [prep.path] } });
         if (signed) setSignedUrls((prev) => ({ ...prev, ...signed }));
         setUploadedPaths((prev) => [...new Set([prep.path, ...prev])]);

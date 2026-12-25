@@ -1,3 +1,4 @@
+import { buildUploadForm, SERVER_UPLOAD_MAX_BYTES, UPLOAD_MEGABYTE } from "@/lib/upload-form";
 import { getPublicAppUrl } from "@/lib/app-url";
 import { formatDateTime } from "@/lib/crm";
 import { useState, useRef } from "react";
@@ -10,7 +11,7 @@ import { Loader2, Upload, Sparkles, ListChecks, Video, Copy } from "lucide-react
 import { toast } from "sonner";
 import {
   getMeeting,
-  createRecordingUploadUrl,
+  uploadMeetingRecording,
   attachRecording,
   generateMeetingSummary,
   createTasksFromActionItems,
@@ -24,7 +25,7 @@ interface Props {
 
 export function MeetingDetailDrawer({ meetingId, open, onClose }: Props) {
   const get = useServerFn(getMeeting);
-  const createUpload = useServerFn(createRecordingUploadUrl);
+  const createUpload = useServerFn(uploadMeetingRecording);
   const attach = useServerFn(attachRecording);
   const summarize = useServerFn(generateMeetingSummary);
   const mkTasks = useServerFn(createTasksFromActionItems);
@@ -45,15 +46,13 @@ export function MeetingDetailDrawer({ meetingId, open, onClose }: Props) {
     if (!file) return;
     setUploading(true);
     try {
-      const { uploadUrl, path } = await createUpload({
-        data: { meeting_id: meetingId, filename: file.name },
+      if (file.size > SERVER_UPLOAD_MAX_BYTES)
+        throw new Error(
+          `Gravação acima de ${Math.floor(SERVER_UPLOAD_MAX_BYTES / UPLOAD_MEGABYTE)} MB.`,
+        );
+      const { path } = await createUpload({
+        data: await buildUploadForm(file, { meeting_id: meetingId, filename: file.name }),
       });
-      const up = await fetch(uploadUrl, {
-        method: "PUT",
-        body: file,
-        headers: { "Content-Type": file.type || "application/octet-stream" },
-      });
-      if (!up.ok) throw new Error(`Upload falhou: ${up.status}`);
       await attach({
         data: {
           meeting_id: meetingId,

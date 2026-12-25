@@ -1,3 +1,4 @@
+import { buildUploadForm } from "@/lib/upload-form";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -5,10 +6,9 @@ import { Loader2, Upload, Trash2, Copy, Image as ImageIcon, FileText } from "luc
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import {
-  createMediaUploadUrl,
+  uploadMediaFile,
   registerMediaAsset,
   listMediaAssets,
   deleteMediaAsset,
@@ -47,7 +47,7 @@ function MediaLibraryPage() {
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const listFn = useServerFn(listMediaAssets);
-  const createUpload = useServerFn(createMediaUploadUrl);
+  const createUpload = useServerFn(uploadMediaFile);
   const registerAsset = useServerFn(registerMediaAsset);
   const delFn = useServerFn(deleteMediaAsset);
 
@@ -76,16 +76,11 @@ function MediaLibraryPage() {
           toast.error(`${f.name}: acima de 20 MB`);
           continue;
         }
-        const init = await createUpload({
-          data: { filename: f.name, mime: f.type, size_bytes: f.size },
-        });
-        const { error } = await supabase.storage
-          .from(init.bucket)
-          .uploadToSignedUrl(init.path, init.token, f, {
-            contentType: f.type || "application/octet-stream",
-          });
-        if (error) {
-          toast.error(`${f.name}: ${error.message}`);
+        let init: Awaited<ReturnType<typeof createUpload>>;
+        try {
+          init = await createUpload({ data: await buildUploadForm(f, { filename: f.name }) });
+        } catch (e) {
+          toast.error(`${f.name}: ${e instanceof Error ? e.message : "falha no envio"}`);
           continue;
         }
         await registerAsset({

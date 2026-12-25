@@ -30,7 +30,8 @@ const assetMocks = vi.hoisted(() => ({
   resolveActiveWorkspace: vi.fn(),
   assertSalesArea: vi.fn(),
   assertSalesRecord: vi.fn(),
-  createSignedUploadUrl: vi.fn(),
+  upload: vi.fn(),
+  admit: vi.fn(),
   createSignedUrls: vi.fn(),
 }));
 
@@ -71,14 +72,14 @@ vi.mock("@/lib/active-workspace.server", () => ({
 
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
-    // Migração P2: a emissão do link pede admissão à barreira de escrita (aberta aqui).
-    rpc: async () => ({
-      data: { admitted: true, admission_id: "admissao-ficticia", version: 0 },
-      error: null,
-    }),
+    // Migração P2: o envio é feito pelo servidor, com admissão na barreira de escrita.
+    rpc: async (name: string) =>
+      name === "migration_p2_admit_server"
+        ? assetMocks.admit()
+        : { data: name === "migration_p2_complete" ? true : { recorded: true }, error: null },
     storage: {
       from: () => ({
-        createSignedUploadUrl: assetMocks.createSignedUploadUrl,
+        upload: assetMocks.upload,
         createSignedUrls: assetMocks.createSignedUrls,
       }),
     },
@@ -86,6 +87,14 @@ vi.mock("@/integrations/supabase/client.server", () => ({
 }));
 
 import { createProposalAssetUpload, signProposalAssetUrls } from "./proposal-assets.functions";
+
+import { buildUploadForm } from "@/lib/upload-form";
+
+/** Arquivo fictício no formato de envio ao servidor. */
+const imageForm = (mime = "image/png", size = 1200) =>
+  buildUploadForm(new File([new Uint8Array(size)], "capa.png", { type: mime }), {
+    filename: "capa.png",
+  });
 
 type FnCall = (args: {
   data?: unknown;
@@ -367,10 +376,14 @@ describe("proposal-assets segurança e 5 cenários de permissão", () => {
     vi.clearAllMocks();
     assetMocks.resolveActiveWorkspace.mockResolvedValue(WS_A);
     assetMocks.assertSalesArea.mockResolvedValue(undefined);
-    assetMocks.createSignedUploadUrl.mockResolvedValue({
-      data: { token: "tok-123" },
+    assetMocks.admit.mockResolvedValue({
+      data: { admitted: true, admission_id: "admissao-ficticia", version: 0 },
       error: null,
     });
+    assetMocks.upload.mockImplementation(async (path: string) => ({
+      data: { id: "objeto-ficticio", path },
+      error: null,
+    }));
     assetMocks.createSignedUrls.mockImplementation(async (paths: string[]) => ({
       data: paths.map((p) => ({ path: p, signedUrl: `https://signed.local/${p}` })),
       error: null,
@@ -384,25 +397,50 @@ describe("proposal-assets segurança e 5 cenários de permissão", () => {
     expect(isValidWorkspaceAssetPath(`${WS_A}/../${WS_B}/img.png`, WS_A)).toBe(false);
   });
 
-  it("1. permitido: gera upload assinado no prefixo do workspace ativo", async () => {
+  it("1. permitido: envia pelo servidor no prefixo do workspace ativo, sem link de escrita", async () => {
     const res = (await (createProposalAssetUpload as unknown as FnCall)({
-      data: { filename: "capa.png", mime: "image/png", size_bytes: 12000 },
+      data: await imageForm(),
       context: { supabase: {}, userId: "u-ok" },
-    })) as { bucket: string; path: string; token: string };
-    expect(res.bucket).toBe("proposal-assets");
-    expect(res.path.startsWith(`${WS_A}/`)).toBe(true);
-    expect(res.token).toBe("tok-123");
+    })) as Record<string, unknown>;
+    expect(res["bucket"]).toBe("proposal-assets");
+    expect(String(res["path"]).startsWith(`${WS_A}/`)).toBe(true);
+    expect(Object.keys(res).sort()).toEqual(["bucket", "filename", "path"]);
+    expect(assetMocks.upload).toHaveBeenCalledTimes(1);
+    expect(assetMocks.upload.mock.calls[0]![0]).toBe(res["path"]);
+    expect(assetMocks.upload.mock.calls[0]![2]).toEqual({
+      contentType: "image/png",
+      upsert: false,
+    });
+  });
+
+  it("recusa formato fora da lista, arquivo acima de 5 MB e barreira ativa sem tocar o storage", async () => {
+    const call = async (data: FormData) =>
+      (createProposalAssetUpload as unknown as FnCall)({
+        data,
+        context: { supabase: {}, userId: "u-ok" },
+      });
+    await expect(call(await imageForm("application/pdf"))).rejects.toThrow("Formato não suportado");
+    await expect(call(await imageForm("image/png", 5 * 1024 * 1024 + 1))).rejects.toThrow(
+      "acima de 5 MB",
+    );
+    assetMocks.admit.mockResolvedValue({
+      data: { admitted: false, reason: "barrier_active" },
+      error: null,
+    });
+    await expect(call(await imageForm())).rejects.toThrow("temporariamente suspenso");
+    expect(assetMocks.upload).not.toHaveBeenCalled();
   });
 
   it("2. sem chave de permissão: bloqueia upload sem chamar storage", async () => {
     assetMocks.assertSalesArea.mockRejectedValue(new Error("Sem permissão."));
     await expect(
       (createProposalAssetUpload as unknown as FnCall)({
-        data: { filename: "capa.png", mime: "image/png", size_bytes: 1000 },
+        data: await imageForm(),
         context: { supabase: {}, userId: "u-no-perm" },
       }),
     ).rejects.toThrow("Sem permissão.");
-    expect(assetMocks.createSignedUploadUrl).not.toHaveBeenCalled();
+    expect(assetMocks.admit).not.toHaveBeenCalled();
+    expect(assetMocks.upload).not.toHaveBeenCalled();
   });
 
   it("3. deny explícito: bloqueia assinatura de URLs", async () => {
@@ -431,10 +469,11 @@ describe("proposal-assets segurança e 5 cenários de permissão", () => {
     );
     await expect(
       (createProposalAssetUpload as unknown as FnCall)({
-        data: { filename: "capa.png", mime: "image/png", size_bytes: 1000 },
+        data: await imageForm(),
         context: { supabase: {}, userId: "u-inactive" },
       }),
     ).rejects.toThrow("Membro inativo ou sem workspace ativo.");
-    expect(assetMocks.createSignedUploadUrl).not.toHaveBeenCalled();
+    expect(assetMocks.admit).not.toHaveBeenCalled();
+    expect(assetMocks.upload).not.toHaveBeenCalled();
   });
 });

@@ -44143,6 +44143,17 @@ export type Database = {
         }
         Returns: Json
       }
+      migration_p2_admit_server: {
+        Args: {
+          p_bucket: string
+          p_object_hash: string
+          p_operation: string
+          p_request: string
+          p_ttl_seconds: number
+          p_writer: string
+        }
+        Returns: Json
+      }
       migration_p2_complete: {
         Args: { p_admission: string; p_state: string }
         Returns: boolean

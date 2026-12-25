@@ -4047,6 +4047,13 @@
       "when": 1798215423711,
       "tag": "0577_migration_p2_upload_terminal_proofs",
       "breakpoints": true
+    },
+    {
+      "idx": 578,
+      "version": "7",
+      "when": 1798219259220,
+      "tag": "0578_migration_p2_server_routed_uploads",
+      "breakpoints": true
     }
   ]
 }

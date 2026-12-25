@@ -4,6 +4,7 @@ import { resolveActiveWorkspace as getActiveWorkspaceId } from "@/lib/active-wor
 // Server fns para a biblioteca de mídia (uploads de imagens/arquivos).
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { readUploadForm, SERVER_UPLOAD_MAX_BYTES } from "@/lib/upload-form";
 
 const BUCKET = "media";
 const SIGNED_TTL = 60 * 60 * 24 * 365 * 5; // 5 years
@@ -44,56 +45,49 @@ const ALLOWED_MIMES = [
   "text/csv",
 ];
 
-export const createMediaUploadUrl = createServerFn({ method: "POST" })
+const MediaUploadMeta = z.object({
+  filename: z.string().min(1).max(200),
+  folder: z.enum(["branding"]).optional(),
+});
+
+/** Envia o arquivo ao armazenamento pelo servidor; o navegador não recebe link de escrita. */
+export const uploadMediaFile = createServerFn({ method: "POST" })
   .middleware([requireSharedPermission("system.media", "create")])
-  .inputValidator(
-    (d: { filename: string; mime?: string; size_bytes?: number; folder?: "branding" }) =>
-      z
-        .object({
-          filename: z.string().min(1).max(200),
-          mime: z.string().max(120).optional(),
-          size_bytes: z
-            .number()
-            .int()
-            .nonnegative()
-            .max(20 * 1024 * 1024)
-            .optional(),
-          folder: z.enum(["branding"]).optional(),
-        })
-        .parse(d),
-  )
+  .inputValidator((d: FormData) => readUploadForm(d, MediaUploadMeta, SERVER_UPLOAD_MAX_BYTES))
   .handler(async ({ data, context }) => {
     const { checkUploadWindow } = await import("@/lib/upload-window.server");
     checkUploadWindow();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const userId = context.userId;
-    if (data.mime && !ALLOWED_MIMES.includes(data.mime.toLowerCase())) {
-      throw new Error(`Tipo de arquivo não permitido: ${data.mime}`);
+    const mime = data.file.type.toLowerCase();
+    if (mime && !ALLOWED_MIMES.includes(mime)) {
+      throw new Error(`Tipo de arquivo não permitido: ${mime}`);
     }
     const workspaceId = await getActiveWorkspaceId(userId);
-    const safeName = slugifyFilename(data.filename);
+    const safeName = slugifyFilename(data.meta.filename);
     const path = await workRpc<string>(context.supabase, "shared_media_begin", {
       filename: safeName,
-      folder: data.folder ?? null,
+      folder: data.meta.folder ?? null,
     });
 
     checkUploadWindow();
-    const { admitSignedUpload } = await import("@/lib/migration/write-barrier.server");
-    const admission = await admitSignedUpload(supabaseAdmin, "media_signed_url", BUCKET, path);
-    const { data: signed, error } = await supabaseAdmin.storage
-      .from(BUCKET)
-      .createSignedUploadUrl(path);
-    checkUploadWindow();
-    if (error || !signed) {
-      await admission.fail(error);
-      throw new Error(error?.message || "Falha ao gerar URL de upload");
-    }
+    const { provenStorageUpload } = await import("@/lib/migration/write-barrier.server");
+    const stored = await provenStorageUpload(supabaseAdmin, {
+      writer: "media_signed_url",
+      bucket: BUCKET,
+      path,
+      requestId: data.uploadId,
+      bytes: await data.file.arrayBuffer(),
+      contentType: mime || "application/octet-stream",
+      expectedSha256: data.sha256,
+    });
     return {
       path,
-      token: signed.token,
       bucket: BUCKET,
       filename: safeName,
       workspace_id: workspaceId,
+      size_bytes: stored.size,
+      sha256: stored.sha256,
     };
   });
 
@@ -251,8 +245,14 @@ export const deleteMediaAsset = createServerFn({ method: "POST" })
     }
     if (!row.path.startsWith(`${workspaceId}/`) || row.path.split("/").includes(".."))
       throw new Error("Caminho inválido.");
-    const removal = await supabaseAdmin.storage.from(BUCKET).remove([row.path]);
-    if (removal.error) throw new Error(removal.error.message);
+    const { provenStorageRemove } = await import("@/lib/migration/write-barrier.server");
+    const removal = await provenStorageRemove(supabaseAdmin, {
+      writer: "media_signed_url",
+      bucket: BUCKET,
+      path: row.path,
+    });
+    if (removal === "uncertain")
+      throw new Error("Não foi possível confirmar a exclusão do arquivo. Tente novamente.");
     const { error } = await supabaseAdmin.from("media_assets").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };

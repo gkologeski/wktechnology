@@ -1,9 +1,9 @@
+import { buildUploadForm } from "@/lib/upload-form";
 import { useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { FileText, Image as ImageIcon, Link2, Pencil, Trash2, Video } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -113,12 +113,8 @@ export function SdrMaterialsPanel(p: Props) {
         if (f.size > MAX_BYTES) throw new Error("Arquivo acima de 16 MB.");
         const mime = f.type || "application/octet-stream";
         const up = await prepare({
-          data: { workspaceId: p.workspaceId, fileName: f.name, mime, size: f.size },
+          data: await buildUploadForm(f, { workspaceId: p.workspaceId, fileName: f.name }),
         });
-        const { error } = await supabase.storage
-          .from("sdr-materials")
-          .uploadToSignedUrl(up.path, up.token, f, { contentType: mime });
-        if (error) throw new Error("Falha no envio do arquivo: " + error.message);
         file = { storagePath: up.path, fileName: f.name, mime, size: f.size };
       }
       return save({

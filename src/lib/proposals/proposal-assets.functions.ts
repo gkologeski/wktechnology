@@ -2,6 +2,7 @@ import { assertSalesArea, assertSalesRecord } from "@/lib/access-control/sales-c
 import { requireSalesPermission } from "@/lib/access-control/sales-permission.middleware";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { readUploadForm } from "@/lib/upload-form";
 
 export const saveProposalVisualDesign = createServerFn({ method: "POST" })
   .middleware([requireSalesPermission("techsales.proposals", "update")])
@@ -38,21 +39,20 @@ export const saveProposalVisualDesign = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+const ProposalAssetMeta = z.object({ filename: z.string().trim().min(1).max(200) });
+const PROPOSAL_ASSET_MIMES = [
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/gif",
+  "image/svg+xml",
+];
+const PROPOSAL_ASSET_MAX_BYTES = 5 * 1024 * 1024;
+
+/** Envia a imagem pelo servidor; o navegador não recebe link de escrita. */
 export const createProposalAssetUpload = createServerFn({ method: "POST" })
   .middleware([requireSalesPermission("techsales.proposal_templates", ["create", "update"])])
-  .inputValidator((d) =>
-    z
-      .object({
-        filename: z.string().trim().min(1).max(200),
-        mime: z.enum(["image/png", "image/jpeg", "image/webp", "image/gif", "image/svg+xml"]),
-        size_bytes: z
-          .number()
-          .int()
-          .min(1)
-          .max(5 * 1024 * 1024),
-      })
-      .parse(d),
-  )
+  .inputValidator((d: FormData) => readUploadForm(d, ProposalAssetMeta, PROPOSAL_ASSET_MAX_BYTES))
   .handler(async ({ data, context }) => {
     const { checkUploadWindow } = await import("@/lib/upload-window.server");
     checkUploadWindow();
@@ -60,34 +60,31 @@ export const createProposalAssetUpload = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { PROPOSAL_ASSETS_BUCKET, slugifyProposalAssetName } =
       await import("./proposal-assets.server");
+    const mime = data.file.type.toLowerCase();
+    if (!PROPOSAL_ASSET_MIMES.includes(mime))
+      throw new Error("Formato não suportado. Use PNG, JPG, WebP, GIF ou SVG.");
     const workspaceId = await resolveActiveWorkspace(context.userId);
     try {
       await assertSalesArea(context.supabase, "techsales.proposal_templates", "update");
     } catch {
       await assertSalesArea(context.supabase, "techsales.proposal_templates", "create");
     }
-    const safeName = slugifyProposalAssetName(data.filename);
-    const path = `${workspaceId}/${crypto.randomUUID()}-${safeName}`;
+    const safeName = slugifyProposalAssetName(data.meta.filename);
+    const path = `${workspaceId}/${data.uploadId}-${safeName}`;
     checkUploadWindow();
-    const { admitSignedUpload } = await import("@/lib/migration/write-barrier.server");
-    const admission = await admitSignedUpload(
-      supabaseAdmin,
-      "proposals_signed_url",
-      PROPOSAL_ASSETS_BUCKET,
+    const { provenStorageUpload } = await import("@/lib/migration/write-barrier.server");
+    await provenStorageUpload(supabaseAdmin, {
+      writer: "proposals_signed_url",
+      bucket: PROPOSAL_ASSETS_BUCKET,
       path,
-    );
-    const { data: signed, error } = await supabaseAdmin.storage
-      .from(PROPOSAL_ASSETS_BUCKET)
-      .createSignedUploadUrl(path);
-    checkUploadWindow();
-    if (error || !signed) {
-      await admission.fail(error);
-      throw new Error(error?.message || "Falha ao preparar upload da imagem.");
-    }
+      requestId: data.uploadId,
+      bytes: await data.file.arrayBuffer(),
+      contentType: mime,
+      expectedSha256: data.sha256,
+    });
     return {
       bucket: PROPOSAL_ASSETS_BUCKET,
       path,
-      token: signed.token,
       filename: safeName,
     };
   });

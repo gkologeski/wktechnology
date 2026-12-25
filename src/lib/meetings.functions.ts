@@ -10,6 +10,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { readWorkspaceSettings, writeWorkspaceSettings } from "@/lib/workspace-settings.server";
 import { resolveActiveWorkspace } from "@/lib/active-workspace.server";
+import { readUploadForm, SERVER_UPLOAD_MAX_BYTES } from "@/lib/upload-form";
 
 async function getSupabaseAdmin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -286,7 +287,14 @@ export const deleteMeeting = createServerFn({ method: "POST" })
         m.recording_storage_path.includes("..")
       )
         throw new Error("Gravação fora da reunião autorizada.");
-      await supabaseAdmin.storage.from("meeting-recordings").remove([m.recording_storage_path]);
+      const { provenStorageRemove } = await import("@/lib/migration/write-barrier.server");
+      // Como antes, a reunião é excluída mesmo se o arquivo não puder ser removido
+      // (inclusive com a barreira ativa: o arquivo apenas permanece guardado).
+      await provenStorageRemove(supabaseAdmin, {
+        writer: "meetings_signed_url",
+        bucket: "meeting-recordings",
+        path: m.recording_storage_path,
+      }).catch(() => "uncertain" as const);
     }
     const { error } = await database
       .from("meetings")
@@ -298,17 +306,17 @@ export const deleteMeeting = createServerFn({ method: "POST" })
   });
 
 /* ============================================================
- * Issue signed upload URL for recording
+ * Upload the recording through the server (no write link for the browser)
  * ============================================================ */
-export const createRecordingUploadUrl = createServerFn({ method: "POST" })
+const RecordingUploadMeta = z.object({
+  meeting_id: z.string().uuid(),
+  filename: z.string().min(1).max(255),
+});
+
+export const uploadMeetingRecording = createServerFn({ method: "POST" })
   .middleware([requireSalesPermission("techsales.meetings", "update")])
-  .inputValidator((input) =>
-    z
-      .object({
-        meeting_id: z.string().uuid(),
-        filename: z.string().min(1).max(255),
-      })
-      .parse(input),
+  .inputValidator((input: FormData) =>
+    readUploadForm(input, RecordingUploadMeta, SERVER_UPLOAD_MAX_BYTES),
   )
   .handler(async ({ data, context }) => {
     const { checkUploadWindow } = await import("@/lib/upload-window.server");
@@ -316,37 +324,32 @@ export const createRecordingUploadUrl = createServerFn({ method: "POST" })
     // Preserve legacy DTO typing; this is the caller client, never the service client.
     const database = context.supabase as Awaited<ReturnType<typeof getSupabaseAdmin>>;
 
-    await assertSalesRecord(context.supabase, "meetings", data.meeting_id, "update");
+    await assertSalesRecord(context.supabase, "meetings", data.meta.meeting_id, "update");
 
     const supabaseAdmin = await getSupabaseAdmin();
     const workspaceId = await resolveActiveWorkspace(context.userId);
     const { data: m, error: mErr } = await database
       .from("meetings")
       .select("id, owner_id")
-      .eq("id", data.meeting_id)
+      .eq("id", data.meta.meeting_id)
       .eq("owner_id", workspaceId)
       .maybeSingle();
     if (mErr || !m) throw new Error("Reunião não encontrada");
 
-    const safe = data.filename.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-120);
-    const path = `${workspaceId}/${m.id}/${Date.now()}-${safe}`;
+    const safe = data.meta.filename.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-120);
+    const path = `${workspaceId}/${m.id}/${data.uploadId}-${safe}`;
     checkUploadWindow();
-    const { admitSignedUpload } = await import("@/lib/migration/write-barrier.server");
-    const admission = await admitSignedUpload(
-      supabaseAdmin,
-      "meetings_signed_url",
-      "meeting-recordings",
+    const { provenStorageUpload } = await import("@/lib/migration/write-barrier.server");
+    await provenStorageUpload(supabaseAdmin, {
+      writer: "meetings_signed_url",
+      bucket: "meeting-recordings",
       path,
-    );
-    const { data: signed, error } = await supabaseAdmin.storage
-      .from("meeting-recordings")
-      .createSignedUploadUrl(path);
-    checkUploadWindow();
-    if (error || !signed) {
-      await admission.fail(error);
-      throw new Error(error?.message ?? "Falha ao criar URL de upload");
-    }
-    return { uploadUrl: signed.signedUrl, token: signed.token, path };
+      requestId: data.uploadId,
+      bytes: await data.file.arrayBuffer(),
+      contentType: data.file.type || "application/octet-stream",
+      expectedSha256: data.sha256,
+    });
+    return { path };
   });
 
 /* ============================================================

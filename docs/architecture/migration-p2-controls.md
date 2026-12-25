@@ -1,7 +1,8 @@
 # Migração P2 — controles temporários (privados, desligados por padrão)
 
-Migrações: `drizzle/migrations/0576_migration_p2_private_controls.sql` e
-`drizzle/migrations/0577_migration_p2_upload_terminal_proofs.sql` (comprovantes terminais).
+Migrações: `drizzle/migrations/0576_migration_p2_private_controls.sql`,
+`drizzle/migrations/0577_migration_p2_upload_terminal_proofs.sql` (comprovantes terminais) e
+`drizzle/migrations/0578_migration_p2_server_routed_uploads.sql` (envio pelo servidor).
 Código: `src/lib/migration/write-barrier.server.ts`, `src/lib/migration/selective-transport.server.ts`.
 
 Nenhum controle tem rota, server function ou tela. Toda operação administrativa é uma
@@ -18,7 +19,8 @@ Estados: `open` (padrão) → `draining` (admissão negada) → `sealed` (drenag
 | Ligar (1–60 min, sem prorrogação)   | `SELECT migration_private.barrier_activate(<minutos>);`        |
 | Selar (prova de drenagem)           | `SELECT migration_private.barrier_seal();`                     |
 | Desligar (rollback)                 | `SELECT migration_private.barrier_deactivate();`               |
-| Marcar emissor publicado            | `SELECT migration_private.barrier_mark_covered('<escritor>');` |
+| Declarar fim dos links do emissor   | `SELECT migration_private.barrier_mark_covered('<escritor>');` |
+| Admissões abertas por tipo          | `SELECT migration_private.barrier_open_admissions();`          |
 | Anular admissão (exige comprovante) | `SELECT migration_private.barrier_void('<admissão>');`         |
 
 - Expiração pelo relógio do banco; ao expirar tudo volta a funcionar sozinho. Ligar de novo
@@ -35,7 +37,7 @@ Estados: `open` (padrão) → `draining` (admissão negada) → `sealed` (drenag
 
 | Escritor                                                    | Cobertura                                                              |
 | ----------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Links de envio de Mídia, Reuniões, Pessoas, Propostas e SDR | registro (admissão + comprovante terminal; ver abaixo)                 |
+| Envios de Mídia, Reuniões, Pessoas, Propostas e SDR         | registro (envio pelo servidor: admissão + comprovante; ver 0578)       |
 | Tarefas agendadas (`runCronWithLogging`)                    | registro (`cron_run_logs`)                                             |
 | Envio direto pelo navegador                                 | só bloqueio (política restritiva em `storage.objects`)                 |
 | Recebimento do WhatsApp                                     | só bloqueio do processamento; a entrada continua gravada e deduplicada |
@@ -64,17 +66,49 @@ de armazenamento ao pedido autenticado do servidor; por isso a função aceita a
 `failed` (recusa explícita HTTP 4xx, exceto 408, ao emitir o link: não existe link, logo
 nada pode ser enviado nem reutilizado).
 
-| Caminho                                               | Comprovante terminal hoje                                                                        |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Link não emitido por recusa explícita (5 emissores)   | sim — `failed`, gravado pelo servidor                                                            |
-| Link não emitido por queda de rede/tempo esgotado/5xx | não — admissão fica aberta                                                                       |
-| Link emitido e arquivo enviado pelo navegador         | **não existe**: o servidor não recebe recibo do envio nem há como invalidar o link antes das 2 h |
-| Envio direto pelo navegador                           | **não existe** (só bloqueio)                                                                     |
-| Envios privilegiados do servidor                      | possível (o servidor recebe a resposta), **não integrado**: escritor sem cobertura               |
+A tabela de caminhos vigente está na seção da 0578. Reversão da 0577 que preserva as
+evidências: `docs/architecture/migration-p2-0577-rollback.sql`.
 
-Consequência: com links emitidos em uso normal, `barrier_seal()` recusa. Isso é intencional
-(falha fechada) e só muda com um canal de recibo confiável, por exemplo o envio passar pelo
-servidor. Reversão que preserva as evidências: `docs/architecture/migration-p2-0577-rollback.sql`.
+### Envio pelo servidor (0578)
+
+Os cinco fluxos (Mídia, Reuniões, Pessoas, Propostas, SDR) não emitem mais link de envio.
+O navegador manda o arquivo para a função de servidor do próprio fluxo (as mesmas
+permissões de antes), com um identificador único do envio e o SHA-256 do conteúdo
+(`src/lib/upload-form.ts`). O servidor (`provenStorageUpload`):
+
+1. confere tipo, tamanho medido e integridade;
+2. grava a admissão no banco (`migration_p2_admit_server`, mesma trava do fechamento da
+   barreira; um identificador admite no máximo uma gravação, para sempre);
+3. envia o arquivo ao armazenamento com o cliente do servidor (`upsert: false`);
+4. grava o comprovante com a resposta definitiva do armazenamento e encerra a admissão.
+
+| Resposta do armazenamento ao pedido do servidor    | Desfecho                                                          |
+| -------------------------------------------------- | ----------------------------------------------------------------- |
+| Aceite com identificador do objeto e mesmo caminho | `completed` com comprovante                                       |
+| Recusa explícita (HTTP 4xx, exceto 408)            | `failed` com comprovante                                          |
+| Exclusão confirmada / nada excluído                | `deleted` / `failed` com comprovante                              |
+| Rede, tempo esgotado, 5xx, resposta incompleta     | **nenhum**: admissão aberta, o selo recusa (inclusive após reinício) |
+| Comprovante não gravado depois do aceite           | arquivo fica, admissão aberta, o selo recusa                      |
+
+- `completed`, `replaced` e `deleted` só valem para admissão com `transport = 'server'`,
+  operação correspondente e o mesmo `request_id`. Admissão de link (`signed_url`) continua
+  só com `failed`: link antigo nunca é presumido concluído.
+- Nenhuma admissão marca mais `covered_since` sozinha. O fim da emissão de links de cada
+  emissor é declarado pelo operador com `barrier_mark_covered('<escritor>')` **depois da
+  publicação**, e o selo ainda espera 2 h (validade dos links antigos) a partir daí.
+- Sem caminho de retorno: barreira ativa ou admissão não confirmada interrompem o envio; não
+  existe emissão de link como alternativa.
+- As exclusões de arquivo desses fluxos (mídia, gravação de reunião, material do SDR) usam o
+  mesmo registro (`provenStorageRemove`).
+
+Limites reais do servidor: o arquivo passa inteiro pela memória do servidor (128 MB por
+instância, compartilhada entre pedidos; pedido de até 100 MB). Por isso o teto é
+`SERVER_UPLOAD_MAX_BYTES` = 20 MB por arquivo (Propostas 5 MB, SDR 16 MB). Gravações de
+reunião acima de 20 MB não cabem neste caminho.
+
+Reversão que preserva as evidências: `docs/architecture/migration-p2-0578-rollback.sql`
+(banco) e reversão do commit de código. Reverter só o banco deixa os envios fechados
+(falha fechada), nunca reabre links.
 
 ## 2. Transporte seletivo
 

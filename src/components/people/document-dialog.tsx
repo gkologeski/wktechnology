@@ -1,4 +1,5 @@
 // Dialog para adicionar/editar documento de pessoa (TechPeople).
+import { buildUploadForm } from "@/lib/upload-form";
 import { useState, useEffect, useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -18,7 +19,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { supabase } from "@/integrations/supabase/client";
 import {
   upsertPersonDocument,
   createDocumentUpload,
@@ -132,13 +132,13 @@ function PersonDocumentDialogContent({
     }
     setUploading(true);
     try {
-      const { path, token } = await uploadFn({
-        data: { person_id: personId, document_id: document?.id ?? null, file_name: file.name },
+      const { path } = await uploadFn({
+        data: await buildUploadForm(file, {
+          person_id: personId,
+          document_id: document?.id ?? null,
+          file_name: file.name,
+        }),
       });
-      const { error } = await supabase.storage
-        .from("people-documents")
-        .uploadToSignedUrl(path, token, file);
-      if (error) throw error;
       setFilePath(path);
       setFileName(file.name);
     } catch (err) {

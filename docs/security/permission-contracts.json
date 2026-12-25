@@ -4150,7 +4150,7 @@
         "techsales.inbox.whatsapp.view.team",
         "techsales.inbox.whatsapp.view.workspace"
       ],
-      "rationale": "Existing SDR version/config/test endpoints retain sales middleware, record checks and assertSdr workspace enforcement. Optional sandbox channel preview additionally requires current channel view and account/binding user RLS; only account UUID is accepted, never client identity text. Disabled accounts may be simulated without activating them. Sandbox continues memory tools and fake calendar with no external delivery or CRM writes. The /agents/sdr page groups the same sections into Operação, Estúdio and Resultados through a validated section search param and disables Novo agente unless usePermissions grants an SDR create key; playbook server functions keep requireSalesPermission plus requireSdr, so the UI gate is advisory and adds no new action or data access. The Estúdio shares one agent selection (validated UUID search param, resolved only among agents returned by listPlaybooks under RLS) across Persona, Playbook, configuration and skills, and shows the existing sandbox test chat beside each Estúdio section; this adds no data access. Principal/rename/delete actions moved unchanged into SdrAgentActions. New duplicateSdrAgent requires requireSalesPermission create, assertSalesRecord view on the source, requireSdr create in the caller's workspace and blocks read-only View-as; it reads the source playbook and draft/published version with the user client and inserts the copy and a single draft version through user RLS (sales_create + view_as_ro_ins + sales_agent_version_guard), never service role. The copy is disabled, has no published version, is not made principal and copies no service_channel_bindings, so it cannot answer customers until reviewed, published and enabled through existing gated flows. The Estúdio shares one agent selection (validated UUID search param, resolved only among agents returned by listPlaybooks under RLS) across Persona, Playbook, configuration and skills, and shows the existing sandbox test chat beside each Estúdio section; this adds no data access. Principal/rename/delete actions moved unchanged into SdrAgentActions. New duplicateSdrAgent requires requireSalesPermission create, assertSalesRecord view on the source, requireSdr create in the caller's workspace and blocks read-only View-as; it reads the source playbook and draft/published version with the user client and inserts the copy and a single draft version through user RLS (sales_create + view_as_ro_ins + sales_agent_version_guard), never service role. The copy is disabled, has no published version, is not made principal and copies no service_channel_bindings, so it cannot answer customers until reviewed, published and enabled through existing gated flows. SdrAgentActions and SdrAgentPicker render the usePermissions-gated agent actions; the skills form now disables saving without an SDR update key (saveSdrToolConfig still revalidates on the server); the pure copy rules live in sdr-agent-duplicate-rules. Operação: SdrOperationSummary and SdrEnrollmentsPanel only read through the existing getSdrOverview and listEnrollments server functions. listEnrollments keeps requireSalesPermission(techsales.marketing.sdr_agent, view) plus requireSdr view and the explicit workspace filter; it now also returns head-only status counts and the contact/lead names, company and agent name read with the user client (RLS, workspace filter), so a person the user cannot see shows only the phone already present in the enrollment row. No new action, write or permission key; the status filter is a validated search param. The Abrir conversa shortcut renders only when usePermissions grants a techsales.inbox.whatsapp view key; the Inbox itself still enforces access server-side and in RLS. Resultados: new getSdrResults requires requireSalesPermission(techsales.marketing.sdr_agent, view) plus requireSdr view and filters every query by the caller's workspace with the user client (RLS on sdr_enrollments, sdr_actions, sdr_meetings sales_view, prospecting_qualifications, contacts, leads, profiles); totals are head-only counts in the database, never derived from a truncated page. SdrResultsPanel is read-only except the pre-existing Reenviar ao Google action (retrySdrMeetingSync keeps requireSalesPermission manage plus assertAnyPermission update/manage), shown only when usePermissions grants an SDR update/manage workspace key. The previous ResultsPanel inside sdr-console was replaced by this panel. Playbook merged into Configuração do agente: the separate Playbook tab is gone (legacy ?section=playbook resolves to sdr-agent-config) and Novo agente opens SdrNewAgentButton, gated by usePermissions create keys and calling the unchanged upsertPlaybook (requireSalesPermission create/update plus requireSdr create, user RLS). saveSdrAgentConfig additionally accepts enabled and opt_out_phrases for the same agent row under its existing requireSalesPermission update, assertSalesRecord update, assertSdr manage, read-only View-as block and explicit workspace filter; getSdrAgentConfig also returns opt_out_phrases from the row it already reads. No new permission key, action, table or grant. Review 02/11/2026 (autonomous audit, no manual supervision): getSdrOverview keeps requireSalesPermission view + requireSdr and adds a read of the caller's workspace sdr_turn_jobs audit rows through the user client (RLS); resumeSdrJob keeps manage + assertSdr supervise and now marks reconciled-not-sent jobs discarded instead of drafted; getProspectingOverview keeps its can.sdr gate and counts audit handoffs in the caller workspace with the user client. The Supervision UI no longer approves drafts; remaining actions (reconcile, requeue, takeover, discard) keep their existing server checks. No new permission keys or grants.",
+      "rationale": "Existing SDR version/config/test endpoints retain sales middleware, record checks and assertSdr workspace enforcement. Optional sandbox channel preview additionally requires current channel view and account/binding user RLS; only account UUID is accepted, never client identity text. Disabled accounts may be simulated without activating them. Sandbox continues memory tools and fake calendar with no external delivery or CRM writes. The /agents/sdr page groups the same sections into Operação, Estúdio and Resultados through a validated section search param and disables Novo agente unless usePermissions grants an SDR create key; playbook server functions keep requireSalesPermission plus requireSdr, so the UI gate is advisory and adds no new action or data access. The Estúdio shares one agent selection (validated UUID search param, resolved only among agents returned by listPlaybooks under RLS) across Persona, Playbook, configuration and skills, and shows the existing sandbox test chat beside each Estúdio section; this adds no data access. Principal/rename/delete actions moved unchanged into SdrAgentActions. New duplicateSdrAgent requires requireSalesPermission create, assertSalesRecord view on the source, requireSdr create in the caller's workspace and blocks read-only View-as; it reads the source playbook and draft/published version with the user client and inserts the copy and a single draft version through user RLS (sales_create + view_as_ro_ins + sales_agent_version_guard), never service role. The copy is disabled, has no published version, is not made principal and copies no service_channel_bindings, so it cannot answer customers until reviewed, published and enabled through existing gated flows. The Estúdio shares one agent selection (validated UUID search param, resolved only among agents returned by listPlaybooks under RLS) across Persona, Playbook, configuration and skills, and shows the existing sandbox test chat beside each Estúdio section; this adds no data access. Principal/rename/delete actions moved unchanged into SdrAgentActions. New duplicateSdrAgent requires requireSalesPermission create, assertSalesRecord view on the source, requireSdr create in the caller's workspace and blocks read-only View-as; it reads the source playbook and draft/published version with the user client and inserts the copy and a single draft version through user RLS (sales_create + view_as_ro_ins + sales_agent_version_guard), never service role. The copy is disabled, has no published version, is not made principal and copies no service_channel_bindings, so it cannot answer customers until reviewed, published and enabled through existing gated flows. SdrAgentActions and SdrAgentPicker render the usePermissions-gated agent actions; the skills form now disables saving without an SDR update key (saveSdrToolConfig still revalidates on the server); the pure copy rules live in sdr-agent-duplicate-rules. Operação: SdrOperationSummary and SdrEnrollmentsPanel only read through the existing getSdrOverview and listEnrollments server functions. listEnrollments keeps requireSalesPermission(techsales.marketing.sdr_agent, view) plus requireSdr view and the explicit workspace filter; it now also returns head-only status counts and the contact/lead names, company and agent name read with the user client (RLS, workspace filter), so a person the user cannot see shows only the phone already present in the enrollment row. No new action, write or permission key; the status filter is a validated search param. The Abrir conversa shortcut renders only when usePermissions grants a techsales.inbox.whatsapp view key; the Inbox itself still enforces access server-side and in RLS. Resultados: new getSdrResults requires requireSalesPermission(techsales.marketing.sdr_agent, view) plus requireSdr view and filters every query by the caller's workspace with the user client (RLS on sdr_enrollments, sdr_actions, sdr_meetings sales_view, prospecting_qualifications, contacts, leads, profiles); totals are head-only counts in the database, never derived from a truncated page. SdrResultsPanel is read-only except the pre-existing Reenviar ao Google action (retrySdrMeetingSync keeps requireSalesPermission manage plus assertAnyPermission update/manage), shown only when usePermissions grants an SDR update/manage workspace key. The previous ResultsPanel inside sdr-console was replaced by this panel. Playbook merged into Configuração do agente: the separate Playbook tab is gone (legacy ?section=playbook resolves to sdr-agent-config) and Novo agente opens SdrNewAgentButton, gated by usePermissions create keys and calling the unchanged upsertPlaybook (requireSalesPermission create/update plus requireSdr create, user RLS). saveSdrAgentConfig additionally accepts enabled and opt_out_phrases for the same agent row under its existing requireSalesPermission update, assertSalesRecord update, assertSdr manage, read-only View-as block and explicit workspace filter; getSdrAgentConfig also returns opt_out_phrases from the row it already reads. No new permission key, action, table or grant. Review 02/11/2026 (autonomous audit, no manual supervision): getSdrOverview keeps requireSalesPermission view + requireSdr and adds a read of the caller's workspace sdr_turn_jobs audit rows through the user client (RLS); resumeSdrJob keeps manage + assertSdr supervise and now marks reconciled-not-sent jobs discarded instead of drafted; getProspectingOverview keeps its can.sdr gate and counts audit handoffs in the caller workspace with the user client. The Supervision UI no longer approves drafts; remaining actions (reconcile, requeue, takeover, discard) keep their existing server checks. No new permission keys or grants. | ENVIO-SERVIDOR (25/12/2026): the upload no longer issues a signed upload link; the same permission-gated server function receives the file, re-validates type and measured size, and writes it with the server client after a durable P2 barrier admission. No new key, grant or endpoint; reads, downloads and path rules unchanged. createSdrMaterialUpload keeps requireSalesPermission create plus assertAdmin on the informed workspace; deleteSdrMaterial removes the file through the same ledger.",
       "controls": [
         {
           "file": "src/lib/access-control/sales-permission.middleware.ts",
@@ -4226,7 +4226,7 @@
         "src/lib/sdr-agent.functions.ts": "5b72111380ad8cf6e83b58d9d8a70cf0950ffca91e80fb60fbe70e3645f468ee",
         "src/components/prospecting/sdr-operation-panels.tsx": "880e0f7df9cf909598cfd72235fadc57c9cbc7b550351eebcae9276d53c627a4",
         "src/components/prospecting/sdr-results-panel.tsx": "3c876914d9e89abcb5aa9d7ee43b3ba385c5603d7e506035f60655ed4346059f",
-        "src/lib/prospecting/sdr.functions.ts": "d17509542c936197a06925e3eb1bcd182063a637d80a9007cc76b75de87ec273"
+        "src/lib/prospecting/sdr.functions.ts": "78defa289c80c01fd0e850ba1c489def0fa8106839c16d0c09f72b835b753b9f"
       }
     },
     {
@@ -12272,7 +12272,7 @@
         "system.calendars.view.workspace",
         "system.calendars.manage.workspace"
       ],
-      "rationale": "Plano DESLIGA-AGENDA (07/11/2026): listCalendarAccounts and pushActivityToCalendar keep requireSalesPermission system.calendars + assertSalesRecord; push now also refuses another member's calendar unless isWorkspaceAdmin, and refuses disconnected accounts. Google refresh failures for deleted/revoked accounts turn sync_enabled off. Meeting dialog only offers own (or admin: workspace) usable accounts. No new endpoint, grant or key. CONTA-PROPRIA: account actions also require owner or active workspace admin via assertChannelAccountOwnerOrAdmin (restrictive RLS in 0563).",
+      "rationale": "Plano DESLIGA-AGENDA (07/11/2026): listCalendarAccounts and pushActivityToCalendar keep requireSalesPermission system.calendars + assertSalesRecord; push now also refuses another member's calendar unless isWorkspaceAdmin, and refuses disconnected accounts. Google refresh failures for deleted/revoked accounts turn sync_enabled off. Meeting dialog only offers own (or admin: workspace) usable accounts. No new endpoint, grant or key. CONTA-PROPRIA: account actions also require owner or active workspace admin via assertChannelAccountOwnerOrAdmin (restrictive RLS in 0563). | ENVIO-SERVIDOR (25/12/2026): the upload no longer issues a signed upload link; the same permission-gated server function receives the file, re-validates type and measured size, and writes it with the server client after a durable P2 barrier admission. No new key, grant or endpoint; reads, downloads and path rules unchanged. uploadMeetingRecording keeps requireSalesPermission techsales.meetings update, assertSalesRecord and the active-workspace meeting read.",
       "controls": [
         {
           "file": "src/lib/access-control/sales-permission.middleware.ts",
@@ -12321,7 +12321,7 @@
       },
       "files": {
         "src/lib/calendar.functions.ts": "0debeb4566f933715584aff8ec5248acc94705816caa491f8a792ed76bfa7a81",
-        "src/lib/meetings.functions.ts": "3eff4ab93295d167be2252e7c92334430896e8ed0f1963167a4a78b40e729f06",
+        "src/lib/meetings.functions.ts": "285cc1ab1da39b0b31f3d2ef39fa7a34f56cb591eaebe111d683c68bad66b87d",
         "src/components/meetings/meeting-dialog.tsx": "5975886c2de72e469aad6088fdbb7da988255d6e84adbf9138a91a6889d35f15"
       }
     },
@@ -12971,7 +12971,7 @@
       "kind": "presentation",
       "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; 0527 adds type declarations for private service_role-only Clockify backup/force/undo objects; 0528 adds type declarations for private service_role-only Jibble backup/force-return/undo objects; 0529 adds type declarations for reconciliation suggestion alias RPCs (project_link_suggestion_aliases and p_allow_alias on project_link_suggestions_decide); 0531–0534 add type declarations for private service_role-only workspace_member_merge_backup/apply/undo objects and helper workspace_member_merge_row_only; declarations do not grant EXECUTE or bypass RLS. Includes generated project_reference_events row types and the two scoped TechProjects reference RPC signatures from 0536. Regeneration after 0538 adds only project_task_comments declarations and its scoped comment-removal RPC signature; declarations do not grant EXECUTE or bypass RLS. This remains a type-only schema declaration, with no execution, authority or data access. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access. | Regeneration after 0553–0556 (release marker 0558) adds only declarations for project_reference_notes and the project_hours_grid_read, project_finance_*, project_party_links_compatible and project_update_parties signatures; declarations do not grant EXECUTE or bypass RLS. | Regeneration after 0572/0573 adds only purchasing_user_id and the existing handoff function declarations; no runtime grant or access change is conferred by these types.",
       "files": {
-        "src/integrations/supabase/types.ts": "f1e9636a7fab9a140d24b584384d8dad580d1862e2a33e3e20c2f64446c2fd7d"
+        "src/integrations/supabase/types.ts": "70bd8a030d04b6db8458aaa416351ffd631cf1fe128ffe2979610aaa42cd3ac7"
       }
     },
     {
@@ -25097,7 +25097,7 @@
         "team",
         "workspace"
       ],
-      "rationale": "P10 adds six explicit TechHire/TechPeople occurrences to the existing Workflows queue and protected delivery ledger. ATS receipt uses the actual application date so historical imports do not become new applications. Interviews require a future scheduled occurrence and signed offers require the canonical signing proof, without implying hiring. Employment start means a governed admission or authorized direct start. Documents use their own read permission and a bounded civil-date window. Pending approval covers only professional preparation and the named current released approver, reusing the canonical in-app notice. New offers/documents/preparation sources are read-only Workflow entities. Named snapshots contain only source identifiers, states and dates; protected HR fields are removed prospectively while public legacy aliases remain compatible. No automatic rules/channels, role grants, hiring, approval, second task or real provider message.",
+      "rationale": "P10 adds six explicit TechHire/TechPeople occurrences to the existing Workflows queue and protected delivery ledger. ATS receipt uses the actual application date so historical imports do not become new applications. Interviews require a future scheduled occurrence and signed offers require the canonical signing proof, without implying hiring. Employment start means a governed admission or authorized direct start. Documents use their own read permission and a bounded civil-date window. Pending approval covers only professional preparation and the named current released approver, reusing the canonical in-app notice. New offers/documents/preparation sources are read-only Workflow entities. Named snapshots contain only source identifiers, states and dates; protected HR fields are removed prospectively while public legacy aliases remain compatible. No automatic rules/channels, role grants, hiring, approval, second task or real provider message. | ENVIO-SERVIDOR (25/12/2026): the document dialog sends the file to the gated server function (createDocumentUpload) instead of a signed upload link; no new action or data access.",
       "exception": {
         "mechanism": "Private trigger emitters mint immutable occurrence proofs. Existing service-only tick/check/delivery APIs validate the original workflow, version, actor and source. Source visibility and worker cross-module references execute EXISTS under the non-BYPASSRLS subject role and canonical current RLS; service possession is not permission. Interactive readers use authenticated identity, active workspace and canonical HR record gates. Snapshot minimization and source-link formatting are data/presentation fences, never authorization.",
         "boundary": "Only the six P10 keys and exact source entities extend the twelve P8/P9 events. ats_offers, people_documents and hiring_preparation_requests are read-only; no generic source mutation or hydration of private conditions/files. Approval notices target only the current professional-preparation approver and cannot be sent to collective Slack. No retroactive attribution of legacy notices or production operation.",
@@ -25341,7 +25341,7 @@
       "files": {
         "drizzle/migrations/0399_notification_hire_people.sql": "2dc76d2336b588613140fdd86b37c8de9bb7efc72d396ec120c6c9112bad65d6",
         "src/components/ats/jobs/job-interviews-panel.tsx": "67d92c6d9ef56ba4327e8b8dd5bf12664690736a405f3083fd9b1afaa3b3ad12",
-        "src/components/people/document-dialog.tsx": "feeec106f4f89c5ba2d466bd18b6b505007869b7cdd70b2ab9fd21d5a23ccdf4",
+        "src/components/people/document-dialog.tsx": "83240168b4b6c92bd73c959753e10a019e8022e22ae7870ccf1f5dafa7ca1f79",
         "src/lib/notifications/hr-targets.functions.ts": "1a0f6c49c654ae31caf67b436cdab3e44b0fd418a20c2cc9ca3d398cc3d41bcc",
         "src/routes/_authenticated/(ats)/offers.tsx": "528717f7997b09dc1f8802686e52ed8f2648b5e640576b09c0a87e3de39cacf9"
       }
@@ -29531,12 +29531,12 @@
     {
       "id": "proposal-visual-templates-editor",
       "kind": "business",
-      "rationale": "Visual multi-page proposal templates (layout_kind='visual', design_json) and private proposal-assets image uploads. Reuses existing TechSales proposal_templates and proposals permissions with requireSalesPermission, assertSalesArea, assertSalesRecord, active workspace resolution and caller RLS. Editor components receive editable from permission-gated routes and invoke only gated server functions. Private storage bucket proposal-assets restricts read/write/delete to active workspace members with techsales.proposal_templates/proposals access via public.proposal_asset_storage_allowed and denies anon, cross-workspace paths, traversal and read-only View As writes. Server signed URLs only sign paths prefixed by the caller active workspace. Five executable unit tests cover allowed, missing permission, explicit deny, foreign workspace and inactive membership. | Package9: brand/preview caches are scoped by authenticated user and workspace; pending/error identity never enables queries or reuses a previous actor's assets/preview context. Existing read/create/update permission and user/RLS checks remain unchanged.",
+      "rationale": "Visual multi-page proposal templates (layout_kind='visual', design_json) and private proposal-assets image uploads. Reuses existing TechSales proposal_templates and proposals permissions with requireSalesPermission, assertSalesArea, assertSalesRecord, active workspace resolution and caller RLS. Editor components receive editable from permission-gated routes and invoke only gated server functions. Private storage bucket proposal-assets restricts read/write/delete to active workspace members with techsales.proposal_templates/proposals access via public.proposal_asset_storage_allowed and denies anon, cross-workspace paths, traversal and read-only View As writes. Server signed URLs only sign paths prefixed by the caller active workspace. Five executable unit tests cover allowed, missing permission, explicit deny, foreign workspace and inactive membership. | Package9: brand/preview caches are scoped by authenticated user and workspace; pending/error identity never enables queries or reuses a previous actor's assets/preview context. Existing read/create/update permission and user/RLS checks remain unchanged. | ENVIO-SERVIDOR (25/12/2026): the upload no longer issues a signed upload link; the same permission-gated server function receives the file, re-validates type and measured size, and writes it with the server client after a durable P2 barrier admission. No new key, grant or endpoint; reads, downloads and path rules unchanged.",
       "files": {
         "drizzle/migrations/0472_proposal_visual_templates_schema.sql": "685dfe312963a52bfbef153a20b85167d82026671ccc819818c1d52dd8470049",
         "drizzle/migrations/0473_proposal_assets_storage_policies.sql": "b8fcbc0ff60d53a8cc088b7bb31c41681dcd01d83afadb4adf87c233d865da8b",
         "drizzle/migrations/0474_grant_proposals_design_json_columns.sql": "b58bdeacd874f23ac6b7aaee7e03105536753900e8d2927864bad1e903899f92",
-        "src/lib/proposals/proposal-assets.functions.ts": "255fc5430233c7393943743257b4b5ec648a9bb6ca304c07f6f695253a1356f5",
+        "src/lib/proposals/proposal-assets.functions.ts": "95f3d94dee85ec6baa6d71b826fbc3858a84780e4a6ea3e07fc595d9d830ae0a",
         "src/lib/proposals/proposal-assets.server.ts": "0d15847b33f2a834cc04babeaa0214a501a42208746613e5e557537d84030e6f",
         "src/components/proposals/visual-editor/visual-canvas.tsx": "742779d84d00e403ab821b640fd94411fa522e8909077c82351a446a908ecd38",
         "src/components/proposals/visual-editor/visual-element-view.tsx": "9b0fdb9266ad4f2073ecb4410f858b766fbe8228e359d2eb7076f2f9728d6a67",
@@ -29544,7 +29544,7 @@
         "src/components/proposals/visual-editor/visual-left-sidebar.tsx": "288a3a70a41926722b8795932ac84d22d5844f7d9b6b5a49f34e79797520ebad",
         "src/components/proposals/visual-editor/visual-page-strip.tsx": "e415ca149a54ea8d02a7bae911b342bdbf0eaefecf55f8138731288a2d4ea193",
         "src/components/proposals/visual-editor/visual-preview-modal.tsx": "f952f4f7421b0470d26a09f1736bfbd1507795c08f2726ea385fada8f6543009",
-        "src/components/proposals/visual-editor/visual-proposal-editor.tsx": "5af07cf6a4d991b6d962f1921fe5636e70c2ea1fc3e4bbda52f29943eaec542a",
+        "src/components/proposals/visual-editor/visual-proposal-editor.tsx": "89a68ffd130510344ee7eca2db0713271172b72b71fe27c5f1f5043bcbd965e4",
         "src/components/proposals/proposal-review-preview.tsx": "e4f823ed2ac1687ffe75ee89ea153e510cac98e523f6aa19690707069327bb60"
       },
       "resources": [
@@ -29636,7 +29636,7 @@
       "tests": {
         "allowed": {
           "file": "src/lib/proposals/visual-design.test.ts",
-          "name": "1. permitido: gera upload assinado no prefixo do workspace ativo"
+          "name": "1. permitido: envia pelo servidor no prefixo do workspace ativo, sem link de escrita"
         },
         "missing_permission": {
           "file": "src/lib/proposals/visual-design.test.ts",
@@ -39748,6 +39748,507 @@
           "file": "src/lib/contracts/purchase-source-read-postgres.test.ts",
           "name": "purchase source SQL rejects inactive membership"
         }
+      }
+    },
+    {
+      "id": "shared-media-library-server-upload",
+      "kind": "business",
+      "resources": [
+        "system.media"
+      ],
+      "actions": [
+        "view",
+        "create",
+        "delete"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "system.media.view.own",
+        "system.media.view.team",
+        "system.media.view.workspace",
+        "system.media.create.own",
+        "system.media.create.team",
+        "system.media.create.workspace",
+        "system.media.delete.own",
+        "system.media.delete.team",
+        "system.media.delete.workspace"
+      ],
+      "rationale": "Media library server functions. Every function runs behind requireSharedPermission(system.media, action), which resolves the active workspace and effective permission (deny wins, active membership) in the database. uploadMediaFile replaces the former signed upload link: the path is reserved for the caller by shared_media_begin under the caller JWT (workRpc), then the server writes the bytes with the service client after a durable P2 barrier admission and records the storage service answer; registerMediaAsset still requires the reservation receipt. deleteMediaAsset authorizes the row (shared_media_authorize), checks workspace and path prefix, and removes the file through the same ledger. No write link, token or storage credential reaches the browser; no new key or grant.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/shared-permission.middleware.ts",
+          "symbol": "requireSharedPermission"
+        },
+        {
+          "file": "src/lib/access-control/work-core.server.ts",
+          "symbol": "workRpc"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0227_order5_shared_prepare.sql",
+          "symbol": "shared_media_begin"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/access-control/shared-boundary-ci.test.ts",
+          "name": "shared boundary allows an authorized active workspace"
+        },
+        "missing_permission": {
+          "file": "src/lib/access-control/shared-boundary-ci.test.ts",
+          "name": "shared boundary rejects missing permission before the handler"
+        },
+        "explicit_deny": {
+          "file": "src/lib/access-control/shared-boundary-ci.test.ts",
+          "name": "shared boundary rejects explicit deny before the handler"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/access-control/shared-boundary-ci.test.ts",
+          "name": "shared boundary rejects foreign workspace before the handler"
+        },
+        "inactive_member": {
+          "file": "src/lib/access-control/shared-boundary-ci.test.ts",
+          "name": "shared boundary rejects inactive membership before the handler"
+        }
+      },
+      "files": {
+        "src/lib/media.functions.ts": "31bdb7456cb9db4bb7db40b38b472c18594823ab56de48f93e380a71672ab17b"
+      }
+    },
+    {
+      "id": "people-documents-server-upload",
+      "kind": "business",
+      "resources": [
+        "techpeople.documents"
+      ],
+      "actions": [
+        "view",
+        "create",
+        "update",
+        "delete"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techpeople.documents.view.own",
+        "techpeople.documents.view.team",
+        "techpeople.documents.view.workspace",
+        "techpeople.documents.create.own",
+        "techpeople.documents.create.workspace",
+        "techpeople.documents.update.own",
+        "techpeople.documents.update.team",
+        "techpeople.documents.update.workspace",
+        "techpeople.documents.delete.own",
+        "techpeople.documents.delete.team",
+        "techpeople.documents.delete.workspace"
+      ],
+      "rationale": "People document server functions: authenticated middleware plus the record gate assertHrRecordAccess / assertHrChildMutation (hr_record_access in the database: active workspace, active membership, scope and deny) before any read or write, all through the caller client and RLS. createDocumentUpload replaces the former signed upload link: create on the person (or update on the existing document, which must belong to that person), person read under RLS, then the server writes the bytes under owner/person with the service client after a durable P2 barrier admission and records the storage answer. Downloads keep the short read link issued only after the document row check. No write link reaches the browser; no new key or grant. The three list reads (person documents, person timeline, expiring documents) keep reading through the caller client, where RLS decides the rows, and now also require requireWorkspaceContext (active member with a selected workspace) before the read.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/hr-records.server.ts",
+          "symbol": "assertHrRecordAccess"
+        },
+        {
+          "file": "src/lib/access-control/hr-records.server.ts",
+          "symbol": "assertHrChildMutation"
+        },
+        {
+          "file": "src/integrations/supabase/auth-middleware.ts",
+          "symbol": "requireSupabaseAuth"
+        },
+        {
+          "file": "src/lib/access-control/active-workspace.middleware.ts",
+          "symbol": "requireWorkspaceContext"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0204_ats_configuration_actions.sql",
+          "symbol": "hr_record_access"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/people/document-upload.test.ts",
+          "name": "document upload allowed: the server stores it under the person and returns no write link"
+        },
+        "missing_permission": {
+          "file": "src/lib/people/document-upload.test.ts",
+          "name": "document upload without the permission is refused before any admission or storage write"
+        },
+        "explicit_deny": {
+          "file": "src/lib/people/document-upload.test.ts",
+          "name": "document upload under an explicit deny is refused before any admission or storage write"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/people/document-upload.test.ts",
+          "name": "document upload for a person of another workspace is refused before any storage write"
+        },
+        "inactive_member": {
+          "file": "src/lib/people/document-upload.test.ts",
+          "name": "document upload by an inactive member is refused before any admission or storage write"
+        }
+      },
+      "files": {
+        "src/lib/people/documents.functions.ts": "531865c476cc461f3ff4263d7407d7de50bd426e83c55d9b4ed11f620721ad02"
+      }
+    },
+    {
+      "id": "twilio-voice-token-and-call-activity",
+      "kind": "business",
+      "resources": [
+        "techsales.prospecting_voice",
+        "techsales.activities"
+      ],
+      "actions": [
+        "create"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [
+        "techsales.prospecting_voice.create.own",
+        "techsales.prospecting_voice.create.team",
+        "techsales.prospecting_voice.create.workspace",
+        "techsales.activities.create.own",
+        "techsales.activities.create.team",
+        "techsales.activities.create.workspace"
+      ],
+      "rationale": "Browser voice token and call activity log. getVoiceAccessToken requires requireSalesPermission(techsales.prospecting_voice, create) and only issues a token after the configured TwiML application is confirmed on the configured account (read-only GET, no redirects); logCallActivity requires requireSalesPermission(techsales.activities, create) and writes through the caller client and RLS. No new key, grant or endpoint; secrets stay in server environment and are never returned.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/sales-permission.middleware.ts",
+          "symbol": "requireSalesPermission"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0222_order4_sales_prepare.sql",
+          "symbol": "sales_area_authorize"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/access-control/sales-area-ci.test.ts",
+          "name": "sales area permits the authorized action before work"
+        },
+        "missing_permission": {
+          "file": "src/lib/access-control/sales-area-ci.test.ts",
+          "name": "sales area refuses missing permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/access-control/sales-area-ci.test.ts",
+          "name": "sales area refuses an effective deny"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/access-control/sales-area-ci.test.ts",
+          "name": "sales area refuses a foreign selected workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/access-control/sales-area-ci.test.ts",
+          "name": "sales area refuses an inactive execution actor"
+        }
+      },
+      "files": {
+        "src/lib/twilio-voice.functions.ts": "a832ac556df75da644a191ebe549dfad7d7b40f9233406ebe05830321f7f29b2"
+      }
+    },
+    {
+      "id": "twilio-voice-credential-probe",
+      "kind": "internal",
+      "resources": [
+        "system.channels"
+      ],
+      "actions": [
+        "view"
+      ],
+      "scopes": [
+        "service"
+      ],
+      "permission_keys": [],
+      "rationale": "Server-only read-only probe of the configured Twilio Voice credentials, used by the permission-gated voice token function and by the credential-protected channel health tick. It reads no tenant data and takes no caller input: account, key and application identifiers come from server environment, are format-checked, and the single GET goes to the fixed Twilio host without following redirects. The result is a ready/not-ready flag and a generic reason; the last result is stored in channel_health_checks by the service client.",
+      "exception": {
+        "mechanism": "Server-only helper with no route of its own; callers are a sales-permission-gated server function and the scheduled health tick that validates its own credential. twilioEnvReady refuses to call out unless the complete configuration exists.",
+        "boundary": "One GET to api.twilio.com for the configured application; no body, no redirect, 5 s timeout; response body never returned or logged; writes only the single call row of channel_health_checks.",
+        "revocation": "Removing or rotating the Twilio API key in project secrets makes the probe report not ready and no token is issued; no fallback credential exists.",
+        "review_by": "2027-03-31"
+      },
+      "controls": [
+        {
+          "file": "src/lib/channel-availability.ts",
+          "symbol": "twilioEnvReady"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0028_channel_health_checks.sql",
+          "symbol": "channel_health_checks"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/twilio-health.test.ts",
+          "name": "confere conta e app nos dois fluxos sem POST"
+        },
+        "missing_permission": {
+          "file": "src/lib/twilio-health.test.ts",
+          "name": "sem configuração completa a sonda não consulta a Twilio"
+        },
+        "explicit_deny": {
+          "file": "src/lib/twilio-health.test.ts",
+          "name": "recusa da Twilio nunca vira canal pronto nem emite token"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/twilio-health.test.ts",
+          "name": "aplicativo de outra conta não é confirmado"
+        },
+        "inactive_member": {
+          "file": "src/lib/twilio-health.test.ts",
+          "name": "timeout"
+        }
+      },
+      "files": {
+        "src/lib/twilio-voice-probe.server.ts": "b7be5baf997598eadb7a5bcd916d9198bd228f38762e123e7a0974b4c3264bad"
+      }
+    },
+    {
+      "id": "twilio-voice-probe-status-labels",
+      "kind": "presentation",
+      "rationale": "Pure mapping from an HTTP status of the Twilio probe to a ready flag and a generic Portuguese reason. No server call, data access, route, UI event or authorization decision; callers own every permission check.",
+      "files": {
+        "src/lib/twilio-voice-probe.ts": "fc06e87b592344a64db13b8a4ab386863e24ce92d94936517b8029ca5b7db2c6"
+      }
+    },
+    {
+      "id": "server-upload-form-helper",
+      "kind": "presentation",
+      "rationale": "Pure browser-safe helper that packs a file with a fresh attempt id and its SHA-256 into the form sent to a server function, and validates that form shape and measured size. It performs no network call, storage access, route or authorization decision: each upload server function applies its own permission gate, limits and the P2 barrier admission.",
+      "files": {
+        "src/lib/upload-form.ts": "fbf3d1b440dd38c1b70e9b214b2ede56a277deadad48914451040e4155e0a8e1"
+      }
+    },
+    {
+      "id": "server-routed-upload-clients",
+      "kind": "internal",
+      "resources": [
+        "system.media",
+        "techsales.meetings",
+        "techsales.marketing.sdr_agent"
+      ],
+      "actions": [
+        "create",
+        "update"
+      ],
+      "scopes": [
+        "own",
+        "team",
+        "workspace"
+      ],
+      "permission_keys": [],
+      "rationale": "Screens that used to receive a signed upload link (media library, image field, SDR materials, meeting recording) now only build the upload form and call the permission-gated server function of their flow. The browser holds no storage write link, token or bucket access for these flows; the direct storage client import was removed from these files. Other actions in these screens (list, register, delete, save) keep calling their existing gated server functions unchanged. The client is never an authorization boundary: denial, workspace, membership, limits and the barrier are enforced by the server functions.",
+      "exception": {
+        "mechanism": "Delegation: buildUploadForm hands the file exclusively to a server function that authenticates the caller and checks permission, workspace, active membership and deny before a durable barrier admission and the storage write.",
+        "boundary": "Only the four listed screens and only the upload step; type and size checks in the browser are advisory and repeated on the server on the measured file.",
+        "revocation": "Revoking the permission, deactivating the member or activating the write barrier makes the server function refuse; nothing in the browser can write to storage for these flows.",
+        "review_by": "2027-03-31"
+      },
+      "controls": [
+        {
+          "file": "src/lib/upload-form.ts",
+          "symbol": "buildUploadForm"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0578_migration_p2_server_routed_uploads.sql",
+          "symbol": "migration_p2_admit_server"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/media-upload.test.ts",
+          "name": "stores the file at the path reserved for the caller and returns no write link"
+        },
+        "missing_permission": {
+          "file": "src/lib/media-upload.test.ts",
+          "name": "writes nothing when the database refuses the reservation"
+        },
+        "explicit_deny": {
+          "file": "src/lib/people/document-upload.test.ts",
+          "name": "document upload under an explicit deny is refused before any admission or storage write"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/people/document-upload.test.ts",
+          "name": "document upload for a person of another workspace is refused before any storage write"
+        },
+        "inactive_member": {
+          "file": "src/lib/people/document-upload.test.ts",
+          "name": "document upload by an inactive member is refused before any admission or storage write"
+        }
+      },
+      "files": {
+        "src/routes/_authenticated/settings.media.tsx": "82f665179d7517af80957f692b40c93d64a34bca8aeccd4b6a9882c72bcf17e8",
+        "src/components/ui/image-input.tsx": "c72eaed8196ea2880edeb8a8b376e5b7be8908c5d561610e172adde6f21423ad",
+        "src/components/prospecting/sdr-materials-panel.tsx": "5c3da8ec1f43d35377797739b0d69e86a15dd746138d993d9624b0faa84ffdb3",
+        "src/components/meetings/meeting-detail-drawer.tsx": "71bceef06834591e8fa6770d1ab5dd989cbdb2c0e3a5fb936dc4fd108a548216"
+      }
+    },
+    {
+      "id": "migration-p2-private-controls",
+      "kind": "internal",
+      "resources": [
+        "system.migration_p2"
+      ],
+      "actions": [
+        "admit",
+        "prove",
+        "transfer"
+      ],
+      "scopes": [
+        "service"
+      ],
+      "permission_keys": [],
+      "rationale": "Temporary P2 migration controls, disabled by default: reversible write barrier with a ledger of admissions and terminal receipts, and the selective server-to-server transport. All administration (activate, deactivate, seal, mark coverage, arm, state) is private database functions in the non-exposed schema migration_private with no EXECUTE for anon, authenticated or service_role, and there is no route, server function or screen for it. The application server (service_role only) can only ask for an admission before a storage write, record the storage service definitive answer bound to request, admission, object hash, operation and barrier version, open a scheduled job log, read the gate and claim/acknowledge the armed transfer. Client roles get nothing except the read-only gate used by the restrictive storage policies. This is a service boundary without workspace or member: the five scenarios map to its own fail-closed cases (admitted write; no confirmed admission; barrier active; receipt bound elsewhere; job refused by the barrier) and the database tests in controls-postgres.test.ts cover the SQL with a disposable local PostgreSQL. The fixed upload window helper of 23/12/2026 is kept unchanged in behavior.",
+      "exception": {
+        "mechanism": "service_role-only RPCs public.migration_p2_* called from server code; private owner-only functions for every administrative action; restrictive storage policies read only gate_open().",
+        "boundary": "No tenant data, path, file name or content is stored: objects are identified by SHA-256 of the path; a terminal state needs a stored receipt of the storage answer to the server own request; uncertainty keeps the admission open; the transport sends only the sealed fixed manifest to the fixed HTTPS destination from server secrets.",
+        "revocation": "barrier_deactivate() reopens writes at once and the barrier expires by the database clock within 60 minutes; transfer_disarm()/transfer_reset() close the transport; REVOKE EXECUTE on public.migration_p2_* from service_role disables the server side; rollback scripts in docs/architecture keep the evidence tables.",
+        "review_by": "2027-03-31"
+      },
+      "controls": [
+        {
+          "file": "src/lib/migration/write-barrier.server.ts",
+          "symbol": "admitServerWrite"
+        },
+        {
+          "file": "src/lib/migration/write-barrier.server.ts",
+          "symbol": "settleServerWrite"
+        },
+        {
+          "file": "src/lib/migration/write-barrier.server.ts",
+          "symbol": "beginScheduledJob"
+        },
+        {
+          "file": "src/lib/migration/selective-transport.server.ts",
+          "symbol": "readTransferConfig"
+        },
+        {
+          "file": "src/lib/upload-window.server.ts",
+          "symbol": "uploadWindowClosed"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0576_migration_p2_private_controls.sql",
+          "symbol": "migration_p2_admit"
+        },
+        {
+          "file": "drizzle/migrations/0577_migration_p2_upload_terminal_proofs.sql",
+          "symbol": "migration_p2_upload_proof"
+        },
+        {
+          "file": "drizzle/migrations/0578_migration_p2_server_routed_uploads.sql",
+          "symbol": "migration_p2_admit_server"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/migration/write-barrier.test.ts",
+          "name": "p2 server write admits durably before sending and closes with the storage service's definitive answer"
+        },
+        "missing_permission": {
+          "file": "src/lib/migration/write-barrier.test.ts",
+          "name": "p2 server write without a confirmed admission, or repeating a request id, writes nothing"
+        },
+        "explicit_deny": {
+          "file": "src/lib/migration/write-barrier.test.ts",
+          "name": "p2 active barrier denies the server write before any storage call"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/migration/write-barrier.test.ts",
+          "name": "p2 receipt the database refuses as bound to another admission never closes the write"
+        },
+        "inactive_member": {
+          "file": "src/lib/migration/write-barrier.test.ts",
+          "name": "p2 scheduled jobs: admitted, blocked by the barrier, or legacy path on failure"
+        }
+      },
+      "files": {
+        "drizzle/migrations/0576_migration_p2_private_controls.sql": "d14e3104bc0a0705970c486a8edcf6ec62c6344109e7d9c070a5a8d38fe8ffe6",
+        "drizzle/migrations/0577_migration_p2_upload_terminal_proofs.sql": "aedf8a27bdfa868254a4c427a783debfb268d63fa7959f08b10c08be11565d75",
+        "drizzle/migrations/0578_migration_p2_server_routed_uploads.sql": "efea093b92a5695767c974a77915371e464e0c27e6338503e5c3e607ce768852",
+        "src/lib/migration/write-barrier.server.ts": "4f20ac270a0d19bc20766d191ac070d3d8c78a39d0cb7c1580d54e9e1b52648c",
+        "src/lib/migration/selective-transport.server.ts": "e0a91a3d1e02f4ca2325ce28cec0820fc67f16a5c4bc85c99fb8b9fd7f15c78e",
+        "src/lib/cron-observability.server.ts": "823a88f7c589bd65c4988c61e998833d0980a6ac04a36ff266cf202b9d2bea1b",
+        "src/lib/upload-window.server.ts": "2d62eb3f4efee61f122b51f3adac57a58004e86dbadf2362ad18833fbd18570d"
+      }
+    },
+    {
+      "id": "whatsapp-lovable-connection-webhook",
+      "kind": "public",
+      "resources": [
+        "techsales.inbox.whatsapp"
+      ],
+      "actions": [
+        "create"
+      ],
+      "scopes": [
+        "service"
+      ],
+      "permission_keys": [],
+      "rationale": "Public receiver of WhatsApp messages and status notices from the Lovable connection. POST is accepted only with a valid HMAC signature over timestamp and raw body computed with the connection secret (WHATSAPP_API_KEY), within the timestamp tolerance and 4 MB; otherwise 401 (503 when not configured). It returns no data. The delivery is stored once by delivery id (deduplicated) with the service client and then processed by the existing processor. P2: while the write barrier is active the delivery is still stored and deduplicated, and processing (automations) is deferred through inlineProcessingAllowed.",
+      "exception": {
+        "mechanism": "HMAC-SHA256 signature of the Lovable connection verified on the raw body with a server-only secret and a timestamp window; delivery id deduplication.",
+        "boundary": "No private data returned; effects limited to one whatsapp_webhook_events row per delivery and the existing inbound processor; no caller-chosen workspace or identity.",
+        "revocation": "Rotating or removing the connection secret makes every delivery fail with 401/503; the write barrier defers processing without losing deliveries.",
+        "review_by": "2027-03-31"
+      },
+      "controls": [
+        {
+          "file": "src/lib/migration/write-barrier.server.ts",
+          "symbol": "inlineProcessingAllowed"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0033_whatsapp_webhook_events.sql",
+          "symbol": "whatsapp_webhook_events"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/whatsapp/connection-webhook.test.ts",
+          "name": "connection webhook accepts a signed delivery, stores it once and processes it"
+        },
+        "missing_permission": {
+          "file": "src/lib/whatsapp/connection-webhook.test.ts",
+          "name": "connection webhook rejects a delivery without signature before storing anything"
+        },
+        "explicit_deny": {
+          "file": "src/lib/whatsapp/connection-webhook.test.ts",
+          "name": "connection webhook rejects a tampered body before storing anything"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/whatsapp/connection-webhook.test.ts",
+          "name": "connection webhook rejects a delivery signed with another connection's secret"
+        },
+        "inactive_member": {
+          "file": "src/lib/whatsapp/connection-webhook.test.ts",
+          "name": "connection webhook stays closed when the connection is not configured or the delivery is stale"
+        }
+      },
+      "files": {
+        "src/routes/api/public/whatsapp/webhook.ts": "1c58148a0dbf6eb2d545b63e5bcb8da63e3dd27725d9b2943322494ff38ff93e"
       }
     }
   ],

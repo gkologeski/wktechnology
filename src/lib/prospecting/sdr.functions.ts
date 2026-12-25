@@ -3,6 +3,7 @@ import { assertSalesRecord } from "@/lib/access-control/sales-core.server";
 import { requireSalesPermission } from "@/lib/access-control/sales-permission.middleware";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { readUploadForm } from "@/lib/upload-form";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertAnyPermission } from "@/lib/access-control/enforce.server";
 import { assertSdr, requireSdr } from "@/lib/prospecting/sdr/access.server";
@@ -355,53 +356,43 @@ export const saveSdrMaterial = createServerFn({ method: "POST" })
     return { id: saved.id as string };
   });
 
-/** URL de envio direto ao armazenamento privado (só administradores do workspace). */
+const SdrMaterialUploadMeta = z.object({
+  workspaceId: z.string().uuid(),
+  fileName: z.string().trim().min(1).max(200),
+});
+const SDR_MATERIAL_MAX_BYTES = 16 * 1024 * 1024;
+
+/** Envia o material pelo servidor ao armazenamento privado (só administradores do workspace). */
 export const createSdrMaterialUpload = createServerFn({ method: "POST" })
   .middleware([requireSalesPermission("techsales.marketing.sdr_agent", "create")])
-  .inputValidator((i) =>
-    z
-      .object({
-        workspaceId: z.string().uuid(),
-        fileName: z.string().trim().min(1).max(200),
-        mime: z.string().trim().min(3).max(120),
-        size: z
-          .number()
-          .int()
-          .min(1)
-          .max(16 * 1024 * 1024, "Arquivo acima de 16 MB."),
-      })
-      .parse(i),
-  )
+  .inputValidator((i: FormData) => readUploadForm(i, SdrMaterialUploadMeta, SDR_MATERIAL_MAX_BYTES))
   .handler(async ({ data, context }) => {
     const { checkUploadWindow } = await import("@/lib/upload-window.server");
     checkUploadWindow();
-    await assertAdmin(context.supabase, context.userId, data.workspaceId);
+    const workspaceId = data.meta.workspaceId;
+    await assertAdmin(context.supabase, context.userId, workspaceId);
+    const mime = data.file.type || "application/octet-stream";
     const allowed =
       /^(application\/pdf|application\/(msword|vnd\.openxmlformats-officedocument\.[a-z.]+|vnd\.ms-(excel|powerpoint))|image\/(jpeg|png|webp)|video\/(mp4|3gpp)|text\/plain)$/;
-    if (!allowed.test(data.mime)) throw new Error("Tipo de arquivo não suportado pelo WhatsApp.");
-    const safe = data.fileName
+    if (!allowed.test(mime)) throw new Error("Tipo de arquivo não suportado pelo WhatsApp.");
+    const safe = data.meta.fileName
       .normalize("NFD")
       .replace(/[^\w.-]+/g, "_")
       .slice(-120);
-    const path = `${data.workspaceId}/${crypto.randomUUID()}/${safe}`;
+    const path = `${workspaceId}/${data.uploadId}/${safe}`;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     checkUploadWindow();
-    const { admitSignedUpload } = await import("@/lib/migration/write-barrier.server");
-    const admission = await admitSignedUpload(
-      supabaseAdmin,
-      "sdr_signed_url",
-      "sdr-materials",
+    const { provenStorageUpload } = await import("@/lib/migration/write-barrier.server");
+    const stored = await provenStorageUpload(supabaseAdmin, {
+      writer: "sdr_signed_url",
+      bucket: "sdr-materials",
       path,
-    );
-    const { data: up, error } = await supabaseAdmin.storage
-      .from("sdr-materials")
-      .createSignedUploadUrl(path);
-    checkUploadWindow();
-    if (error || !up) {
-      await admission.fail(error);
-      throw new Error(error?.message ?? "Falha ao preparar envio.");
-    }
-    return { path, token: up.token };
+      requestId: data.uploadId,
+      bytes: await data.file.arrayBuffer(),
+      contentType: mime,
+      expectedSha256: data.sha256,
+    });
+    return { path, mime, size: stored.size };
   });
 
 /** Exclui um material (e o arquivo, se houver). Histórico de envios é preservado. */
@@ -433,7 +424,14 @@ export const deleteSdrMaterial = createServerFn({ method: "POST" })
     if (error) throw new Error("Não foi possível excluir: " + error.message);
     if (row.storage_path?.startsWith(`${data.workspaceId}/`)) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      await supabaseAdmin.storage.from("sdr-materials").remove([row.storage_path]);
+      const { provenStorageRemove } = await import("@/lib/migration/write-barrier.server");
+      // Como antes, o material já foi excluído; se o arquivo não puder ser removido
+      // agora (inclusive com a barreira ativa), ele apenas permanece guardado.
+      await provenStorageRemove(supabaseAdmin, {
+        writer: "sdr_signed_url",
+        bucket: "sdr-materials",
+        path: row.storage_path,
+      }).catch(() => "uncertain" as const);
     }
     return { ok: true };
   });
