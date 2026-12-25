@@ -79,6 +79,10 @@ export const Route = createFileRoute("/api/public/unipile/webhook")({
         const unipileAccountId = event.unipileAccountId;
         const connectToken = event.connectToken;
 
+        if (process.env.P2_CAPTURE_ONLY === "1") {
+          const { retain } = await import("@/lib/migration/retain.server");
+          return retain("unipile", String(unipileAccountId || ""), body, body);
+        }
         // Replies pause cadence; they are not automatically classified as opt-out.
         if (event.kind === "message_received" && unipileAccountId) {
           const known = await supabaseAdmin

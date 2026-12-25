@@ -15235,7 +15235,7 @@
         "own"
       ],
       "permission_keys": [],
-      "rationale": "Verified signed callback resolves only an exact already mapped provider account. It never activates or adopts an account. Private inbound journal and cadence pause are atomic and deduplicated by account/message ID; reply is distinct from opt-out. CANAIS-ATENDIMENTO: route persists SHA256 of the verified envelope, signed provider timestamp and explicit provenance through an atomic service-only RPC. Message date comes only from provider timestamp or exact authenticated message hydration, never envelope creation or local time. Unknown direction requires hydration; self/history are excluded. Complete SQL dispatch/cutoff acceptance remains unverified. A preexisting journal row or history discovery cannot become a live occurrence on retry. Raw body, credentials, signature headers and tokens are not stored in occurrence snapshots. Route/parser/signature unit tests passed; user-JWT/RLS and live provider integration acceptance remain UNVERIFIED and the release lock remains closed.",
+      "rationale": "Verified signed callback resolves only an exact already mapped provider account. It never activates or adopts an account. Private inbound journal and cadence pause are atomic and deduplicated by account/message ID; reply is distinct from opt-out. CANAIS-ATENDIMENTO: route persists SHA256 of the verified envelope, signed provider timestamp and explicit provenance through an atomic service-only RPC. Message date comes only from provider timestamp or exact authenticated message hydration, never envelope creation or local time. Unknown direction requires hydration; self/history are excluded. Complete SQL dispatch/cutoff acceptance remains unverified. A preexisting journal row or history discovery cannot become a live occurrence on retry. Raw body, credentials, signature headers and tokens are not stored in occurrence snapshots. Route/parser/signature unit tests passed; user-JWT/RLS and live provider integration acceptance remain UNVERIFIED and the release lock remains closed. Capture mode returns before business effects and requires an authenticated receipt from the independent queue.",
       "controls": [
         {
           "file": "src/lib/unipile/webhook-signature.server.ts",
@@ -15298,7 +15298,7 @@
       },
       "files": {
         "src/lib/unipile/webhook-signature.server.ts": "00179df612bd1e48a0969bb7f656732412b0df7cbc01002ee007c504816d607c",
-        "src/routes/api/public/unipile/webhook.ts": "02008a608dcad1319f7103238a405624aaee66e005df5aa1801ae0572a0ff4a8",
+        "src/routes/api/public/unipile/webhook.ts": "486496d7520e18d508098b8e907cfe11c2f4b4f5eba3619c861139bbf3950921",
         "src/lib/unipile/webhook-events.server.ts": "932e89424f9c59ce222875c54961489648f2f57a83087e32bb4317e4c75ace79",
         "drizzle/migrations/0339_unipile_inbound_idempotency.sql": "2013d61eb5fd683c8e626c0fec177f7e0ac24bae937bc1883870ce68b5e0e7cc",
         "drizzle/migrations/0414_inbox_unipile_atomic_producer.sql": "e80f7c58935006260a7ece01360504638020469ac721b79bc3ba326743156b7f"
@@ -16509,7 +16509,7 @@
         "workspace"
       ],
       "permission_keys": [],
-      "rationale": "ForSign webhook: HMAC-SHA256 over the raw body with the workspace-specific secret plus fresh timestamp before parsing; the payload only names the operation, which is looked up inside that workspace and re-read from the ForSign API. Sync route is the managed cron (authenticateCronRequest) and only reconciles already-created pending operations.",
+      "rationale": "ForSign webhook: HMAC-SHA256 over the raw body with the workspace-specific secret plus fresh timestamp before parsing; the payload only names the operation, which is looked up inside that workspace and re-read from the ForSign API. Sync route is the managed cron (authenticateCronRequest) and only reconciles already-created pending operations. Capture mode returns before business effects and requires an authenticated receipt from the independent queue.",
       "controls": [
         {
           "file": "src/lib/integrations/forsign/forsign-core.ts",
@@ -16567,7 +16567,7 @@
         }
       },
       "files": {
-        "src/routes/api/public/forsign/webhook.ts": "b1d87b21ed4dd3425429f82fca5f2a5e56b91bb5de7c1a6b7ec065fd4c6eff91",
+        "src/routes/api/public/forsign/webhook.ts": "44e2b40156bda2e46e45f32815e8e004105c05d55145a1eb5a61e460bb6d160d",
         "src/routes/api/public/forsign/sync.ts": "0ae111ba49e7ddab8a774247c1fa58103eca9aad9ad002d8a1f0bf189e15080a"
       }
     },
@@ -40206,7 +40206,7 @@
         "service"
       ],
       "permission_keys": [],
-      "rationale": "Public receiver of WhatsApp messages and status notices from the Lovable connection. POST is accepted only with a valid HMAC signature over timestamp and raw body computed with the connection secret (WHATSAPP_API_KEY), within the timestamp tolerance and 4 MB; otherwise 401 (503 when not configured). It returns no data. The delivery is stored once by delivery id (deduplicated) with the service client and then processed by the existing processor. P2: while the write barrier is active the delivery is still stored and deduplicated, and processing (automations) is deferred through inlineProcessingAllowed.",
+      "rationale": "Public receiver of WhatsApp messages and status notices from the Lovable connection. POST is accepted only with a valid HMAC signature over timestamp and raw body computed with the connection secret (WHATSAPP_API_KEY), within the timestamp tolerance and 4 MB; otherwise 401 (503 when not configured). It returns no data. The delivery is stored once by delivery id (deduplicated) with the service client and then processed by the existing processor. P2: while the write barrier is active the delivery is still stored and deduplicated, and processing (automations) is deferred through inlineProcessingAllowed. Capture mode returns before business effects and requires an authenticated receipt from the independent queue.",
       "exception": {
         "mechanism": "HMAC-SHA256 signature of the Lovable connection verified on the raw body with a server-only secret and a timestamp window; delivery id deduplication.",
         "boundary": "No private data returned; effects limited to one whatsapp_webhook_events row per delivery and the existing inbound processor; no caller-chosen workspace or identity.",
@@ -40248,7 +40248,70 @@
         }
       },
       "files": {
-        "src/routes/api/public/whatsapp/webhook.ts": "1c58148a0dbf6eb2d545b63e5bcb8da63e3dd27725d9b2943322494ff38ff93e"
+        "src/routes/api/public/whatsapp/webhook.ts": "f4a5384c2523dc4e863a0bcd19b1ca3ffc2f1c6e70784bc655c97c139204ce14"
+      }
+    },
+    {
+      "id": "p2-signed-webhook-hold",
+      "kind": "public",
+      "resources": [
+        "migration.webhook_retention"
+      ],
+      "actions": [
+        "create"
+      ],
+      "scopes": [
+        "workspace"
+      ],
+      "permission_keys": [],
+      "rationale": "Verified provider ingress only. Payments validates the signed checkout before legacy processing or encrypted retention. The capture transport can only request an idempotent insert within a configured scope. Acknowledgement requires a signed commit receipt.",
+      "controls": [
+        {
+          "file": "src/routes/api/public/payments/webhook.ts",
+          "symbol": "verifyStripeSignature"
+        },
+        {
+          "file": "src/lib/migration/retain.server.ts",
+          "symbol": "resolveScope"
+        }
+      ],
+      "database": [
+        {
+          "file": "docs/architecture/hold8/receiver-contract.sql",
+          "symbol": "hold8.retain"
+        }
+      ],
+      "exception": {
+        "mechanism": "Provider signature before capture and per-channel HMAC to a fixed HTTPS receiver.",
+        "boundary": "Only mapped provider resources. No queue reads, deletes or replay. No local fallback on delivery failure.",
+        "revocation": "Remove receiver scope and scoped keys. Keep ingress closed until outstanding deliveries are reconciled.",
+        "review_by": "2027-01-24"
+      },
+      "tests": {
+        "allowed": {
+          "file": "src/lib/migration/retain.test.ts",
+          "name": "holds signed encrypted delivery"
+        },
+        "missing_permission": {
+          "file": "src/lib/migration/retain.test.ts",
+          "name": "rejects missing route"
+        },
+        "explicit_deny": {
+          "file": "src/lib/migration/retain.test.ts",
+          "name": "rejects unsigned confirmation"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/migration/retain.test.ts",
+          "name": "rejects foreign workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/migration/retain.test.ts",
+          "name": "rejects inactive route"
+        }
+      },
+      "files": {
+        "src/routes/api/public/payments/webhook.ts": "4d04e3c6e9b7dad1063d12c913e6d6f8b0a3438b921dc6ef9a4c96f1ea7fec60",
+        "src/lib/migration/retain.server.ts": "959e7f7363087a2cf77a42a286087630b34791276e64839c782353a0093d6818"
       }
     }
   ],
