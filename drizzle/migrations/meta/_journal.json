@@ -4054,6 +4054,13 @@
       "when": 1798219259220,
       "tag": "0578_migration_p2_server_routed_uploads",
       "breakpoints": true
+    },
+    {
+      "idx": 579,
+      "version": "7",
+      "when": 1798237986316,
+      "tag": "0579_proof_local_private_install",
+      "breakpoints": true
     }
   ]
 }
