@@ -28,6 +28,10 @@ export const Route = createFileRoute("/api/public/forsign/webhook")({
         } catch {
           return new Response("Bad request", { status: 400 });
         }
+        if (process.env.P2_CAPTURE_ONLY === "1") {
+          const { retain } = await import("@/lib/migration/retain.server");
+          return retain("forsign", ws, raw, raw);
+        }
         try {
           await handleWebhookEvent(ws, evt as Record<string, unknown>);
         } catch (e) {

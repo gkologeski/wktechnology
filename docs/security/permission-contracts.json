@@ -15235,7 +15235,7 @@
         "own"
       ],
       "permission_keys": [],
-      "rationale": "Verified signed callback resolves only an exact already mapped provider account. It never activates or adopts an account. Private inbound journal and cadence pause are atomic and deduplicated by account/message ID; reply is distinct from opt-out. CANAIS-ATENDIMENTO: route persists SHA256 of the verified envelope, signed provider timestamp and explicit provenance through an atomic service-only RPC. Message date comes only from provider timestamp or exact authenticated message hydration, never envelope creation or local time. Unknown direction requires hydration; self/history are excluded. Complete SQL dispatch/cutoff acceptance remains unverified. A preexisting journal row or history discovery cannot become a live occurrence on retry. Raw body, credentials, signature headers and tokens are not stored in occurrence snapshots. Route/parser/signature unit tests passed; user-JWT/RLS and live provider integration acceptance remain UNVERIFIED and the release lock remains closed.",
+      "rationale": "Verified signed callback resolves only an exact already mapped provider account. It never activates or adopts an account. Private inbound journal and cadence pause are atomic and deduplicated by account/message ID; reply is distinct from opt-out. CANAIS-ATENDIMENTO: route persists SHA256 of the verified envelope, signed provider timestamp and explicit provenance through an atomic service-only RPC. Message date comes only from provider timestamp or exact authenticated message hydration, never envelope creation or local time. Unknown direction requires hydration; self/history are excluded. Complete SQL dispatch/cutoff acceptance remains unverified. A preexisting journal row or history discovery cannot become a live occurrence on retry. Raw body, credentials, signature headers and tokens are not stored in occurrence snapshots. Route/parser/signature unit tests passed; user-JWT/RLS and live provider integration acceptance remain UNVERIFIED and the release lock remains closed. Capture mode returns before business effects and requires an authenticated receipt from the independent queue.",
       "controls": [
         {
           "file": "src/lib/unipile/webhook-signature.server.ts",
@@ -15298,7 +15298,7 @@
       },
       "files": {
         "src/lib/unipile/webhook-signature.server.ts": "00179df612bd1e48a0969bb7f656732412b0df7cbc01002ee007c504816d607c",
-        "src/routes/api/public/unipile/webhook.ts": "02008a608dcad1319f7103238a405624aaee66e005df5aa1801ae0572a0ff4a8",
+        "src/routes/api/public/unipile/webhook.ts": "486496d7520e18d508098b8e907cfe11c2f4b4f5eba3619c861139bbf3950921",
         "src/lib/unipile/webhook-events.server.ts": "932e89424f9c59ce222875c54961489648f2f57a83087e32bb4317e4c75ace79",
         "drizzle/migrations/0339_unipile_inbound_idempotency.sql": "2013d61eb5fd683c8e626c0fec177f7e0ac24bae937bc1883870ce68b5e0e7cc",
         "drizzle/migrations/0414_inbox_unipile_atomic_producer.sql": "e80f7c58935006260a7ece01360504638020469ac721b79bc3ba326743156b7f"
@@ -16509,7 +16509,7 @@
         "workspace"
       ],
       "permission_keys": [],
-      "rationale": "ForSign webhook: HMAC-SHA256 over the raw body with the workspace-specific secret plus fresh timestamp before parsing; the payload only names the operation, which is looked up inside that workspace and re-read from the ForSign API. Sync route is the managed cron (authenticateCronRequest) and only reconciles already-created pending operations.",
+      "rationale": "ForSign webhook: HMAC-SHA256 over the raw body with the workspace-specific secret plus fresh timestamp before parsing; the payload only names the operation, which is looked up inside that workspace and re-read from the ForSign API. Sync route is the managed cron (authenticateCronRequest) and only reconciles already-created pending operations. Capture mode returns before business effects and requires an authenticated receipt from the independent queue.",
       "controls": [
         {
           "file": "src/lib/integrations/forsign/forsign-core.ts",
@@ -16567,7 +16567,7 @@
         }
       },
       "files": {
-        "src/routes/api/public/forsign/webhook.ts": "b1d87b21ed4dd3425429f82fca5f2a5e56b91bb5de7c1a6b7ec065fd4c6eff91",
+        "src/routes/api/public/forsign/webhook.ts": "44e2b40156bda2e46e45f32815e8e004105c05d55145a1eb5a61e460bb6d160d",
         "src/routes/api/public/forsign/sync.ts": "0ae111ba49e7ddab8a774247c1fa58103eca9aad9ad002d8a1f0bf189e15080a"
       }
     },
@@ -19222,7 +19222,7 @@
       },
       "files": {
         "drizzle/migrations/0382_hiring_execution_deliveries_fiscal.sql": "678576b22278ecb346feadc3273d67f4b98a0207c66f78a0c1ea5ed252b52597",
-        "src/lib/hiring/requests/operations.functions.ts": "f4f2279827f2d7073c7b956a411e6d951fa82c112cef5d3a691c5ceef3583015",
+        "src/lib/hiring/requests/operations.functions.ts": "30f5bc98b1e2986aac3ba9e524f112d010206b6b61715940a6b90ab797a8aa06",
         "src/lib/hiring/requests/operations-panel.tsx": "65214fc0001db31306bc536e8df5d17c7502a602f4489acfc4d151eb8c155528",
         "src/lib/hiring/requests/operations-history.tsx": "bfdca7275ad435967175b67c10542c849a84e1365402af57e650f66c4a2b6e65"
       }
@@ -19237,29 +19237,32 @@
     },
     {
       "id": "hiring-fiscal-server-byte-attestation",
-      "kind": "service",
+      "kind": "business",
       "resources": [
-        "techpeople.hiring_requests.fiscal_documents",
-        "techcontracts.supplier_requests.fiscal_documents"
+        "techcontracts.supplier_requests.fiscal_documents",
+        "techpeople.hiring_requests.fiscal_documents"
       ],
       "actions": [
-        "attest_stored_bytes"
+        "create"
       ],
       "scopes": [
-        "service"
+        "workspace"
       ],
-      "permission_keys": [],
-      "rationale": "Service-only immutable confirmation of bytes re-read from the exact path returned by a user-authorized fiscal reservation. It rechecks the original uploader, active workspace/membership, current fiscal create permission/deny and execution proof. Registration still runs as the user and requires the attested hash; service cannot create a purchase obligation through this boundary.",
+      "permission_keys": [
+        "techpeople.hiring_requests.fiscal_documents.create.workspace",
+        "techcontracts.supplier_requests.fiscal_documents.create.workspace"
+      ],
+      "rationale": "Authenticated reservation via private request binding only. Recheck subject, active workspace, bucket, reservation, metadata and returned bytes. Deny if the issuer is unavailable. Unit scenarios exercise the application boundary with a simulated issuer. A separate hosted proof of service permissions and RPC compatibility is required before rollout.",
       "controls": [
         {
-          "file": "src/lib/access-control/work-core.server.ts",
-          "symbol": "workRpc"
+          "file": "src/lib/restricted.server.ts",
+          "symbol": "attest"
         }
       ],
       "database": [
         {
           "file": "drizzle/migrations/0382_hiring_execution_deliveries_fiscal.sql",
-          "symbol": "hiring_fiscal_attest"
+          "symbol": "hiring_fiscal_reserve"
         }
       ],
       "tests": {
@@ -19284,14 +19287,8 @@
           "name": "ops server attestation rejects inactive owner"
         }
       },
-      "exception": {
-        "mechanism": "Existing server-only Supabase service client re-reads reserved bytes and calls service_role-only attestation RPC; no credential is exposed or created.",
-        "boundary": "Only an existing reservation belonging to the authenticated uploader; exact workspace/request/path/hash/size/MIME and current business authority; no user JWT or caller-set GUC can acquire EXECUTE.",
-        "revocation": "REVOKE EXECUTE ON FUNCTION hiring_fiscal_attest(uuid,uuid,uuid,uuid,text,bigint,text) FROM service_role stops new registrations; historical records and private downloads remain.",
-        "review_by": "2026-12-19"
-      },
       "files": {
-        "src/lib/hiring/requests/fiscal-attestation.server.ts": "c77ac510c4522a486f9cdbae07719a6c7b1ca4fef1ca0ae7b86ebc1ecf62115b"
+        "src/lib/hiring/requests/fiscal-attestation.server.ts": "b0eece1f561bb4c18e95eeb0e29d5b709ef5a264e4d8fb0522628a6544c70b75"
       }
     },
     {
@@ -19709,28 +19706,30 @@
     },
     {
       "id": "contract-legacy-evidence-server-attestation",
-      "kind": "service",
+      "kind": "business",
       "resources": [
         "techcontracts.legacy_contracts"
       ],
       "actions": [
-        "attest_stored_bytes"
+        "approve"
       ],
       "scopes": [
-        "service"
+        "workspace"
       ],
-      "permission_keys": [],
-      "rationale": "Service-only confirmation of PDF bytes re-read from the exact path returned by a user-authorized legacy evidence reservation; rechecks uploader, active workspace/membership, legacy approve key/deny and contract view. Regularization still runs as the user.",
+      "permission_keys": [
+        "techcontracts.legacy_contracts.approve.workspace"
+      ],
+      "rationale": "Authenticated reservation via private request binding only. Recheck subject, active workspace, bucket, reservation, metadata and returned bytes. Deny if the issuer is unavailable. Unit scenarios exercise the application boundary with a simulated issuer. A separate hosted proof of service permissions and RPC compatibility is required before rollout.",
       "controls": [
         {
-          "file": "src/lib/access-control/work-core.server.ts",
-          "symbol": "workRpc"
+          "file": "src/lib/restricted.server.ts",
+          "symbol": "attest"
         }
       ],
       "database": [
         {
           "file": "drizzle/migrations/0385_contract_legacy_regularization.sql",
-          "symbol": "contract_legacy_evidence_attest"
+          "symbol": "contract_legacy_evidence_reserve"
         }
       ],
       "tests": {
@@ -19755,14 +19754,8 @@
           "name": "legacy server attestation inactive"
         }
       },
-      "exception": {
-        "mechanism": "Existing server-only service client stores and re-reads reserved bytes, then calls the service_role-only attestation RPC; no new credential.",
-        "boundary": "Only a pending reservation of the authenticated uploader, exact workspace/path/hash/size, within one hour; user JWTs and caller-set GUCs cannot execute it.",
-        "revocation": "REVOKE EXECUTE ON FUNCTION contract_legacy_evidence_attest(uuid,uuid,uuid,text,bigint) FROM service_role stops new attestations; history remains.",
-        "review_by": "2026-12-19"
-      },
       "files": {
-        "src/lib/contracts/legacy-evidence.server.ts": "1917d3da67f6c2f2120b4d2cd4c3cee94e3923990ff431b4a849370ea410feca"
+        "src/lib/contracts/legacy-evidence.server.ts": "3cbc5f62790824113e4200799912d9d223f380224e43fdf3656718df76d16042"
       }
     },
     {
@@ -28639,7 +28632,7 @@
         "src/components/contracts/legacy/legacy-discard-dialog.tsx": "60fd24a058ddf3abac600eee8cfa3bfce89242bc5036e7b3f5572e766b3cc1e0",
         "src/components/contracts/legacy/contract-legacy-panel.tsx": "c434e08ea45d5f0f37678bb05e87e9053df7e09f2ea23b9b516b119e1f666b0a",
         "src/lib/contracts/legacy.functions.ts": "29e306393c0daf2590d88a720bfd89bbe5683e9400af3efc0ebd85f04c3736a6",
-        "src/lib/contracts/legacy.server.ts": "fdb7b015d3ccd7f3a081bb38900b362ab097d65a118d20420a4ea1a274dc5f47",
+        "src/lib/contracts/legacy.server.ts": "c3c02a4e15b41d5aba75d8752801133df347dd4c387d5c2589189152bd0f3ebc",
         "src/routes/_authenticated/contracts.$id.tsx": "0bbb012ff5b36e4327428161f3e90a93b3cf023df809b71379ccdd707b27b3b8",
         "drizzle/migrations/0454_contract_legacy_discard_pending.sql": "7ee86112069b893634b01b4babc64a3339947bf9b02524cbc8152a35ad8fbe72",
         "drizzle/migrations/0455_contract_legacy_discard_list_batch.sql": "255ab07053c066122545fc1c0a1f856a52241d543f95e055b3c90213a17621ab"
@@ -40206,7 +40199,7 @@
         "service"
       ],
       "permission_keys": [],
-      "rationale": "Public receiver of WhatsApp messages and status notices from the Lovable connection. POST is accepted only with a valid HMAC signature over timestamp and raw body computed with the connection secret (WHATSAPP_API_KEY), within the timestamp tolerance and 4 MB; otherwise 401 (503 when not configured). It returns no data. The delivery is stored once by delivery id (deduplicated) with the service client and then processed by the existing processor. P2: while the write barrier is active the delivery is still stored and deduplicated, and processing (automations) is deferred through inlineProcessingAllowed.",
+      "rationale": "Public receiver of WhatsApp messages and status notices from the Lovable connection. POST is accepted only with a valid HMAC signature over timestamp and raw body computed with the connection secret (WHATSAPP_API_KEY), within the timestamp tolerance and 4 MB; otherwise 401 (503 when not configured). It returns no data. The delivery is stored once by delivery id (deduplicated) with the service client and then processed by the existing processor. P2: while the write barrier is active the delivery is still stored and deduplicated, and processing (automations) is deferred through inlineProcessingAllowed. Capture mode returns before business effects and requires an authenticated receipt from the independent queue.",
       "exception": {
         "mechanism": "HMAC-SHA256 signature of the Lovable connection verified on the raw body with a server-only secret and a timestamp window; delivery id deduplication.",
         "boundary": "No private data returned; effects limited to one whatsapp_webhook_events row per delivery and the existing inbound processor; no caller-chosen workspace or identity.",
@@ -40248,7 +40241,147 @@
         }
       },
       "files": {
-        "src/routes/api/public/whatsapp/webhook.ts": "1c58148a0dbf6eb2d545b63e5bcb8da63e3dd27725d9b2943322494ff38ff93e"
+        "src/routes/api/public/whatsapp/webhook.ts": "f4a5384c2523dc4e863a0bcd19b1ca3ffc2f1c6e70784bc655c97c139204ce14"
+      }
+    },
+    {
+      "id": "restricted-reservation-transport",
+      "kind": "business",
+      "resources": [
+        "techcontracts.legacy_contracts",
+        "techcontracts.supplier_requests.fiscal_documents",
+        "techpeople.hiring_requests.fiscal_documents"
+      ],
+      "actions": [
+        "approve",
+        "create"
+      ],
+      "scopes": [
+        "workspace"
+      ],
+      "permission_keys": [
+        "techpeople.hiring_requests.fiscal_documents.create.workspace",
+        "techcontracts.supplier_requests.fiscal_documents.create.workspace",
+        "techcontracts.legacy_contracts.approve.workspace"
+      ],
+      "rationale": "Authenticated reservation via private request binding only. Recheck subject, active workspace, bucket, reservation, metadata and returned bytes. Deny if the issuer is unavailable. Unit scenarios exercise the application boundary with a simulated issuer. A separate hosted proof of service permissions and RPC compatibility is required before rollout.",
+      "controls": [
+        {
+          "file": "src/lib/restricted.server.ts",
+          "symbol": "requireBoundReservation"
+        },
+        {
+          "file": "src/lib/access-control/user-data-context.server.ts",
+          "symbol": "getUserData"
+        },
+        {
+          "file": "src/lib/restricted.server.ts",
+          "symbol": "withServerTransport"
+        },
+        {
+          "file": "src/lib/restricted.server.ts",
+          "symbol": "bindReservation"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0382_hiring_execution_deliveries_fiscal.sql",
+          "symbol": "hiring_fiscal_reserve"
+        },
+        {
+          "file": "drizzle/migrations/0385_contract_legacy_regularization.sql",
+          "symbol": "contract_legacy_evidence_reserve"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/restricted-binding.test.ts",
+          "name": "restricted fiscal allowed"
+        },
+        "missing_permission": {
+          "file": "src/lib/restricted-binding.test.ts",
+          "name": "restricted fiscal missing_permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/restricted-binding.test.ts",
+          "name": "restricted fiscal explicit_deny"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/restricted-binding.test.ts",
+          "name": "restricted fiscal foreign_workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/restricted-binding.test.ts",
+          "name": "restricted fiscal inactive_member"
+        }
+      },
+      "files": {
+        "src/lib/restricted.server.ts": "f42c9f274fe8602b60ef1f971a2f352618cfd4cd3b30fe135dc97debad7eec02",
+        "src/lib/access-control/user-data-context.server.ts": "3d4efc508dfe28ce2c4ece0764da4737c2dd5dadd21a9bb5a36ebf2396021ef4",
+        "src/server.ts": "569b4e6d9a257422c41155767c96cf210990afb18dc9ea05e4b33fd3984ad5a7"
+      }
+    },
+    {
+      "id": "p2-signed-webhook-hold",
+      "kind": "public",
+      "resources": [
+        "migration.webhook_retention"
+      ],
+      "actions": [
+        "create"
+      ],
+      "scopes": [
+        "workspace"
+      ],
+      "permission_keys": [],
+      "rationale": "Verified provider ingress only. Payments validates the signed checkout before legacy processing or encrypted retention. The capture transport can only request an idempotent insert within a configured scope. Acknowledgement requires a signed commit receipt.",
+      "controls": [
+        {
+          "file": "src/routes/api/public/payments/webhook.ts",
+          "symbol": "verifyStripeSignature"
+        },
+        {
+          "file": "src/lib/migration/retain.server.ts",
+          "symbol": "resolveScope"
+        }
+      ],
+      "database": [
+        {
+          "file": "docs/architecture/hold8/receiver-contract.sql",
+          "symbol": "hold8.retain"
+        }
+      ],
+      "exception": {
+        "mechanism": "Provider signature before capture and per-channel HMAC to a fixed HTTPS receiver.",
+        "boundary": "Only mapped provider resources. No queue reads, deletes or replay. No local fallback on delivery failure.",
+        "revocation": "Remove receiver scope and scoped keys. Keep ingress closed until outstanding deliveries are reconciled.",
+        "review_by": "2027-01-24"
+      },
+      "tests": {
+        "allowed": {
+          "file": "src/lib/migration/retain.test.ts",
+          "name": "holds signed encrypted delivery"
+        },
+        "missing_permission": {
+          "file": "src/lib/migration/retain.test.ts",
+          "name": "rejects missing route"
+        },
+        "explicit_deny": {
+          "file": "src/lib/migration/retain.test.ts",
+          "name": "rejects unsigned confirmation"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/migration/retain.test.ts",
+          "name": "rejects foreign workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/migration/retain.test.ts",
+          "name": "rejects inactive route"
+        }
+      },
+      "files": {
+        "src/routes/api/public/payments/webhook.ts": "4d04e3c6e9b7dad1063d12c913e6d6f8b0a3438b921dc6ef9a4c96f1ea7fec60",
+        "src/lib/migration/retain.server.ts": "959e7f7363087a2cf77a42a286087630b34791276e64839c782353a0093d6818"
       }
     }
   ],

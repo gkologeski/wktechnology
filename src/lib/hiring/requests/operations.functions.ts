@@ -218,6 +218,7 @@ export const uploadFiscalDocument = createServerFn({ method: "POST" })
     const hex = (b: ArrayBuffer) =>
       Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
     const digest = hex(await crypto.subtle.digest("SHA-256", bytes));
+    (await import("../../restricted.server")).requireRestrictedTransport();
     const reserved = await workRpc<{ id: string; path: string }>(
       context.supabase,
       "hiring_fiscal_reserve",
@@ -230,21 +231,45 @@ export const uploadFiscalDocument = createServerFn({ method: "POST" })
         p_operation: data.operation,
       },
     );
-    const bucket = context.supabase.storage.from("hiring-fiscal-documents");
-    const up = await bucket.upload(reserved.path, bytes, { contentType: mime, upsert: false });
-    if (up.error && !/exists|duplicate/i.test(up.error.message))
-      throw new Error("Falha ao armazenar o arquivo privado.");
     const { attestReservedFiscalFile } = await import("./fiscal-attestation.server");
-    await attestReservedFiscalFile({
-      workspaceId: w,
-      requestId: data.id,
-      documentId: reserved.id,
-      actorId: context.userId,
-      path: reserved.path,
-      sha256: digest,
-      size: bytes.length,
-      mime,
-    });
+    const { bindReservation } = await import("../../restricted.server");
+    await bindReservation(
+      {
+        workspaceId: w,
+        actorId: context.userId,
+        reservation: reserved.id,
+        business: data.id,
+        path: reserved.path,
+        bucket: "hiring-fiscal-documents",
+        size: bytes.length,
+        digest,
+        mime,
+      },
+      () =>
+        attestReservedFiscalFile({
+          workspaceId: w,
+          requestId: data.id,
+          documentId: reserved.id,
+          actorId: context.userId,
+          path: reserved.path,
+          sha256: digest,
+          size: bytes.length,
+          mime,
+          upload: async () => {
+            if (
+              (await workRpc<boolean>(context.supabase, "shared_storage_session_access", {
+                a: "create",
+              })) !== true ||
+              (await workRpc<boolean>(context.supabase, "hiring_fiscal_storage_write", {
+                p: reserved.path,
+              })) !== true
+            )
+              throw Error("Fiscal upload denied");
+            const { putFiscal } = await import("../../restricted.server");
+            await putFiscal(bytes);
+          },
+        }),
+    );
     return {
       id: await workRpc<string>(context.supabase, "hiring_fiscal_register", {
         w,

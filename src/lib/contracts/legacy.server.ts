@@ -31,7 +31,7 @@ export function recognizeLegacyContract(
     },
   );
 }
-export function reserveLegacyEvidence(
+export async function reserveLegacyEvidence(
   db: SupabaseClient,
   input: {
     workspaceId: string;
@@ -43,6 +43,7 @@ export function reserveLegacyEvidence(
     operationId: string;
   },
 ) {
+  (await import("../restricted.server")).requireRestrictedTransport();
   return workRpc<{ evidence_id: string; path: string; replayed: boolean }>(
     db,
     "contract_legacy_evidence_reserve",
@@ -209,15 +210,31 @@ export async function uploadLegacyEvidence(
   const evidence = (state as unknown as LegacyState).evidence.find(
     (x) => x.id === reserved.evidence_id,
   );
-  if (evidence?.status === "pending_upload")
-    await storeAndAttestLegacyEvidence({
-      workspaceId,
-      evidenceId: reserved.evidence_id,
-      actorId,
-      path: reserved.path,
-      bytes,
-      expectedSha256: sha256,
-    });
+  if (!evidence) throw Error("Reserva indisponível");
+  const { bindReservation } = await import("../restricted.server");
+  if (evidence.status === "pending_upload")
+    await bindReservation(
+      {
+        workspaceId,
+        actorId,
+        reservation: reserved.evidence_id,
+        business: input.contractId,
+        path: reserved.path,
+        bucket: "contract-signature-evidence",
+        size: bytes.length,
+        digest: sha256,
+        mime: "application/pdf",
+      },
+      () =>
+        storeAndAttestLegacyEvidence({
+          workspaceId,
+          evidenceId: reserved.evidence_id,
+          actorId,
+          path: reserved.path,
+          bytes,
+          expectedSha256: sha256,
+        }),
+    );
   return { evidenceId: reserved.evidence_id, sha256, replayed: reserved.replayed };
 }
 

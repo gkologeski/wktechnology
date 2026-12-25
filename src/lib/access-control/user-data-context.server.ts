@@ -28,3 +28,8 @@ export function protectAdminBusinessData<T extends SupabaseClient>(client: T): T
     },
   }) as T;
 }
+export function requireRequestClient() {
+  const client = getUserData().getStore();
+  if (!client) throw Error("Missing authenticated request");
+  return client;
+}

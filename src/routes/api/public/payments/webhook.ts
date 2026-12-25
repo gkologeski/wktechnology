@@ -58,6 +58,15 @@ export const Route = createFileRoute("/api/public/payments/webhook")({
           };
           const quoteId = obj.metadata?.quote_id || obj.client_reference_id;
           if (quoteId && obj.payment_status === "paid") {
+            if (process.env.P2_CAPTURE_ONLY === "1") {
+              const { retain } = await import("@/lib/migration/retain.server");
+              return retain(
+                "payments",
+                JSON.stringify([env, quoteId]),
+                (event as { id?: string }).id,
+                body,
+              );
+            }
             const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
             await supabaseAdmin
               .from("quotes")

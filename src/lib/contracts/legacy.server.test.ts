@@ -1,3 +1,21 @@
+import { withServerTransport } from "@/lib/restricted.server";
+vi.mock("@tanstack/react-start/server", () => ({
+  getRequest: () => ({ headers: new Headers({ authorization: "Bearer synthetic" }) }),
+}));
+vi.mock("@/lib/access-control/user-data-context.server", () => ({
+  requireRequestClient: () => ({
+    auth: {
+      getClaims: async (token: string) => ({
+        data: {
+          claims: { sub: token === "synthetic" ? "00000000-0000-4000-8000-000000000001" : null },
+        },
+      }),
+    },
+  }),
+}));
+vi.mock("@/lib/access-control/enforce.server", () => ({
+  getActiveWorkspaceId: async () => "00000000-0000-4000-8000-000000000002",
+}));
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const calls: string[] = [];
@@ -29,8 +47,11 @@ vi.mock("@/integrations/supabase/client.server", () => ({
     },
   },
 }));
-const { loadLegacyState, openLegacyEvidence, uploadLegacyEvidence } =
-  await import("./legacy.server");
+const {
+  loadLegacyState,
+  openLegacyEvidence,
+  uploadLegacyEvidence: upload,
+} = await import("./legacy.server");
 const db = {} as never;
 const pdf = btoa("%PDF-1.7 legado");
 beforeEach(() => {
@@ -67,47 +88,70 @@ describe("legacy server boundary", () => {
   it("privileged store/attest only runs after an authorized user reservation", async () => {
     rpc.mockRejectedValueOnce(new Error("Sem permissão para esta ação no contrato."));
     await expect(
-      uploadLegacyEvidence(db, "u", "w", {
-        contractId: "c",
-        expectedRevision: 1,
-        fileName: "x.pdf",
-        base64: pdf,
-        operationId: "o",
-      }),
+      uploadLegacyEvidence(
+        db,
+        "00000000-0000-4000-8000-000000000001",
+        "00000000-0000-4000-8000-000000000002",
+        {
+          contractId: "00000000-0000-4000-8000-000000000003",
+          expectedRevision: 1,
+          fileName: "x.pdf",
+          base64: pdf,
+          operationId: "o",
+        },
+      ),
     ).rejects.toThrow(/Sem permissão/);
     expect(calls).toEqual(["contract_legacy_evidence_reserve"]);
   });
   it("uses only the reservation path and skips re-attesting on replay", async () => {
     rpc.mockImplementation(async (name: string) =>
       name === "contract_legacy_evidence_reserve"
-        ? { evidence_id: "e", path: "legacy-contracts/w/c/e.pdf", replayed: false }
-        : { evidence: [{ id: "e", status: "pending_upload" }] },
+        ? {
+            evidence_id: "00000000-0000-4000-8000-000000000004",
+            path: "legacy-contracts/00000000-0000-4000-8000-000000000002/00000000-0000-4000-8000-000000000003/00000000-0000-4000-8000-000000000004.pdf",
+            replayed: false,
+          }
+        : { evidence: [{ id: "00000000-0000-4000-8000-000000000004", status: "pending_upload" }] },
     );
-    await uploadLegacyEvidence(db, "u", "w", {
-      contractId: "c",
-      expectedRevision: 1,
-      fileName: "x.pdf",
-      base64: pdf,
-      operationId: "o",
-    });
+    await uploadLegacyEvidence(
+      db,
+      "00000000-0000-4000-8000-000000000001",
+      "00000000-0000-4000-8000-000000000002",
+      {
+        contractId: "00000000-0000-4000-8000-000000000003",
+        expectedRevision: 1,
+        fileName: "x.pdf",
+        base64: pdf,
+        operationId: "o",
+      },
+    );
     expect(attest.mock.calls[0][0]).toMatchObject({
-      path: "legacy-contracts/w/c/e.pdf",
-      actorId: "u",
-      evidenceId: "e",
+      path: "legacy-contracts/00000000-0000-4000-8000-000000000002/00000000-0000-4000-8000-000000000003/00000000-0000-4000-8000-000000000004.pdf",
+      actorId: "00000000-0000-4000-8000-000000000001",
+      evidenceId: "00000000-0000-4000-8000-000000000004",
     });
     rpc.mockImplementation(async (name: string) =>
       name === "contract_legacy_evidence_reserve"
-        ? { evidence_id: "e", path: "legacy-contracts/w/c/e.pdf", replayed: true }
-        : { evidence: [{ id: "e", status: "attested" }] },
+        ? {
+            evidence_id: "00000000-0000-4000-8000-000000000004",
+            path: "legacy-contracts/00000000-0000-4000-8000-000000000002/00000000-0000-4000-8000-000000000003/00000000-0000-4000-8000-000000000004.pdf",
+            replayed: true,
+          }
+        : { evidence: [{ id: "00000000-0000-4000-8000-000000000004", status: "attested" }] },
     );
     calls.length = 0;
-    await uploadLegacyEvidence(db, "u", "w", {
-      contractId: "c",
-      expectedRevision: 1,
-      fileName: "x.pdf",
-      base64: pdf,
-      operationId: "o",
-    });
+    await uploadLegacyEvidence(
+      db,
+      "00000000-0000-4000-8000-000000000001",
+      "00000000-0000-4000-8000-000000000002",
+      {
+        contractId: "00000000-0000-4000-8000-000000000003",
+        expectedRevision: 1,
+        fileName: "x.pdf",
+        base64: pdf,
+        operationId: "o",
+      },
+    );
     expect(calls).not.toContain("service_store_attest");
   });
   it("short download URL only after the user RPC authorizes", async () => {
@@ -158,3 +202,13 @@ it("legacy history projects the real reason without private raw event details", 
       { kind: "recognized", revision: 1, actor_id: "u", created_at: "now", reason: "Conferido" },
     ]);
 });
+
+function uploadLegacyEvidence(...args: Parameters<typeof upload>) {
+  const fail = () => {
+    throw Error("unexpected port call");
+  };
+  return withServerTransport(
+    { RESTRICTED_RESERVATIONS: { issue: fail, read: fail, putOnce: fail, recover: fail } },
+    () => upload(...args),
+  );
+}

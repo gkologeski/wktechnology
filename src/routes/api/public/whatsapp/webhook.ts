@@ -9,6 +9,7 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
       POST: async ({ request }) => {
         const secret = process.env.WHATSAPP_API_KEY;
         if (!secret) return new Response("not configured", { status: 503 });
+        const capture = process.env.P2_CAPTURE_ONLY === "1" ? request.clone() : null;
         let payload: unknown;
         try {
           ({ payload } = await verifyWebhookRequest({
@@ -22,6 +23,17 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
         const deliveryId = request.headers.get("x-lovable-delivery")?.trim();
         const event = request.headers.get("x-lovable-event")?.trim();
         if (!deliveryId || !event) return new Response("missing headers", { status: 400 });
+
+        if (capture) {
+          const { retain } = await import("@/lib/migration/retain.server");
+          const raw = await capture.text();
+          return retain(
+            "whatsapp",
+            process.env.P2_WHATSAPP_RESOURCE ?? "",
+            deliveryId,
+            JSON.stringify({ event, id: deliveryId, raw }),
+          );
+        }
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { processEvent, processPending } =
