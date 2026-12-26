@@ -119,7 +119,7 @@ export async function retain(
       method: "POST",
       body,
       headers: { "content-type": "application/json", "x-hold-mac": mac("request") },
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(6000),
     });
     const receipt = response.headers.get("x-hold-receipt");

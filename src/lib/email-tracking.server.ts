@@ -170,13 +170,15 @@ export async function holdSignedTracking(messageId: string, url?: string): Promi
     const body = JSON.stringify({ id, messageId, type: url === undefined ? "open" : "click", at, url });
     if (Buffer.byteLength(body) > 16384) return unavailable();
     const response = await fetch(origin + "/email-tracking", {
-      method: "POST", redirect: "error", signal: AbortSignal.timeout(4500),
+      method: "POST", redirect: "manual", signal: AbortSignal.timeout(4500),
       headers: {
         "Content-Type": "application/json",
         "x-p2-signature": createHmac("sha256", secret).update(body).digest("hex"),
       },
       body,
     });
+    // Do not forward signed payloads or accept a redirect as a receipt.
+    if (response.status >= 300 && response.status < 400) return unavailable();
     // Unknown message outside the retained scope. Receiver guarantees no commit on 422.
     if (response.status === 422) return null;
     if (response.status === 200 && response.headers.get("x-hold-receipt") === id) return "held";
