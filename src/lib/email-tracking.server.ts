@@ -151,7 +151,7 @@ export async function recordTrackingEvent(opts: {
 
 // Only call after the original tracking signature was verified.
 // The receiver must check messageId membership before assigning a workspace.
-export async function holdSignedTracking(messageId: string, url?: string): Promise<Response | "held" | null> {
+export async function holdSignedTracking(messageId: string, url?: string, diagnostic?: (stage:string)=>void): Promise<Response | "held" | null> {
   const until = process.env["P2_EMAIL_SECRET"] ? "1798657440000" : undefined;
   if (!until) return null;
   const at = Date.now();
@@ -166,9 +166,11 @@ export async function holdSignedTracking(messageId: string, url?: string): Promi
       !secret || secret.length < 32 || /\s/.test(secret) ||
       !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(messageId)) return unavailable();
   try {
+    diagnostic?.("prepare");
     const id = randomUUID();
     const body = JSON.stringify({ id, messageId, type: url === undefined ? "open" : "click", at, url });
     if (Buffer.byteLength(body) > 16384) return unavailable();
+    diagnostic?.("fetch");
     const response = await fetch(origin + "/email-tracking", {
       method: "POST", redirect: "error", signal: AbortSignal.timeout(4500),
       headers: {
@@ -177,10 +179,12 @@ export async function holdSignedTracking(messageId: string, url?: string): Promi
       },
       body,
     });
+    diagnostic?.("http-"+response.status);
     // Unknown message outside the retained scope. Receiver guarantees no commit on 422.
     if (response.status === 422) return null;
     if (response.status === 200 && response.headers.get("x-hold-receipt") === id) return "held";
-  } catch {
+  } catch (error) {
+    diagnostic?.(error instanceof Error && ["AbortError","TimeoutError","TypeError","ReferenceError"].includes(error.name) ? error.name.toLowerCase() : "exception");
     // An uncertain commit must not trigger a second write to the source.
   }
   return unavailable();
