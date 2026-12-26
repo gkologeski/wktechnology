@@ -144,3 +144,25 @@ código HTTP e resumo — nunca dados.
 
 Depois da migração: remover as chamadas em `src/lib/migration/`, as três políticas
 `migration_p2_gate_*` e o schema `migration_private` em uma migração própria.
+
+## Cerca de gravações em tabelas (0580) — instalada desligada
+
+`drizzle/migrations/0580_migration_p2_table_write_fence.sql` cobre o caminho
+`data_api_table_writes` nas 619 tabelas próprias de `public` e `techerp_api`:
+
+- `migration_private.p2_fence`: linha única com `barrier_version` e `until_at`. Instalada
+  com ambos nulos (desligada). O prazo exige versão e fica limitado a 5 minutos pelo
+  relógio do banco.
+- `migration_private.p2_guard()`: gatilho por comando `p2_final_guard` (INSERT, UPDATE,
+  DELETE e TRUNCATE) em cada tabela; recusa com `55000` só enquanto `until_at` estiver no
+  futuro. Sem acesso para `anon`, `authenticated` e `service_role`.
+- Não há rota, função de servidor, tela nem função de ativação: ligar a cerca é ato
+  privado do dono do banco e depende de revisão própria. Não usa a trava consultiva da
+  barreira (`7202612240576`).
+- Limites: toda gravação trava a mesma linha da cerca (custo não medido sob carga); a
+  ativação espera as transações de gravação abertas e enfileira as novas; tabelas criadas
+  depois e os demais esquemas privados ficam fora; a instalação só repete em banco com o
+  mesmo inventário.
+- Reversão (não executada): `docs/architecture/migration-p2-0580-rollback.sql`.
+- Contrato: `p2-table-write-fence-0580`; evidência focal em
+  `src/lib/migration/fence0580.test.ts`.

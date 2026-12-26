@@ -4061,6 +4061,13 @@
       "when": 1798237986316,
       "tag": "0579_proof_local_private_install",
       "breakpoints": true
+    },
+    {
+      "idx": 580,
+      "version": "7",
+      "when": 1798306358787,
+      "tag": "0580_migration_p2_table_write_fence",
+      "breakpoints": true
     }
   ]
 }

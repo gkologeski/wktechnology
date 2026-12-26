@@ -2,6 +2,64 @@
   "schema_version": 1,
   "contracts": [
     {
+      "id": "p2-table-write-fence-0580",
+      "kind": "internal",
+      "resources": [
+        "system.migration_p2"
+      ],
+      "actions": [
+        "install"
+      ],
+      "scopes": [
+        "service"
+      ],
+      "permission_keys": [],
+      "rationale": "Dormant installation only. A private single-row fence and a private statement-level guard on the 619 project-owned tables of public and techerp_api; the guard refuses writes only while the fence deadline is in the future and the row is installed with no deadline. No grant, policy, existing function, schedule, Auth or Storage object is changed, and no route, server function or screen can activate it. Activation requires separate review. This is a service boundary without workspace or member: the five scenarios map to its own fail-closed cases (installed disabled; clients excluded; every write kind refused while active; installation bound to the exact inventory of own tables; activation capped at five minutes with a version).",
+      "files": {
+        "drizzle/migrations/0580_migration_p2_table_write_fence.sql": "09a6ee7cfe8d0762ae1d28187fc83f7efa5d3e94f095f45a7b1b476e683a2186"
+      },
+      "controls": [
+        {
+          "file": "drizzle/migrations/0580_migration_p2_table_write_fence.sql",
+          "symbol": "migration_private.p2_guard"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0580_migration_p2_table_write_fence.sql",
+          "symbol": "migration_private.p2_guard"
+        }
+      ],
+      "exception": {
+        "mechanism": "Owner-only private table and SECURITY DEFINER trigger function with empty search_path; EXECUTE and table privileges revoked from PUBLIC, anon, authenticated and service_role.",
+        "boundary": "Only project-owned tables of public and techerp_api, verified by count and signature at install; other private schemas, Auth and Storage are untouched. The fence stores a version and a deadline only, never tenant data.",
+        "revocation": "Keep the fence deadline null; an active deadline expires by the database clock within five minutes; docs/architecture/migration-p2-0580-rollback.sql removes the triggers, the guard and the fence.",
+        "review_by": "2027-03-31"
+      },
+      "tests": {
+        "allowed": {
+          "file": "src/lib/migration/fence0580.test.ts",
+          "name": "installs the table write fence disabled with no deadline"
+        },
+        "missing_permission": {
+          "file": "src/lib/migration/fence0580.test.ts",
+          "name": "excludes clients from the fence table and the guard function"
+        },
+        "explicit_deny": {
+          "file": "src/lib/migration/fence0580.test.ts",
+          "name": "refuses every write statement kind while the fence is active"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/migration/fence0580.test.ts",
+          "name": "binds the installation to the exact inventory of own tables only"
+        },
+        "inactive_member": {
+          "file": "src/lib/migration/fence0580.test.ts",
+          "name": "caps activation at five minutes, requires a version and keeps one atomic unit"
+        }
+      }
+    },
+    {
       "id": "p2-proof-install-0579",
       "kind": "internal",
       "resources": [
