@@ -8,6 +8,16 @@ import {
 } from "node:crypto";
 import { z } from "zod";
 
+export function whatsappHold(now = Date.now()) {
+  if (process.env.P2_CAPTURE_ONLY === "1") return true;
+  const setting = process.env.P2_WA_WINDOW_MS;
+  if (!setting) return false;
+  if (!/^\d{13}:\d{13}$/.test(setting)) throw Error("Invalid hold window");
+  const [start, end] = setting.split(":").map(Number);
+  if (end <= start || end - start > 3600000) throw Error("Invalid hold duration");
+  return start <= now && now < end;
+}
+
 const key = z
   .string()
   .regex(/^[0-9a-f]{64}$/)
@@ -71,7 +81,7 @@ export async function retain(
   const fail = () => new Response("Retention unavailable", { status: 503 });
   try {
     if (
-      process.env.P2_CAPTURE_ONLY !== "1" ||
+      (process.env.P2_CAPTURE_ONLY !== "1" && !(p === "whatsapp" && whatsappHold())) ||
       typeof delivery !== "string" ||
       !delivery.trim() ||
       !raw ||

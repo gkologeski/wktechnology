@@ -1,3 +1,4 @@
+import { whatsappHold } from "@/lib/migration/retain.server";
 import { verifyMetaSignature } from "./cloud-api.server";
 
 const MAX_BYTES = 4 * 1024 * 1024;
@@ -51,6 +52,7 @@ export async function handleCloudWebhook(
     const challenge = url.searchParams.get("hub.challenge");
     if (!challenge || challenge.length > 1024)
       return new Response("invalid challenge", { status: 400 });
+    if (whatsappHold()) return new Response("Maintenance", { status: 503 });
     const saved = await admin
       .from("wa_cloud_connections")
       .update({ webhook_verified_at: new Date().toISOString() })
@@ -100,6 +102,19 @@ export async function handleCloudWebhook(
         return new Response("unknown number", { status: 403 });
       changes.push({ entry, change });
     }
+  }
+  if (whatsappHold()) {
+    // Only single-number connections can share one durable envelope.
+    if (!connection.enabled || numbers.data.length !== 1 || !payload.entry.length ||
+        !payload.entry.every((e: any) => Array.isArray(e.changes) && e.changes.length &&
+          e.changes.every((c: any) => c.field === "messages" &&
+            allowed.get(c.value?.metadata?.phone_number_id) === true)))
+      return new Response("Unmapped delivery", { status: 503 });
+    const { retain } = await import("@/lib/migration/retain.server");
+    const { createHash } = await import("node:crypto");
+    const raw = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+    return retain("whatsapp", "meta:" + connection.id,
+      createHash("sha256").update(bytes).digest("hex"), raw);
   }
   const received = await admin
     .from("wa_cloud_connections")

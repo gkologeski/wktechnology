@@ -9,7 +9,8 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
       POST: async ({ request }) => {
         const secret = process.env.WHATSAPP_API_KEY;
         if (!secret) return new Response("not configured", { status: 503 });
-        const capture = process.env.P2_CAPTURE_ONLY === "1" ? request.clone() : null;
+        const { whatsappHold, retain } = await import("@/lib/migration/retain.server");
+        const capture = whatsappHold() ? request.clone() : null;
         let payload: unknown;
         try {
           ({ payload } = await verifyWebhookRequest({
@@ -25,7 +26,6 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
         if (!deliveryId || !event) return new Response("missing headers", { status: 400 });
 
         if (capture) {
-          const { retain } = await import("@/lib/migration/retain.server");
           const raw = await capture.text();
           return retain(
             "whatsapp",
