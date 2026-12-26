@@ -1,3 +1,4 @@
+import { inlineProcessingAllowed } from "../migration/write-barrier.server";
 // Processa eventos guardados em whatsapp_webhook_events (conexão Lovable).
 // Idempotente: mensagens deduplicadas por wa_message_id; status nunca regride.
 import {
@@ -311,6 +312,7 @@ async function handleStatuses(admin: Admin, value: any): Promise<string | null> 
 }
 
 export async function processEvent(admin: Admin, row: EventRow): Promise<boolean> {
+  if (!(await inlineProcessingAllowed(admin))) return false;
   try {
     const value = valueOf(row.payload);
     let ws: string | null = null;

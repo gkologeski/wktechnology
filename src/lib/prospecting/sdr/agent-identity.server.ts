@@ -1,3 +1,5 @@
+import { requireAuthAdminWrite } from "@/lib/migration/write-barrier.server";
+
 // Perfil da Lia (Agente SDR): usuário sem login (banido), membro ativo do
 // workspace que espelha papel, cargos e pacotes de permissão de quem o criou.
 // Só o servidor escreve; quem chama já foi validado como admin do workspace.
@@ -44,14 +46,10 @@ export async function getSdrAgentIdentity(admin: Admin, workspaceId: string) {
   } | null;
 }
 
-/** Cria (idempotente) o perfil da Lia espelhando `sourceUserId` no workspace. */
-export async function provisionSdrAgentIdentity(
+async function requireActiveSdrSource(
   admin: Admin,
   p: { workspaceId: string; sourceUserId: string },
 ) {
-  const existing = await getSdrAgentIdentity(admin, p.workspaceId);
-  if (existing) return { created: false, userId: existing.user_id };
-
   const { data: src, error: sErr } = await admin
     .from("workspace_members")
     .select("role, status")
@@ -61,10 +59,23 @@ export async function provisionSdrAgentIdentity(
   if (sErr) throw new Error(sErr.message);
   if (!src || src.status !== "active")
     throw new Error("Seu acesso a este workspace não está ativo.");
+  return src;
+}
+
+/** Cria (idempotente) o perfil da Lia espelhando `sourceUserId` no workspace. */
+export async function provisionSdrAgentIdentity(
+  admin: Admin,
+  p: { workspaceId: string; sourceUserId: string },
+) {
+  const existing = await getSdrAgentIdentity(admin, p.workspaceId);
+  if (existing) return { created: false, userId: existing.user_id };
+
+  const src = await requireActiveSdrSource(admin, p);
   // Nunca dona do workspace: owner vira admin.
   const role = src.role === "owner" ? "admin" : src.role;
 
   const email = `lia-sdr+${p.workspaceId.slice(0, 8)}@agentes.wktechnology.invalid`;
+  await requireAuthAdminWrite(admin);
   const created = await admin.auth.admin.createUser({
     email,
     email_confirm: true,

@@ -3323,7 +3323,7 @@
         "techsales.marketing.campaigns.create.workspace",
         "techsales.marketing.campaigns.update.workspace"
       ],
-      "rationale": "Server-only transport and processing called by authenticated sends, authorized workers or signature-verified webhook. Resolve exact workspace/number and active connection before decrypting; private media scope and signed status events retain verified tenant. No fallback after rejection. Company-left suggestions stay read-only proposals scoped to the verified conversation workspace; AI fallback only classifies the inbound text. Review 03/11/2026: sendCloudPayload refuses numbers with an active Meta suppression of the same verified workspace before calling Meta. Audio transcription reads the stored media from the private whatsapp-media bucket of the verified message before falling back to the Meta/gateway download; no new access path or tenant decision. Formatting-only repair required by the existing global lint gate; behavior and authorization unchanged. Package 4 review: optional neutral external notification delivery uses service-only versioned recipient RPC and fenced delivery worker. Existing legacy paths preserved; final pre-POST permission/lease guard is delegated by Cloud helper without changing other callers. P7 reviewed: exact final live Cloud sender/connection/model proof, structured pre-POST errors, code-based Meta cooldowns, canonical phone consent revocation, correlated signed receipts independent of projection and current-context UI previews. No producer, implicit gateway, role grant or activation added. Workflow inbound reviewed: persist the verified receipt occurrence using only durable message/webhook IDs before acknowledgement, including idempotent reconciliation of duplicate delivery. The private SQL producer proves provider identity, tenant, connection and message direction; it never executes Workflow actions inline or recovers imported history as new inbound.",
+      "rationale": "Server-only transport and processing called by authenticated sends, authorized workers or signature-verified webhook. Resolve exact workspace/number and active connection before decrypting; private media scope and signed status events retain verified tenant. No fallback after rejection. Company-left suggestions stay read-only proposals scoped to the verified conversation workspace; AI fallback only classifies the inbound text. Review 03/11/2026: sendCloudPayload refuses numbers with an active Meta suppression of the same verified workspace before calling Meta. Audio transcription reads the stored media from the private whatsapp-media bucket of the verified message before falling back to the Meta/gateway download; no new access path or tenant decision. Formatting-only repair required by the existing global lint gate; behavior and authorization unchanged. Package 4 review: optional neutral external notification delivery uses service-only versioned recipient RPC and fenced delivery worker. Existing legacy paths preserved; final pre-POST permission/lease guard is delegated by Cloud helper without changing other callers. P7 reviewed: exact final live Cloud sender/connection/model proof, structured pre-POST errors, code-based Meta cooldowns, canonical phone consent revocation, correlated signed receipts independent of projection and current-context UI previews. No producer, implicit gateway, role grant or activation added. Workflow inbound reviewed: persist the verified receipt occurrence using only durable message/webhook IDs before acknowledgement, including idempotent reconciliation of duplicate delivery. The private SQL producer proves provider identity, tenant, connection and message direction; it never executes Workflow actions inline or recovers imported history as new inbound. Stored events remain pending unless the server confirms processing is open, including retries.",
       "controls": [
         {
           "file": "src/lib/whatsapp/cloud-runtime.server.ts",
@@ -3505,7 +3505,7 @@
         "src/lib/whatsapp/meta-channel.server.ts": "40c3bb7fddd839f421bb67b574f61bdd99e3197b38acf54409ac6cd94a0a801a",
         "src/lib/whatsapp/templates.server.ts": "693872ba81f6e46c295d73c4b760aaaa2505f1ae186c865420d9d30af201ea9e",
         "src/lib/whatsapp/inbound-media.server.ts": "e5e286ea1f2512c52625891d0c46c757b823d0157c626cd39fbdf88b70bd9f4f",
-        "src/lib/whatsapp/webhook-processor.server.ts": "62cebcdcc7f08bc4004d393021da1a359315bda093e6a4621a82a90f76f596b1",
+        "src/lib/whatsapp/webhook-processor.server.ts": "e802e3b10b328a35615f879876bc6606faad8b074a9f8f65cf5577351dce3503",
         "src/lib/inbox/ai-suggestions.server.ts": "876b710d4680b8db4d9f36fae8c274ecd9bfbd5c2f890c232d00cd73ba48c089"
       }
     },
@@ -5462,7 +5462,7 @@
         "techprojects.clickup_import.manage.workspace",
         "system.members.manage.workspace"
       ],
-      "rationale": "ClickUp -> TechProjects importer. The screen renders only behind HrScreenAccess(techprojects.clickup_import) and the menu entries map to the same resource. Every server function requires an authenticated session, resolves the active workspace and calls assertClickUpImport (clickup_import_access: work_subject_context, active membership, deny wins, workspace-bound) before reading ClickUp (GET only, fixed host, no redirects) or calling any RPC. Staging tables are SELECT-only for authenticated under RLS with the same function; all writes go through SECURITY DEFINER RPCs clickup_import_* that re-check clickup_import_require (manage key, not read-only 'Ver como') and validate that spaces/projects/people belong to the run workspace. Writes suppress workflow events; rollback only removes rows the run created and nobody changed since. 0266 adds read indexes only. Keys are not granted to any role automatically. 'Cadastrar sem acesso' (createHistoricalPerson) additionally requires system.members.manage.workspace via user_has_permission before any read; it creates a login-banned account plus an inactive workspace member (same model as HubSpot/Clockify historical identities, no invite, no role) and links it through clickup_import_set_person with the user client. IMPORT-JOURNEY: approved unified flow preserves source evidence and versions, explicit provider origin bindings, resumable coverage, invalid records visible without approving hours or changing financial eligibility. Provider-specific view/manage and active workspace/membership/deny/read-only gates remain authoritative.",
+      "rationale": "ClickUp -> TechProjects importer. The screen renders only behind HrScreenAccess(techprojects.clickup_import) and the menu entries map to the same resource. Every server function requires an authenticated session, resolves the active workspace and calls assertClickUpImport (clickup_import_access: work_subject_context, active membership, deny wins, workspace-bound) before reading ClickUp (GET only, fixed host, no redirects) or calling any RPC. Staging tables are SELECT-only for authenticated under RLS with the same function; all writes go through SECURITY DEFINER RPCs clickup_import_* that re-check clickup_import_require (manage key, not read-only 'Ver como') and validate that spaces/projects/people belong to the run workspace. Writes suppress workflow events; rollback only removes rows the run created and nobody changed since. 0266 adds read indexes only. Keys are not granted to any role automatically. 'Cadastrar sem acesso' (createHistoricalPerson) additionally requires system.members.manage.workspace via user_has_permission before any read; it creates a login-banned account plus an inactive workspace member (same model as HubSpot/Clockify historical identities, no invite, no role) and links it through clickup_import_set_person with the user client. IMPORT-JOURNEY: approved unified flow preserves source evidence and versions, explicit provider origin bindings, resumable coverage, invalid records visible without approving hours or changing financial eligibility. Provider-specific view/manage and active workspace/membership/deny/read-only gates remain authoritative. The maintenance check can only restrict existing Auth writes. It never authorizes an actor or replaces the existing access checks.",
       "controls": [
         {
           "file": "src/lib/integrations/clickup/clickup-import.server.ts",
@@ -5604,7 +5604,7 @@
       "files": {
         "drizzle/migrations/0267_clickup_importer.sql": "65e20a858e6a85091126d895b1dcb9d47cb83873aac486120a81412623c72354",
         "drizzle/migrations/0266_projects_perf_indexes.sql": "d27d72647496ce96600f0cff4355bb76a4a13a2da12671ae3281a9ca01d275e4",
-        "src/lib/integrations/clickup/clickup-import.server.ts": "a55a1d389a38fa04f2087bc933564267a15dd1313cf36139d43af3734619045b",
+        "src/lib/integrations/clickup/clickup-import.server.ts": "7033cd99a63418c65cb1506db1cba80413be9aa59c180227402099f1e4c6686c",
         "src/lib/integrations/clickup/clickup-import.functions.ts": "79cf4fd41308590d6155f7d2f49cd53a6addc2db08d6e234834fd475bd23730e",
         "src/lib/integrations/clickup/clickup-import.middleware.ts": "7d32c2b75e626e5dd9a80a9b8b43038efeece0923af9835a5a965bf803ad65b4",
         "src/components/projects/clickup-import/clickup-import-page.tsx": "7b8ddae7820d3c3aafa656ffa360aef5c5fae1602a2a94024048292acd4c996b",
@@ -10768,7 +10768,7 @@
         "techsales.companies.view.team",
         "techsales.companies.view.workspace"
       ],
-      "rationale": "Stage 4: immutable per-engagement access snapshots; administrator plus IAM manage for model publication and invites; HR/ATS row scope and current hiring approval/signature for transactional admission. Explicit existing-person choice, stable employment/legal entity and term inheritance, purchase role client and same WK entity; allocation guarded on every SQL writer. Recipient acceptance is intentionally authenticated capability: exact auth.users email plus random 256-bit invite, current unexpired engagement and active person; it cannot reset an existing password, broaden workspace role, add Sales role or consume generic permission sets. New-account public registration remains in existing token boundary, and access only follows authenticated recipient acceptance. Own grant sets are immutable and filtered by live engagement in existing canonical permission resolver; deny and active membership preserved. Restrictive project/task/time policies constrain allocation-only snapshots, and end removes only its assignment. Historical rows, manual permissions, unrelated memberships and other engagements remain intact. No invite is sent automatically. Role selection is part of the approved demand revision and admission checks the exact model role; changing model revokes only that origin and records its previous immutable snapshot. Commercial signature hash excludes schema-only professional-origin metadata, preserving pre-existing evidence. Directory pickers return only names to ordinary active members; contact details/pending invites need IAM view; mutations require active owner/admin plus effective IAM manage. Existing field-rule triggers remain authoritative for draft contract amounts. The approved model role contributes current deny overrides and field restrictions via private hiring_restricted_roles, never its implicit grants or permission sets. Restriction provenance survives until the engagement/grant is ended or explicitly revised. | DESLIGA-AGENDA 07/11/2026: declares/exposes the two new offboarding actions (disconnect_integrations, transfer_portfolio); no new key. Package 4 direct engagements stay visible in canonical person context under unchanged employment/hr gates; only allocation remains operational, ATS model/invite/lifecycle actions stay hidden and denied. No automatic IAM grant. P10 reviewed: six canonical TechHire/TechPeople selectors, source-scoped read-only access, minimal HR event snapshots, current approval-stage eligibility, exact fresh authorized navigation and preserved legacy notifications. No production application or automatic activation. | P13 creates append-only INTERNAL later associations without rewriting services, contracts, financial entries or payments. Each current caller must be an active member of the selected workspace, retain scoped source view/update, the exact separate association/reconciliation key and live target-contract RLS visibility; deny and read-only remain authoritative. The service link requires P12 provenance, matching role, WK legal entity and any customer-deal counterparty; it never incorporates the service into a signed document or copies economic terms. Finance independently links an existing manual entry, optionally to a currently visible compatible already-associated service. It preserves amount, due date, payments, status and canonical origin, enforces currency/party/CNPJ and blocks automatic derived duplicates for a reconciled contract. Private RLS ledgers have no browser/service-role table ACL. Checked projections are finite, use current RLS and live party compatibility, and keep Finance outside service-only responses. Reverse lists are separate internal cards, never public document/PDF/signature composition. UI uses stable retry UUIDs, explicit review/reasons and identity/workspace/permission keyed state; failures are not empty results. No automatic grants, forged approvals or production test records. Financial create/update/delete and association/field writes from the finite relevant source set carry canonical source table/id into the checked service-role writer in the SAME DML transaction. It reauthorizes workflow/version/source, locks current contract/model references, revalidates after waiting and delegates the untouched canonical writer; immutable private source receipts prevent a later reconciliation from ignoring an existing generated obligation. Named hiring financial writes preserve explicit source metadata for the same atomic trigger model. No client GUC or event payload establishes source authority. | Member-Person identity maintenance: generic HR updates preserve omitted identity/manager/candidate fields; explicit binding has separate MemberLinks/HR/admin authority, no role grant. Opted-in workspace activation is fail-closed; legacy invitations cannot bypass required reviewed identity. Current hashes include these narrowing checks and identity-aware UI; new SQL and service boundaries have separate reviewed contracts.",
+      "rationale": "Stage 4: immutable per-engagement access snapshots; administrator plus IAM manage for model publication and invites; HR/ATS row scope and current hiring approval/signature for transactional admission. Explicit existing-person choice, stable employment/legal entity and term inheritance, purchase role client and same WK entity; allocation guarded on every SQL writer. Recipient acceptance is intentionally authenticated capability: exact auth.users email plus random 256-bit invite, current unexpired engagement and active person; it cannot reset an existing password, broaden workspace role, add Sales role or consume generic permission sets. New-account public registration remains in existing token boundary, and access only follows authenticated recipient acceptance. Own grant sets are immutable and filtered by live engagement in existing canonical permission resolver; deny and active membership preserved. Restrictive project/task/time policies constrain allocation-only snapshots, and end removes only its assignment. Historical rows, manual permissions, unrelated memberships and other engagements remain intact. No invite is sent automatically. Role selection is part of the approved demand revision and admission checks the exact model role; changing model revokes only that origin and records its previous immutable snapshot. Commercial signature hash excludes schema-only professional-origin metadata, preserving pre-existing evidence. Directory pickers return only names to ordinary active members; contact details/pending invites need IAM view; mutations require active owner/admin plus effective IAM manage. Existing field-rule triggers remain authoritative for draft contract amounts. The approved model role contributes current deny overrides and field restrictions via private hiring_restricted_roles, never its implicit grants or permission sets. Restriction provenance survives until the engagement/grant is ended or explicitly revised. | DESLIGA-AGENDA 07/11/2026: declares/exposes the two new offboarding actions (disconnect_integrations, transfer_portfolio); no new key. Package 4 direct engagements stay visible in canonical person context under unchanged employment/hr gates; only allocation remains operational, ATS model/invite/lifecycle actions stay hidden and denied. No automatic IAM grant. P10 reviewed: six canonical TechHire/TechPeople selectors, source-scoped read-only access, minimal HR event snapshots, current approval-stage eligibility, exact fresh authorized navigation and preserved legacy notifications. No production application or automatic activation. | P13 creates append-only INTERNAL later associations without rewriting services, contracts, financial entries or payments. Each current caller must be an active member of the selected workspace, retain scoped source view/update, the exact separate association/reconciliation key and live target-contract RLS visibility; deny and read-only remain authoritative. The service link requires P12 provenance, matching role, WK legal entity and any customer-deal counterparty; it never incorporates the service into a signed document or copies economic terms. Finance independently links an existing manual entry, optionally to a currently visible compatible already-associated service. It preserves amount, due date, payments, status and canonical origin, enforces currency/party/CNPJ and blocks automatic derived duplicates for a reconciled contract. Private RLS ledgers have no browser/service-role table ACL. Checked projections are finite, use current RLS and live party compatibility, and keep Finance outside service-only responses. Reverse lists are separate internal cards, never public document/PDF/signature composition. UI uses stable retry UUIDs, explicit review/reasons and identity/workspace/permission keyed state; failures are not empty results. No automatic grants, forged approvals or production test records. Financial create/update/delete and association/field writes from the finite relevant source set carry canonical source table/id into the checked service-role writer in the SAME DML transaction. It reauthorizes workflow/version/source, locks current contract/model references, revalidates after waiting and delegates the untouched canonical writer; immutable private source receipts prevent a later reconciliation from ignoring an existing generated obligation. Named hiring financial writes preserve explicit source metadata for the same atomic trigger model. No client GUC or event payload establishes source authority. | Member-Person identity maintenance: generic HR updates preserve omitted identity/manager/candidate fields; explicit binding has separate MemberLinks/HR/admin authority, no role grant. Opted-in workspace activation is fail-closed; legacy invitations cannot bypass required reviewed identity. Current hashes include these narrowing checks and identity-aware UI; new SQL and service boundaries have separate reviewed contracts. The maintenance check can only restrict existing Auth writes. It never authorizes an actor or replaces the existing access checks.",
       "controls": [
         {
           "file": "src/lib/access-control/enforce.server.ts",
@@ -11249,7 +11249,7 @@
         "src/components/workflows/builder/step-forms/hiring-forms.tsx": "3609246e0df6303db1051562d2609514236297d41b8a4c52b48e80764f0f9783",
         "src/lib/people/allocations.functions.ts": "462fc4923d9722430e112cd51965545af07896ee2bed5f14632051cf221c5053",
         "src/lib/workflows/engine/actions-hiring.server.ts": "8f688c012bae973d19f27c9b8ffea768d4df9c535ceace50669ec66b0109055c",
-        "src/lib/workspace-invites.functions.ts": "87d5d81cfa619c9fa188a673b98f6292a38ec012ab06a2e5639672c3ac137cec",
+        "src/lib/workspace-invites.functions.ts": "000d6ba90e14eb505c737d4022d0203a2f8d762372b3b90a1b7037741048fe94",
         "src/routes/_authenticated/people.$id.tsx": "7fec61238a38eac97337c9afc6d3b18aa3c4730bf2715ed7cda9652de905b691",
         "src/routes/_authenticated/settings.permissions.tsx": "a0950fe8296a5573020ae903b29b3db04c115de817a5635b71e154a024fd3b68",
         "src/routes/accept-invite.$token.tsx": "d81930c12fe257571c584fd418a5a446531cb8646654a58044cef937b93a96ef",
@@ -26979,7 +26979,7 @@
     {
       "id": "security-batch3-authenticated-hardening",
       "kind": "internal",
-      "rationale": "Narrowing-only hardening of existing authenticated surfaces: paid ATS feature checked server-side on candidate creation; billing owner resolved only through active membership; role/permission-set assignment limited to own-workspace or system rows; invite redirects limited to official hosts; exact-email invite claim; sentiment and webhook manual ticks scoped to the caller's active/authorized workspace; bulk edit refuses sensitive and governed columns; CSV report/DRE output neutralized; AI prompt inputs reduced to fixed vocabularies. No new keys, grants or broader reads; existing middleware and RLS remain the authorization source. | Member-Person identity maintenance: generic HR updates preserve omitted identity/manager/candidate fields; explicit binding has separate MemberLinks/HR/admin authority, no role grant. Opted-in workspace activation is fail-closed; legacy invitations cannot bypass required reviewed identity. Current hashes include these narrowing checks and identity-aware UI; new SQL and service boundaries have separate reviewed contracts. GridBulkBar now optionally delegates export hydration to an authorized caller-provided server reader. TechProjects always supplies its guarded reader; other legacy consumers retain their existing behavior. This does not certify unrelated legacy export callers. Toolbar authorized row loader reloads current projection instead of exporting stale cached fields; caller controls export gate, matching bulk export.",
+      "rationale": "Narrowing-only hardening of existing authenticated surfaces: paid ATS feature checked server-side on candidate creation; billing owner resolved only through active membership; role/permission-set assignment limited to own-workspace or system rows; invite redirects limited to official hosts; exact-email invite claim; sentiment and webhook manual ticks scoped to the caller's active/authorized workspace; bulk edit refuses sensitive and governed columns; CSV report/DRE output neutralized; AI prompt inputs reduced to fixed vocabularies. No new keys, grants or broader reads; existing middleware and RLS remain the authorization source. | Member-Person identity maintenance: generic HR updates preserve omitted identity/manager/candidate fields; explicit binding has separate MemberLinks/HR/admin authority, no role grant. Opted-in workspace activation is fail-closed; legacy invitations cannot bypass required reviewed identity. Current hashes include these narrowing checks and identity-aware UI; new SQL and service boundaries have separate reviewed contracts. GridBulkBar now optionally delegates export hydration to an authorized caller-provided server reader. TechProjects always supplies its guarded reader; other legacy consumers retain their existing behavior. This does not certify unrelated legacy export callers. Toolbar authorized row loader reloads current projection instead of exporting stale cached fields; caller controls export gate, matching bulk export. The maintenance check can only restrict existing Auth writes. It never authorizes an actor or replaces the existing access checks.",
       "files": {
         "src/lib/ats/ats.functions.ts": "2513c6304af68d500c8f64a163b72cd86ee12768f1a64f03ddf38b99fccfef0a",
         "src/lib/ats/jd-generator.functions.ts": "5e123e30df6e883a822b90060ea919675da2a22c573b39a93095f4041410c896",
@@ -26990,8 +26990,8 @@
         "src/lib/grid/bulk-edit.functions.ts": "249b47ea9e31b85f604e5a8c1bd69f8b79d48e9daa89ddcd0c1f4f6e9f499dee",
         "src/components/grid/bulk-edit-fields-dialog.tsx": "5314bcdac63d46b917e0fdde7ced479cbe812458de35a8a08845963380244d92",
         "src/lib/db/delete-guarded.ts": "e5ad5ee01728aafd302e6451b8606b4c4d8530c3cfb20c1c73ab6a1bf35a7507",
-        "src/lib/platform-admin.functions.ts": "5a7c5705f55ed4cf70c4ab1016c952ce5810326faa1431bed8d4bbd33163a328",
-        "src/lib/teams.functions.ts": "0771228e181fadef021f587cdfcf6916c6aae4852a297a3ec45953c53dbece03",
+        "src/lib/platform-admin.functions.ts": "62187cce0966af943169047cdb39562e4945e6f49137e60d4c7d2550573af307",
+        "src/lib/teams.functions.ts": "af44390d77ce0c8ad39d03ed501f34e97a88ac8ac599011a0b128de1db5c0760",
         "src/lib/sentiment.functions.ts": "d799e3e52f978552f3ff026872b53622d84dd0423ea200c2de56e0438eacf2c1",
         "src/lib/sentiment/engine.server.ts": "75a5e708b097c796c1d0579ce84a5a73b3bb13fa8490e2f3da691a98aa8b80d5",
         "src/lib/webhooks.functions.ts": "cbd03d003725babff10ee636dbb7226b7137165a14464581a980bf89cff554e8",
@@ -30441,7 +30441,7 @@
         "techprojects.clickup_import.view.workspace",
         "techprojects.clickup_import.manage.workspace"
       ],
-      "rationale": "IMPORT-JOURNEY: user-approved unified source collection and private evidence history. Authorize each provider through project_import_access using the active caller workspace and effective keys; Clockify/Jibble also require active admin, ClickUp retains its existing manage/view contract. Raw evidence, immutable versions, receipts, review history, source list mappings and resumable jobs have provider-scoped RLS and no direct authenticated writes. Native run-derived service actor, exact source binding, read-only and deny checks precede preservation and external GET. Normalization uses existing guarded native RPCs; invalid rows remain visible and are never forced into approved hours or financial data. Original files stay in private storage with provider-scoped signed download authorization. JSON and catalogues are internal contracts, not public endpoints. No automatic role grants. Five server boundary tests plus mandatory real PostgreSQL migration/RLS tests cover access and preservation.",
+      "rationale": "IMPORT-JOURNEY: user-approved unified source collection and private evidence history. Authorize each provider through project_import_access using the active caller workspace and effective keys; Clockify/Jibble also require active admin, ClickUp retains its existing manage/view contract. Raw evidence, immutable versions, receipts, review history, source list mappings and resumable jobs have provider-scoped RLS and no direct authenticated writes. Native run-derived service actor, exact source binding, read-only and deny checks precede preservation and external GET. Normalization uses existing guarded native RPCs; invalid rows remain visible and are never forced into approved hours or financial data. Original files stay in private storage with provider-scoped signed download authorization. JSON and catalogues are internal contracts, not public endpoints. No automatic role grants. Five server boundary tests plus mandatory real PostgreSQL migration/RLS tests cover access and preservation. The maintenance check can only restrict existing Auth writes. It never authorizes an actor or replaces the existing access checks.",
       "controls": [
         {
           "file": "src/lib/projects/imports/import-journey-access.server.ts",
@@ -30638,7 +30638,7 @@
         "src/lib/integrations/clickup/clickup-api.server.ts": "a61d1f57b875f0db556b5208f674efccaf060a6eadef27761c328972150abbe0",
         "src/lib/integrations/clickup/clickup-collection.server.ts": "12ceed1100ae038d2b090fca9891a82485f1f491644268113cc07ed379db8170",
         "src/lib/integrations/clickup/clickup-files.server.ts": "11f3055bd15ea3620629595ee33d12ca80fb2ac83c6ea7d2de90cbaf665fb62a",
-        "src/lib/integrations/clockify/clockify-service.server.ts": "2898c2002ba1ea4d06b7bfd8f86e8a15d4e85dc840f2c4a3707d32d72991444e",
+        "src/lib/integrations/clockify/clockify-service.server.ts": "881177fe6313c632f17f19f9dc04558acd1eacb5f031d2e87a35c973955824b9",
         "src/lib/integrations/jibble/jibble-files.server.ts": "2b372a81ad8f90f96cb2d85f550177dc2364e9fa47db69d8f05bfe96e61c85d4",
         "src/lib/projects/imports/import-journey-access.server.ts": "6c7ad880adeba17a3070d3e9df51bc987539b8e0f9f0bffc608f5884ddc7acdd",
         "src/lib/projects/imports/import-journey-engine.server.ts": "2e9e70e7a89f275f63cb795d3d8951287807f2ef0c2c82e515207797bac16da1",
@@ -36118,9 +36118,9 @@
       "id": "member-person-invitation-and-test-transport",
       "kind": "service",
       "files": {
-        "src/lib/integrations/hubspot-owner-provision.server.ts": "cee8e8021cc9a1f81aeb8c699f62011a87f099d38da97b48205ada3540fda0b9",
+        "src/lib/integrations/hubspot-owner-provision.server.ts": "8925ab30114d86bb119f8afa811427bb33f62be3910d3bf6f0a728fa19da79d9",
         "src/lib/teams/unlinked.server.ts": "d89d7a616bc0a34de1656fcfea2cf573b7f1a9d7462ad24f9f92ed05a6a46653",
-        "src/lib/view-as.server.ts": "53aff3e8fbc9a8512d5f629fe77332454c0a017e25d76e73e25cf46a25f11385",
+        "src/lib/view-as.server.ts": "d593eb956f928811974edc29154a26da09d591a7027876b8350647b11f1121d8",
         "drizzle/migrations/0517_workspace_invite_person_identity.sql": "cd802bf9d0d0a45d62d4870f27740461f7ce01bdf22a4d93419ebcadd4fff9a9",
         "drizzle/migrations/0518_member_person_view_as_test_boundary.sql": "19af01a6887d397703dc511ff3008d1e95f3b260bda05ca270a4a9df3e96f2bc",
         "src/lib/people/member-link-policy.server.ts": "bc8dcd24e9ce38e62b847d82fe5dbaad0b79dc6b88820c609875d09141d3e1eb"
@@ -36233,7 +36233,7 @@
           "symbol": "public.member_person_prepare_test_member"
         }
       ],
-      "rationale": "Canonical per-workspace people.profile_id identity; no guessed matches or new access grants. Dedicated effective keys, active membership, current workspace, admin, HR row RLS/masking and read-only gates precede audited CAS mutations. Bounded minimal selectors never return private HR fields. Default-off workspace policy only constrains new activations; existing active unlinked members remain operational. Generic HR edits preserve omitted references and cannot change profile identity. Canonical hiring acceptance remains transactional. Service-only recipient invitation finalizer rechecks current inviter authority, exact confirmed recipient, access-set tenant and role, workspace seats and private HR-policy fingerprint; activation, identity and token consumption are atomic. Legacy provisioning is refused before external effects when policy requires identity; imported historical owners remain inactive. Disposable ViewAs test accounts require a live admin, current role, fresh exclusive synthetic identity and audited technical classification before login capability; no arbitrary-user exception API.",
+      "rationale": "Canonical per-workspace people.profile_id identity; no guessed matches or new access grants. Dedicated effective keys, active membership, current workspace, admin, HR row RLS/masking and read-only gates precede audited CAS mutations. Bounded minimal selectors never return private HR fields. Default-off workspace policy only constrains new activations; existing active unlinked members remain operational. Generic HR edits preserve omitted references and cannot change profile identity. Canonical hiring acceptance remains transactional. Service-only recipient invitation finalizer rechecks current inviter authority, exact confirmed recipient, access-set tenant and role, workspace seats and private HR-policy fingerprint; activation, identity and token consumption are atomic. Legacy provisioning is refused before external effects when policy requires identity; imported historical owners remain inactive. Disposable ViewAs test accounts require a live admin, current role, fresh exclusive synthetic identity and audited technical classification before login capability; no arbitrary-user exception API. The maintenance check can only restrict existing Auth writes. It never authorizes an actor or replaces the existing access checks.",
       "exception": {
         "mechanism": "Service-JWT transport only after canonical recipient control or verified workspace-admin request. Client roles cannot execute service RPCs or private writers. No forged human JWT is used.",
         "boundary": "Exact invited account/workspace, reviewed current inviter and private HR policy fingerprint. Technical exception restricted to newly generated isolated ViewAs account and current workspace role. No human role grant or unrestricted Person read.",
@@ -40259,7 +40259,7 @@
         "service"
       ],
       "permission_keys": [],
-      "rationale": "Temporary P2 migration controls, disabled by default: reversible write barrier with a ledger of admissions and terminal receipts, and the selective server-to-server transport. All administration (activate, deactivate, seal, mark coverage, arm, state) is private database functions in the non-exposed schema migration_private with no EXECUTE for anon, authenticated or service_role, and there is no route, server function or screen for it. The application server (service_role only) can only ask for an admission before a storage write, record the storage service definitive answer bound to request, admission, object hash, operation and barrier version, open a scheduled job log, read the gate and claim/acknowledge the armed transfer. Client roles get nothing except the read-only gate used by the restrictive storage policies. This is a service boundary without workspace or member: the five scenarios map to its own fail-closed cases (admitted write; no confirmed admission; barrier active; receipt bound elsewhere; job refused by the barrier) and the database tests in controls-postgres.test.ts cover the SQL with a disposable local PostgreSQL. The fixed upload window helper of 23/12/2026 is kept unchanged in behavior. A positive storage result without durable closure now stops the caller with pending confirmation and must not trigger automatic resubmission.",
+      "rationale": "Temporary P2 migration controls, disabled by default: reversible write barrier with a ledger of admissions and terminal receipts, and the selective server-to-server transport. All administration (activate, deactivate, seal, mark coverage, arm, state) is private database functions in the non-exposed schema migration_private with no EXECUTE for anon, authenticated or service_role, and there is no route, server function or screen for it. The application server (service_role only) can only ask for an admission before a storage write, record the storage service definitive answer bound to request, admission, object hash, operation and barrier version, open a scheduled job log, read the gate and claim/acknowledge the armed transfer. Client roles get nothing except the read-only gate used by the restrictive storage policies. This is a service boundary without workspace or member: the five scenarios map to its own fail-closed cases (admitted write; no confirmed admission; barrier active; receipt bound elsewhere; job refused by the barrier) and the database tests in controls-postgres.test.ts cover the SQL with a disposable local PostgreSQL. The fixed upload window helper of 23/12/2026 is kept unchanged in behavior. A positive storage result without durable closure now stops the caller with pending confirmation and must not trigger automatic resubmission. Scheduled jobs require admission and a matching terminal row. Unconfirmed completion cannot authorize replay. Gate failures defer inbound processing and reject Auth administration.",
       "exception": {
         "mechanism": "service_role-only RPCs public.migration_p2_* called from server code; private owner-only functions for every administrative action; restrictive storage policies read only gate_open().",
         "boundary": "No tenant data, path, file name or content is stored: objects are identified by SHA-256 of the path; a terminal state needs a stored receipt of the storage answer to the server own request; uncertainty keeps the admission open; the transport sends only the sealed fixed manifest to the fixed HTTPS destination from server secrets.",
@@ -40328,9 +40328,9 @@
         "drizzle/migrations/0576_migration_p2_private_controls.sql": "d14e3104bc0a0705970c486a8edcf6ec62c6344109e7d9c070a5a8d38fe8ffe6",
         "drizzle/migrations/0577_migration_p2_upload_terminal_proofs.sql": "aedf8a27bdfa868254a4c427a783debfb268d63fa7959f08b10c08be11565d75",
         "drizzle/migrations/0578_migration_p2_server_routed_uploads.sql": "efea093b92a5695767c974a77915371e464e0c27e6338503e5c3e607ce768852",
-        "src/lib/migration/write-barrier.server.ts": "fb526db2e21f7d82db474aa399f3245d4cd580be84f7fc7819b705c1bf943130",
+        "src/lib/migration/write-barrier.server.ts": "f1d3b744199eadd189df833d613d0af9f0b93587ef7cc6655c05ac5961d02a69",
         "src/lib/migration/selective-transport.server.ts": "e0a91a3d1e02f4ca2325ce28cec0820fc67f16a5c4bc85c99fb8b9fd7f15c78e",
-        "src/lib/cron-observability.server.ts": "823a88f7c589bd65c4988c61e998833d0980a6ac04a36ff266cf202b9d2bea1b",
+        "src/lib/cron-observability.server.ts": "247c4c7b1fa0c33625d37b44f9f13d1bfab26e9ff9a3441718870ec8ec1f96b0",
         "src/lib/upload-window.server.ts": "2d62eb3f4efee61f122b51f3adac57a58004e86dbadf2362ad18833fbd18570d"
       }
     },
@@ -40530,6 +40530,171 @@
         "src/lib/restricted.server.ts": "f42c9f274fe8602b60ef1f971a2f352618cfd4cd3b30fe135dc97debad7eec02",
         "src/lib/access-control/user-data-context.server.ts": "3d4efc508dfe28ce2c4ece0764da4737c2dd5dadd21a9bb5a36ebf2396021ef4",
         "src/server.ts": "569b4e6d9a257422c41155767c96cf210990afb18dc9ea05e4b33fd3984ad5a7"
+      }
+    },
+    {
+      "id": "lgpd-personal-account",
+      "kind": "personal",
+      "resources": [
+        "personal_data",
+        "auth.users",
+        "workspace_members",
+        "team_members",
+        "user_roles",
+        "workspace_subscriptions"
+      ],
+      "actions": [
+        "export",
+        "delete"
+      ],
+      "scopes": [
+        "own"
+      ],
+      "permission_keys": [],
+      "rationale": "Subject-only account operations. Verify current account and signed subject, exclude workspace-owner and credential fields. Refuse uncertain ownership or closed write gate. No rights over another user. Independent membership removals still require atomicity review.",
+      "files": {
+        "src/lib/lgpd.functions.ts": "c1989ece4c8f39eea420cf9a55ed085c7e9e6e72c3235e455bdff7963abdaa8f"
+      },
+      "controls": [
+        {
+          "file": "src/integrations/supabase/auth-middleware.ts",
+          "symbol": "requireSupabaseAuth"
+        },
+        {
+          "file": "src/lib/migration/write-barrier.server.ts",
+          "symbol": "requireAuthAdminWrite"
+        },
+        {
+          "file": "src/lib/lgpd.functions.ts",
+          "symbol": "requirePersonalSubject"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0576_migration_p2_private_controls.sql",
+          "symbol": "public.migration_p2_gate"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/lgpd.authz.test.ts",
+          "name": "LGPD checks the write gate before own deletion"
+        },
+        "explicit_deny": {
+          "file": "src/lib/lgpd.authz.test.ts",
+          "name": "LGPD refuses closed gate"
+        },
+        "missing_permission": {
+          "file": "src/lib/lgpd.authz.test.ts",
+          "name": "LGPD refuses missing identity"
+        },
+        "inactive_member": {
+          "file": "src/lib/lgpd.authz.test.ts",
+          "name": "LGPD refuses suspended account"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/lgpd.authz.test.ts",
+          "name": "LGPD ignores foreign identity in deletion input"
+        }
+      },
+      "exception": {
+        "mechanism": "Personal scope only. Authenticated middleware validates token claims. Both endpoints check the signed subject against the server user and current Auth record before any personal operation.",
+        "boundary": "Self only. Explicit table and field allowlist, no workspace-owner fallbacks. Deletion requires literal confirmation, a negative ownership check and explicit open maintenance gate before membership removal. Sequential cleanup is not atomic. Local review only.",
+        "revocation": "No anonymous, missing or banned Auth identity. Invalid subject or uncertain account lookup denies both operations. Closed or unavailable migration gate also refuses deletion. No new database grants.",
+        "review_by": "2026-12-26"
+      }
+    },
+    {
+      "id": "sdr-agent-identity",
+      "kind": "business",
+      "resources": [
+        "techsales.marketing.sdr_agent",
+        "system.members"
+      ],
+      "actions": [
+        "view",
+        "create",
+        "manage"
+      ],
+      "scopes": [
+        "workspace",
+        "team",
+        "own"
+      ],
+      "permission_keys": [
+        "techsales.marketing.sdr_agent.view.workspace",
+        "techsales.marketing.sdr_agent.view.team",
+        "techsales.marketing.sdr_agent.view.own",
+        "techsales.marketing.sdr_agent.create.workspace",
+        "techsales.marketing.sdr_agent.create.own",
+        "techsales.marketing.sdr_agent.manage.workspace",
+        "system.members.manage.workspace"
+      ],
+      "rationale": "Profile reads use the authenticated workspace and SDR view permission. Provisioning requires SDR create, SDR manage and system.members.manage.workspace. History and undo require both management checks. The server derives the actor and workspace from the session, verifies active membership before provisioning, caps owner at admin, bans login and checks maintenance before Auth creation. No browser-supplied actor or workspace. History RPCs remain server-only.",
+      "controls": [
+        {
+          "file": "src/lib/access-control/sales-permission.middleware.ts",
+          "symbol": "requireSalesPermission"
+        },
+        {
+          "file": "src/lib/prospecting/sdr/access.server.ts",
+          "symbol": "requireSdr"
+        },
+        {
+          "file": "src/lib/sdr-agent-identity.functions.ts",
+          "symbol": "requireAdmin"
+        },
+        {
+          "file": "src/lib/access-control/enforce.server.ts",
+          "symbol": "assertPermission"
+        },
+        {
+          "file": "src/lib/prospecting/sdr/agent-identity.server.ts",
+          "symbol": "requireActiveSdrSource"
+        },
+        {
+          "file": "src/lib/migration/write-barrier.server.ts",
+          "symbol": "requireAuthAdminWrite"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0183_sdr_agent_identity.sql",
+          "symbol": "sdr_agent_reassign_history"
+        },
+        {
+          "file": "drizzle/migrations/0183_sdr_agent_identity.sql",
+          "symbol": "sdr_agent_reassign_undo"
+        },
+        {
+          "file": "drizzle/migrations/0223_order4_sales_activate.sql",
+          "symbol": "sales_view"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/sdr-agent-identity.test.ts",
+          "name": "SDR identity allowed"
+        },
+        "missing_permission": {
+          "file": "src/lib/sdr-agent-identity.test.ts",
+          "name": "SDR identity missing permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/sdr-agent-identity.test.ts",
+          "name": "SDR identity explicit deny"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/sdr-agent-identity.test.ts",
+          "name": "SDR identity foreign workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/sdr-agent-identity.test.ts",
+          "name": "SDR identity inactive member"
+        }
+      },
+      "files": {
+        "src/lib/prospecting/sdr/agent-identity.server.ts": "77a5a0b70584fd858c6454b7e29a91939f415ea113cd6a2dcfeb78f39b0c27fb"
       }
     }
   ],

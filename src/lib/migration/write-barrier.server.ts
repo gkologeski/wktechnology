@@ -361,13 +361,25 @@ export async function beginScheduledJob(
 /**
  * Para recebimentos externos que precisam continuar gravando a entrada com
  * deduplicação: informa se o processamento (automações) pode seguir agora.
- * Em caso de falha da consulta, segue como antes.
+ * Sem confirmação, conserva o evento pendente.
  */
 export async function inlineProcessingAllowed(client: BarrierRpcClient): Promise<boolean> {
   try {
     const { data, error } = await call(client, "migration_p2_gate");
-    return error ? true : data !== false;
+    return error === null && data === true;
   } catch {
-    return true;
+    return false;
   }
+}
+
+// Admissão pontual. Não comprova conclusão nem impede chamadas Auth externas.
+// A revogação local de sessão permanece disponível por segurança.
+export async function requireAuthAdminWrite(client: BarrierRpcClient): Promise<void> {
+  try {
+    const result = await call(client, "migration_p2_gate");
+    if (result?.error === null && result.data === true) return;
+  } catch {
+    // Não propagar dados internos do provedor.
+  }
+  throw new Error("Operação administrativa de autenticação temporariamente indisponível.");
 }

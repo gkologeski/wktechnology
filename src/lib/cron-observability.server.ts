@@ -16,7 +16,6 @@ export async function runCronWithLogging<T extends Record<string, unknown>>(
   jobName: string,
   fn: () => Promise<T>,
 ): Promise<CronRunResult<T>> {
-  const startedAt = new Date();
   const t0 = Date.now();
 
   // Migração P2: a abertura do registro passa pela barreira de escrita. Com a
@@ -26,35 +25,34 @@ export async function runCronWithLogging<T extends Record<string, unknown>>(
     console.log(`[cron:${jobName}] skipped: write barrier active`);
     return { status: "success", duration_ms: 0, metrics: { skipped: "write_barrier" } };
   }
-  let logId: string | undefined = admission.kind === "admitted" ? admission.logId : undefined;
-  if (admission.kind === "unavailable") {
-    const { data: logRow, error: logErr } = await (supabaseAdmin as any)
-      .from("cron_run_logs")
-      .insert({ job_name: jobName, started_at: startedAt.toISOString(), status: "running" })
-      .select("id")
-      .single();
-
-    if (logErr) {
-      console.warn(`[cron:${jobName}] failed to open run log`, logErr.message);
-    }
-    logId = logRow?.id;
+  if (admission.kind !== "admitted" || !admission.logId?.trim()) {
+    return { status: "error", duration_ms: Date.now() - t0,
+      metrics: { skipped: "admission_unavailable" }, error: "Cron admission unavailable" };
   }
+  const logId = admission.logId;
+  const finish = async (fields: Record<string, unknown>) => {
+    try {
+      const { data, error } = await (supabaseAdmin as any).from("cron_run_logs")
+        .update({ ...fields, finished_at: new Date().toISOString() })
+        .eq("id", logId).eq("job_name", jobName).eq("status", "running")
+        .is("finished_at", null).select("id,status,finished_at").single();
+      return !error && data?.id === logId && data.status === fields.status && !!data.finished_at;
+    } catch {
+      return false;
+    }
+  };
+  const uncertain = (duration_ms: number): CronRunResult<T> => {
+    console.warn("[cron] completion unconfirmed", { jobName, logId });
+    return { status: "error", duration_ms, metrics: { completion: "unknown", retry: false },
+      error: "Cron completion unconfirmed. Do not replay." };
+  };
 
   try {
     const result = await fn();
     const durationMs = Date.now() - t0;
 
-    if (logId) {
-      await (supabaseAdmin as any)
-        .from("cron_run_logs")
-        .update({
-          finished_at: new Date().toISOString(),
-          duration_ms: durationMs,
-          status: "success",
-          metrics: result,
-        })
-        .eq("id", logId);
-    }
+    if (!(await finish({ duration_ms: durationMs, status: "success", metrics: result })))
+      return uncertain(durationMs);
     console.log(`[cron:${jobName}] success`, { duration_ms: durationMs, ...result });
     return { status: "success", duration_ms: durationMs, metrics: result, result };
   } catch (e) {
@@ -62,17 +60,8 @@ export async function runCronWithLogging<T extends Record<string, unknown>>(
     const message = e instanceof Error ? e.message : String(e);
     console.error(`[cron:${jobName}] error`, { duration_ms: durationMs, error: message });
 
-    if (logId) {
-      await (supabaseAdmin as any)
-        .from("cron_run_logs")
-        .update({
-          finished_at: new Date().toISOString(),
-          duration_ms: durationMs,
-          status: "error",
-          error: message,
-        })
-        .eq("id", logId);
-    }
+    if (!(await finish({ duration_ms: durationMs, status: "error", error: message })))
+      return uncertain(durationMs);
 
     // Dispara alerta na plataforma (visível apenas para platform admins).
     try {

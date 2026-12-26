@@ -118,6 +118,7 @@ async function ensureTestUser(
   // Cada visita recebe uma conta exclusiva: nunca reativar sessões ou dados antigos.
   const email = `ver-como+${randomBytes(12).toString("hex")}@teste.wktechnology.invalid`;
   const fullName = `[Teste] ${roleName}`;
+  await (await import("@/lib/migration/write-barrier.server")).requireAuthAdminWrite(admin);
   const created = await admin.auth.admin.createUser({
     email,
     email_confirm: true,
@@ -138,6 +139,7 @@ async function ensureTestUser(
   });
   if (mErr) {
     // uid belongs to the temporary account created above, never to an existing user.
+    await (await import("@/lib/migration/write-barrier.server")).requireAuthAdminWrite(admin);
     await admin.auth.admin.deleteUser(uid);
     throw new Error(`Falha ao preparar usuário de teste: ${mErr.message}`);
   }
@@ -230,6 +232,7 @@ async function cleanupTestUser(
     .eq("user_id", uid)
     .eq("is_test_user", true);
   if (memberError) return "blocked";
+  await (await import("@/lib/migration/write-barrier.server")).requireAuthAdminWrite(admin);
   const { error: deleteError } = await admin.auth.admin.deleteUser(uid);
   if (deleteError) return "blocked";
   await admin
@@ -315,6 +318,7 @@ export async function start(
 
   const { data: u, error: uErr } = await admin.auth.admin.getUserById(targetId);
   if (uErr || !u?.user?.email) throw new Error("Usuário sem e-mail de acesso.");
+  await (await import("@/lib/migration/write-barrier.server")).requireAuthAdminWrite(admin);
   const link = await admin.auth.admin.generateLink({ type: "magiclink", email: u.user.email });
   const tokenHash = link.data?.properties?.hashed_token as string | undefined;
   if (link.error || !tokenHash) throw new Error("Não foi possível iniciar o Ver como.");

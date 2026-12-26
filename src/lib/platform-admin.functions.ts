@@ -133,6 +133,7 @@ export const createWorkspaceWithAdmin = createServerFn({ method: "POST" })
     const redirectTo = `${resolveInviteOrigin(data.redirect_origin)}/accept-invite`;
 
     if (!userIdFound) {
+      await (await import("@/lib/migration/write-barrier.server")).requireAuthAdminWrite(supabaseAdmin);
       const { data: invited, error: invErr } = await supabaseAdmin.auth.admin.inviteUserByEmail(
         target,
         {
@@ -262,6 +263,7 @@ export const inviteUserToWorkspace = createServerFn({ method: "POST" })
     const redirectTo = `${resolveInviteOrigin(data.redirect_origin)}/accept-invite`;
 
     if (!userIdFound || !alreadyConfirmed) {
+      await (await import("@/lib/migration/write-barrier.server")).requireAuthAdminWrite(supabaseAdmin);
       const { data: invited, error: invErr } = await supabaseAdmin.auth.admin.inviteUserByEmail(
         target,
         {

@@ -752,6 +752,7 @@ export async function createClockifyHistoricalIdentity(ctx: Ctx, externalId: str
   const email = normalizeEmail(payload?.email ?? null);
   if (!email) throw new Error("A pessoa não tem e-mail válido no Clockify; vincule manualmente.");
   const fullName = payload?.name?.trim() || email;
+  await (await import("@/lib/migration/write-barrier.server")).requireAuthAdminWrite(db);
   const created = await db.auth.admin.createUser({
     email,
     email_confirm: true,

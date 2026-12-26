@@ -545,6 +545,7 @@ export async function createHistoricalPerson(ctx: Ctx, clickupUserId: number) {
   const fullName = person.username?.trim() || email;
 
   const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+  await (await import("@/lib/migration/write-barrier.server")).requireAuthAdminWrite(db);
   const created = await db.auth.admin.createUser({
     email,
     email_confirm: true,

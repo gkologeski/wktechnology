@@ -784,6 +784,7 @@ export const consumeInvite = createServerFn({ method: "POST" })
         "Esta conta já existe. Entre nela e aceite o convite de contratação; a senha existente não será alterada.",
       );
     if (!userId) {
+      await (await import("@/lib/migration/write-barrier.server")).requireAuthAdminWrite(supabaseAdmin);
       const { data: created, error: cErr } = await supabaseAdmin.auth.admin.createUser({
         email,
         password: data.password,
@@ -850,6 +851,7 @@ export const consumeInvite = createServerFn({ method: "POST" })
       { p_token: data.token, p_user: userId, p_default_role: jobRoleId } as never,
     );
     if (completionError) throw new Error(completionError.message);
+    await (await import("@/lib/migration/write-barrier.server")).requireAuthAdminWrite(supabaseAdmin);
     const { error: releaseError } = await supabaseAdmin.auth.admin.updateUserById(userId, {
       ban_duration: "none",
     });

@@ -5,63 +5,121 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
+async function requirePersonalSubject(
+  context: { userId: string; claims: { sub?: string } },
+  admin: typeof import("@/integrations/supabase/client.server").supabaseAdmin,
+) {
+  const id = context.userId;
+  if (!id || context.claims?.sub !== id) throw new Error("Sessão inválida.");
+  const { data, error } = await admin.auth.admin.getUserById(id);
+  const user = data?.user;
+  if (
+    error ||
+    !user ||
+    user.id !== id ||
+    user.is_anonymous ||
+    (user.banned_until && !(Date.parse(user.banned_until) <= Date.now()))
+  )
+    throw new Error("Conta indisponível.");
+  return user;
+}
+
 /** Snapshot of the user's personal data across the app. */
 export const exportMyData = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { userId } = context;
+    const user = await requirePersonalSubject(context, supabaseAdmin);
+    const userId = user.id;
 
+    // Only verified subject columns. Never fall back to a row ID or a workspace owner.
     const tables = [
-      "profiles",
-      "user_roles",
-      "team_members",
-      "workspace_members",
-      "notifications",
-      "push_subscriptions",
-      "calendar_accounts",
-      "email_accounts",
-      "user_grid_preferences",
-      "saved_views",
-      "platform_admins",
+      [
+        "profiles",
+        "id",
+        () =>
+          supabaseAdmin
+            .from("profiles")
+            .select("id,avatar_url,created_at,full_name,notification_preferences,phone,updated_at")
+            .eq("id", userId),
+      ],
+      [
+        "user_roles",
+        "user_id",
+        () =>
+          supabaseAdmin.from("user_roles").select("user_id,role,created_at").eq("user_id", userId),
+      ],
+      [
+        "team_members",
+        "member_user_id",
+        () =>
+          supabaseAdmin
+            .from("team_members")
+            .select("member_user_id,role,created_at,invited_at")
+            .eq("member_user_id", userId),
+      ],
+      [
+        "workspace_members",
+        "user_id",
+        () =>
+          supabaseAdmin
+            .from("workspace_members")
+            .select("user_id,role,status,joined_at")
+            .eq("user_id", userId),
+      ],
+      [
+        "notifications",
+        "user_id",
+        () =>
+          supabaseAdmin
+            .from("notifications")
+            .select("user_id,created_at,read_at,title,type")
+            .eq("user_id", userId),
+      ],
+      [
+        "push_subscriptions",
+        "user_id",
+        () =>
+          supabaseAdmin
+            .from("push_subscriptions")
+            .select("user_id,created_at,enabled,last_used_at,preferences")
+            .eq("user_id", userId),
+      ],
+      [
+        "user_grid_preferences",
+        "user_id",
+        () =>
+          supabaseAdmin
+            .from("user_grid_preferences")
+            .select("user_id,grid_key,sort_dir,sort_key,visible_columns")
+            .eq("user_id", userId),
+      ],
+      [
+        "platform_admins",
+        "user_id",
+        () =>
+          supabaseAdmin.from("platform_admins").select("user_id,created_at").eq("user_id", userId),
+      ],
     ] as const;
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const personal: Record<string, any[]> = {};
-    for (const t of tables) {
-      // Each table keys the user by either `id`, `user_id`, or `member_user_id`.
-      // Try the common variants and merge anything found.
-      const variants = ["user_id", "id", "member_user_id"] as const;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const rows: any[] = [];
-      for (const col of variants) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const { data, error } = await (supabaseAdmin as any).from(t).select("*").eq(col, userId);
-        if (!error && Array.isArray(data) && data.length > 0) {
-          rows.push(...data);
-          break;
-        }
-      }
-      if (rows.length > 0) personal[t] = rows;
+    type PersonalRow = import("@/integrations/supabase/types").Json;
+    const personal: Record<string, PersonalRow[]> = {};
+    for (const [table, subject, read] of tables) {
+      const { data, error } = await read();
+      if (error || !Array.isArray(data) || data.some((row) => Reflect.get(row, subject) !== userId))
+        throw new Error("Não foi possível validar os dados pessoais.");
+      if (data.length) personal[table] = data;
     }
-
-    // Auth user metadata (email, created_at, etc.)
-    const { data: authData } = await supabaseAdmin.auth.admin.getUserById(userId);
 
     return {
       exported_at: new Date().toISOString(),
       user_id: userId,
-      auth: authData?.user
-        ? {
-            id: authData.user.id,
-            email: authData.user.email,
-            phone: authData.user.phone,
-            created_at: authData.user.created_at,
-            last_sign_in_at: authData.user.last_sign_in_at,
-            app_metadata: authData.user.app_metadata,
-            user_metadata: authData.user.user_metadata,
-          }
-        : null,
+      auth: {
+        id: user.id,
+        email: user.email,
+        phone: user.phone,
+        created_at: user.created_at,
+        last_sign_in_at: user.last_sign_in_at,
+      },
       personal,
     };
   });
@@ -81,14 +139,19 @@ export const requestAccountDeletion = createServerFn({ method: "POST" })
   })
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { userId } = context;
+    const { id: userId } = await requirePersonalSubject(context, supabaseAdmin);
 
     // Owner check: blocks deletion if any workspace_subscription points at this user.
-    const { data: ownsSub } = await supabaseAdmin
+    const { data: ownsSub, error: ownershipError } = await supabaseAdmin
       .from("workspace_subscriptions")
       .select("workspace_owner_id")
       .eq("workspace_owner_id", userId)
+      .limit(1)
       .maybeSingle();
+
+    if (ownershipError || ownsSub === undefined) {
+      throw new Error("Não foi possível verificar a titularidade da assinatura.");
+    }
 
     if (ownsSub) {
       throw new Error(
@@ -97,10 +160,29 @@ export const requestAccountDeletion = createServerFn({ method: "POST" })
       );
     }
 
-    // Remove membership traces; auth.admin.deleteUser triggers cascade on FK -> auth.users.
-    await supabaseAdmin.from("workspace_members").delete().eq("user_id", userId);
-    await supabaseAdmin.from("team_members").delete().eq("member_user_id", userId);
-    await supabaseAdmin.from("user_roles").delete().eq("user_id", userId);
+    await (
+      await import("@/lib/migration/write-barrier.server")
+    ).requireAuthAdminWrite(supabaseAdmin);
+    // The three membership mutations cannot roll back with Auth. Hold them for this maintenance day.
+    if (Date.now() < Date.parse("2026-12-27T00:00:00-03:00"))
+      throw new Error(
+        "Exclusão de conta suspensa durante a manutenção de 26/12. Nenhum vínculo foi removido.",
+      );
+    const { error: workspaceError } = await supabaseAdmin
+      .from("workspace_members")
+      .delete()
+      .eq("user_id", userId);
+    if (workspaceError) throw new Error("Não foi possível remover os vínculos da conta.");
+    const { error: teamError } = await supabaseAdmin
+      .from("team_members")
+      .delete()
+      .eq("member_user_id", userId);
+    if (teamError) throw new Error("Não foi possível remover os vínculos da conta.");
+    const { error: roleError } = await supabaseAdmin
+      .from("user_roles")
+      .delete()
+      .eq("user_id", userId);
+    if (roleError) throw new Error("Não foi possível remover os vínculos da conta.");
 
     const { error } = await supabaseAdmin.auth.admin.deleteUser(userId);
     if (error) throw new Error(`Falha ao excluir conta: ${error.message}`);

@@ -58,6 +58,7 @@ export async function provisionHubspotOwners(workspaceId: string): Promise<Provi
       if (d.kind === "link") {
         userId = d.userId;
       } else {
+        await (await import("@/lib/migration/write-barrier.server")).requireAuthAdminWrite(supabaseAdmin);
         const created = await supabaseAdmin.auth.admin.createUser({
           email: d.email,
           email_confirm: true,
@@ -128,6 +129,7 @@ export async function setMemberStatus(
       .eq("status", "active");
     if ((count ?? 0) > 0) ban = "none";
   }
+  await (await import("@/lib/migration/write-barrier.server")).requireAuthAdminWrite(supabaseAdmin);
   const { error: bErr } = await supabaseAdmin.auth.admin.updateUserById(memberId, {
     ban_duration: ban,
   });

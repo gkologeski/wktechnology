@@ -267,10 +267,15 @@ describe("write barrier server helpers", () => {
     });
   });
 
-  it("inbound processing pauses only on an explicit closed answer", async () => {
+  it("inbound processing requires explicit permission", async () => {
     expect(await inlineProcessingAllowed(client({ data: false }))).toBe(false);
     expect(await inlineProcessingAllowed(client({ data: true }))).toBe(true);
-    expect(await inlineProcessingAllowed(client({ error: { message: "down" } }))).toBe(true);
+    expect(await inlineProcessingAllowed(client({ error: { message: "down" } }))).toBe(false);
+    for (const data of [null, "true", 1])
+      expect(await inlineProcessingAllowed(client({ data }))).toBe(false);
+    const unavailable = client({});
+    unavailable.rpc.mockRejectedValueOnce(new Error("offline"));
+    expect(await inlineProcessingAllowed(unavailable)).toBe(false);
   });
 });
 
