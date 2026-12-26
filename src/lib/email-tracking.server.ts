@@ -1,6 +1,6 @@
 import { CANONICAL_APP_ORIGIN } from "@/lib/platform-domains";
 // Server-only helpers for email open/click tracking.
-import { createHmac, timingSafeEqual } from "crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "crypto";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 export function trackingBaseUrl(): string {
@@ -147,4 +147,41 @@ export async function recordTrackingEvent(opts: {
       .update({ click_count: (msg.click_count ?? 0) + 1 })
       .eq("id", msg.id);
   }
+}
+
+// Only call after the original tracking signature was verified.
+// The receiver must check messageId membership before assigning a workspace.
+export async function holdSignedTracking(messageId: string, url?: string): Promise<Response | "held" | null> {
+  const until = process.env["P2_EMAIL_SECRET"] ? "1798657440000" : undefined;
+  if (!until) return null;
+  const at = Date.now();
+  const unavailable = () => new Response(null, {
+    status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "30" },
+  });
+  if (!/^[0-9]{13}$/.test(until)) return unavailable();
+  if (at + 15000 >= Number(until)) return null;
+  const origin = "https://techerp-hold8.wk-technology.workers.dev";
+  const secret = process.env["P2_EMAIL_SECRET"];
+  if (origin !== "https://techerp-hold8.wk-technology.workers.dev" ||
+      !secret || secret.length < 32 || /\s/.test(secret) ||
+      !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(messageId)) return unavailable();
+  try {
+    const id = randomUUID();
+    const body = JSON.stringify({ id, messageId, type: url === undefined ? "open" : "click", at, url });
+    if (Buffer.byteLength(body) > 16384) return unavailable();
+    const response = await fetch(origin + "/email-tracking", {
+      method: "POST", redirect: "error", signal: AbortSignal.timeout(4500),
+      headers: {
+        "Content-Type": "application/json",
+        "x-p2-signature": createHmac("sha256", secret).update(body).digest("hex"),
+      },
+      body,
+    });
+    // Unknown message outside the retained scope. Receiver guarantees no commit on 422.
+    if (response.status === 422) return null;
+    if (response.status === 200 && response.headers.get("x-hold-receipt") === id) return "held";
+  } catch {
+    // An uncertain commit must not trigger a second write to the source.
+  }
+  return unavailable();
 }

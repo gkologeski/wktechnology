@@ -1,6 +1,6 @@
 import { CANONICAL_APP_ORIGIN } from "@/lib/platform-domains";
 import { createFileRoute } from "@tanstack/react-router";
-import { recordTrackingEvent, verifyTrackedUrl } from "@/lib/email-tracking.server";
+import { holdSignedTracking, recordTrackingEvent, verifyTrackedUrl } from "@/lib/email-tracking.server";
 
 const FALLBACK = CANONICAL_APP_ORIGIN;
 
@@ -33,19 +33,23 @@ export const Route = createFileRoute("/api/public/email/click/$messageId")({
         const target = isSigned ? (candidate as string) : FALLBACK;
 
         if (isValidId && isSigned) {
-          try {
-            await recordTrackingEvent({
-              messageId: id,
-              eventType: "click",
-              url: target,
-              ip:
-                request.headers.get("cf-connecting-ip") ||
-                request.headers.get("x-forwarded-for") ||
-                null,
-              userAgent: request.headers.get("user-agent"),
-            });
-          } catch (e) {
-            console.error("[email click] track error", e);
+          const hold = await holdSignedTracking(id, target);
+          if (hold instanceof Response) return hold;
+          if (hold === null) {
+            try {
+              await recordTrackingEvent({
+                messageId: id,
+                eventType: "click",
+                url: target,
+                ip:
+                  request.headers.get("cf-connecting-ip") ||
+                  request.headers.get("x-forwarded-for") ||
+                  null,
+                userAgent: request.headers.get("user-agent"),
+              });
+            } catch (e) {
+              console.error("[email click] track error", e);
+            }
           }
         }
 
