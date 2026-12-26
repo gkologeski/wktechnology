@@ -29,6 +29,7 @@ function world(opts: {
   upload?: () => Promise<Answer> | Answer;
   remove?: () => Promise<Answer> | Answer;
   proof?: unknown;
+  complete?: boolean;
 }) {
   const order: string[] = [];
   const rpc = vi.fn(async (name: string, _args?: Record<string, unknown>) => {
@@ -40,6 +41,7 @@ function world(opts: {
       };
     if (name === "migration_p2_upload_proof")
       return { data: opts.proof ?? { recorded: true, idempotent: false }, error: null };
+    if (name === "migration_p2_complete") return { data: opts.complete ?? true, error: null };
     return { data: true, error: null };
   });
   const upload = vi.fn(async (_path: string, _body: ArrayBuffer, _o: unknown) => {
@@ -209,7 +211,7 @@ describe("write barrier server helpers", () => {
       upload: () => ({ data: { id: "obj-2", path: PATH }, error: null }),
       proof: { recorded: false, reason: "binding_mismatch" },
     });
-    expect((await send(unrecorded)).ledgerClosed).toBe(false);
+    await expect(send(unrecorded)).rejects.toThrow("Não reenvie");
     expect(unrecorded.order).not.toContain("migration_p2_complete");
   });
 
@@ -271,3 +273,20 @@ describe("write barrier server helpers", () => {
     expect(await inlineProcessingAllowed(client({ error: { message: "down" } }))).toBe(true);
   });
 });
+
+it.each(["media", "meetings", "people", "proposals", "sdr"])(
+  "p2 pending receipt or completion for %s",
+  async (prefix) => {
+    for (const recorded of [false, true]) {
+      const w = world({
+        upload: () => ({ data: { id: "obj", path: PATH }, error: null }),
+        proof: { recorded },
+        complete: false,
+      });
+      await expect(send(w, { writer: prefix + "_signed_url" })).rejects.toThrow("Não reenvie");
+      expect(w.upload).toHaveBeenCalledTimes(1);
+      expect(w.remove).not.toHaveBeenCalled();
+      expect(w.order.includes("migration_p2_complete")).toBe(recorded);
+    }
+  },
+);

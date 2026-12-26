@@ -280,6 +280,8 @@ export async function provenStorageUpload(
     "completed",
     `storage-accept:v1|create|${stored.id}|${adm.objectHash}|${sha256}|${input.bytes.byteLength}`,
   );
+  if (!ledgerClosed)
+    throw new Error("Arquivo armazenado com confirmação pendente. Não reenvie o arquivo.");
   return { sha256, size: input.bytes.byteLength, ledgerClosed };
 }
 
