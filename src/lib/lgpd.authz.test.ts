@@ -48,7 +48,7 @@ afterEach(() => {
 });
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-27T03:00:00Z"));
+  vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-30T19:04:00Z"));
   mock.user.mockResolvedValue({ data: { user: { id: "self" } }, error: null });
   mock.owner.mockResolvedValue({ data: null, error: null });
   mock.gate.mockResolvedValue({ data: true, error: null });
@@ -136,6 +136,32 @@ it("personal export rejects a mismatched session and foreign results", async () 
 it("maintenance refuses deletion before any irreversible step", async () => {
   vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-27T02:59:59.999Z"));
   await expect(invoke()).rejects.toThrow("suspensa");
+  expect(mock.remove).not.toHaveBeenCalled();
+  expect(mock.authDelete).not.toHaveBeenCalled();
+});
+
+it("maintenance covers the original midnight boundary without touching linked rows", async () => {
+  for(const when of ["2026-12-27T03:00:00Z","2026-12-30T19:03:59.999Z"]){
+    vi.mocked(Date.now).mockReturnValue(Date.parse(when));
+    await expect(invoke()).rejects.toThrow("suspensa");
+  }
+  expect(mock.remove).not.toHaveBeenCalled();
+  expect(mock.authDelete).not.toHaveBeenCalled();
+});
+it("maintenance ends at 16:04 BRT and continues to enforce the independent write gate", async () => {
+  vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-30T19:04:00Z"));
+  mock.gate.mockResolvedValueOnce({ data: false, error: null });
+  await expect(invoke()).rejects.toThrow();
+  expect(mock.remove).not.toHaveBeenCalled();
+  expect(mock.authDelete).not.toHaveBeenCalled();
+  await expect(invoke()).resolves.toEqual({ ok: true });
+  expect(mock.authDelete).toHaveBeenCalledTimes(1);
+});
+it("personal export remains scoped during the maintenance window", async () => {
+  vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-27T03:00:00Z"));
+  mock.read.mockImplementation(async (_t, _f, key, id) => ({ data: [{ [key]: id }], error: null }));
+  await expect(snapshot("self")).resolves.toMatchObject({ user_id: "self" });
+  await expect(snapshot("other")).rejects.toThrow();
   expect(mock.remove).not.toHaveBeenCalled();
   expect(mock.authDelete).not.toHaveBeenCalled();
 });

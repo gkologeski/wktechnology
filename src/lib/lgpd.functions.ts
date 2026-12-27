@@ -163,10 +163,11 @@ export const requestAccountDeletion = createServerFn({ method: "POST" })
     await (
       await import("@/lib/migration/write-barrier.server")
     ).requireAuthAdminWrite(supabaseAdmin);
-    // The three membership mutations cannot roll back with Auth. Hold them for this maintenance day.
-    if (Date.now() < Date.parse("2026-12-27T00:00:00-03:00"))
+    // A maintenance hold blocks only self-deletion before any membership mutation.
+    // The independent authorization and administrative write checks still apply after this deadline.
+    if (Date.now() < Date.parse("2026-12-30T19:04:00Z"))
       throw new Error(
-        "Exclusão de conta suspensa durante a manutenção de 26/12. Nenhum vínculo foi removido.",
+        "Exclusão de conta suspensa durante a manutenção. Nenhum vínculo foi removido.",
       );
     const { error: workspaceError } = await supabaseAdmin
       .from("workspace_members")

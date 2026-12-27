@@ -31,7 +31,8 @@ it("holds signed encrypted delivery", async () => {
         .update(label + "\n" + body)
         .digest("hex");
     expect(url).toBe(endpoint);
-    expect(redirect).toBe("error");
+    // Manual keeps redirects visible to the Worker. Only a signed 204 is accepted.
+    expect(redirect).toBe("manual");
     expect(headers["x-hold-mac"]).toBe(mac("request"));
     const [w, p, c, , , id, h, data] = JSON.parse(body);
     const packet = Buffer.from(data, "base64");
@@ -48,6 +49,7 @@ it("holds signed encrypted delivery", async () => {
     return new Response(null, { status: 204, headers: { "x-hold-receipt": mac("held") } });
   });
   expect((await send()).status).toBe(200);
+  expect(post).toHaveBeenCalledOnce();
 });
 it("rejects missing route", async () => {
   vi.stubEnv("P2_HOLD_CONFIG", "");

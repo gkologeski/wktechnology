@@ -2,6 +2,88 @@
   "schema_version": 1,
   "contracts": [
     {
+      "id": "p2-handoff-observe-source-0581",
+      "kind": "internal",
+      "resources": [
+        "system.migration_p2"
+      ],
+      "actions": [
+        "install"
+      ],
+      "scopes": [
+        "service"
+      ],
+      "permission_keys": [],
+      "rationale": "Source installation only. Internal operator scope. Static scenarios cover primary installation, revoked application access, statement denial, foreign inventory or run, and inactive observation. No operational transitions or drainage attested.",
+      "files": {
+        "drizzle/migrations/0581_handoff_observe_source.sql": "4d6a3b9e4911d5dd3a0b556009e2ab243926406bc20e8565bad38de632a82eea"
+      },
+      "controls": [
+        {
+          "file": "drizzle/migrations/0581_handoff_observe_source.sql",
+          "symbol": "techerp_handoff26.guard"
+        },
+        {
+          "file": "drizzle/migrations/0581_handoff_observe_source.sql",
+          "symbol": "techerp_handoff26.verify_scope"
+        },
+        {
+          "file": "drizzle/migrations/0581_handoff_observe_source.sql",
+          "symbol": "techerp_handoff26.step"
+        },
+        {
+          "file": "drizzle/migrations/0581_handoff_observe_source.sql",
+          "symbol": "techerp_watch26.capture"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0581_handoff_observe_source.sql",
+          "symbol": "techerp_handoff26.guard"
+        },
+        {
+          "file": "drizzle/migrations/0581_handoff_observe_source.sql",
+          "symbol": "techerp_handoff26.verify_scope"
+        },
+        {
+          "file": "drizzle/migrations/0581_handoff_observe_source.sql",
+          "symbol": "techerp_handoff26.step"
+        },
+        {
+          "file": "drizzle/migrations/0581_handoff_observe_source.sql",
+          "symbol": "techerp_watch26.capture"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/migration/handoff0581.test.ts",
+          "name": "0581 installs the origin as primary without starting observation"
+        },
+        "missing_permission": {
+          "file": "src/lib/migration/handoff0581.test.ts",
+          "name": "0581 excludes API identities from both private schemas"
+        },
+        "explicit_deny": {
+          "file": "src/lib/migration/handoff0581.test.ts",
+          "name": "0581 gates every statement under the phase lock"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/migration/handoff0581.test.ts",
+          "name": "0581 rejects another inventory or a stale run"
+        },
+        "inactive_member": {
+          "file": "src/lib/migration/handoff0581.test.ts",
+          "name": "0581 refuses stopped or inactive observation and bounds sampling"
+        }
+      },
+      "exception": {
+        "mechanism": "Private operator only. Fixed search path, locked phase read by definer trigger. Invoker step checks pair, stamp, sequence and scope. Application roles excluded.",
+        "boundary": "650 inventoried tables. Auth and Storage sampled only. Proof format alone cannot verify peer commit. External coordination and separate approval required before any transfer or activation.",
+        "revocation": "No client grants. Observer starts inactive and stops on deadline, operator stop or size. No automatic write reopening. Abort only while frozen before release. Preserve evidence and require independent recovery after release.",
+        "review_by": "2026-12-29"
+      }
+    },
+    {
       "id": "p2-table-write-fence-0580",
       "kind": "internal",
       "resources": [
@@ -26783,16 +26865,19 @@
     {
       "id": "security-tracking-message-capability",
       "kind": "public",
-      "rationale": "Open pixels now require a message-bound, scope-separated keyed signature before privileged updates. No predictable fallback key; absent signing configuration leaves deliveries intact but tracking disabled. Click verification remains unchanged except failing closed without a key. Unsigned old pixels return the image without recording an open.",
+      "rationale": "Both tracking routes verify the signed message and purpose before any write. Click also requires an HTTP(S) target signed in its original or canonical form. During retention only HTTP 200 matching the generated receipt acknowledges delivery. An uncertain response returns 503. Explicit 422, absence of retention credentials and the 15-second expiry margin route tracking to the original database. This is not a complete write barrier.",
       "files": {
-        "src/lib/email-tracking.server.ts": "82ee0b7482cbd27634a46299deb530ec56affd17ba5fcf55880695a69dbdf7b2",
-        "src/routes/api/public/email/pixel.$messageId.ts": "d0262d2d09f80d8e3c6fde4032b0a6e68834bfaa1e92a25f0490b476de8e6874"
+        "src/lib/email-tracking.server.ts": "5f735cb7564f38e0973508e02788d59ea027bb9b359de3e7929b9405a37a1697",
+        "src/routes/api/public/email/pixel.$messageId.ts": "ecbab3bba4706369f782627e67d94c8ee01458eaa86ba44d8abfcaef2f0a20ed",
+        "src/routes/api/public/email/click.$messageId.ts": "6da2e236f27e9026e8ea5905e208f24feb63bca75535732d38f1e90df5f19be5"
       },
       "resources": [
-        "techsales.email_messages"
+        "techsales.email_messages",
+        "techsales.email_tracking_events"
       ],
       "actions": [
-        "update"
+        "update",
+        "create"
       ],
       "scopes": [
         "own",
@@ -26808,34 +26893,42 @@
         {
           "file": "src/lib/email-tracking.server.ts",
           "symbol": "verifyTrackedUrl"
+        },
+        {
+          "file": "src/lib/email-tracking.server.ts",
+          "symbol": "holdSignedTracking"
         }
       ],
       "database": [
         {
           "file": "supabase/migrations/20260518190349_68b026db-3b26-4e5e-8a6b-7390bfe33afa.sql",
           "symbol": "email_messages"
+        },
+        {
+          "file": "supabase/migrations/20260518190349_68b026db-3b26-4e5e-8a6b-7390bfe33afa.sql",
+          "symbol": "email_tracking_events"
         }
       ],
       "tests": {
         "allowed": {
-          "file": "src/lib/security/tracking-hardening.test.ts",
-          "name": "tracking permits a correctly signed message capability"
+          "file": "src/lib/security/tracking-hold35.test.ts",
+          "name": "retains only signed clicks and opens with matching receipt"
         },
         "missing_permission": {
-          "file": "src/lib/security/tracking-hardening.test.ts",
-          "name": "tracking rejects a missing capability without changing records"
+          "file": "src/lib/security/tracking-hold35.test.ts",
+          "name": "no capability prevents both relay and local tracking"
         },
         "explicit_deny": {
-          "file": "src/lib/security/tracking-hardening.test.ts",
-          "name": "tracking rejects an invalid signature without changing records"
+          "file": "src/lib/security/tracking-hold35.test.ts",
+          "name": "cross-purpose signatures cannot redirect or retain"
         },
         "foreign_workspace": {
-          "file": "src/lib/security/tracking-hardening.test.ts",
-          "name": "tracking rejects a foreign message capability"
+          "file": "src/lib/security/tracking-hold35.test.ts",
+          "name": "foreign message cannot enter either retention path"
         },
         "inactive_member": {
-          "file": "src/lib/security/tracking-hardening.test.ts",
-          "name": "tracking rejects capabilities after the secret is revoked"
+          "file": "src/lib/security/tracking-hold35.test.ts",
+          "name": "rotated signing key stops old click and open links"
         }
       },
       "exception": {
@@ -40405,7 +40498,7 @@
         "workspace"
       ],
       "permission_keys": [],
-      "rationale": "Verified provider ingress only. Payments validates the signed checkout before legacy processing or encrypted retention. The capture transport can only request an idempotent insert within a configured scope. Acknowledgement requires a signed commit receipt. Only WhatsApp may additionally enter retention within a configured window of at most one hour. A malformed window fails closed. The signed receipt requirement remains mandatory.",
+      "rationale": "Verified provider ingress only. Payments validates the signed checkout before legacy processing or encrypted retention. The capture transport can only request an idempotent insert within a configured scope. Acknowledgement requires a signed commit receipt. Only WhatsApp may additionally enter retention within a configured window of at most one hour. A malformed window fails closed. The signed receipt requirement remains mandatory. The configured HTTPS endpoint uses manual redirect handling instead of transport-level error handling. Only a signed 204 succeeds. Every 3xx, including signed responses, must fail with a single request to the configured endpoint. Provider authentication remains the responsibility of each calling route.",
       "controls": [
         {
           "file": "src/routes/api/public/payments/webhook.ts",
@@ -40452,7 +40545,7 @@
       },
       "files": {
         "src/routes/api/public/payments/webhook.ts": "4d04e3c6e9b7dad1063d12c913e6d6f8b0a3438b921dc6ef9a4c96f1ea7fec60",
-        "src/lib/migration/retain.server.ts": "0146c17313e7efbde8541bcf9fb10f1422b69022d9ce8bf363b5aafb10d284d9"
+        "src/lib/migration/retain.server.ts": "7518bb801cca8fb4adb84d5dfa55d8a1e18ade4255065eff0d66f5687d3569fa"
       }
     },
     {
@@ -40551,9 +40644,9 @@
         "own"
       ],
       "permission_keys": [],
-      "rationale": "Subject-only account operations. Verify current account and signed subject, exclude workspace-owner and credential fields. Refuse uncertain ownership or closed write gate. No rights over another user. Independent membership removals still require atomicity review.",
+      "rationale": "Subject-only account operations. Verify current account and signed subject, exclude workspace-owner and credential fields. Refuse uncertain ownership or closed write gate. No rights over another user. Independent membership removals still require atomicity review. Temporary maintenance review approved for this subject-only scope through 2026-12-30 19:04 UTC. Refuse self-deletion before any linked data mutation until 2026-12-30 19:04 UTC. Personal export remains read-only and subject-bound. No change to authentication, roles or owners. The time guard does not make the subsequent multi-call deletion atomic.",
       "files": {
-        "src/lib/lgpd.functions.ts": "c1989ece4c8f39eea420cf9a55ed085c7e9e6e72c3235e455bdff7963abdaa8f"
+        "src/lib/lgpd.functions.ts": "0bbc76fc884dadf470b2a204576a71c8f1dced51456ea0af9a909f2cc5e8ec5b"
       },
       "controls": [
         {
@@ -40599,9 +40692,9 @@
       },
       "exception": {
         "mechanism": "Personal scope only. Authenticated middleware validates token claims. Both endpoints check the signed subject against the server user and current Auth record before any personal operation.",
-        "boundary": "Self only. Explicit table and field allowlist, no workspace-owner fallbacks. Deletion requires literal confirmation, a negative ownership check and explicit open maintenance gate before membership removal. Sequential cleanup is not atomic. Local review only.",
+        "boundary": "Maintenance protection concerns deletion of the authenticated account only, until 2026-12-30 19:04 UTC. All independent Auth, ownership and write checks still apply after expiry. Personal read and export restrictions unchanged.",
         "revocation": "No anonymous, missing or banned Auth identity. Invalid subject or uncertain account lookup denies both operations. Closed or unavailable migration gate also refuses deletion. No new database grants.",
-        "review_by": "2026-12-26"
+        "review_by": "2026-12-30"
       }
     },
     {
