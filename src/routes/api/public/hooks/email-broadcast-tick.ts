@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { tickEmailBroadcasts } from "@/lib/email-broadcast/engine.server";
+import { campaignHoldActive } from "@/lib/email/hold-suppression.server";
 import { requireCronAuth } from "@/lib/cron-auth.server";
 import { runCronWithLogging } from "@/lib/cron-observability.server";
 
@@ -10,6 +11,8 @@ export const Route = createFileRoute("/api/public/hooks/email-broadcast-tick")({
         const unauth = requireCronAuth(request);
         if (unauth) return unauth;
         const run = await runCronWithLogging("email-broadcast-tick", async () => {
+          if (campaignHoldActive())
+            return { skipped: "email_suppression_hold", processed: 0, sent: 0, failed: 0 };
           const r = await tickEmailBroadcasts(5);
           return r as unknown as Record<string, unknown>;
         });

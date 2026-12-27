@@ -67,6 +67,14 @@ function activeConfig() {
     invalid();
   return c as { key: string; links: [string, string][] };
 }
+/** O cron exige um modo explícito e só registra a pausa com configuração vigente. */
+export function campaignHoldActive(): boolean {
+  if (process.env["P2_SUPPRESSION_MODE"] === undefined) invalid();
+  if (suppressionMode() === "off") return false;
+  activeConfig();
+  return true;
+}
+
 export async function retainSuppression(event: Event): Promise<boolean> {
   if (suppressionMode() === "off") {
     if (!(await localEmailFallbackAllowed())) invalid();
