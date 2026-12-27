@@ -4075,6 +4075,13 @@
       "when": 1798330457854,
       "tag": "0581_handoff_observe_source",
       "breakpoints": true
+    },
+    {
+      "idx": 582,
+      "version": "7",
+      "when": 1798362628958,
+      "tag": "0582_campaign_unsubscribe_commit",
+      "breakpoints": true
     }
   ]
 }
