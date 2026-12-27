@@ -20,7 +20,10 @@ vi.mock("@/lib/inbox/identity-resolution.server", () => ({
 vi.mock("@/lib/inbox-auto-assignment.server", () => ({ autoAssignInboxConversation: vi.fn() }));
 vi.mock("./whatsapp/inbound-media.server", () => ({ storeInboundMedia: vi.fn() }));
 import { handleCloudWebhook } from "./whatsapp/cloud-webhook.server";
-import { processEvent } from "./whatsapp/webhook-processor.server";
+import {
+  verifiedCloudReceipt,
+  recordNotificationCloudReceipt,
+} from "./whatsapp/notification-receipt.server";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { randomUUID } from "node:crypto";
 import type postgres from "postgres";
@@ -451,20 +454,34 @@ async function signedCloudRequest(payload: unknown, valid = true) {
     headers: { "x-hub-signature-256": `sha256=${valid ? signature : "0".repeat(64)}` },
   });
 }
-it("reconciles a genuinely signed Cloud webhook through the real processor and JWT ledger without Inbox projection", async () => {
+// The migration build retains status receipts. Exercise normal reconciliation
+// separately on this disposable SQL fixture, only after asserting quarantine.
+async function heldFixtureReceipt(status: string) {
+  const found = await db`select payload, attempts, processed_at, next_attempt_at::text due
+    from whatsapp_webhook_events where payload #>> '{entry,0,changes,0,value,statuses,0,status}'=${status}`;
+  expect(found).toHaveLength(1);
+  expect(found[0]).toMatchObject({ attempts: 0, processed_at: null, due: "infinity" });
+  const value = found[0].payload.entry[0].changes[0].value;
+  const verified = verifiedCloudReceipt(value, value.statuses[0]);
+  if (!verified || verified.workspaceId !== W || verified.connectionId !== X)
+    throw new Error("Missing receipt binding");
+  return recordNotificationCloudReceipt(cloudTest.admin, verified);
+}
+it("holds signed status without Inbox projection and independently verifies the JWT ledger on fixtures", async () => {
   const c = await ready();
   await finish(c.id, c.token);
   await cloudFixture();
   expect((await handleCloudWebhook(await signedCloudRequest(signedStatus()), X)).status).toBe(200);
+  expect((await jobs())[0].status).toBe("accepted");
+  expect((await heldFixtureReceipt("delivered")).matched).toBe(true);
   expect((await jobs())[0]).toMatchObject({ status: "delivered", provider_id: "wamid.p7" });
-  expect(
-    (await db`select processed_at,workspace_id from whatsapp_webhook_events`)[0],
-  ).toMatchObject({ processed_at: expect.any(Date), workspace_id: W });
   expect((await db`select count(*)::int n from whatsapp_messages`)[0].n).toBe(0);
   expect((await handleCloudWebhook(await signedCloudRequest(signedStatus("read")), X)).status).toBe(
     200,
   );
   expect((await handleCloudWebhook(await signedCloudRequest(signedStatus()), X)).status).toBe(200);
+  expect((await jobs())[0].status).not.toBe("read");
+  expect((await heldFixtureReceipt("read")).matched).toBe(true);
   expect((await jobs())[0].status).toBe("read");
   expect(await jobs()).toHaveLength(1);
   expect(cloudTest.inbound).not.toHaveBeenCalled();
@@ -478,9 +495,10 @@ it("queues an early signed receipt until acceptance binds the wamid then reconci
     await db`select id,event,payload,attempts,processed_at from whatsapp_webhook_events`
   )[0];
   expect(event.processed_at).toBeNull();
-  expect(event.attempts).toBe(1);
+  expect(event.attempts).toBe(0);
+  expect((await heldFixtureReceipt("delivered")).matched).toBe(false);
   await finish(c.id, c.token);
-  expect(await processEvent(cloudTest.admin, event as any)).toBe(true);
+  expect((await heldFixtureReceipt("delivered")).matched).toBe(true);
   expect((await jobs())[0].status).toBe("delivered");
   expect(await jobs()).toHaveLength(1);
 });
@@ -516,6 +534,8 @@ it("reconciles a late signed receipt for an unavailable disabled sender without 
   expect((await handleCloudWebhook(await signedCloudRequest(signedStatus("read")), X)).status).toBe(
     200,
   );
+  expect((await jobs())[0].status).not.toBe("read");
+  expect((await heldFixtureReceipt("read")).matched).toBe(true);
   expect((await jobs())[0].status).toBe("read");
   expect((await db`select enabled from wa_cloud_connections where id=${X}`)[0].enabled).toBe(false);
   expect(
@@ -539,7 +559,11 @@ it("keeps disabled connection inbound events quarantined when the background pro
   ];
   expect((await handleCloudWebhook(await signedCloudRequest(inbound), X)).status).toBe(200);
   const event = (await db`select id,event,payload,attempts from whatsapp_webhook_events`)[0];
-  expect(await processEvent(cloudTest.admin, event as any)).toBe(false);
+  expect(event.attempts).toBe(0);
+  expect((await handleCloudWebhook(await signedCloudRequest(inbound), X)).status).toBe(200);
+  expect(
+    await db`select id,attempts,next_attempt_at::text as due,processed_at from whatsapp_webhook_events`,
+  ).toMatchObject([{ id: event.id, attempts: 0, due: "infinity", processed_at: null }]);
   expect(cloudTest.inbound).not.toHaveBeenCalled();
   expect((await db`select count(*)::int n from whatsapp_messages`)[0].n).toBe(0);
 });

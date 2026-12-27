@@ -22,7 +22,45 @@ vi.mock("./inbound-media.server", () => ({ storeInboundMedia: async () => undefi
 // Banco falso: cada tabela devolve um resultado fixo para single/maybeSingle.
 function fakeAdmin(rows: Record<string, unknown>) {
   return {
+    rpc: async (name: string) => ({ data: name === "migration_p2_gate", error: null }),
     from(table: string) {
+      if (table === "whatsapp_webhook_events") {
+        const receipt: Record<string, unknown> = {};
+        const chain = {
+          upsert(value: Record<string, unknown>) {
+            Object.assign(receipt, value);
+            return chain;
+          },
+          select: () => chain,
+          eq: () => chain,
+          is: () => chain,
+          neq: () => chain,
+          contains: () => chain,
+          limit: () => chain,
+          update(value: Record<string, unknown>) {
+            Object.assign(receipt, value);
+            return chain;
+          },
+          then(resolve: (v: unknown) => unknown) {
+            const data = receipt.delivery_id
+              ? [
+                  {
+                    ...receipt,
+                    id: "ev1",
+                    received_at: new Date(0).toISOString(),
+                    attempts: 0,
+                    processed_at: null,
+                    processing_error: null,
+                  },
+                ]
+              : Object.keys(receipt).length
+                ? [{ id: "ev1" }]
+                : [];
+            return Promise.resolve({ data, error: null }).then(resolve);
+          },
+        };
+        return chain;
+      }
       const result = { data: rows[table] ?? null, error: null };
       const b: Record<string, unknown> = {};
       for (const k of [
@@ -76,7 +114,7 @@ describe("WhatsApp inbound → sugestão 'saiu da empresa'", () => {
   });
 
   it("mensagem nova gera a sugestão com os ids da mensagem gravada", async () => {
-    const { processEvent } = await import("./webhook-processor.server");
+    const { acceptWebhookDelivery } = await import("./webhook-processor.server");
     const admin = fakeAdmin({
       whatsapp_messages: null,
       wa_phone_numbers: { workspace_id: "ws1" },
@@ -93,13 +131,16 @@ describe("WhatsApp inbound → sugestão 'saiu da empresa'", () => {
       }
       return b;
     };
-    const ok = await processEvent(admin, {
-      id: "ev1",
-      event: "whatsapp.message",
-      payload: payload("wamid.1"),
-      attempts: 0,
-    });
-    expect(ok).toBe(true);
+    const ok = await acceptWebhookDelivery(
+      admin,
+      {
+        delivery_id: "ev1",
+        event: "whatsapp.message",
+        payload: payload("wamid.1"),
+      },
+      async () => true,
+    );
+    expect(ok).toBeNull();
     expect(recordWorkflowWhatsAppReceived).toHaveBeenCalledExactlyOnceWith(admin, "msg1", "ev1");
     expect(suggestCompanyLeft).toHaveBeenCalledTimes(1);
     expect(suggestCompanyLeft).toHaveBeenCalledWith(admin, {
@@ -111,18 +152,21 @@ describe("WhatsApp inbound → sugestão 'saiu da empresa'", () => {
   });
 
   it("reentrega sem conversa/workspace não gera sugestão nem reenfileira o SDR", async () => {
-    const { processEvent } = await import("./webhook-processor.server");
+    const { acceptWebhookDelivery } = await import("./webhook-processor.server");
     const admin = fakeAdmin({
       whatsapp_messages: { id: "old", conversation_id: null, workspace_id: null, body: "x" },
     });
-    const ok = await processEvent(admin, {
-      id: "ev2",
-      event: "whatsapp.message",
-      payload: payload("wamid.2"),
-      attempts: 0,
-    });
-    expect(ok).toBe(true);
-    expect(recordWorkflowWhatsAppReceived).toHaveBeenCalledExactlyOnceWith(admin, "old", "ev2");
+    const ok = await acceptWebhookDelivery(
+      admin,
+      {
+        delivery_id: "ev2",
+        event: "whatsapp.message",
+        payload: payload("wamid.2"),
+      },
+      async () => true,
+    );
+    expect(ok).toBeNull();
+    expect(recordWorkflowWhatsAppReceived).not.toHaveBeenCalled();
     expect(suggestCompanyLeft).not.toHaveBeenCalled();
     expect(ingestInboundForSdr).not.toHaveBeenCalled();
   });

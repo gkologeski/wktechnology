@@ -4,25 +4,29 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mock = vi.hoisted(() => ({
   from: vi.fn(),
   upsert: vi.fn(),
-  select: vi.fn(),
+  gate: vi.fn(),
   eq: vi.fn(),
-  single: vi.fn(),
-  process: vi.fn(),
-  pending: vi.fn(),
+  is: vi.fn(),
+  prior: vi.fn(),
+  project: vi.fn(),
+  confirm: vi.fn(),
+  workflow: vi.fn(),
   media: vi.fn(),
+  duplicate: false,
   completed: false,
 }));
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (options: unknown) => options,
 }));
 vi.mock("@/integrations/supabase/client.server", () => ({
-  supabaseAdmin: { from: mock.from },
+  supabaseAdmin: { from: mock.from, rpc: mock.gate },
 }));
-vi.mock("./webhook-processor.server", () => ({
-  processEvent: mock.process,
-  processPending: mock.pending,
+vi.mock("@/lib/workflows/whatsapp-inbound.server", () => ({
+  recordWorkflowWhatsAppReceived: mock.workflow,
 }));
-vi.mock("./inbound-media.server", () => ({ processPendingInboundMedia: mock.media }));
+vi.mock("@/lib/prospecting/sdr/ingest.server", () => ({ ingestInboundForSdr: vi.fn() }));
+vi.mock("@/lib/inbox/ai-suggestions.server", () => ({ suggestCompanyLeft: vi.fn() }));
+vi.mock("./inbound-media.server", () => ({ storeInboundMedia: mock.media }));
 
 // The route imports the installed Lovable verifier unchanged. These tests sign
 // timestamp + exact body bytes and exercise its real HMAC/replay-window checks.
@@ -40,7 +44,14 @@ const payload = {
           field: "messages",
           value: {
             metadata: { phone_number_id: "9876543210" },
-            messages: [{ id: "wamid.synthetic", type: "text", text: { body: "synthetic" } }],
+            messages: [
+              {
+                id: "wamid.synthetic",
+                from: "10000000000",
+                type: "text",
+                text: { body: "synthetic" },
+              },
+            ],
           },
         },
       ],
@@ -51,25 +62,83 @@ const payload = {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("WHATSAPP_API_KEY", SECRET);
-  mock.completed = false;
-  const query = { upsert: mock.upsert, select: mock.select, eq: mock.eq, single: mock.single };
-  mock.from.mockReturnValue(query);
-  mock.select.mockReturnValue(query);
-  mock.eq.mockReturnValue(query);
-  mock.upsert.mockResolvedValue({ error: null });
-  mock.single.mockImplementation(async () => ({
-    data: {
-      id: "synthetic-webhook-event",
-      event: "whatsapp.message",
-      payload,
-      attempts: 0,
-      processed_at: mock.completed ? "2026-11-21T12:00:00Z" : null,
-    },
-    error: null,
+  mock.completed = mock.duplicate = false;
+  const stamp = "2026-11-21T12:00:00Z";
+  const id = "synthetic-webhook-event";
+  mock.gate.mockResolvedValue({ data: true, error: null });
+  mock.upsert.mockImplementation((delivery) => ({
+    select: async () => ({
+      data: mock.duplicate
+        ? []
+        : [
+            {
+              ...delivery,
+              id,
+              attempts: 0,
+              processed_at: null,
+              received_at: stamp,
+              processing_error: null,
+            },
+          ],
+      error: null,
+    }),
   }));
-  mock.process.mockResolvedValue(true);
-  mock.pending.mockResolvedValue(undefined);
-  mock.media.mockResolvedValue(undefined);
+  mock.prior.mockResolvedValue({ data: [], error: null });
+  mock.from.mockImplementation((table: string) => {
+    if (table === "whatsapp_webhook_events") {
+      const journal = {
+        upsert: mock.upsert,
+        update: mock.confirm,
+        select: () => journal,
+        neq: () => journal,
+        contains: () => journal,
+        limit: mock.prior,
+        eq: mock.eq,
+        maybeSingle: async () => ({
+          data: {
+            delivery_id: deliveryId,
+            event: "whatsapp.message",
+            payload,
+            processed_at: mock.completed ? stamp : null,
+          },
+          error: null,
+        }),
+      };
+      mock.eq.mockReturnValue(journal);
+      const ack = {
+        eq: mock.eq,
+        is: mock.is,
+        select: async () => ({ data: [{ id }], error: null }),
+      };
+      mock.confirm.mockImplementation(() => {
+        mock.eq.mockReturnValue(ack);
+        mock.is.mockReturnValue(ack);
+        return ack;
+      });
+      return journal;
+    }
+    const query = {
+      select: () => query,
+      eq: () => query,
+      in: () => query,
+      order: () => query,
+      limit: () => query,
+      maybeSingle: async () => ({
+        data:
+          table === "wa_cloud_numbers"
+            ? { workspace_id: "wk" }
+            : table === "whatsapp_conversations"
+              ? { identity_status: "manual" }
+              : null,
+        error: null,
+      }),
+      upsert: () => query,
+      insert: mock.project,
+      single: async () => ({ data: { id: "synthetic-row", assigned_to: "owner" }, error: null }),
+    };
+    mock.project.mockReturnValue(query);
+    return query;
+  });
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -110,8 +179,10 @@ async function receive(options: Parameters<typeof signedRequest>[0] = {}) {
 function expectNoPersistenceOrProcessing() {
   expect(mock.from).not.toHaveBeenCalled();
   expect(mock.upsert).not.toHaveBeenCalled();
-  expect(mock.process).not.toHaveBeenCalled();
-  expect(mock.pending).not.toHaveBeenCalled();
+  expect(mock.gate).not.toHaveBeenCalled();
+  expect(mock.confirm).not.toHaveBeenCalled();
+  expect(mock.project).not.toHaveBeenCalled();
+  expect(mock.workflow).not.toHaveBeenCalled();
   expect(mock.media).not.toHaveBeenCalled();
 }
 
@@ -120,16 +191,63 @@ describe("Lovable webhook HTTP boundary using the real installed HMAC verifier",
     expect((await receive()).status).toBe(200);
     expect(mock.from).toHaveBeenCalledWith("whatsapp_webhook_events");
     expect(mock.upsert).toHaveBeenCalledExactlyOnceWith(
-      { delivery_id: deliveryId, event: "whatsapp.message", payload },
+      { delivery_id: deliveryId, event: "whatsapp.message", payload, next_attempt_at: "infinity" },
       { onConflict: "delivery_id", ignoreDuplicates: true },
     );
-    expect(mock.eq).toHaveBeenCalledWith("delivery_id", deliveryId);
-    expect(mock.process).toHaveBeenCalledExactlyOnceWith(
-      expect.anything(),
-      expect.objectContaining({ id: "synthetic-webhook-event", payload }),
+    expect(mock.project).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ wa_message_id: "wamid.synthetic", workspace_id: "wk" }),
     );
-    expect(mock.pending).toHaveBeenCalledWith(expect.anything(), 5);
-    expect(mock.media).toHaveBeenCalledWith(expect.anything(), 2);
+    expect(mock.workflow).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      "synthetic-row",
+      "synthetic-webhook-event",
+    );
+    expect(mock.confirm).toHaveBeenCalledExactlyOnceWith({
+      processed_at: expect.any(String),
+      processing_error: null,
+      workspace_id: "wk",
+    });
+    expect(mock.eq).toHaveBeenCalledWith("id", "synthetic-webhook-event");
+    expect(mock.eq).toHaveBeenCalledWith("next_attempt_at", "infinity");
+    expect(mock.eq).toHaveBeenCalledWith("attempts", 0);
+    expect(mock.is).toHaveBeenCalledWith("processed_at", null);
+    expect(mock.is).toHaveBeenCalledWith("processing_error", null);
+    expect(mock.media).not.toHaveBeenCalled();
+  });
+
+  it.each(["second entry", "second change", "ambiguous message"])(
+    "retains %s without projecting beyond the 0405 binding",
+    async (mode) => {
+      const batch = structuredClone(payload);
+      const entry = batch.entry[0];
+      const messages = entry.changes[0].value.messages;
+      if (mode === "second entry") batch.entry.push(structuredClone(entry));
+      else if (mode === "second change") entry.changes.push(structuredClone(entry.changes[0]));
+      else messages.push(structuredClone(messages[0]));
+      expect((await receive({ body: JSON.stringify(batch) })).status).toBe(200);
+      expect(mock.confirm).toHaveBeenCalledExactlyOnceWith({
+        next_attempt_at: "infinity",
+        processing_error: "P2_REVIEW_REQUIRED",
+      });
+      expect(mock.project).not.toHaveBeenCalled();
+      expect(mock.workflow).not.toHaveBeenCalled();
+      expect(mock.media).not.toHaveBeenCalled();
+    },
+  );
+  it("preserves a new message in a single change while holding a historical occurrence", async () => {
+    const batch = structuredClone(payload);
+    const messages = batch.entry[0].changes[0].value.messages;
+    messages.push({ ...messages[0], id: "wamid.new" });
+    mock.prior.mockResolvedValueOnce({ data: [{ id: "already-held" }], error: null });
+    expect((await receive({ body: JSON.stringify(batch) })).status).toBe(200);
+    expect(mock.project).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ wa_message_id: "wamid.new" }),
+    );
+    expect(mock.workflow).toHaveBeenCalledTimes(1);
+    expect(mock.confirm).toHaveBeenCalledExactlyOnceWith({
+      next_attempt_at: "infinity",
+      processing_error: "P2_REVIEW_REQUIRED",
+    });
   });
 
   it("rejects altered body bytes before persistence or processing", async () => {
@@ -173,12 +291,35 @@ describe("Lovable webhook HTTP boundary using the real installed HMAC verifier",
   );
 
   it("does not process a completed duplicate delivery again", async () => {
-    mock.completed = true;
+    mock.completed = mock.duplicate = true;
     expect((await receive()).status).toBe(200);
     expect(mock.upsert).toHaveBeenCalledExactlyOnceWith(
-      { delivery_id: deliveryId, event: "whatsapp.message", payload },
+      { delivery_id: deliveryId, event: "whatsapp.message", payload, next_attempt_at: "infinity" },
       { onConflict: "delivery_id", ignoreDuplicates: true },
     );
-    expect(mock.process).not.toHaveBeenCalled();
+    expect(mock.eq).toHaveBeenCalledWith("delivery_id", deliveryId);
+    expect(mock.gate).not.toHaveBeenCalled();
+    expect(mock.confirm).not.toHaveBeenCalled();
+    expect(mock.project).not.toHaveBeenCalled();
+  });
+
+  it("acknowledges an existing unfinished delivery without resuming it", async () => {
+    mock.duplicate = true;
+    expect((await receive()).status).toBe(200);
+    expect(mock.eq).toHaveBeenCalledWith("delivery_id", deliveryId);
+    expect(mock.gate).not.toHaveBeenCalled();
+    expect(mock.project).not.toHaveBeenCalled();
+    expect(mock.confirm).not.toHaveBeenCalled();
+  });
+
+  it("refuses a signed collision on delivery_id without changing the prior delivery", async () => {
+    mock.duplicate = true;
+    expect((await receive({ body: JSON.stringify({ ...payload, altered: true }) })).status).toBe(
+      503,
+    );
+    expect(mock.eq).toHaveBeenCalledWith("delivery_id", deliveryId);
+    expect(mock.gate).not.toHaveBeenCalled();
+    expect(mock.project).not.toHaveBeenCalled();
+    expect(mock.confirm).not.toHaveBeenCalled();
   });
 });

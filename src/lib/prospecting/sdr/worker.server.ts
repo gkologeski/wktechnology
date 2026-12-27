@@ -160,6 +160,7 @@ async function rescheduleFollowUp(
 
 type Job = {
   id: string;
+  inbound_message_id?: string | null;
   attempts?: number;
   created_at?: string;
   workspace_id: string;
@@ -514,11 +515,11 @@ export async function processJob(
   )
     return rescheduleFollowUp(admin, job, settings, conv.last_inbound_at ?? null);
 
-  // Áudios do cliente viram texto antes da Lia ler a conversa.
-  if (job.kind === "reply") {
+  // Durante a migração não varrer outros áudios pendentes da conversa.
+  if (job.kind === "reply" && job.inbound_message_id) {
     const { ensureAudioTranscripts } = await import("@/lib/whatsapp/inbound-media.server");
-    await ensureAudioTranscripts(admin, conv.id).catch((e: Error) =>
-      console.error("[sdr] transcrição de áudio falhou", e.message),
+    await ensureAudioTranscripts(admin, conv.id, job.workspace_id, job.inbound_message_id).catch(
+      (e: Error) => console.error("[sdr] transcrição de áudio falhou", e.message),
     );
   }
   const { data: msgs } = await admin

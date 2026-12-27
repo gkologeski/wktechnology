@@ -18,7 +18,7 @@ vi.mock("./notification-receipt.server", () => ({
   assertCloudReceiptProjection: vi.fn(),
   recordNotificationCloudReceipt: vi.fn(),
 }));
-import { processEvent } from "./webhook-processor.server";
+import { acceptWebhookDelivery } from "./webhook-processor.server";
 
 const W = "aaaaaaaa-1111-4111-8111-111111111111",
   M = "bbbbbbbb-1111-4111-8111-111111111111";
@@ -29,7 +29,9 @@ function database(duplicate: boolean) {
     inserts: Record<string, unknown>[] = [],
     timeline: string[] = [];
   const admin = {
+    rpc: vi.fn(async (name: string) => ({ data: name === "migration_p2_gate", error: null })),
     from: vi.fn((table: string) => {
+      let delivery: Record<string, unknown> = {};
       let columns = "",
         operation = "select";
       const q = {
@@ -49,7 +51,17 @@ function database(duplicate: boolean) {
         limit() {
           return q;
         },
-        upsert() {
+        neq() {
+          return q;
+        },
+        is() {
+          return q;
+        },
+        contains() {
+          return q;
+        },
+        upsert(input: Record<string, unknown>) {
+          delivery = input;
           operation = "upsert";
           return q;
         },
@@ -85,6 +97,24 @@ function database(duplicate: boolean) {
           error: null,
         }),
         then(resolve: (value: unknown) => unknown) {
+          if (table === "whatsapp_webhook_events") {
+            const data =
+              operation === "upsert"
+                ? [
+                    {
+                      ...delivery,
+                      id: H,
+                      received_at: new Date(0).toISOString(),
+                      processed_at: null,
+                      attempts: 0,
+                      processing_error: null,
+                    },
+                  ]
+                : operation === "update"
+                  ? [{ id: H }]
+                  : [];
+            return Promise.resolve({ data, error: null }).then(resolve);
+          }
           return Promise.resolve({ data: operation === "update" ? [] : null, error: null }).then(
             resolve,
           );
@@ -125,6 +155,21 @@ function receipt(cloud: boolean) {
     },
   };
 }
+async function intake(db: ReturnType<typeof database>, row: ReturnType<typeof receipt>) {
+  const result = await acceptWebhookDelivery(
+    db.admin,
+    { event: row.event, delivery_id: "delivery", payload: row.payload },
+    async () => true,
+  );
+  expect(result).toBeNull();
+  const completion = db.updates.at(-1);
+  if (!completion?.processed_at)
+    expect(completion).toEqual({
+      next_attempt_at: "infinity",
+      processing_error: "P2_REVIEW_REQUIRED",
+    });
+  return !!completion?.processed_at;
+}
 beforeEach(() => {
   vi.clearAllMocks();
   state.producer.mockResolvedValue(M);
@@ -139,7 +184,7 @@ it.each([false, true])(
       db.timeline.push("event_producer");
       return M;
     });
-    expect(await processEvent(db.admin, receipt(cloud))).toBe(true);
+    expect(await intake(db, receipt(cloud))).toBe(true);
     expect(state.producer).toHaveBeenCalledExactlyOnceWith(db.admin, M, H);
     expect(db.timeline).toEqual(["message_insert", "event_producer"]);
     expect(db.inserts).toEqual([
@@ -157,33 +202,34 @@ it.each([false, true])(
   },
 );
 it.each([false, true])(
-  "reconciles an existing WhatsApp message on webhook retry without inserting another message (cloud=%s)",
+  "holds an existing WhatsApp message on webhook retry without re-entering workflows (cloud=%s)",
   async (cloud) => {
     const db = database(true);
     state.producer.mockResolvedValue(null);
-    expect(await processEvent(db.admin, receipt(cloud))).toBe(true);
-    expect(state.producer).toHaveBeenCalledExactlyOnceWith(db.admin, M, H);
+    expect(await intake(db, receipt(cloud))).toBe(false);
+    expect(state.producer).not.toHaveBeenCalled();
     expect(db.inserts).toHaveLength(0);
-    expect(state.sdr).toHaveBeenCalledOnce();
+    expect(state.sdr).not.toHaveBeenCalled();
   },
 );
-it("keeps a persisted inbound message retryable when durable occurrence storage fails", async () => {
+it("quarantines a persisted inbound message without automatic retry when durable occurrence storage fails", async () => {
   const db = database(false);
   state.producer.mockRejectedValue(new Error("event store unavailable"));
-  expect(await processEvent(db.admin, receipt(true))).toBe(false);
+  expect(await intake(db, receipt(true))).toBe(false);
   expect(db.inserts).toHaveLength(1);
   expect(db.updates.at(-1)).toMatchObject({
-    attempts: 1,
-    processing_error: "event store unavailable",
-    next_attempt_at: expect.any(String),
+    processing_error: "P2_REVIEW_REQUIRED",
+    next_attempt_at: "infinity",
   });
   expect(db.updates.at(-1)).not.toHaveProperty("processed_at");
   expect(state.sdr).not.toHaveBeenCalled();
 });
-it("does not acknowledge a redelivery until occurrence reconciliation succeeds", async () => {
+it("does not invoke reconciliation on a redelivery during containment", async () => {
   const db = database(true);
   state.producer.mockRejectedValue(new Error("reconciliation unavailable"));
-  expect(await processEvent(db.admin, receipt(false))).toBe(false);
+  expect(await intake(db, receipt(false))).toBe(false);
+  expect(state.producer).not.toHaveBeenCalled();
+  expect(state.sdr).not.toHaveBeenCalled();
   expect(db.inserts).toHaveLength(0);
   expect(db.updates.at(-1)).not.toHaveProperty("processed_at");
 });
@@ -193,7 +239,7 @@ it("never mints an inbound workflow occurrence from a status-only or unrelated w
     const row = receipt(true);
     row.event = event;
     row.payload.entry[0].changes[0].value.messages = [];
-    expect(await processEvent(db.admin, row)).toBe(true);
+    expect(await intake(db, row)).toBe(false);
   }
   expect(state.producer).not.toHaveBeenCalled();
   expect(state.sdr).not.toHaveBeenCalled();

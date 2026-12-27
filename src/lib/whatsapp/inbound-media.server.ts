@@ -100,31 +100,6 @@ export async function storeInboundMedia(
   return "stored";
 }
 
-/** Recupera mídias recebidas ainda sem arquivo (limitado para caber no prazo). */
-export async function processPendingInboundMedia(admin: Admin, limit = 3, workspaceId?: string) {
-  let q = admin
-    .from("whatsapp_messages")
-    .select("id, workspace_id, raw")
-    .eq("direction", "inbound")
-    .is("media_url", null)
-    .in("raw->>type", INBOUND_MEDIA_TYPES as unknown as string[])
-    .order("created_at", { ascending: false })
-    .limit(limit);
-  if (workspaceId) q = q.eq("workspace_id", workspaceId);
-  const { data } = await q;
-  const out: Record<string, number> = { stored: 0, unavailable: 0, failed: 0 };
-  for (const row of data ?? []) {
-    try {
-      const r = await storeInboundMedia(admin, row);
-      if (r !== "skip") out[r]++;
-    } catch (e) {
-      out.failed++;
-      console.error("[whatsapp-media] falha", (e as Error).message);
-    }
-  }
-  return out;
-}
-
 export const AUDIO_PLACEHOLDER = "🎤 Áudio";
 const STT_MODEL = "openai/gpt-transcribe";
 const MAX_AUDIO_BYTES = 14 * 1024 * 1024;
@@ -172,23 +147,35 @@ async function readTranscript(res: Response): Promise<string> {
 }
 
 /**
- * Transcreve áudios recebidos da conversa que ainda estão só com o marcador
+ * Transcreve somente o áudio de entrada do turno, se ainda estiver com o marcador
  * "🎤 Áudio". Grava a transcrição no corpo; falha definitiva grava aviso para
  * a Lia pedir que o cliente escreva. Erro transitório lança (o turno tenta de novo).
  */
 export async function ensureAudioTranscripts(
   admin: Admin,
   conversationId: string,
-  limit = 2,
+  workspaceId: string,
+  messageId: string,
 ): Promise<number> {
-  const { data } = await admin
+  if (!workspaceId || !conversationId || !messageId) return 0;
+  const { data, error } = await admin
     .from("whatsapp_messages")
-    .select("id, workspace_id, raw, body, media_url")
+    .select("id, workspace_id, conversation_id, raw, body, media_url")
+    .eq("id", messageId)
+    .eq("workspace_id", workspaceId)
     .eq("conversation_id", conversationId)
     .eq("direction", "inbound")
     .eq("body", AUDIO_PLACEHOLDER)
-    .order("created_at", { ascending: false })
-    .limit(limit);
+    .limit(1);
+  if (
+    error !== null ||
+    !Array.isArray(data) ||
+    data.length !== 1 ||
+    data[0]?.id !== messageId ||
+    data[0]?.workspace_id !== workspaceId ||
+    data[0]?.conversation_id !== conversationId
+  )
+    return 0;
   let n = 0;
   for (const row of data ?? []) {
     const media = row.raw?.audio;

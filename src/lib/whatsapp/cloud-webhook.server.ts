@@ -105,23 +105,37 @@ export async function handleCloudWebhook(
   }
   if (whatsappHold()) {
     // Only single-number connections can share one durable envelope.
-    if (!connection.enabled || numbers.data.length !== 1 || !payload.entry.length ||
-        !payload.entry.every((e: any) => Array.isArray(e.changes) && e.changes.length &&
-          e.changes.every((c: any) => c.field === "messages" &&
-            allowed.get(c.value?.metadata?.phone_number_id) === true)))
+    if (
+      !connection.enabled ||
+      numbers.data.length !== 1 ||
+      !payload.entry.length ||
+      !payload.entry.every(
+        (e: any) =>
+          Array.isArray(e.changes) &&
+          e.changes.length &&
+          e.changes.every(
+            (c: any) =>
+              c.field === "messages" && allowed.get(c.value?.metadata?.phone_number_id) === true,
+          ),
+      )
+    )
       return new Response("Unmapped delivery", { status: 503 });
     const { retain } = await import("@/lib/migration/retain.server");
     const { createHash } = await import("node:crypto");
     const raw = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
-    return retain("whatsapp", "meta:" + connection.id,
-      createHash("sha256").update(bytes).digest("hex"), raw);
+    return retain(
+      "whatsapp",
+      "meta:" + connection.id,
+      createHash("sha256").update(bytes).digest("hex"),
+      raw,
+    );
   }
   const received = await admin
     .from("wa_cloud_connections")
     .update({ webhook_received_at: new Date().toISOString() })
     .eq("id", connectionId);
   if (received.error) return new Response("storage error", { status: 500 });
-  const { processEvent } = await import("./webhook-processor.server");
+  const { acceptWebhookDelivery } = await import("./webhook-processor.server");
   for (const { entry, change } of changes) {
     for (const kind of ["messages", "statuses"] as const) {
       if (!change.value[kind]?.length) continue;
@@ -144,21 +158,12 @@ export async function handleCloudWebhook(
       );
       const deliveryId = `cloud:${connectionId}:${Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
       const event = kind === "messages" ? "whatsapp.message" : "whatsapp.status";
-      const stored = await admin
-        .from("whatsapp_webhook_events")
-        .upsert(
-          { delivery_id: deliveryId, event, payload: eventPayload },
-          { onConflict: "delivery_id", ignoreDuplicates: true },
-        );
-      if (stored.error) return new Response("storage error", { status: 500 });
-      const row = await admin
-        .from("whatsapp_webhook_events")
-        .select("id,event,payload,attempts,processed_at")
-        .eq("delivery_id", deliveryId)
-        .single();
-      if (row.error) return new Response("storage error", { status: 500 });
-      if ((connection.enabled || kind === "statuses") && !row.data.processed_at)
-        await processEvent(admin, row.data);
+      const refusal = await acceptWebhookDelivery(
+        admin,
+        { delivery_id: deliveryId, event, payload: eventPayload },
+        async () => connection.enabled === true || kind === "statuses",
+      );
+      if (refusal) return refusal;
     }
   }
   return new Response("ok");

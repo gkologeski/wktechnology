@@ -1,15 +1,6 @@
 import { inlineProcessingAllowed } from "../migration/write-barrier.server";
-// Processa eventos guardados em whatsapp_webhook_events (conexão Lovable).
-// Idempotente: mensagens deduplicadas por wa_message_id; status nunca regride.
-import {
-  verifiedCloudReceipt,
-  assertCloudReceiptProjection,
-  recordNotificationCloudReceipt,
-  assertCloudInboundEnabled,
-} from "./notification-receipt.server";
-import { shouldApplyStatus } from "@/lib/whatsapp/status-rank";
-
-const STATUS_ORDER = ["accepted", "sent", "delivered", "read", "failed"];
+// A admissão exige uma entrega nova. Status ficam retidos durante a migração.
+import { assertCloudInboundEnabled } from "./notification-receipt.server";
 import { normalizePhone } from "@/lib/whatsapp/meta-channel.server";
 import { identityColumns, resolveInboxIdentity } from "@/lib/inbox/identity-resolution.server";
 import { autoAssignInboxConversation } from "@/lib/inbox-auto-assignment.server";
@@ -22,13 +13,15 @@ import { recordWorkflowWhatsAppReceived } from "@/lib/workflows/whatsapp-inbound
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Admin = any;
 
-type EventRow = { id: string; event: string; payload: any; attempts: number };
+type EventRow = {
+  id: string;
+  event: string;
+  payload: any;
+  attempts: number;
+  next_attempt_at: string;
+};
 
 class Retry extends Error {}
-
-function valueOf(payload: any): any {
-  return payload?.entry?.[0]?.changes?.[0]?.value ?? {};
-}
 
 async function resolveWorkspace(
   admin: Admin,
@@ -93,36 +86,20 @@ async function handleMessages(admin: Admin, value: any, webhookId: string): Prom
   const ourPhone = normalizePhone(value?.metadata?.display_phone_number ?? "");
   let workspaceId: string | null = null;
   for (const m of value?.messages ?? []) {
-    let duplicateQuery = admin
-      .from("whatsapp_messages")
-      .select("id, conversation_id, workspace_id, body")
-      .eq("wa_message_id", m.id);
+    // Bloqueia a mesma ocorrência inclusive quando o primeiro envelope está
+    // retido e ainda não existe projeção comercial. Nunca recupera o seu corpo.
+    const prior = await admin
+      .from("whatsapp_webhook_events")
+      .select("id")
+      .neq("id", webhookId)
+      .contains("payload", { entry: [{ changes: [{ value: { messages: [{ id: m.id }] } }] }] })
+      .limit(1);
+    if (prior.error !== null || !Array.isArray(prior.data) || prior.data.length !== 0) return null;
+    let duplicateQuery = admin.from("whatsapp_messages").select("id").eq("wa_message_id", m.id);
     if (value._verified_workspace_id)
       duplicateQuery = duplicateQuery.eq("workspace_id", value._verified_workspace_id);
-    const { data: dup } = await duplicateQuery.maybeSingle();
-    if (dup) {
-      // A prior attempt may have persisted the message before the event producer
-      // completed. Its private occurrence ledger reconciles this same receipt.
-      await recordWorkflowWhatsAppReceived(admin, dup.id, webhookId);
-      // Reentrega: reenfileira de forma idempotente caso a tentativa anterior tenha parado no meio.
-      if (dup.workspace_id && dup.conversation_id) {
-        await suggestCompanyLeftSafe(admin, {
-          workspaceId: dup.workspace_id,
-          conversationId: dup.conversation_id,
-          messageId: dup.id,
-          body: dup.body ?? "",
-        });
-        await sdrIngest(admin, {
-          workspaceId: dup.workspace_id,
-          conversationId: dup.conversation_id,
-          messageId: dup.id,
-          waMessageId: m.id,
-          providerPhoneId: value?.metadata?.phone_number_id ?? null,
-          body: dup.body ?? "",
-        });
-      }
-      continue;
-    }
+    const { data: dup, error: duplicateError } = await duplicateQuery.maybeSingle();
+    if (duplicateError !== null || dup !== null) return null;
     // Celular BR pode chegar sem o 9º dígito: converge para a conversa já existente
     // (com ou sem o dígito), a mais recente, para nunca dividir o histórico.
     const rawFrom = normalizePhone(m.from);
@@ -219,7 +196,7 @@ async function handleMessages(admin: Admin, value: any, webhookId: string): Prom
       .single();
     if (mErr) throw new Retry(mErr.message);
     // Persist the business occurrence before acknowledging this webhook. Never
-    // run workflow actions inline: retries reconcile the same durable IDs.
+    // run workflow actions inline. A failure requires explicit reconciliation.
     await recordWorkflowWhatsAppReceived(admin, inserted.id, webhookId);
     // Arquivo baixado na hora; falha fica para a recuperação (media_url nulo).
     if (media?.id)
@@ -259,98 +236,158 @@ async function sdrIngest(admin: Admin, p: Parameters<typeof ingestInboundForSdr>
   void r;
 }
 
-async function handleStatuses(admin: Admin, value: any): Promise<string | null> {
-  let workspaceId: string | null = null;
-  for (const s of value?.statuses ?? []) {
-    const receipt = verifiedCloudReceipt(value, s);
-    let statusQuery = admin
-      .from("whatsapp_messages")
-      .select("id,status,workspace_id,delivered_at,read_at,conversation_id,direction,to_number,raw")
-      .eq("wa_message_id", s.id);
-    if (value._verified_workspace_id)
-      statusQuery = statusQuery.eq("workspace_id", value._verified_workspace_id);
-    const { data: msg, error } = await statusQuery.maybeSingle();
-    if (error) throw new Retry(error.message);
-    if (msg && receipt) await assertCloudReceiptProjection(admin, receipt, msg);
-    const reconciled = receipt
-      ? await recordNotificationCloudReceipt(admin, receipt)
-      : { matched: false };
-    // The existing durable queue retries an early receipt until the wamid is pinned.
-    if (!msg) {
-      if (reconciled.matched && receipt) {
-        workspaceId = receipt.workspaceId;
-        continue;
-      }
-      throw new Retry("Mensagem enviada ainda não registrada");
-    }
-    workspaceId = msg.workspace_id as string;
-    const at = s.timestamp ? new Date(Number(s.timestamp) * 1000).toISOString() : null;
-    const patch: Record<string, unknown> = {};
-    if (s.status === "delivered" && !msg.delivered_at && at) patch.delivered_at = at;
-    if (s.status === "read" && !msg.read_at && at) patch.read_at = at;
-    if (s.errors?.[0]) {
-      patch.error_code = String(s.errors[0].code ?? "");
-      patch.error_message = s.errors[0].title ?? s.errors[0].message ?? null;
-    }
-    if (Object.keys(patch).length) {
-      const { error: uErr } = await admin.from("whatsapp_messages").update(patch).eq("id", msg.id);
-      if (uErr) throw new Retry(uErr.message);
-    }
-    // Troca de status atômica: só grava se o status atual ainda for inferior,
-    // evitando que avisos simultâneos (ex.: "sent" após "delivered") regridam.
-    if (shouldApplyStatus(msg.status as string, s.status)) {
-      const lower = STATUS_ORDER.filter((st) => shouldApplyStatus(st, s.status));
-      const { error: sErr } = await admin
-        .from("whatsapp_messages")
-        .update({ status: s.status })
-        .eq("id", msg.id)
-        .or(`status.is.null,status.in.(${lower.join(",")})`);
-      if (sErr) throw new Retry(sErr.message);
-    }
-  }
-  return workspaceId;
-}
-
-export async function processEvent(admin: Admin, row: EventRow): Promise<boolean> {
+// Durante a contenção, status, duplicatas comerciais e falhas parciais ficam
+// retidos. Trate cada mensagem nova de um envelope misto, inclusive descadastros.
+async function processEvent(admin: Admin, row: EventRow): Promise<boolean> {
   if (!(await inlineProcessingAllowed(admin))) return false;
-  try {
-    const value = valueOf(row.payload);
-    let ws: string | null = null;
-    if (row.event === "whatsapp.message") ws = await handleMessages(admin, value, row.id);
-    else if (row.event === "whatsapp.status") ws = await handleStatuses(admin, value);
-    // Demais eventos ficam guardados e são reconhecidos sem processamento.
-    await admin
-      .from("whatsapp_webhook_events")
-      .update({
-        processed_at: new Date().toISOString(),
-        processing_error: null,
-        ...(ws ? { workspace_id: ws } : {}),
-      })
-      .eq("id", row.id);
-    return true;
-  } catch (e) {
-    const attempts = row.attempts + 1;
-    const delayMin = Math.min(60, 2 ** attempts);
-    await admin
-      .from("whatsapp_webhook_events")
-      .update({
-        attempts,
-        processing_error: (e as Error).message.slice(0, 500),
-        next_attempt_at: new Date(Date.now() + delayMin * 60_000).toISOString(),
-      })
-      .eq("id", row.id);
-    return false;
+  const seen = new Set<string>();
+  const workspaces = new Set<string>();
+  let review = row.event !== "whatsapp.message";
+  if (!review) {
+    const entries = row.payload?.entry;
+    // A função 0405 só comprova o vínculo de entry[0].changes[0].
+    // Guardar o envelope completo se o acionamento abranger mais de um vínculo.
+    const changes = Array.isArray(entries) && entries.length === 1 ? entries[0]?.changes : null;
+    const change = Array.isArray(changes) && changes.length === 1 ? changes[0] : null;
+    const value = change?.value;
+    if (
+      (change?.field != null && change.field !== "messages") ||
+      !Array.isArray(value?.messages) ||
+      !value.messages.length
+    ) {
+      review = true;
+    } else {
+      if (value.statuses?.length) review = true;
+      const repeated = new Set<string>();
+      for (const m of value.messages) {
+        if (seen.has(m?.id)) repeated.add(m.id);
+        if (typeof m?.id === "string") seen.add(m.id);
+      }
+      for (const m of value.messages) {
+        if (typeof m?.id !== "string" || !/^\S{1,512}$/.test(m.id) || repeated.has(m.id)) {
+          review = true;
+          continue;
+        }
+        try {
+          const ws = await handleMessages(admin, { ...value, messages: [m], statuses: [] }, row.id);
+          if (ws) workspaces.add(ws);
+          else review = true;
+        } catch {
+          review = true;
+        }
+      }
+    }
   }
+  if (workspaces.size !== 1) review = true;
+  const confirmation = await admin
+    .from("whatsapp_webhook_events")
+    .update(
+      review
+        ? { next_attempt_at: "infinity", processing_error: "P2_REVIEW_REQUIRED" }
+        : {
+            processed_at: new Date().toISOString(),
+            processing_error: null,
+            workspace_id: Array.from(workspaces)[0],
+          },
+    )
+    .eq("id", row.id)
+    .eq("attempts", 0)
+    .eq("next_attempt_at", "infinity")
+    .is("processing_error", null)
+    .is("processed_at", null)
+    .select("id");
+  if (
+    confirmation.error !== null ||
+    !Array.isArray(confirmation.data) ||
+    confirmation.data.length !== 1 ||
+    confirmation.data[0]?.id !== row.id
+  )
+    throw new Error("Event confirmation not available");
+  return !review;
 }
 
-/** Retoma pendências antigas em lote pequeno, por ordem de próxima tentativa. */
-export async function processPending(admin: Admin, limit = 10): Promise<void> {
-  const { data } = await admin
-    .from("whatsapp_webhook_events")
-    .select("id, event, payload, attempts")
-    .is("processed_at", null)
-    .lte("next_attempt_at", new Date().toISOString())
-    .order("next_attempt_at", { ascending: true })
-    .limit(limit);
-  for (const row of data ?? []) await processEvent(admin, row as EventRow);
+// Após a leitura por chave única, só reconheça o mesmo evento e conteúdo.
+// JSONB não conserva a ordem das propriedades. Arrays preservam ordem.
+// Percurso iterativo para não depender da profundidade da pilha.
+function sameWebhookJson(stored: unknown, inbound: unknown): boolean {
+  const pending: [unknown, unknown][] = [[stored, inbound]];
+  while (pending.length) {
+    const [left, right] = pending.pop()!;
+    if (left === right) continue;
+    if (
+      left === null ||
+      right === null ||
+      typeof left !== "object" ||
+      typeof right !== "object" ||
+      Array.isArray(left) !== Array.isArray(right)
+    )
+      return false;
+    const keys = Object.keys(left);
+    if (keys.length !== Object.keys(right).length) return false;
+    for (const key of keys) {
+      if (!Object.prototype.hasOwnProperty.call(right, key)) return false;
+      pending.push([
+        (left as Record<string, unknown>)[key],
+        (right as Record<string, unknown>)[key],
+      ]);
+    }
+  }
+  return true;
+}
+
+type Incoming = { delivery_id: string; event: string; payload: unknown };
+
+/** Contenção P2. Apenas quem inseriu uma nova ocorrência pode iniciar os efeitos.
+ * Uma leitura de entrega existente nunca habilita consumo, mesmo após falha de resposta.
+ * Guardar a chave de entrega e as linhas históricas até a conciliação. */
+export async function acceptWebhookDelivery(
+  admin: Admin,
+  delivery: Incoming,
+  processNew: () => Promise<boolean>,
+): Promise<Response | null> {
+  const unavailable = () => new Response("storage unavailable", { status: 503 });
+  const matches = (row: Incoming | null) =>
+    row?.delivery_id === delivery.delivery_id &&
+    row.event === delivery.event &&
+    sameWebhookJson(row.payload, delivery.payload);
+  try {
+    // Conter já no INSERT, inclusive se a resposta se perder antes da verificação.
+    const { delivery_id, event, payload } = delivery;
+    const { data, error } = await admin
+      .from("whatsapp_webhook_events")
+      .upsert(
+        { delivery_id, event, payload, next_attempt_at: "infinity" },
+        { onConflict: "delivery_id", ignoreDuplicates: true },
+      )
+      .select(
+        "id,delivery_id,event,payload,attempts,processed_at,processing_error,received_at,next_attempt_at",
+      );
+    if (error !== null || !Array.isArray(data) || data.length > 1) return unavailable();
+    if (data.length === 0) {
+      // ON CONFLICT DO NOTHING. Compare após o commit concorrente, sem reabrir a fila.
+      const existing = await admin
+        .from("whatsapp_webhook_events")
+        .select("delivery_id,event,payload")
+        .eq("delivery_id", delivery.delivery_id)
+        .maybeSingle();
+      return existing.error === null && matches(existing.data) ? null : unavailable();
+    }
+    const fresh = data[0];
+    if (!matches(fresh) || typeof fresh.id !== "string" || !fresh.id) return unavailable();
+    if (fresh.next_attempt_at !== "infinity") return unavailable();
+    // Nunca habilitar o agendamento. Só a própria criação pode usar este caminho.
+    if (
+      fresh.processed_at === null &&
+      fresh.processing_error === null &&
+      fresh.attempts === 0 &&
+      typeof fresh.received_at === "string" &&
+      Number.isFinite(Date.parse(fresh.received_at)) &&
+      (await processNew()) === true
+    )
+      await processEvent(admin, fresh);
+    // Apenas recebimento durável. Falhas posteriores ficam para conciliação explícita.
+    return null;
+  } catch {
+    return unavailable();
+  }
 }

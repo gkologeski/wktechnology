@@ -3486,7 +3486,7 @@
         "techsales.marketing.campaigns.create.workspace",
         "techsales.marketing.campaigns.update.workspace"
       ],
-      "rationale": "Server-only transport and processing called by authenticated sends, authorized workers or signature-verified webhook. Resolve exact workspace/number and active connection before decrypting; private media scope and signed status events retain verified tenant. No fallback after rejection. Company-left suggestions stay read-only proposals scoped to the verified conversation workspace; AI fallback only classifies the inbound text. Review 03/11/2026: sendCloudPayload refuses numbers with an active Meta suppression of the same verified workspace before calling Meta. Audio transcription reads the stored media from the private whatsapp-media bucket of the verified message before falling back to the Meta/gateway download; no new access path or tenant decision. Formatting-only repair required by the existing global lint gate; behavior and authorization unchanged. Package 4 review: optional neutral external notification delivery uses service-only versioned recipient RPC and fenced delivery worker. Existing legacy paths preserved; final pre-POST permission/lease guard is delegated by Cloud helper without changing other callers. P7 reviewed: exact final live Cloud sender/connection/model proof, structured pre-POST errors, code-based Meta cooldowns, canonical phone consent revocation, correlated signed receipts independent of projection and current-context UI previews. No producer, implicit gateway, role grant or activation added. Workflow inbound reviewed: persist the verified receipt occurrence using only durable message/webhook IDs before acknowledgement, including idempotent reconciliation of duplicate delivery. The private SQL producer proves provider identity, tenant, connection and message direction; it never executes Workflow actions inline or recovers imported history as new inbound. Stored events remain pending unless the server confirms processing is open, including retries.",
+      "rationale": "Server-only transport and processing called by authenticated sends, authorized workers or signature-verified webhook. Resolve exact workspace/number and active connection before decrypting; private media scope and signed status events retain verified tenant. No fallback after rejection. Company-left suggestions stay read-only proposals scoped to the verified conversation workspace; AI fallback only classifies the inbound text. Review 03/11/2026: sendCloudPayload refuses numbers with an active Meta suppression of the same verified workspace before calling Meta. Audio transcription reads the stored media from the private whatsapp-media bucket of the verified message before falling back to the Meta/gateway download; no new access path or tenant decision. Formatting-only repair required by the existing global lint gate; behavior and authorization unchanged. Package 4 review: optional neutral external notification delivery uses service-only versioned recipient RPC and fenced delivery worker. Existing legacy paths preserved; final pre-POST permission/lease guard is delegated by Cloud helper without changing other callers. P7 reviewed: exact final live Cloud sender/connection/model proof, structured pre-POST errors, code-based Meta cooldowns, canonical phone consent revocation, correlated signed receipts independent of projection and current-context UI previews. No producer, implicit gateway, role grant or activation added. Workflow inbound reviewed: persist the verified receipt occurrence using only durable message/webhook IDs before acknowledgement, including idempotent reconciliation of duplicate delivery. The private SQL producer proves provider identity, tenant, connection and message direction; it never executes Workflow actions inline or recovers imported history as new inbound. Stored events remain pending unless the server confirms processing is open, including retries. During migration, a conflict only compares the stored signed delivery. The server only projects a newly inserted and held envelope, after checking admission, message identity, historical receipts and Inbox, under the existing channel and workspace rules. No backlog sweep, no status projection. Only the current job's matching inbound audio is eligible. The workflow binding in 0405 covers a single entry/change. Multi-context deliveries stay unprojected. Repeated message IDs within a signed envelope cannot authorize work.",
       "controls": [
         {
           "file": "src/lib/whatsapp/cloud-runtime.server.ts",
@@ -3571,6 +3571,14 @@
         {
           "file": "src/lib/workflows/whatsapp-inbound.server.ts",
           "symbol": "recordWorkflowWhatsAppReceived"
+        },
+        {
+          "file": "src/lib/whatsapp/webhook-processor.server.ts",
+          "symbol": "acceptWebhookDelivery"
+        },
+        {
+          "file": "src/lib/whatsapp/inbound-media.server.ts",
+          "symbol": "ensureAudioTranscripts"
         }
       ],
       "database": [
@@ -3667,8 +3675,8 @@
         "src/lib/whatsapp/cloud-runtime.server.ts": "42afe582fe7a5d498008e328563c1d79c753df119cf4ed3ca2fbe5463edbb84e",
         "src/lib/whatsapp/meta-channel.server.ts": "40c3bb7fddd839f421bb67b574f61bdd99e3197b38acf54409ac6cd94a0a801a",
         "src/lib/whatsapp/templates.server.ts": "693872ba81f6e46c295d73c4b760aaaa2505f1ae186c865420d9d30af201ea9e",
-        "src/lib/whatsapp/inbound-media.server.ts": "e5e286ea1f2512c52625891d0c46c757b823d0157c626cd39fbdf88b70bd9f4f",
-        "src/lib/whatsapp/webhook-processor.server.ts": "e802e3b10b328a35615f879876bc6606faad8b074a9f8f65cf5577351dce3503",
+        "src/lib/whatsapp/inbound-media.server.ts": "342d64f3a8b81faa33ca59e20b1e5c787a5deb8347de99b2d70456a003f4f1a3",
+        "src/lib/whatsapp/webhook-processor.server.ts": "a004345ca8f84f70707b9abccb01489f5702acc1424696593609558dad9622e0",
         "src/lib/inbox/ai-suggestions.server.ts": "876b710d4680b8db4d9f36fae8c274ecd9bfbd5c2f890c232d00cd73ba48c089"
       }
     },
@@ -3700,7 +3708,7 @@
         "techsales.marketing.campaigns.create.workspace",
         "techsales.marketing.campaigns.update.workspace"
       ],
-      "rationale": "GET requires connection-specific secret verification token; POST verifies HMAC raw bytes and exact WABA/registered phone; trusted tenant injected by server, durable deduplicated delivery. Disabled connection stores but does not process. P7 reviewed: exact final live Cloud sender/connection/model proof, structured pre-POST errors, code-based Meta cooldowns, canonical phone consent revocation, correlated signed receipts independent of projection and current-context UI previews. No producer, implicit gateway, role grant or activation added. During the hold, verified messages require an enabled single-number connection and every change must match the allowed number. Unmapped deliveries receive no successful acknowledgement.",
+      "rationale": "GET requires connection-specific secret verification token; POST verifies HMAC raw bytes and exact WABA/registered phone; trusted tenant injected by server, durable deduplicated delivery. Disabled connection stores but does not process. P7 reviewed: exact final live Cloud sender/connection/model proof, structured pre-POST errors, code-based Meta cooldowns, canonical phone consent revocation, correlated signed receipts independent of projection and current-context UI previews. No producer, implicit gateway, role grant or activation added. During the hold, verified messages require an enabled single-number connection and every change must match the allowed number. Unmapped deliveries receive no successful acknowledgement. Signed statuses and duplicate deliveries are retained without projection during migration. Cloud receipt projection remains a separately authorized operation. A mismatch never authorizes a retry.",
       "controls": [
         {
           "file": "src/lib/whatsapp/cloud-api.server.ts",
@@ -3765,6 +3773,10 @@
         {
           "file": "src/lib/whatsapp/notification-receipt.server.ts",
           "symbol": "recordNotificationCloudReceipt"
+        },
+        {
+          "file": "src/lib/whatsapp/webhook-processor.server.ts",
+          "symbol": "acceptWebhookDelivery"
         }
       ],
       "database": [
@@ -3850,7 +3862,7 @@
         "review_by": "2027-01-26"
       },
       "files": {
-        "src/lib/whatsapp/cloud-webhook.server.ts": "74a880cd53be553217546f9e0249d06ab23173f91e7be6ef26361596c08bf6ad",
+        "src/lib/whatsapp/cloud-webhook.server.ts": "572cf6c59c0425d9f6c8e70c5785f52886f90de3cae76605f17e59145e8a967e",
         "src/routes/api/public/whatsapp/cloud/$connectionId.ts": "8bc36097f621d366e8fb622eee61e6ae5b95b620bc16c0603498208d5f9a627d"
       }
     },
@@ -4299,7 +4311,7 @@
         "system.channels.view.workspace",
         "system.channels.manage.workspace"
       ],
-      "rationale": "Explicitly configured account routing only; discovery does not activate or silence legacy agents. The provider-only inbound RPC locks the tenant conversation, preserves human/paused ownership, active membership and opt-out, and never creates a receptive follow-up. Runtime validates account/agent/mode before inference, tools, commit and send. Existing assertSalesWorker, claim lease, CAS and transport checks remain mandatory. Identity snapshot writes are service-only. Browser configuration is checked by the channel matrix. Synthetic SQL validates actual permissions and RPC behavior in a rollback transaction. Review 29/10/2026: referral by email or name is saved only when new in the conversation state; follow-up scheduling skips enrollments whose stored state records a referral. Same assertSalesWorker, lease and CAS boundaries.",
+      "rationale": "Explicitly configured account routing only; discovery does not activate or silence legacy agents. The provider-only inbound RPC locks the tenant conversation, preserves human/paused ownership, active membership and opt-out, and never creates a receptive follow-up. Runtime validates account/agent/mode before inference, tools, commit and send. Existing assertSalesWorker, claim lease, CAS and transport checks remain mandatory. Identity snapshot writes are service-only. Browser configuration is checked by the channel matrix. Synthetic SQL validates actual permissions and RPC behavior in a rollback transaction. Review 29/10/2026: referral by email or name is saved only when new in the conversation state; follow-up scheduling skips enrollments whose stored state records a referral. Same assertSalesWorker, lease and CAS boundaries. During migration, audio preloading requires the job's inbound message ID, workspace and conversation. No backfill of earlier audio is permitted.",
       "controls": [
         {
           "file": "src/lib/prospecting/sdr/channel-runtime.server.ts",
@@ -4312,6 +4324,10 @@
         {
           "file": "src/lib/prospecting/sdr/tools/dispatcher.ts",
           "symbol": "executeTool"
+        },
+        {
+          "file": "src/lib/whatsapp/inbound-media.server.ts",
+          "symbol": "ensureAudioTranscripts"
         }
       ],
       "database": [
@@ -4358,7 +4374,7 @@
       },
       "files": {
         "src/lib/prospecting/sdr/channel-runtime.server.ts": "75026e5dc363d149c439c68b02694193e36dd600fb458fc8c374def54f74f137",
-        "src/lib/prospecting/sdr/worker.server.ts": "ad6e2610dc288e3e6e6b089bfda9bcd3d4bccdeb546ae41620b13ccc74ed6d11",
+        "src/lib/prospecting/sdr/worker.server.ts": "eb5c3aa5f821a4031d1bc31de424d249b8f77bf391baf00472ba002321891332",
         "src/lib/prospecting/sdr/ingest.server.ts": "24e1313dca8653d5ec0ef15ebb200040ef92ac3189c90fbeee22bed508a93777",
         "src/lib/prospecting/sdr/tools/runtime.ts": "dcb7dd1240f535cf9ff084ad43989bafcd4db6d56f02ebb2c8efbc18965d4918",
         "drizzle/migrations/0257_service_channel_runtime_identity.sql": "2d829bed7441a6f7c8dc5c26f374ee4b66853f04a23caae6cd2d3e915815617f"
@@ -40529,7 +40545,7 @@
         "service"
       ],
       "permission_keys": [],
-      "rationale": "Public receiver of WhatsApp messages and status notices from the Lovable connection. POST is accepted only with a valid HMAC signature over timestamp and raw body computed with the connection secret (WHATSAPP_API_KEY), within the timestamp tolerance and 4 MB; otherwise 401 (503 when not configured). It returns no data. The delivery is stored once by delivery id (deduplicated) with the service client and then processed by the existing processor. P2: while the write barrier is active the delivery is still stored and deduplicated, and processing (automations) is deferred through inlineProcessingAllowed. Capture mode returns before business effects and requires an authenticated receipt from the independent queue. The temporary WhatsApp window selects capture only. Provider signature, delivery identifier and event are required before forwarding the original request to retention.",
+      "rationale": "Public receiver of WhatsApp messages and status notices from the Lovable connection. POST is accepted only with a valid HMAC signature over timestamp and raw body computed with the connection secret (WHATSAPP_API_KEY), within the timestamp tolerance and 4 MB; otherwise 401 (503 when not configured). It returns no data. The delivery is stored once by delivery id (deduplicated) with the service client and then processed by the existing processor. P2: while the write barrier is active the delivery is still stored and deduplicated, and processing (automations) is deferred through inlineProcessingAllowed. Capture mode returns before business effects and requires an authenticated receipt from the independent queue. The temporary WhatsApp window selects capture only. Provider signature, delivery identifier and event are required before forwarding the original request to retention. Outside independent retention, insertion with retry disabled must precede any work. Neither old receipts nor pending media are consumed by this endpoint. The gate must authorize new inbound processing.",
       "exception": {
         "mechanism": "HMAC-SHA256 signature of the Lovable connection verified on the raw body with a server-only secret and a timestamp window; delivery id deduplication.",
         "boundary": "No private data returned; effects limited to one whatsapp_webhook_events row per delivery and the existing inbound processor; no caller-chosen workspace or identity.",
@@ -40540,6 +40556,10 @@
         {
           "file": "src/lib/migration/write-barrier.server.ts",
           "symbol": "inlineProcessingAllowed"
+        },
+        {
+          "file": "src/lib/whatsapp/webhook-processor.server.ts",
+          "symbol": "acceptWebhookDelivery"
         }
       ],
       "database": [
@@ -40550,8 +40570,8 @@
       ],
       "tests": {
         "allowed": {
-          "file": "src/lib/whatsapp/connection-webhook.test.ts",
-          "name": "connection webhook accepts a signed delivery, stores it once and processes it"
+          "file": "src/lib/whatsapp/lovable-webhook-boundary.test.ts",
+          "name": "persists and processes an authenticated delivery through the durable journal"
         },
         "missing_permission": {
           "file": "src/lib/whatsapp/connection-webhook.test.ts",
@@ -40571,7 +40591,7 @@
         }
       },
       "files": {
-        "src/routes/api/public/whatsapp/webhook.ts": "2f692e5b7933912bed927854a8c5b0456ec6fe52ae81c24605ef9a5a1c1682f4"
+        "src/routes/api/public/whatsapp/webhook.ts": "cc083e50db8056121d13b37d5414d5e577a07142e94fb0ec4a466129228c781f"
       }
     },
     {

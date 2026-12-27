@@ -1,42 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Recebimento do WhatsApp pela conexão Lovable. A verificação da assinatura é
-// a real (@lovable.dev/webhooks-js); banco e processamento são fictícios.
+// a real (@lovable.dev/webhooks-js), assim como a admissão. Banco e efeitos são fictícios.
 const mock = vi.hoisted(() => ({
   upsert: vi.fn(),
   gate: vi.fn(),
-  processEvent: vi.fn(),
-  processPending: vi.fn(),
+  update: vi.fn(),
+  read: vi.fn(),
   media: vi.fn(),
 }));
 vi.mock("@tanstack/react-router", () => ({ createFileRoute: () => (options: unknown) => options }));
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
     rpc: mock.gate,
-    from: () => ({
-      upsert: mock.upsert,
-      select: () => ({
-        eq: () => ({
-          single: async () => ({
-            data: {
-              id: "evento-ficticio",
-              event: "message",
-              payload: {},
-              attempts: 0,
-              processed_at: null,
-            },
-            error: null,
-          }),
-        }),
-      }),
-    }),
+    from: (table: string) => {
+      if (table !== "whatsapp_webhook_events") throw Error("unexpected table");
+      return { upsert: mock.upsert, update: mock.update, select: mock.read };
+    },
   },
 }));
-vi.mock("@/lib/whatsapp/webhook-processor.server", () => ({
-  processEvent: mock.processEvent,
-  processPending: mock.processPending,
-}));
-vi.mock("@/lib/whatsapp/inbound-media.server", () => ({ processPendingInboundMedia: mock.media }));
+vi.mock("@/lib/whatsapp/inbound-media.server", () => ({ storeInboundMedia: mock.media }));
 import { Route } from "@/routes/api/public/whatsapp/webhook";
 
 const handler = (
@@ -86,32 +69,57 @@ async function post(
 }
 const nothingStored = () => {
   expect(mock.upsert).not.toHaveBeenCalled();
-  expect(mock.processEvent).not.toHaveBeenCalled();
+  expect(mock.update).not.toHaveBeenCalled();
 };
 
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("WHATSAPP_API_KEY", SECRET);
-  mock.upsert.mockResolvedValue({ error: null });
+  const stamp = "2026-11-21T12:00:00Z";
+  mock.upsert.mockImplementation((delivery) => ({
+    select: async () => ({
+      data: [
+        {
+          ...delivery,
+          id: "evento-ficticio",
+          attempts: 0,
+          processed_at: null,
+          received_at: stamp,
+          processing_error: null,
+        },
+      ],
+      error: null,
+    }),
+  }));
+  const ack = {
+    eq: () => ack,
+    is: () => ack,
+    select: async () => ({ data: [{ id: "evento-ficticio" }], error: null }),
+  };
+  mock.update.mockReturnValue(ack);
   mock.gate.mockResolvedValue({ data: true, error: null });
-  mock.processPending.mockResolvedValue(undefined);
   mock.media.mockResolvedValue(undefined);
 });
 afterEach(() => vi.unstubAllEnvs());
 
 describe("WhatsApp receiver of the Lovable connection", () => {
-  it("connection webhook accepts a signed delivery, stores it once and processes it", async () => {
+  it("connection webhook stores a signed unknown event once and holds it for review", async () => {
     const response = await post();
     expect(response.status).toBe(200);
     expect(mock.upsert).toHaveBeenCalledWith(
       {
         delivery_id: "entrega-ficticia-1",
         event: "message",
+        next_attempt_at: "infinity",
         payload: { texto: "mensagem fictícia" },
       },
       { onConflict: "delivery_id", ignoreDuplicates: true },
     );
-    expect(mock.processEvent).toHaveBeenCalledTimes(1);
+    expect(mock.update).toHaveBeenCalledExactlyOnceWith({
+      next_attempt_at: "infinity",
+      processing_error: "P2_REVIEW_REQUIRED",
+    });
+    expect(mock.read).not.toHaveBeenCalled();
   });
 
   it("connection webhook rejects a delivery without signature before storing anything", async () => {
@@ -136,14 +144,60 @@ describe("WhatsApp receiver of the Lovable connection", () => {
     nothingStored();
   });
 
+  it.each([
+    { attempts: 1, processing_error: null },
+    { attempts: 0, processing_error: "P2_REVIEW_REQUIRED" },
+  ])("does not resume an already attempted or held delivery", async (flags) => {
+    mock.upsert.mockImplementationOnce((delivery) => ({
+      select: async () => ({
+        data: [
+          {
+            ...delivery,
+            id: "evento-ficticio",
+            ...flags,
+            processed_at: null,
+            received_at: "2026-11-21T12:00:00Z",
+          },
+        ],
+        error: null,
+      }),
+    }));
+    expect((await post()).status).toBe(200);
+    expect(mock.gate).not.toHaveBeenCalled();
+    expect(mock.update).not.toHaveBeenCalled();
+    expect(mock.read).not.toHaveBeenCalled();
+  });
+
+  it("rejects a response missing the permanent hold before any effect", async () => {
+    mock.upsert.mockImplementationOnce((delivery) => ({
+      select: async () => ({
+        data: [
+          {
+            ...delivery,
+            id: "evento-ficticio",
+            attempts: 0,
+            processing_error: null,
+            processed_at: null,
+            received_at: "2026-11-21T12:00:00Z",
+            next_attempt_at: "2026-11-21T12:00:00Z",
+          },
+        ],
+        error: null,
+      }),
+    }));
+    expect((await post()).status).toBe(503);
+    expect(mock.gate).not.toHaveBeenCalled();
+    expect(mock.update).not.toHaveBeenCalled();
+    expect(mock.read).not.toHaveBeenCalled();
+  });
   it("with the write barrier active the delivery is stored, deduplicated and not processed", async () => {
     mock.gate.mockResolvedValue({ data: false, error: null });
     const response = await post();
     expect(response.status).toBe(200);
     expect(mock.gate).toHaveBeenCalledWith("migration_p2_gate", undefined);
     expect(mock.upsert).toHaveBeenCalledTimes(1);
-    expect(mock.processEvent).not.toHaveBeenCalled();
-    expect(mock.processPending).not.toHaveBeenCalled();
+    expect(mock.update).not.toHaveBeenCalled();
+    expect(mock.read).not.toHaveBeenCalled();
     expect(mock.media).not.toHaveBeenCalled();
   });
 });

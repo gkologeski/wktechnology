@@ -2,20 +2,94 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   enabled: true,
   processed: false,
+  history: false,
+  confirm: vi.fn(),
+  insert: vi.fn(),
+  gate: vi.fn(),
+  workflow: vi.fn(),
   available: true,
   calls: [] as any[],
   storage: [] as any[],
 }));
-const processEvent = vi.hoisted(() => vi.fn());
-vi.mock("./webhook-processor.server", () => ({ processEvent }));
+vi.mock("@/lib/workflows/whatsapp-inbound.server", () => ({
+  recordWorkflowWhatsAppReceived: state.workflow,
+}));
+vi.mock("@/lib/prospecting/sdr/ingest.server", () => ({ ingestInboundForSdr: vi.fn() }));
+vi.mock("@/lib/inbox/ai-suggestions.server", () => ({ suggestCompanyLeft: vi.fn() }));
+vi.mock("./inbound-media.server", () => ({ storeInboundMedia: vi.fn() }));
 vi.mock("@/lib/ai/provider-resolver.server", () => ({
   decryptApiKey: async () =>
     JSON.stringify({ appSecret: "test-app-secret", verifyToken: "verify-test" }),
 }));
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
+    rpc: state.gate,
     from(table: string) {
+      if (table === "whatsapp_webhook_events") {
+        const journal = {
+          upsert: (delivery: unknown) => {
+            state.storage.push(delivery);
+            return {
+              select: async () => ({
+                error: null,
+                data: state.processed
+                  ? []
+                  : [
+                      {
+                        ...state.storage.at(-1),
+                        id: "event",
+                        processed_at: null,
+                        attempts: 0,
+                        processing_error: null,
+                        received_at: "2026-01-01T00:00:00Z",
+                      },
+                    ],
+              }),
+            };
+          },
+          select: () => journal,
+          neq: () => journal,
+          contains: () => journal,
+          limit: async () => ({ error: null, data: state.history ? [{ id: "prior" }] : [] }),
+          eq: (key: string, value: unknown) => {
+            state.calls.push([table, key, value]);
+            return journal;
+          },
+          maybeSingle: async () => ({ data: state.storage.at(-1), error: null }),
+          update: (patch: unknown) => {
+            state.confirm(patch);
+            const ack = {
+              eq: () => ack,
+              is: () => ack,
+              select: async () => ({ data: [{ id: "event" }], error: null }),
+            };
+            return ack;
+          },
+        };
+        return journal;
+      }
+      if (table === "whatsapp_messages" || table === "whatsapp_conversations") {
+        const q = {
+          select: () => q,
+          eq: () => q,
+          in: () => q,
+          order: () => q,
+          limit: () => q,
+          upsert: () => q,
+          insert: (value: unknown) => {
+            state.insert(value);
+            return q;
+          },
+          maybeSingle: async () => ({
+            data: table === "whatsapp_messages" ? null : { identity_status: "manual" },
+            error: null,
+          }),
+          single: async () => ({ data: { id: "row", assigned_to: "owner" }, error: null }),
+        };
+        return q;
+      }
       let updating = false;
+      let singleNumber = false;
       const query: any = {
         select: () => query,
         eq: (key: string, value: unknown) => {
@@ -26,12 +100,10 @@ vi.mock("@/integrations/supabase/client.server", () => ({
           updating = true;
           return query;
         },
-        upsert: (value: unknown) => {
-          state.storage.push(value);
+        maybeSingle: () => {
+          singleNumber = true;
           return query;
         },
-        maybeSingle: () => query,
-        single: () => query,
         then: (resolve: any) =>
           resolve({
             error: null,
@@ -43,11 +115,14 @@ vi.mock("@/integrations/supabase/client.server", () => ({
                     workspace_id: "wk",
                     waba_id: "123456",
                     enabled: state.enabled,
+                    webhook_verified_at: "2026-01-01T00:00:00Z",
                     credentials_ciphertext: "cipher",
                   }
                 : table === "wa_cloud_numbers"
-                  ? [{ phone_number_id: "654321", available: state.available }]
-                  : { id: "event", processed_at: state.processed ? "2026-01-01" : null },
+                  ? singleNumber
+                    ? { connection_id: id, workspace_id: "wk", available: state.available }
+                    : [{ phone_number_id: "654321", available: state.available }]
+                  : null,
           }),
       };
       return query;
@@ -100,12 +175,19 @@ beforeEach(() => {
   state.processed = false;
   state.calls = [];
   state.storage = [];
-  processEvent.mockReset();
+  state.history = false;
+  vi.clearAllMocks();
+  state.gate.mockResolvedValue({ data: true, error: null });
 });
 describe("cloud webhook boundary", () => {
   it("cloud webhook allows signed mapped workspace", async () => {
     expect((await handleCloudWebhook(await signed(base), id)).status).toBe(200);
-    expect(processEvent).toHaveBeenCalledTimes(1);
+    expect(state.insert).toHaveBeenCalledTimes(1);
+    expect(state.confirm).toHaveBeenCalledExactlyOnceWith({
+      processed_at: expect.any(String),
+      processing_error: null,
+      workspace_id: "wk",
+    });
     expect(state.storage[0].payload.entry[0].changes[0].value._verified_workspace_id).toBe("wk");
   });
   it("overrides supplied workspace and connection markers with the signed route capability", async () => {
@@ -122,10 +204,7 @@ describe("cloud webhook boundary", () => {
     expect(state.storage[0].delivery_id).toMatch(new RegExp(`^cloud:${id}:`));
     expect(state.calls).toContainEqual(["wa_cloud_numbers", "workspace_id", "wk"]);
     expect(state.calls).toContainEqual(["wa_cloud_numbers", "connection_id", id]);
-    expect(processEvent).toHaveBeenCalledExactlyOnceWith(
-      expect.anything(),
-      expect.objectContaining({ id: "event" }),
-    );
+    expect(state.workflow).toHaveBeenCalledExactlyOnceWith(expect.anything(), "row", "event");
   });
   it("cloud webhook rejects missing signature", async () => {
     expect(
@@ -136,7 +215,8 @@ describe("cloud webhook boundary", () => {
         )
       ).status,
     ).toBe(401);
-    expect(processEvent).not.toHaveBeenCalled();
+    expect(state.insert).not.toHaveBeenCalled();
+    expect(state.confirm).not.toHaveBeenCalled();
   });
   it("cloud webhook rejects invalid verification token", async () => {
     expect(
@@ -161,7 +241,8 @@ describe("cloud webhook boundary", () => {
     state.enabled = false;
     expect((await handleCloudWebhook(await signed(base), id)).status).toBe(200);
     expect(state.storage).toHaveLength(1);
-    expect(processEvent).not.toHaveBeenCalled();
+    expect(state.insert).not.toHaveBeenCalled();
+    expect(state.confirm).not.toHaveBeenCalled();
   });
   it("cloud webhook rejects a phone belonging to another connection", async () => {
     const payload = structuredClone(base);
@@ -171,7 +252,19 @@ describe("cloud webhook boundary", () => {
   it("cloud webhook does not reprocess completed delivery", async () => {
     state.processed = true;
     expect((await handleCloudWebhook(await signed(base), id)).status).toBe(200);
-    expect(processEvent).not.toHaveBeenCalled();
+    expect(state.insert).not.toHaveBeenCalled();
+    expect(state.confirm).not.toHaveBeenCalled();
+  });
+  it("holds a known message under a second envelope without resuming it", async () => {
+    state.history = true;
+    expect((await handleCloudWebhook(await signed(base), id)).status).toBe(200);
+    expect(state.storage).toHaveLength(1);
+    expect(state.insert).not.toHaveBeenCalled();
+    expect(state.workflow).not.toHaveBeenCalled();
+    expect(state.confirm).toHaveBeenCalledExactlyOnceWith({
+      next_attempt_at: "infinity",
+      processing_error: "P2_REVIEW_REQUIRED",
+    });
   });
   it("cloud webhook returns exact challenge for valid capability", async () => {
     const response = await handleCloudWebhook(
@@ -185,7 +278,7 @@ describe("cloud webhook boundary", () => {
   });
 });
 
-it("cloud webhook reconciles signed historical statuses after a sender becomes unavailable", async () => {
+it("cloud webhook holds signed historical statuses after a sender becomes unavailable", async () => {
   state.available = false;
   state.enabled = false;
   const p = structuredClone(base) as any;
@@ -194,12 +287,19 @@ it("cloud webhook reconciles signed historical statuses after a sender becomes u
     { id: "wamid.history", recipient_id: "5548999990001", status: "read" },
   ];
   expect((await handleCloudWebhook(await signed(p), id)).status).toBe(200);
-  expect(processEvent).toHaveBeenCalledOnce();
+  expect(state.confirm).toHaveBeenCalledExactlyOnceWith({
+    next_attempt_at: "infinity",
+    processing_error: "P2_REVIEW_REQUIRED",
+  });
+  expect(state.insert).not.toHaveBeenCalled();
+  expect(state.gate).toHaveBeenCalledExactlyOnceWith("migration_p2_gate", undefined);
+  expect(state.storage[0].event).toBe("whatsapp.status");
   expect(state.storage[0].payload.entry[0].changes[0].value._verified_connection_id).toBe(id);
 });
 it("cloud webhook keeps inbound unavailable senders blocked", async () => {
   state.available = false;
   expect((await handleCloudWebhook(await signed(base), id)).status).toBe(403);
-  expect(processEvent).not.toHaveBeenCalled();
+  expect(state.insert).not.toHaveBeenCalled();
+  expect(state.confirm).not.toHaveBeenCalled();
   expect(state.storage).toHaveLength(0);
 });
