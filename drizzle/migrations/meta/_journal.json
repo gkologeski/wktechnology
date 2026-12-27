@@ -4068,6 +4068,13 @@
       "when": 1798306358787,
       "tag": "0580_migration_p2_table_write_fence",
       "breakpoints": true
+    },
+    {
+      "idx": 581,
+      "version": "7",
+      "when": 1798330457854,
+      "tag": "0581_handoff_observe_source",
+      "breakpoints": true
     }
   ]
 }
