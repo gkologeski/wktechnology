@@ -10,6 +10,31 @@ export const Route = createFileRoute("/unsubscribe")({
 
 type State = "loading" | "valid" | "already" | "invalid" | "done" | "error" | "submitting";
 
+async function checkPreference(token: string, confirm: boolean) {
+  if (!/^[a-f0-9]{64}$/.test(token)) throw new Error("Invalid link");
+  const options = {
+    method: "POST",
+    redirect: "error" as const,
+    referrerPolicy: "no-referrer" as const,
+    headers: { "Content-Type": "application/json" },
+  };
+  const response = await fetch("/api/public/email/unsubscribe/transactional", {
+    ...options,
+    body: JSON.stringify({ token, confirm }),
+  });
+  if (!response.ok) throw new Error("Confirmation unavailable");
+  const result = await response.json();
+  if (result.mode !== "off") return result;
+  // Use the provider flow only on an explicit off response.
+  const legacy = confirm
+    ? await fetch("/email/unsubscribe", { ...options, body: JSON.stringify({ token }) })
+    : await fetch(`/email/unsubscribe?token=${encodeURIComponent(token)}`, {
+        redirect: "error",
+        referrerPolicy: "no-referrer",
+      });
+  return legacy.json();
+}
+
 function UnsubscribePage() {
   const [state, setState] = useState<State>("loading");
   const [token, setToken] = useState<string | null>(null);
@@ -21,8 +46,7 @@ function UnsubscribePage() {
       return;
     }
     setToken(t);
-    fetch(`/email/unsubscribe?token=${encodeURIComponent(t)}`)
-      .then((r) => r.json())
+    checkPreference(t, false)
       .then((j) => {
         if (j.valid) setState("valid");
         else if (j.reason === "already_unsubscribed") setState("already");
@@ -35,12 +59,7 @@ function UnsubscribePage() {
     if (!token) return;
     setState("submitting");
     try {
-      const r = await fetch("/email/unsubscribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token }),
-      });
-      const j = await r.json();
+      const j = await checkPreference(token, true);
       if (j.success) setState("done");
       else if (j.reason === "already_unsubscribed") setState("already");
       else setState("error");
@@ -79,9 +98,7 @@ function UnsubscribePage() {
           {state === "done" && (
             <>
               <h1 className="text-xl font-semibold">Pronto</h1>
-              <p className="text-sm text-muted-foreground">
-                Você não receberá mais e-mails deste remetente.
-              </p>
+              <p className="text-sm text-muted-foreground">Seu pedido foi registrado.</p>
             </>
           )}
           {state === "already" && (
@@ -90,7 +107,8 @@ function UnsubscribePage() {
               <p className="text-sm text-muted-foreground">Este e-mail já havia sido removido.</p>
             </>
           )}
-          {(state === "invalid" || state === "error") && (
+          {state === "error" && <p>Não foi possível confirmar o pedido. Tente novamente.</p>}
+          {state === "invalid" && (
             <>
               <h1 className="text-xl font-semibold">Link inválido</h1>
               <p className="text-sm text-muted-foreground">

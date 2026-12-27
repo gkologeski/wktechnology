@@ -1,3 +1,4 @@
+import { suppressionMode } from "@/lib/email/hold-suppression.server";
 import { assertSalesWorker } from "@/lib/access-control/sales-worker.server";
 import { renderTokens as renderTemplate, renderHtmlTokens } from "@/lib/message-tokens";
 // Engine de envio de campanhas de email (broadcast).
@@ -250,6 +251,7 @@ async function ensureUnsubToken(
 export async function tickEmailBroadcasts(
   limit = 5,
 ): Promise<{ processed: number; sent: number; failed: number }> {
+  if (suppressionMode() !== "off") throw new Error("Campaigns suspended");
   const nowIso = new Date().toISOString();
   const { data: due, error } = await admin
     .from("email_broadcasts")
@@ -385,6 +387,7 @@ async function processBroadcast(broadcastId: string): Promise<{ sent: number; fa
         ...(r.contact_id ? [{ table: "contacts", id: r.contact_id }] : []),
         ...(r.lead_id ? [{ table: "leads", id: r.lead_id }] : []),
       ]);
+      if (suppressionMode() !== "off") throw new Error("Campaigns suspended");
       await gmailSendRaw(accessToken, rawWithUnsub);
       await admin
         .from("email_broadcast_recipients")
@@ -428,26 +431,12 @@ async function processBroadcast(broadcastId: string): Promise<{ sent: number; fa
   return { sent, failed };
 }
 
-export async function recordUnsubscribe(
-  token: string,
-  reason?: string,
-): Promise<{ email: string } | null> {
-  const { data: row } = await admin
-    .from("email_unsubscribes")
-    .select("id, owner_id, email")
-    .eq("token", token)
-    .maybeSingle();
-  if (!row) return null;
-  await admin
-    .from("email_unsubscribes")
-    .update({ reason: reason ?? "user_requested" })
-    .eq("id", row.id);
-  // marca recipients pendentes desse email como unsubscribed
-  await admin
-    .from("email_broadcast_recipients")
-    .update({ status: "unsubscribed" })
-    .eq("owner_id", row.owner_id)
-    .ilike("email", row.email)
-    .eq("status", "pending");
-  return { email: row.email as string };
+export async function recordUnsubscribe(token: string): Promise<boolean> {
+  if (!/^[0-9a-f]{32}$/.test(token)) return false;
+  const { retainSuppression } = await import("@/lib/email/hold-suppression.server");
+  if (await retainSuppression({ kind: "campaign", token })) return true;
+  const { data, error } = await admin.rpc("p2_campaign_unsubscribe_v1", { p_token: token });
+  if (error || (data !== "confirmed" && data !== "invalid"))
+    throw new Error("Unsubscribe not confirmed");
+  return data === "confirmed";
 }

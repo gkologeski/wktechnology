@@ -2,6 +2,87 @@
   "schema_version": 1,
   "contracts": [
     {
+      "id": "p2-mail-suppression-0582",
+      "kind": "public",
+      "resources": [
+        "email_unsubscribes",
+        "email_broadcast_recipients",
+        "hold8.email_suppression"
+      ],
+      "actions": [
+        "unsubscribe",
+        "retain"
+      ],
+      "scopes": [
+        "single_recipient"
+      ],
+      "permission_keys": [],
+      "rationale": "One opaque campaign link, a mapped historical link or a signed provider event for this production project only. No addresses returned. Confirmation requires an atomic service-only RPC under the existing invoker privileges or a signed acknowledgement of durable retention. No fallback after uncertain delivery. No delivery or reactivation by this path.",
+      "files": {
+        "src/lib/email/hold-suppression.server.ts": "aaf0cf2989d391dd9187c08c5c4cce91f392f2677698c8705fb39966f522db7f",
+        "src/routes/lovable/email/events.ts": "bb8121958051d0c746f1fad1b1c22b355113ecde1eef856a2bf834048ccd0dd6",
+        "src/routes/unsubscribe.tsx": "27f74aae3793a10714b975603e1f6fbe8ae77b6f27a31ff998394588acef616e",
+        "src/routes/api/public/email/unsubscribe.$token.ts": "17022530b92059a4e7cf364f14227a98ed650373392a1599ffba3e17d7419973",
+        "drizzle/migrations/0582_campaign_unsubscribe_commit.sql": "a56eea8aab64781cb8bd99d70d591da5bd2a819c8e2fd4e37d0b66571c782a66"
+      },
+      "controls": [
+        {
+          "file": "src/lib/email-broadcast/engine.server.ts",
+          "symbol": "recordUnsubscribe"
+        },
+        {
+          "file": "src/lib/email/hold-suppression.server.ts",
+          "symbol": "activeConfig"
+        },
+        {
+          "file": "src/lib/email/hold-suppression.server.ts",
+          "symbol": "suppressionMode"
+        },
+        {
+          "file": "src/routes/lovable/email/events.ts",
+          "symbol": "keepNotification"
+        },
+        {
+          "file": "src/routes/unsubscribe.tsx",
+          "symbol": "checkPreference"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0582_campaign_unsubscribe_commit.sql",
+          "symbol": "public.p2_campaign_unsubscribe_v1"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/security/suppression35.test.ts",
+          "name": "retains valid opaque links only after explicit confirmation"
+        },
+        "missing_permission": {
+          "file": "src/lib/security/suppression35.test.ts",
+          "name": "missing proof or configuration cannot change delivery state"
+        },
+        "explicit_deny": {
+          "file": "src/lib/security/suppression35.test.ts",
+          "name": "unconfirmed remote result never falls back to the primary"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/security/suppression35.test.ts",
+          "name": "foreign project and unknown or ambiguous link are rejected"
+        },
+        "inactive_member": {
+          "file": "src/lib/security/suppression35.test.ts",
+          "name": "expired retention refuses requests and campaign delivery"
+        }
+      },
+      "exception": {
+        "mechanism": "The signed webhook is verified with the official SDK. Historical lookups use an exact, time-limited server-only mapping. Campaign references are looked up only by opaque capability. Deny unknown or unavailable evidence during retention.",
+        "boundary": "No client SQL execution. No dynamic recipient or caller-controlled route. Scope limited by token, previously verified workspace, service-side binding and signed response. Restrict delivery separately until reconciliation.",
+        "revocation": "Stop sending first. Reconcile outstanding receipts, disable hold at the origin, revoke the dedicated binding, and keep the protected journal. The worker rejects events after its deadline.",
+        "review_by": "2026-12-29"
+      }
+    },
+    {
       "id": "p2-handoff-observe-source-0581",
       "kind": "internal",
       "resources": [
@@ -26800,10 +26881,10 @@
     {
       "id": "security-report-and-broadcast-output",
       "kind": "service",
-      "rationale": "CSV group values and recipient-derived HTML tokens are escaped without changing report/broadcast queries, scheduling, recipients or side-effect rules. Existing source snapshots, current sales_worker_authorize before effects and source export authorization remain required. Tests exercise the real worker boundary and mocked delivery.",
+      "rationale": "CSV group values and recipient-derived HTML tokens are escaped without changing report/broadcast queries, scheduling, recipients or side-effect rules. Existing source snapshots, current sales_worker_authorize before effects and source export authorization remain required. Tests exercise the real worker boundary and mocked delivery. Campaign cancellation now binds a single opaque link before the atomic recipient update or verified retention. The existing worker authorization and recipient checks still apply; hold blocks campaign dispatch before selection and again before submission.",
       "files": {
         "src/lib/scheduled-exports/engine.server.ts": "52e675869ab7c7fca59b07bcd9d64e150696bee1f8dfd486b910796db4e09bf0",
-        "src/lib/email-broadcast/engine.server.ts": "9f28632ac66083c38d7b232a8cce48417bc6924ee1913240bc0c48209bcf730f"
+        "src/lib/email-broadcast/engine.server.ts": "ad941ab56c9d34c4eed0bfbd8b0ed4c58250e905eca7cf8b850faaf3da9aee0d"
       },
       "resources": [
         "techsales.custom_reports",
@@ -26825,12 +26906,20 @@
         {
           "file": "src/lib/access-control/sales-worker.server.ts",
           "symbol": "assertSalesWorker"
+        },
+        {
+          "file": "src/lib/email/hold-suppression.server.ts",
+          "symbol": "suppressionMode"
         }
       ],
       "database": [
         {
           "file": "drizzle/migrations/0258_service_agent_queue.sql",
           "symbol": "sales_worker_authorize"
+        },
+        {
+          "file": "drizzle/migrations/0582_campaign_unsubscribe_commit.sql",
+          "symbol": "public.p2_campaign_unsubscribe_v1"
         }
       ],
       "tests": {
