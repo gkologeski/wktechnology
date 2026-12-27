@@ -5,7 +5,11 @@ const state = vi.hoisted(() => ({
     | undefined
     | ((args: { request: Request; params: { messageId: string } }) => Promise<Response>),
 }));
-vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: {} }));
+vi.mock("@/integrations/supabase/client.server", () => ({
+  supabaseAdmin: {
+    rpc: async (name: string) => ({ data: name === "migration_p2_gate", error: null }),
+  },
+}));
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (options: { server: { handlers: { GET: typeof state.handler } } }) => {
     state.handler = options.server.handlers.GET;

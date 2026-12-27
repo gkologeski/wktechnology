@@ -1,6 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createHmac } from "node:crypto";
 const state = vi.hoisted(() => ({
   enabled: true,
+  verified: true,
+  missingAck: false,
+  metadata: vi.fn(),
   processed: false,
   history: false,
   confirm: vi.fn(),
@@ -96,7 +100,8 @@ vi.mock("@/integrations/supabase/client.server", () => ({
           state.calls.push([table, key, value]);
           return query;
         },
-        update: () => {
+        update: (patch: unknown) => {
+          state.metadata(patch);
           updating = true;
           return query;
         },
@@ -108,14 +113,16 @@ vi.mock("@/integrations/supabase/client.server", () => ({
           resolve({
             error: null,
             data: updating
-              ? {}
+              ? state.missingAck
+                ? null
+                : { id, ...state.metadata.mock.calls.at(-1)?.[0] }
               : table === "wa_cloud_connections"
                 ? {
                     id: "cc000000-0000-4000-8000-000000000001",
                     workspace_id: "wk",
                     waba_id: "123456",
                     enabled: state.enabled,
-                    webhook_verified_at: "2026-01-01T00:00:00Z",
+                    webhook_verified_at: state.verified ? "2026-01-01T00:00:00Z" : null,
                     credentials_ciphertext: "cipher",
                   }
                 : table === "wa_cloud_numbers"
@@ -171,6 +178,8 @@ async function signed(payload: unknown) {
 }
 beforeEach(() => {
   state.enabled = true;
+  state.verified = true;
+  state.missingAck = false;
   state.available = true;
   state.processed = false;
   state.calls = [];
@@ -292,7 +301,9 @@ it("cloud webhook holds signed historical statuses after a sender becomes unavai
     processing_error: "P2_REVIEW_REQUIRED",
   });
   expect(state.insert).not.toHaveBeenCalled();
-  expect(state.gate).toHaveBeenCalledExactlyOnceWith("migration_p2_gate", undefined);
+  expect(state.gate).toHaveBeenCalledTimes(3);
+  expect(state.gate).toHaveBeenCalledBefore(state.metadata);
+  expect(state.gate).toHaveBeenLastCalledWith("migration_p2_gate", undefined);
   expect(state.storage[0].event).toBe("whatsapp.status");
   expect(state.storage[0].payload.entry[0].changes[0].value._verified_connection_id).toBe(id);
 });
@@ -302,4 +313,94 @@ it("cloud webhook keeps inbound unavailable senders blocked", async () => {
   expect(state.insert).not.toHaveBeenCalled();
   expect(state.confirm).not.toHaveBeenCalled();
   expect(state.storage).toHaveLength(0);
+});
+
+describe("Cloud maintenance boundary", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+  it.each([true, false])(
+    "independent capture requires a valid signed receipt (%s)",
+    async (valid) => {
+      const authentication = "ab".repeat(32);
+      vi.stubEnv("P2_CAPTURE_ONLY", "1");
+      vi.stubEnv(
+        "P2_HOLD_CONFIG",
+        JSON.stringify({
+          endpoint: "https://example.invalid/private/hold8/v1",
+          routes: [
+            {
+              provider: "whatsapp",
+              resource: "meta:" + id,
+              workspace: id,
+              channel: "dd000000-0000-4000-8000-000000000001",
+              encryption: "cd".repeat(32),
+              authentication,
+            },
+          ],
+        }),
+      );
+      const receiver = vi.fn(async (_endpoint: string, init: { body: string }) => {
+        const receipt = createHmac("sha256", Buffer.from(authentication, "hex"))
+          .update("held\n" + init.body)
+          .digest("hex");
+        return new Response(null, {
+          status: 204,
+          headers: { "x-hold-receipt": valid ? receipt : "00".repeat(32) },
+        });
+      });
+      vi.stubGlobal("fetch", receiver);
+      expect((await handleCloudWebhook(await signed(base), id)).status).toBe(valid ? 200 : 503);
+      expect(receiver).toHaveBeenCalledTimes(1);
+      expect(state.gate).not.toHaveBeenCalled();
+      expect(state.metadata).not.toHaveBeenCalled();
+      expect(state.storage).toHaveLength(0);
+      expect(state.workflow).not.toHaveBeenCalled();
+    },
+  );
+  const challenge = () =>
+    new Request(
+      "https://example.test/?hub.mode=subscribe&hub.challenge=123&hub.verify_token=verify-test",
+    );
+  it("echoes an authenticated existing verification without writing during maintenance", async () => {
+    state.gate.mockResolvedValueOnce({ data: false, error: null });
+    const result = await handleCloudWebhook(challenge(), id);
+    expect(result.status).toBe(200);
+    expect(result.headers.get("X-Webhook-Verification")).toBe("previously-verified");
+    expect(result.headers.get("Cache-Control")).toBe("no-store");
+    expect(await result.text()).toBe("123");
+    expect(state.metadata).not.toHaveBeenCalled();
+  });
+  it.each(["disabled", "unverified"])("does not activate a %s connection", async (mode) => {
+    state.gate.mockResolvedValueOnce({ data: false, error: null });
+    state.enabled = mode !== "disabled";
+    state.verified = mode !== "unverified";
+    expect((await handleCloudWebhook(challenge(), id)).status).toBe(503);
+    expect(state.metadata).not.toHaveBeenCalled();
+  });
+  it("never confirms a verification update without its receipt", async () => {
+    state.verified = false;
+    state.missingAck = true;
+    expect((await handleCloudWebhook(challenge(), id)).status).toBe(503);
+    expect(state.metadata).toHaveBeenCalledTimes(1);
+  });
+  it.each(["closed", "unavailable"])("refuses writes with the %s gate", async (mode) => {
+    if (mode === "closed") state.gate.mockResolvedValueOnce({ data: false, error: null });
+    else state.gate.mockRejectedValueOnce(Error("offline"));
+    expect((await handleCloudWebhook(await signed(base), id)).status).toBe(503);
+    expect(state.metadata).not.toHaveBeenCalled();
+    expect(state.storage).toHaveLength(0);
+    expect(state.insert).not.toHaveBeenCalled();
+    expect(state.workflow).not.toHaveBeenCalled();
+  });
+  it("rechecks the gate between the metadata and the event", async () => {
+    state.gate
+      .mockResolvedValueOnce({ data: true, error: null })
+      .mockResolvedValueOnce({ data: false, error: null });
+    expect((await handleCloudWebhook(await signed(base), id)).status).toBe(503);
+    expect(state.metadata).toHaveBeenCalledTimes(1);
+    expect(state.storage).toHaveLength(0);
+    expect(state.confirm).not.toHaveBeenCalled();
+  });
 });

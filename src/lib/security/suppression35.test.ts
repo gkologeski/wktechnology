@@ -5,13 +5,18 @@ import { Route as notification } from "@/routes/lovable/email/events";
 import { tickEmailBroadcasts } from "@/lib/email-broadcast/engine.server";
 const spies = vi.hoisted(() => ({
   rpc: vi.fn(),
+  gate: vi.fn(),
   db: vi.fn(),
   post: vi.fn(),
   gmail: vi.fn(),
   legacy: vi.fn(),
 }));
 vi.mock("@/integrations/supabase/client.server", () => ({
-  supabaseAdmin: { rpc: spies.rpc, from: spies.db },
+  supabaseAdmin: {
+    rpc: (name: string, args?: unknown) =>
+      name === "migration_p2_gate" ? spies.gate(name, args) : spies.rpc(name, args),
+    from: spies.db,
+  },
 }));
 vi.mock("@/lib/gmail.server", () => ({ gmailSendRaw: spies.gmail }));
 vi.mock("@/lib/email/events-record.server", () => ({ recordTerminalEmailEvent: spies.legacy }));
@@ -88,6 +93,8 @@ function callback(extra: Record<string, unknown> = {}, key = legacyKey) {
 }
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.stubEnv("P2_CAPTURE_ONLY", "0");
+  spies.gate.mockResolvedValue({ data: true, error: null });
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-12-27T05:21:00Z"));
   vi.stubEnv("P2_SUPPRESSION_MODE", "hold");
@@ -197,4 +204,53 @@ it("resubscription events stay in review and never enable delivery", async () =>
   expect(JSON.parse(spies.post.mock.calls[0][1].body).reason).toBe("resubscribed_review");
   expect(spies.rpc).not.toHaveBeenCalled();
   expect(spies.legacy).not.toHaveBeenCalled();
+});
+
+it("does not enable the legacy browser path, acknowledge or write when gated", async () => {
+  vi.stubEnv("P2_SUPPRESSION_MODE", "off");
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    for (const mode of ["closed", "error", "capture"]) {
+      if (mode === "closed") spies.gate.mockResolvedValue({ data: false, error: null });
+      if (mode === "error") spies.gate.mockRejectedValue(new Error("offline"));
+      if (mode === "capture") {
+        spies.gate.mockResolvedValue({ data: true, error: null });
+        vi.stubEnv("P2_CAPTURE_ONLY", "1");
+      }
+      for (const confirm of [false, true]) {
+        const res = await history(tokens[0], confirm);
+        expect(res.status).toBe(503);
+        expect(await res.json()).toEqual({ success: false });
+      }
+      expect((await link()).status).toBe(503);
+      expect((await link(fresh, "POST")).status).toBe(503);
+      expect((await callback()).status).toBe(500);
+    }
+    expect(spies.rpc).not.toHaveBeenCalled();
+    expect(spies.db).not.toHaveBeenCalled();
+    expect(spies.legacy).not.toHaveBeenCalled();
+    expect(spies.post).not.toHaveBeenCalled();
+  } finally {
+    log.mockRestore();
+  }
+});
+it("retains consent, campaign and signed callbacks even with a closed source", async () => {
+  vi.stubEnv("P2_CAPTURE_ONLY", "1");
+  spies.gate.mockRejectedValue(new Error("offline"));
+  expect(await (await history(tokens[0], false)).json()).toEqual({ valid: true });
+  expect(spies.post).not.toHaveBeenCalled();
+  expect(await (await history(tokens[0], true)).json()).toEqual({ success: true });
+  expect((await link(fresh, "POST")).status).toBe(200);
+  expect((await callback()).status).toBe(200);
+  expect(spies.post).toHaveBeenCalledTimes(3);
+  expect(spies.gate).not.toHaveBeenCalled();
+  expect(spies.rpc).not.toHaveBeenCalled();
+  expect(spies.legacy).not.toHaveBeenCalled();
+});
+it("uses the original authority when the gate is open", async () => {
+  vi.stubEnv("P2_SUPPRESSION_MODE", "off");
+  expect((await callback()).status).toBe(200);
+  expect(spies.gate).toHaveBeenCalledOnce();
+  expect(spies.legacy).toHaveBeenCalledOnce();
+  expect(spies.post).not.toHaveBeenCalled();
 });

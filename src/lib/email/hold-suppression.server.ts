@@ -1,5 +1,6 @@
 // Somente servidor. Habilitar em janela de manutenção com os envios já suspensos.
 import { Buffer } from "node:buffer";
+import { inlineProcessingAllowed } from "@/lib/migration/write-barrier.server";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 type Event =
@@ -17,6 +18,18 @@ function invalid(): never {
   throw new Error("Confirmation unavailable");
 }
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
+
+// A retenção confirmada independe do banco. Só o retorno à origem exige a barreira aberta.
+export async function localEmailFallbackAllowed(): Promise<boolean> {
+  const capture = process.env.P2_CAPTURE_ONLY;
+  if (capture !== undefined && capture !== "0") return false;
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    return await inlineProcessingAllowed(supabaseAdmin);
+  } catch {
+    return false;
+  }
+}
 
 export function suppressionMode() {
   const mode = process.env["P2_SUPPRESSION_MODE"];
@@ -55,7 +68,10 @@ function activeConfig() {
   return c as { key: string; links: [string, string][] };
 }
 export async function retainSuppression(event: Event): Promise<boolean> {
-  if (suppressionMode() === "off") return false;
+  if (suppressionMode() === "off") {
+    if (!(await localEmailFallbackAllowed())) invalid();
+    return false;
+  }
   const { key, links } = activeConfig();
   const sign = (s: string) => createHmac("sha256", key).update(s).digest("hex");
   let packet;

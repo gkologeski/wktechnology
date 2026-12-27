@@ -1,3 +1,4 @@
+import { inlineProcessingAllowed } from "@/lib/migration/write-barrier.server";
 import { whatsappHold } from "@/lib/migration/retain.server";
 import { verifyMetaSignature } from "./cloud-api.server";
 
@@ -35,12 +36,24 @@ export async function handleCloudWebhook(
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { decryptApiKey } = await import("@/lib/ai/provider-resolver.server");
   const admin = supabaseAdmin as any;
+  const unavailable = () =>
+    new Response("Maintenance", { status: 503, headers: { "Retry-After": "30" } });
+  // O controle do processador ocorre depois do diário. Verificar também
+  // antes de cada gravação local, inclusive metadados e lotes mistos.
+  const localWriteAllowed = async () => {
+    try {
+      return (await inlineProcessingAllowed(admin)) && !whatsappHold();
+    } catch {
+      return false;
+    }
+  };
   const { data: connection, error } = await admin
     .from("wa_cloud_connections")
     .select("*")
     .eq("id", connectionId)
     .maybeSingle();
-  if (error || !connection) return new Response("not found", { status: 404 });
+  if (error) return unavailable();
+  if (!connection) return new Response("not found", { status: 404 });
   const secrets = JSON.parse(await decryptApiKey(connection.credentials_ciphertext));
   if (request.method === "GET") {
     const url = new URL(request.url);
@@ -52,13 +65,34 @@ export async function handleCloudWebhook(
     const challenge = url.searchParams.get("hub.challenge");
     if (!challenge || challenge.length > 1024)
       return new Response("invalid challenge", { status: 400 });
-    if (whatsappHold()) return new Response("Maintenance", { status: 503 });
+    const headers = { "Content-Type": "text/plain", "Cache-Control": "no-store" };
+    if (!(await localWriteAllowed())) {
+      // Não ativar uma conexão nova. Só ecoar uma verificação preexistente.
+      if (
+        connection.enabled !== true ||
+        typeof connection.webhook_verified_at !== "string" ||
+        !Number.isFinite(Date.parse(connection.webhook_verified_at))
+      )
+        return unavailable();
+      return new Response(challenge, {
+        headers: { ...headers, "X-Webhook-Verification": "previously-verified" },
+      });
+    }
     const saved = await admin
       .from("wa_cloud_connections")
       .update({ webhook_verified_at: new Date().toISOString() })
-      .eq("id", connectionId);
-    if (saved.error) return new Response("storage error", { status: 500 });
-    return new Response(challenge, { headers: { "Content-Type": "text/plain" } });
+      .eq("id", connectionId)
+      .eq("workspace_id", connection.workspace_id)
+      .select("id,webhook_verified_at")
+      .maybeSingle();
+    if (
+      saved.error !== null ||
+      saved.data?.id !== connectionId ||
+      typeof saved.data.webhook_verified_at !== "string" ||
+      !Number.isFinite(Date.parse(saved.data.webhook_verified_at))
+    )
+      return unavailable();
+    return new Response(challenge, { headers });
   }
   if (request.method !== "POST") return new Response("method not allowed", { status: 405 });
   let bytes: Uint8Array;
@@ -103,7 +137,13 @@ export async function handleCloudWebhook(
       changes.push({ entry, change });
     }
   }
-  if (whatsappHold()) {
+  let capture: boolean;
+  try {
+    capture = whatsappHold();
+  } catch {
+    return unavailable();
+  }
+  if (capture) {
     // Only single-number connections can share one durable envelope.
     if (
       !connection.enabled ||
@@ -130,6 +170,7 @@ export async function handleCloudWebhook(
       raw,
     );
   }
+  if (!(await localWriteAllowed())) return unavailable();
   const received = await admin
     .from("wa_cloud_connections")
     .update({ webhook_received_at: new Date().toISOString() })
@@ -158,10 +199,11 @@ export async function handleCloudWebhook(
       );
       const deliveryId = `cloud:${connectionId}:${Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
       const event = kind === "messages" ? "whatsapp.message" : "whatsapp.status";
+      if (!(await localWriteAllowed())) return unavailable();
       const refusal = await acceptWebhookDelivery(
         admin,
         { delivery_id: deliveryId, event, payload: eventPayload },
-        async () => connection.enabled === true || kind === "statuses",
+        async () => !whatsappHold() && (connection.enabled === true || kind === "statuses"),
       );
       if (refusal) return refusal;
     }

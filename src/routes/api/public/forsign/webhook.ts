@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import { inlineProcessingAllowed } from "@/lib/migration/write-barrier.server";
 import { timestampFresh, verifyForsignSignature } from "@/lib/integrations/forsign/forsign-core";
 
 // Avisos do ForSign. Exige HMAC-SHA256 com o segredo do webhook do workspace e horário recente;
@@ -32,6 +33,17 @@ export const Route = createFileRoute("/api/public/forsign/webhook")({
           const { retain } = await import("@/lib/migration/retain.server");
           return retain("forsign", ws, raw, raw);
         }
+        // A captura tem prioridade. Nunca recorrer à sincronização local se o estado for incerto.
+        const capture = process.env.P2_CAPTURE_ONLY;
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        if (
+          (capture !== undefined && capture !== "0") ||
+          !(await inlineProcessingAllowed(supabaseAdmin))
+        )
+          return new Response("Retry", {
+            status: 503,
+            headers: { "Cache-Control": "no-store", "Retry-After": "30" },
+          });
         try {
           await handleWebhookEvent(ws, evt as Record<string, unknown>);
         } catch (e) {

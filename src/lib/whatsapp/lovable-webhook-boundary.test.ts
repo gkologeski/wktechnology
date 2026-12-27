@@ -298,7 +298,8 @@ describe("Lovable webhook HTTP boundary using the real installed HMAC verifier",
       { onConflict: "delivery_id", ignoreDuplicates: true },
     );
     expect(mock.eq).toHaveBeenCalledWith("delivery_id", deliveryId);
-    expect(mock.gate).not.toHaveBeenCalled();
+    expect(mock.gate).toHaveBeenCalledExactlyOnceWith("migration_p2_gate", undefined);
+    expect(mock.gate).toHaveBeenCalledBefore(mock.upsert);
     expect(mock.confirm).not.toHaveBeenCalled();
     expect(mock.project).not.toHaveBeenCalled();
   });
@@ -307,7 +308,8 @@ describe("Lovable webhook HTTP boundary using the real installed HMAC verifier",
     mock.duplicate = true;
     expect((await receive()).status).toBe(200);
     expect(mock.eq).toHaveBeenCalledWith("delivery_id", deliveryId);
-    expect(mock.gate).not.toHaveBeenCalled();
+    expect(mock.gate).toHaveBeenCalledExactlyOnceWith("migration_p2_gate", undefined);
+    expect(mock.gate).toHaveBeenCalledBefore(mock.upsert);
     expect(mock.project).not.toHaveBeenCalled();
     expect(mock.confirm).not.toHaveBeenCalled();
   });
@@ -318,7 +320,8 @@ describe("Lovable webhook HTTP boundary using the real installed HMAC verifier",
       503,
     );
     expect(mock.eq).toHaveBeenCalledWith("delivery_id", deliveryId);
-    expect(mock.gate).not.toHaveBeenCalled();
+    expect(mock.gate).toHaveBeenCalledExactlyOnceWith("migration_p2_gate", undefined);
+    expect(mock.gate).toHaveBeenCalledBefore(mock.upsert);
     expect(mock.project).not.toHaveBeenCalled();
     expect(mock.confirm).not.toHaveBeenCalled();
   });

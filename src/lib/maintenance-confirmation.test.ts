@@ -40,13 +40,17 @@ it.each(["missing", "lost", "wrong", "confirmed"])("cron %s", async (mode) => {
     eq: vi.fn().mockReturnThis(),
     is: vi.fn().mockReturnThis(),
     select: vi.fn().mockReturnThis(),
-    single: async () => {
+    single: async (): Promise<unknown> => {
       if (mode === "lost") throw Error();
       return {
         data: {
           id: mode === "wrong" ? "other" : "fake",
           status: "success",
-          finished_at: new Date().toISOString(),
+          job_name: "fake",
+          workspace_id: null,
+          duration_ms: q.update.mock.calls[0][0].duration_ms,
+          finished_at: q.update.mock.calls[0][0].finished_at,
+          receipt: q.update.mock.calls[0][0].metrics._p2_receipt,
         },
         error: null,
       };

@@ -163,7 +163,8 @@ describe("WhatsApp receiver of the Lovable connection", () => {
       }),
     }));
     expect((await post()).status).toBe(200);
-    expect(mock.gate).not.toHaveBeenCalled();
+    expect(mock.gate).toHaveBeenCalledExactlyOnceWith("migration_p2_gate", undefined);
+    expect(mock.gate).toHaveBeenCalledBefore(mock.upsert);
     expect(mock.update).not.toHaveBeenCalled();
     expect(mock.read).not.toHaveBeenCalled();
   });
@@ -186,18 +187,43 @@ describe("WhatsApp receiver of the Lovable connection", () => {
       }),
     }));
     expect((await post()).status).toBe(503);
-    expect(mock.gate).not.toHaveBeenCalled();
+    expect(mock.gate).toHaveBeenCalledExactlyOnceWith("migration_p2_gate", undefined);
+    expect(mock.gate).toHaveBeenCalledBefore(mock.upsert);
     expect(mock.update).not.toHaveBeenCalled();
     expect(mock.read).not.toHaveBeenCalled();
   });
-  it("with the write barrier active the delivery is stored, deduplicated and not processed", async () => {
-    mock.gate.mockResolvedValue({ data: false, error: null });
-    const response = await post();
-    expect(response.status).toBe(200);
-    expect(mock.gate).toHaveBeenCalledWith("migration_p2_gate", undefined);
-    expect(mock.upsert).toHaveBeenCalledTimes(1);
+  it.each(["closed", "unavailable", "ambiguous"])(
+    "rejects a new delivery before any write with a %s gate and no independent hold",
+    async (mode) => {
+      if (mode === "unavailable") mock.gate.mockRejectedValueOnce(Error("unavailable"));
+      else mock.gate.mockResolvedValueOnce({ data: mode === "closed" ? false : null, error: null });
+      expect((await post()).status).toBe(503);
+      expect(mock.gate).toHaveBeenCalledExactlyOnceWith("migration_p2_gate", undefined);
+      nothingStored();
+      expect(mock.read).not.toHaveBeenCalled();
+      expect(mock.media).not.toHaveBeenCalled();
+    },
+  );
+  it("retains at infinity without processing if the gate closes after journal admission", async () => {
+    mock.gate.mockResolvedValueOnce({ data: true, error: null }).mockResolvedValueOnce({
+      data: false,
+      error: null,
+    });
+    expect((await post()).status).toBe(200);
+    expect(mock.gate).toHaveBeenCalledBefore(mock.upsert);
+    expect(mock.upsert).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ next_attempt_at: "infinity" }),
+      { onConflict: "delivery_id", ignoreDuplicates: true },
+    );
     expect(mock.update).not.toHaveBeenCalled();
     expect(mock.read).not.toHaveBeenCalled();
     expect(mock.media).not.toHaveBeenCalled();
+  });
+  it("refuses a delivery if the independent receiver cannot confirm capture", async () => {
+    vi.stubEnv("P2_CAPTURE_ONLY", "1");
+    vi.stubEnv("P2_HOLD_CONFIG", "{}");
+    expect((await post()).status).toBe(503);
+    expect(mock.gate).not.toHaveBeenCalled();
+    nothingStored();
   });
 });

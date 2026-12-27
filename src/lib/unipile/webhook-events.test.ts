@@ -1,11 +1,18 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createHmac } from "node:crypto";
-const mock = vi.hoisted(() => ({ account: vi.fn(), rpc: vi.fn(), load: vi.fn(), get: vi.fn() }));
+const mock = vi.hoisted(() => ({
+  gate: vi.fn(),
+  account: vi.fn(),
+  rpc: vi.fn(),
+  load: vi.fn(),
+  get: vi.fn(),
+}));
 vi.mock("@tanstack/react-router", () => ({ createFileRoute: () => (options: unknown) => options }));
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
     from: () => ({ select: () => ({ eq: () => ({ maybeSingle: mock.account }) }) }),
-    rpc: mock.rpc,
+    rpc: (name: string, ...args: unknown[]) =>
+      name === "migration_p2_gate" ? mock.gate() : mock.rpc(name, ...args),
   },
 }));
 vi.mock("./client.server", () => ({ loadAccountCtx: mock.load, getLinkedinChatMessage: mock.get }));
@@ -27,6 +34,7 @@ const event = () => ({
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("UNIPILE_WEBHOOK_SECRET", "test-endpoint-key");
+  mock.gate.mockResolvedValue({ data: true, error: null });
   mock.account.mockResolvedValue({
     data: {
       id: "local-account",
@@ -53,6 +61,14 @@ async function receive(payload: unknown, key = "test-endpoint-key") {
     }),
   });
 }
+it("stops signed incoming traffic before local processing when the gate cannot confirm admission", async () => {
+  mock.gate.mockRejectedValueOnce(new Error("synthetic"));
+  expect((await receive(event())).status).toBe(503);
+  expect(mock.gate).toHaveBeenCalledTimes(1);
+  expect(mock.account).not.toHaveBeenCalled();
+  expect(mock.get).not.toHaveBeenCalled();
+  expect(mock.rpc).not.toHaveBeenCalled();
+});
 it("parses the documented v2 message.new envelope and Message payload", () => {
   const parsed = parseUnipileWebhook(event());
   expect(parsed).toMatchObject({

@@ -1,10 +1,16 @@
 import { it, expect, vi, afterEach } from "vitest";
 import { createHmac } from "node:crypto";
 import { Route } from "../../routes/api/public/payments/webhook";
-const { retain, write } = vi.hoisted(() => ({ retain: vi.fn(), write: vi.fn() }));
+const { retain, write, gate } = vi.hoisted(() => ({
+  retain: vi.fn(),
+  write: vi.fn(),
+  gate: vi.fn(),
+}));
 vi.mock("@tanstack/react-router", () => ({ createFileRoute: () => (o: unknown) => o }));
 vi.mock("./retain.server", () => ({ retain }));
-vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { from: write } }));
+vi.mock("@/integrations/supabase/client.server", () => ({
+  supabaseAdmin: { from: write, rpc: gate },
+}));
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.resetAllMocks();
@@ -14,9 +20,9 @@ const body = JSON.stringify({
   type: "checkout.session.completed",
   data: { object: { payment_status: "paid", client_reference_id: "quote" } },
 });
-function receive(valid: boolean) {
+function receive(valid: boolean, capture = true) {
   vi.stubEnv("PAYMENTS_SANDBOX_WEBHOOK_SECRET", "fixture");
-  vi.stubEnv("P2_CAPTURE_ONLY", "1");
+  vi.stubEnv("P2_CAPTURE_ONLY", capture ? "1" : "0");
   const t = Math.floor(Date.now() / 1000);
   const signature = createHmac("sha256", valid ? "fixture" : "wrong")
     .update(t + "." + body)
@@ -32,6 +38,13 @@ function receive(valid: boolean) {
     }),
   });
 }
+it("does not accept a signed payment into a closed local writer", async () => {
+  gate.mockResolvedValueOnce({ data: false, error: null });
+  expect((await receive(true, false)).status).toBe(503);
+  expect(gate).toHaveBeenCalledWith("migration_p2_gate", undefined);
+  expect(write).not.toHaveBeenCalled();
+  expect(retain).not.toHaveBeenCalled();
+});
 it("rejects payment forgery before retention", async () => {
   expect((await receive(false)).status).toBe(401);
   expect(retain).not.toHaveBeenCalled();

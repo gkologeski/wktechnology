@@ -64,8 +64,14 @@ async function keepNotification(event: {
   data: { event: string; message_id?: string; recipient: string };
 }): Promise<boolean> {
   const mode = process.env["P2_SUPPRESSION_MODE"];
-  if (mode === "off" || (mode === undefined && process.env["P2_SUPPRESSION_SECRET"] === undefined))
+  if (
+    mode === "off" ||
+    (mode === undefined && process.env["P2_SUPPRESSION_SECRET"] === undefined)
+  ) {
+    const { localEmailFallbackAllowed } = await import("@/lib/email/hold-suppression.server");
+    if (!(await localEmailFallbackAllowed())) throw new Error("Confirmation unavailable");
     return false;
+  }
   if (
     event.project_id !== "68dcfa85-b6da-4030-a825-b896ca621e0c" ||
     event.environment !== "prod" ||

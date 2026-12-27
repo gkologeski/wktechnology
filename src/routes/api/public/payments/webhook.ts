@@ -68,6 +68,14 @@ export const Route = createFileRoute("/api/public/payments/webhook")({
               );
             }
             const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+            const { inlineProcessingAllowed } =
+              await import("@/lib/migration/write-barrier.server");
+            if (!(await inlineProcessingAllowed(supabaseAdmin))) {
+              return new Response("Processing unavailable", {
+                status: 503,
+                headers: { "Cache-Control": "no-store" },
+              });
+            }
             await supabaseAdmin
               .from("quotes")
               .update({

@@ -9,9 +9,12 @@ type Get = (arg: { request: Request; params: { messageId: string } }) => Promise
 const state = vi.hoisted(() => ({
   handlers: new Map<string, Get>(),
   record: vi.fn(),
+  gate: vi.fn(),
   post: vi.fn(),
 }));
-vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: {} }));
+vi.mock("@/integrations/supabase/client.server", () => ({
+  supabaseAdmin: { rpc: state.gate },
+}));
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: (name: string) => (options: { server: { handlers: { GET: Get } } }) => {
     state.handlers.set(name.split("/")[4], options.server.handlers.GET);
@@ -33,6 +36,8 @@ beforeEach(() => {
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
   vi.stubEnv("P2_EMAIL_SECRET", holdKey);
   vi.stubGlobal("fetch", state.post);
+  vi.stubEnv("P2_CAPTURE_ONLY", "0");
+  state.gate.mockReset().mockResolvedValue({ data: true, error: null });
   state.post.mockReset();
   state.record.mockReset();
 });
@@ -170,4 +175,39 @@ it("every signed 3xx is rejected without forwarding the encrypted delivery", asy
       expect.objectContaining({ method: "POST", redirect: "manual" }),
     );
   }
+});
+
+it("prevents 422, expired or missing links falling back during maintenance", async () => {
+  state.gate.mockResolvedValue({ data: false, error: null });
+  state.post.mockImplementation(async () => new Response(null, { status: 422 }));
+  for (const reason of ["unknown", "expired", "unset"]) {
+    if (reason === "expired") vi.mocked(Date.now).mockReturnValue(1798657440000);
+    if (reason === "unset") vi.stubEnv("P2_EMAIL_SECRET", undefined);
+    expect((await get("click", signTrackedUrl(id, target))).status).toBe(503);
+    expect((await get("pixel", signTrackedUrl(id, OPEN_PIXEL_SCOPE))).status).toBe(503);
+  }
+  expect(state.post).toHaveBeenCalledTimes(2);
+  expect(state.gate).toHaveBeenCalledTimes(6);
+  expect(state.gate).toHaveBeenCalledWith("migration_p2_gate", undefined);
+  expect(state.record).not.toHaveBeenCalled();
+});
+it("rejects uncertain gate and capture only while preserving verified external receipts", async () => {
+  vi.stubEnv("P2_EMAIL_SECRET", undefined);
+  state.gate.mockRejectedValueOnce(new Error("offline"));
+  const signature = signTrackedUrl(id, target);
+  expect((await get("click", signature)).status).toBe(503);
+  vi.stubEnv("P2_CAPTURE_ONLY", "1");
+  expect((await get("click", signature)).status).toBe(503);
+  vi.stubEnv("P2_EMAIL_SECRET", holdKey);
+  state.post.mockImplementation(
+    async (_url, options) =>
+      new Response(null, {
+        status: 200,
+        headers: { "x-hold-receipt": JSON.parse(options.body).id },
+      }),
+  );
+  expect((await get("click", signature)).status).toBe(302);
+  expect((await get("pixel", signTrackedUrl(id, OPEN_PIXEL_SCOPE))).status).toBe(200);
+  expect(state.gate).toHaveBeenCalledOnce();
+  expect(state.record).not.toHaveBeenCalled();
 });

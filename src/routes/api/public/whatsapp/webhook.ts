@@ -10,7 +10,14 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
         const secret = process.env.WHATSAPP_API_KEY;
         if (!secret) return new Response("not configured", { status: 503 });
         const { whatsappHold, retain } = await import("@/lib/migration/retain.server");
-        const capture = whatsappHold() ? request.clone() : null;
+        const unavailable = () =>
+          new Response("Retention unavailable", { status: 503, headers: { "Retry-After": "30" } });
+        let capture: Request | null;
+        try {
+          capture = whatsappHold() ? request.clone() : null;
+        } catch {
+          return unavailable();
+        }
         let payload: unknown;
         try {
           ({ payload } = await verifyWebhookRequest({
@@ -37,10 +44,18 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { acceptWebhookDelivery } = await import("@/lib/whatsapp/webhook-processor.server");
+        // O verificador já consumiu o corpo. Se a janela abriu durante a
+        // autenticação, não reconstruir os bytes nem gravar na origem.
+        try {
+          if (!(await inlineProcessingAllowed(supabaseAdmin)) || whatsappHold())
+            return unavailable();
+        } catch {
+          return unavailable();
+        }
         const refusal = await acceptWebhookDelivery(
           supabaseAdmin,
           { delivery_id: deliveryId, event, payload },
-          () => inlineProcessingAllowed(supabaseAdmin),
+          async () => (await inlineProcessingAllowed(supabaseAdmin)) && !whatsappHold(),
         );
         return refusal ?? new Response("ok", { status: 200 });
       },

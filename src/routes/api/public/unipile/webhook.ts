@@ -83,6 +83,13 @@ export const Route = createFileRoute("/api/public/unipile/webhook")({
           const { retain } = await import("@/lib/migration/retain.server");
           return retain("unipile", String(unipileAccountId || ""), body, body);
         }
+        const { inlineProcessingAllowed } = await import("@/lib/migration/write-barrier.server");
+        if (!(await inlineProcessingAllowed(supabaseAdmin))) {
+          return new Response("Processing unavailable", {
+            status: 503,
+            headers: { "Cache-Control": "no-store" },
+          });
+        }
         // Replies pause cadence; they are not automatically classified as opt-out.
         if (event.kind === "message_received" && unipileAccountId) {
           const known = await supabaseAdmin
