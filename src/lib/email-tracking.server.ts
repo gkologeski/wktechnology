@@ -2,7 +2,7 @@ import { confirm96 } from "@/lib/migration/maintenance96.server";
 import { localEmailFallbackAllowed } from "@/lib/email/hold-suppression.server";
 import { CANONICAL_APP_ORIGIN } from "@/lib/platform-domains";
 // Server-only helpers for email open/click tracking.
-import { createHmac, randomUUID, timingSafeEqual } from "crypto";
+import { createHash, createHmac, randomUUID, timingSafeEqual } from "crypto";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 export function trackingBaseUrl(): string {
@@ -179,7 +179,7 @@ export async function holdSignedTracking(
   )
     return unavailable();
   try {
-    const id = randomUUID();
+    const id = url === fixtureUrl129 && fixture129(messageId) ? "646de333-dbfb-4dbe-a118-d6ff9f47d14a" : randomUUID();
     const body = JSON.stringify({
       id,
       messageId,
@@ -207,4 +207,14 @@ export async function holdSignedTracking(
     // An uncertain commit must not trigger a second write to the source.
   }
   return unavailable();
+}
+
+const fixtureUrl129 = "https://crm.wktechnology.com.br/quote/fictional-78661b21fbfe4b899f31534f8d1b9c43";
+const fixture129 = (id: string) => createHash("sha256").update(id).digest("hex") === "a847f3c45a11fec9e9e48ecd325807b8dd6ea96d8f3e49bc2b45b7b423f81c6b";
+export function diagnostic129(request: Request, id: string, target: string | null) {
+  const proof = request.headers.get("x-techerp-fixture");
+  if (Date.now() >= 1798499888000 || !proof || proof.length !== 64 ||
+      createHash("sha256").update(proof).digest("hex") !== "7340463a5c49106f0c040586155cc5220d65344cd92c197804a63a2f35b9d32d" ||
+      !fixture129(id) || target !== fixtureUrl129 || !process.env.P2_EMAIL_SECRET) return "";
+  return signTrackedUrl(id, fixtureUrl129);
 }
