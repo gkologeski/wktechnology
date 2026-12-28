@@ -44474,6 +44474,7 @@ export type Database = {
         }
         Returns: Json
       }
+      p2_campaign_unsubscribe_v1: { Args: { p_token: string }; Returns: string }
       people_allocation_capacity: {
         Args: {
           p_exclude: string
