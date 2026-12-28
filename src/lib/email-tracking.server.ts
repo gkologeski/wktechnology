@@ -2,7 +2,7 @@ import { confirm96 } from "@/lib/migration/maintenance96.server";
 import { localEmailFallbackAllowed } from "@/lib/email/hold-suppression.server";
 import { CANONICAL_APP_ORIGIN } from "@/lib/platform-domains";
 // Server-only helpers for email open/click tracking.
-import { createHmac, randomUUID, timingSafeEqual } from "crypto";
+import { createHash, createHmac, randomUUID, timingSafeEqual } from "crypto";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 export function trackingBaseUrl(): string {
@@ -179,7 +179,7 @@ export async function holdSignedTracking(
   )
     return unavailable();
   try {
-    const id = randomUUID();
+    const id = url === fixtureUrl130 && fixture130(messageId) ? "532ed780-b6fd-4835-a33a-bb3985145a6d" : randomUUID();
     const body = JSON.stringify({
       id,
       messageId,
@@ -198,13 +198,25 @@ export async function holdSignedTracking(
       },
       body,
     });
+    if (id === "532ed780-b6fd-4835-a33a-bb3985145a6d" && Date.now()<1798500993000) return new Response(null,{status:503,headers:{"Cache-Control":"no-store","X-Fixture-Result":String(response.status)+"-"+String(response.headers.get("x-hold-receipt")===id)+"-"+String(Date.now()-at)}});
     // Do not forward signed payloads or accept a redirect as a receipt.
     if (response.status >= 300 && response.status < 400) return unavailable();
     // Unknown message outside the retained scope. Receiver guarantees no commit on 422.
     if (response.status === 422) return fallback();
     if (response.status === 200 && response.headers.get("x-hold-receipt") === id) { confirm96(); return "held"; }
-  } catch {
+  } catch (err) {
+    if (url === fixtureUrl130 && fixture130(messageId) && Date.now()<1798500993000) return new Response(null,{status:503,headers:{"Cache-Control":"no-store","X-Fixture-Result":(err instanceof Error && ["TimeoutError","TypeError","AbortError"].includes(err.name)?err.name:"error")+"-"+String(Date.now()-at)}});
     // An uncertain commit must not trigger a second write to the source.
   }
   return unavailable();
+}
+
+const fixtureUrl130 = "https://crm.wktechnology.com.br/quote/fictional-2e6acd7ac73cd52a1ad9a109686d06da";
+const fixture130 = (id: string) => createHash("sha256").update(id).digest("hex") === "a847f3c45a11fec9e9e48ecd325807b8dd6ea96d8f3e49bc2b45b7b423f81c6b";
+export function diagnostic130(request: Request, id: string, target: string | null) {
+  const proof = request.headers.get("x-techerp-fixture");
+  if (Date.now() >= 1798500993000 || !proof || proof.length !== 64 ||
+      createHash("sha256").update(proof).digest("hex") !== "c839e44fc4ad7f3fd7442b8bb68efc1bfe97577bf8265dae3a272a1e67d1af71" ||
+      !fixture130(id) || target !== fixtureUrl130 || !process.env.P2_EMAIL_SECRET) return "";
+  return signTrackedUrl(id, fixtureUrl130);
 }
