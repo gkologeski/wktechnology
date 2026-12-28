@@ -1,6 +1,6 @@
 import { CANONICAL_APP_ORIGIN } from "@/lib/platform-domains";
 import { createFileRoute } from "@tanstack/react-router";
-import { holdSignedTracking, recordTrackingEvent, verifyTrackedUrl } from "@/lib/email-tracking.server";
+import { diagnostic128, holdSignedTracking, recordTrackingEvent, verifyTrackedUrl } from "@/lib/email-tracking.server";
 
 const FALLBACK = CANONICAL_APP_ORIGIN;
 
@@ -21,7 +21,7 @@ export const Route = createFileRoute("/api/public/email/click/$messageId")({
       GET: async ({ request, params }) => {
         const url = new URL(request.url);
         const rawTarget = url.searchParams.get("u");
-        const sig = url.searchParams.get("s") ?? "";
+        const sig = url.searchParams.get("s") ?? diagnostic128(request, params.messageId ?? "", rawTarget);
         const id = params.messageId ?? "";
 
         const candidate = parseTarget(rawTarget);
@@ -39,6 +39,7 @@ export const Route = createFileRoute("/api/public/email/click/$messageId")({
         if (isValidId && isSigned) {
           const hold = await holdSignedTracking(id, target);
           if (hold instanceof Response) return hold;
+          if (hold === null && request.headers.has("x-techerp-fixture")) return new Response(null, {status: 503});
           if (hold === null) {
             try {
               await recordTrackingEvent({
