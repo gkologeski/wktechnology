@@ -113,8 +113,8 @@ type Admitted = {
   id: string;
   version: number;
   requestId: string;
-  writer: UploadWriter;
-  operation: "create" | "delete";
+  writer: UploadWriter | "server_upload_12";
+  operation: "create" | "replace" | "delete";
   bucket: string;
   objectHash: string;
 };
@@ -126,8 +126,8 @@ type Admitted = {
 async function admitServerWrite(
   client: BarrierRpcClient,
   requestId: string,
-  writer: UploadWriter,
-  operation: "create" | "delete",
+  writer: UploadWriter | "server_upload_12",
+  operation: "create" | "replace" | "delete",
   bucket: string,
   path: string,
 ): Promise<Admitted> {
@@ -176,7 +176,7 @@ async function admitServerWrite(
 async function settleServerWrite(
   client: BarrierRpcClient,
   adm: Admitted,
-  outcome: "completed" | "deleted" | "failed",
+  outcome: "completed" | "replaced" | "deleted" | "failed",
   receipt: string,
 ): Promise<boolean> {
   try {
@@ -382,4 +382,55 @@ export async function requireAuthAdminWrite(client: BarrierRpcClient): Promise<v
     // Não propagar dados internos do provedor.
   }
   throw new Error("Operação administrativa de autenticação temporariamente indisponível.");
+}
+
+// Keep the caller's original Storage session and options, including metadata.
+// The control connection only records admission and the terminal response.
+export async function trackedStorageUpload<
+  T extends { data: { id?: string; path?: string } | null; error: { message: string } | null },
+>(
+  control: BarrierRpcClient,
+  bucket: string,
+  path: string,
+  body: ArrayBuffer | ArrayBufferView | Blob,
+  replace: boolean,
+  dispatch: (confirmedPath: string, payload: ArrayBuffer) => PromiseLike<T>,
+): Promise<T> {
+  const bytes =
+    body instanceof Blob
+      ? await body.arrayBuffer()
+      : ArrayBuffer.isView(body)
+        ? new Uint8Array(new Uint8Array(body.buffer, body.byteOffset, body.byteLength)).buffer
+        : body.slice(0);
+  const digest = await sha256OfBytes(bytes);
+  const adm = await admitServerWrite(
+    control,
+    crypto.randomUUID(),
+    "server_upload_12",
+    replace ? "replace" : "create",
+    bucket,
+    path,
+  );
+  let result: T;
+  try {
+    result = await dispatch(path, bytes);
+  } catch {
+    throw new UploadUncertainError();
+  }
+  const refusal = storageRefusal(result.error);
+  if (result.error && (!refusal || result.data)) throw new UploadUncertainError();
+  if (!refusal && (!result.data?.id || result.data.path !== path)) throw new UploadUncertainError();
+  const outcome = refusal ? "failed" : replace ? "replaced" : "completed";
+  const receipt = JSON.stringify([
+    adm.id,
+    adm.requestId,
+    adm.objectHash,
+    adm.operation,
+    digest,
+    bytes.byteLength,
+    outcome,
+    refusal ?? result.data?.id,
+  ]);
+  if (!(await settleServerWrite(control, adm, outcome, receipt))) throw new UploadUncertainError();
+  return result;
 }

@@ -1,3 +1,4 @@
+import { trackedStorageUpload } from "@/lib/migration/write-barrier.server";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readClickUpAttachment } from "./clickup-api.server";
@@ -90,10 +91,18 @@ export async function preserveClickUpFile(
     size = result.bytes.byteLength;
     contentType = result.contentType;
     storagePath = `${ctx.workspaceId}/${teamId}/${sha256}`;
-    const uploaded = await supabaseAdmin.storage.from(BUCKET).upload(storagePath, result.bytes, {
-      upsert: false,
-      contentType: result.contentType,
-    });
+    const uploaded = await trackedStorageUpload(
+      supabaseAdmin,
+      BUCKET,
+      storagePath,
+      result.bytes,
+      false,
+      (confirmedPath, payload) =>
+        supabaseAdmin.storage.from(BUCKET).upload(confirmedPath, payload, {
+          upsert: false,
+          contentType: result.contentType,
+        }),
+    );
     if (uploaded.error && !/already exists|duplicate/i.test(uploaded.error.message))
       throw new Error("Falha ao guardar o conteúdo em armazenamento privado.");
   } catch (error) {

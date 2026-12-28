@@ -3490,7 +3490,7 @@
         "techsales.marketing.campaigns.create.workspace",
         "techsales.marketing.campaigns.update.workspace"
       ],
-      "rationale": "Server-only transport and processing called by authenticated sends, authorized workers or signature-verified webhook. Resolve exact workspace/number and active connection before decrypting; private media scope and signed status events retain verified tenant. No fallback after rejection. Company-left suggestions stay read-only proposals scoped to the verified conversation workspace; AI fallback only classifies the inbound text. Review 03/11/2026: sendCloudPayload refuses numbers with an active Meta suppression of the same verified workspace before calling Meta. Audio transcription reads the stored media from the private whatsapp-media bucket of the verified message before falling back to the Meta/gateway download; no new access path or tenant decision. Formatting-only repair required by the existing global lint gate; behavior and authorization unchanged. Package 4 review: optional neutral external notification delivery uses service-only versioned recipient RPC and fenced delivery worker. Existing legacy paths preserved; final pre-POST permission/lease guard is delegated by Cloud helper without changing other callers. P7 reviewed: exact final live Cloud sender/connection/model proof, structured pre-POST errors, code-based Meta cooldowns, canonical phone consent revocation, correlated signed receipts independent of projection and current-context UI previews. No producer, implicit gateway, role grant or activation added. Workflow inbound reviewed: persist the verified receipt occurrence using only durable message/webhook IDs before acknowledgement, including idempotent reconciliation of duplicate delivery. The private SQL producer proves provider identity, tenant, connection and message direction; it never executes Workflow actions inline or recovers imported history as new inbound. Stored events remain pending unless the server confirms processing is open, including retries. During migration, a conflict only compares the stored signed delivery. The server only projects a newly inserted and held envelope, after checking admission, message identity, historical receipts and Inbox, under the existing channel and workspace rules. No backlog sweep, no status projection. Only the current job's matching inbound audio is eligible. The workflow binding in 0405 covers a single entry/change. Multi-context deliveries stay unprojected. Repeated message IDs within a signed envelope cannot authorize work.",
+      "rationale": "Server-only transport and processing called by authenticated sends, authorized workers or signature-verified webhook. Resolve exact workspace/number and active connection before decrypting; private media scope and signed status events retain verified tenant. No fallback after rejection. Company-left suggestions stay read-only proposals scoped to the verified conversation workspace; AI fallback only classifies the inbound text. Review 03/11/2026: sendCloudPayload refuses numbers with an active Meta suppression of the same verified workspace before calling Meta. Audio transcription reads the stored media from the private whatsapp-media bucket of the verified message before falling back to the Meta/gateway download; no new access path or tenant decision. Formatting-only repair required by the existing global lint gate; behavior and authorization unchanged. Package 4 review: optional neutral external notification delivery uses service-only versioned recipient RPC and fenced delivery worker. Existing legacy paths preserved; final pre-POST permission/lease guard is delegated by Cloud helper without changing other callers. P7 reviewed: exact final live Cloud sender/connection/model proof, structured pre-POST errors, code-based Meta cooldowns, canonical phone consent revocation, correlated signed receipts independent of projection and current-context UI previews. No producer, implicit gateway, role grant or activation added. Workflow inbound reviewed: persist the verified receipt occurrence using only durable message/webhook IDs before acknowledgement, including idempotent reconciliation of duplicate delivery. The private SQL producer proves provider identity, tenant, connection and message direction; it never executes Workflow actions inline or recovers imported history as new inbound. Stored events remain pending unless the server confirms processing is open, including retries. During migration, a conflict only compares the stored signed delivery. The server only projects a newly inserted and held envelope, after checking admission, message identity, historical receipts and Inbox, under the existing channel and workspace rules. No backlog sweep, no status projection. Only the current job's matching inbound audio is eligible. The workflow binding in 0405 covers a single entry/change. Multi-context deliveries stay unprojected. Repeated message IDs within a signed envelope cannot authorize work. Controlled uploads preserve caller storage permissions and require server admission before dispatch and a terminal receipt before success. Replacement files use distinct object keys.",
       "controls": [
         {
           "file": "src/lib/whatsapp/cloud-runtime.server.ts",
@@ -3679,7 +3679,7 @@
         "src/lib/whatsapp/cloud-runtime.server.ts": "42afe582fe7a5d498008e328563c1d79c753df119cf4ed3ca2fbe5463edbb84e",
         "src/lib/whatsapp/meta-channel.server.ts": "40c3bb7fddd839f421bb67b574f61bdd99e3197b38acf54409ac6cd94a0a801a",
         "src/lib/whatsapp/templates.server.ts": "693872ba81f6e46c295d73c4b760aaaa2505f1ae186c865420d9d30af201ea9e",
-        "src/lib/whatsapp/inbound-media.server.ts": "342d64f3a8b81faa33ca59e20b1e5c787a5deb8347de99b2d70456a003f4f1a3",
+        "src/lib/whatsapp/inbound-media.server.ts": "791384063fcef3ea60c422ba8ca0c981767ccd000206829262a11f17cd24e255",
         "src/lib/whatsapp/webhook-processor.server.ts": "a004345ca8f84f70707b9abccb01489f5702acc1424696593609558dad9622e0",
         "src/lib/inbox/ai-suggestions.server.ts": "876b710d4680b8db4d9f36fae8c274ecd9bfbd5c2f890c232d00cd73ba48c089"
       }
@@ -9754,7 +9754,7 @@
         "techhire.hiring_policies.manage.workspace",
         "techsales.catalog.services.update.workspace"
       ],
-      "rationale": "Caller-authenticated RPCs enforce active workspace membership, effective keys with deny, HR record visibility, named approvers, requester exclusion and revision locks. No new grants to all roles. Historical jobs remain outside governance; configured workspaces govern new demands. Catalog classification preserves canonical none and inactive excludes new role profiles. P10 reviewed: six canonical TechHire/TechPeople selectors, source-scoped read-only access, minimal HR event snapshots, current approval-stage eligibility, exact fresh authorized navigation and preserved legacy notifications. No production application or automatic activation.",
+      "rationale": "Caller-authenticated RPCs enforce active workspace membership, effective keys with deny, HR record visibility, named approvers, requester exclusion and revision locks. No new grants to all roles. Historical jobs remain outside governance; configured workspaces govern new demands. Catalog classification preserves canonical none and inactive excludes new role profiles. P10 reviewed: six canonical TechHire/TechPeople selectors, source-scoped read-only access, minimal HR event snapshots, current approval-stage eligibility, exact fresh authorized navigation and preserved legacy notifications. No production application or automatic activation. Controlled uploads preserve caller storage permissions and require server admission before dispatch and a terminal receipt before success. Replacement files use distinct object keys.",
       "controls": [
         {
           "file": "src/lib/access-control/enforce.server.ts",
@@ -10010,7 +10010,7 @@
         "src/lib/hiring/hiring.functions.ts": "2f25c0dee65152cf990f4a6500f26b0af5f34c285d6d619f46d87ec237b024df",
         "src/components/hiring/hiring-demand-panel.tsx": "e5f8613c5399cb67753dcf62e043664906c096df6955eb43dcceb8c575ed5a70",
         "src/routes/_authenticated/(ats)/jobs.$id.tsx": "989a855eb81bbf32f858027ba7364e3021b0126879f980009c70d80817517be8",
-        "src/lib/role-profiles/service.server.ts": "4dd234d4a25619690098936456d2888974b3827cf226fd6281d6bd10ed2f1af8",
+        "src/lib/role-profiles/service.server.ts": "008961977a1bbbb1c2d26ef00f9eca871d25385c3f1d30e68327cc9f3fe9e0b5",
         "src/routes/_authenticated/catalog.services.tsx": "1c74fdb8057b7e7cf742c694756605fd3214024bf141a16dfafac82bad4f5f11"
       }
     },
@@ -16703,7 +16703,7 @@
         "techcontracts.signature_evidence.manage.workspace",
         "techcontracts.signature_evidence.view.workspace"
       ],
-      "rationale": "FORSIGN-INTEGRA 14/11/2026. Settings read/save/test require forsign_settings.manage on the active workspace before any service read; API key and webhook secret are AES-GCM encrypted server-side and never returned (only last 4). Sending requires forsign.manage AND signature_evidence.manage, not read-only view-as, plus caller RPC hiring_contract_signature_context (can_manage + current fingerprint) before any service read; PDF comes from the service-only hiring_contract_esign_body of that authorized contract. Operation reads use caller RLS (hiring_signature_access view). Refresh/cancel first load the row through caller RLS in the active workspace. Evidence is recorded only by service-only forsign_record_evidence, which rechecks the sent fingerprint and the stored object hash. Registry change only adds the catalogue card.",
+      "rationale": "FORSIGN-INTEGRA 14/11/2026. Settings read/save/test require forsign_settings.manage on the active workspace before any service read; API key and webhook secret are AES-GCM encrypted server-side and never returned (only last 4). Sending requires forsign.manage AND signature_evidence.manage, not read-only view-as, plus caller RPC hiring_contract_signature_context (can_manage + current fingerprint) before any service read; PDF comes from the service-only hiring_contract_esign_body of that authorized contract. Operation reads use caller RLS (hiring_signature_access view). Refresh/cancel first load the row through caller RLS in the active workspace. Evidence is recorded only by service-only forsign_record_evidence, which rechecks the sent fingerprint and the stored object hash. Registry change only adds the catalogue card. Controlled uploads preserve caller storage permissions and require server admission before dispatch and a terminal receipt before success. Replacement files use distinct object keys.",
       "controls": [
         {
           "file": "src/integrations/supabase/auth-middleware.ts",
@@ -16830,7 +16830,7 @@
         "drizzle/migrations/0359_forsign_integration.sql": "f299acdcbeeac81ca34b101e936070eb15e7b8adb28eaa5262d670fd780d688b",
         "src/components/contracts/contract-forsign-panel.tsx": "b1e50d50714c5addd989f4b56fe10ef10cdb2f3b5977e86c0e65f9175ac3d47f",
         "src/components/integrations/forsign-settings-page.tsx": "91258abbf7bb58f8b9bfa3d98238f13af33b8a100fab4ed0c412185231e0e8dd",
-        "src/lib/integrations/forsign/forsign-service.server.ts": "2d96f1ddf8b0502067becc2477ae9cbde537738c80b59b27acb994778a4a1a65",
+        "src/lib/integrations/forsign/forsign-service.server.ts": "577840cd32a05fe613c99c710c970669a0529fbf256acb26d392054fe3407000",
         "src/lib/integrations/forsign/forsign.functions.ts": "8fe6f1802e933a5f38075fbb2be4991e643680c79d36ee89470c0ed4330e69b4",
         "src/routes/_authenticated/settings.integrations.forsign.tsx": "7dfc62e76ddcc1ec28fd44877c337ebbc3c0adcb091ba2da42caee9885813a81"
       }
@@ -17358,7 +17358,7 @@
         "techcontracts.signature_evidence.view.workspace",
         "techcontracts.signature_evidence.manage.workspace"
       ],
-      "rationale": "Contract attachments reuse contract view/update plus current commercial source view. Signature preparation reuses signature_evidence view/manage, active membership and per-contract scope. The signed PDF package is frozen with exact hashes, integrated into native signature body/ForSign, stored service-only after live caller checks before and after rendering; public downloads are bound to a validated signer token and sealed body. No role grants. Existing public commercial PDF endpoints keep token/status checks and share rendering with authenticated source reads. The new upload bucket is explicitly dispatched through the existing global restrictive Storage read/create policies; all other buckets retain shared_storage_object_access unchanged.",
+      "rationale": "Contract attachments reuse contract view/update plus current commercial source view. Signature preparation reuses signature_evidence view/manage, active membership and per-contract scope. The signed PDF package is frozen with exact hashes, integrated into native signature body/ForSign, stored service-only after live caller checks before and after rendering; public downloads are bound to a validated signer token and sealed body. No role grants. Existing public commercial PDF endpoints keep token/status checks and share rendering with authenticated source reads. The new upload bucket is explicitly dispatched through the existing global restrictive Storage read/create policies; all other buckets retain shared_storage_object_access unchanged. Controlled uploads preserve caller storage permissions and require server admission before dispatch and a terminal receipt before success. Replacement files use distinct object keys.",
       "controls": [
         {
           "file": "src/lib/contracts/attachments.functions.ts",
@@ -17489,7 +17489,7 @@
         "src/lib/contracts/attachments.functions.ts": "f37db8b3405f5e58fbaed985471516a50620b9cd68e008dee4a021353691f6e8",
         "src/components/contracts/contract-attachments-card.tsx": "cfdaf93da857d0a026ece732615bc94daf67b0c5534da5f1242510bf643afedb",
         "drizzle/migrations/0366_contract_attachments.sql": "572bbe652ee2afe4a50a84d785ba6c633b44d522cfa34f4947a2844944d9ddd7",
-        "src/lib/contracts/signature-package.server.ts": "e61a9f7dea35f8a7a7f9ee6eb39780fa0aa7d53576a32c0ab6d82988e41bc737",
+        "src/lib/contracts/signature-package.server.ts": "f18e0c11c155953982617f3a007a54603b58c2d667dde6857cec53b8fe82c608",
         "src/lib/contracts/signature-package-pdf.server.ts": "3fdc7bc18c0a461c9c4ed10c7780f9b9152c4af11324b3d9b1bedf6c120f17e7",
         "src/lib/contracts/quote-pdf.server.ts": "985afce0f405957c40f6aa34fd4f3bb2118041025b31873399cec7f619c74a61",
         "src/lib/contracts/proposal-pdf.server.ts": "ea3850ccbcab518c80728ebb25dc5894c06d6422bd85cf82f5882921617a6033",
@@ -30659,7 +30659,7 @@
         "techprojects.clickup_import.view.workspace",
         "techprojects.clickup_import.manage.workspace"
       ],
-      "rationale": "IMPORT-JOURNEY: user-approved unified source collection and private evidence history. Authorize each provider through project_import_access using the active caller workspace and effective keys; Clockify/Jibble also require active admin, ClickUp retains its existing manage/view contract. Raw evidence, immutable versions, receipts, review history, source list mappings and resumable jobs have provider-scoped RLS and no direct authenticated writes. Native run-derived service actor, exact source binding, read-only and deny checks precede preservation and external GET. Normalization uses existing guarded native RPCs; invalid rows remain visible and are never forced into approved hours or financial data. Original files stay in private storage with provider-scoped signed download authorization. JSON and catalogues are internal contracts, not public endpoints. No automatic role grants. Five server boundary tests plus mandatory real PostgreSQL migration/RLS tests cover access and preservation. The maintenance check can only restrict existing Auth writes. It never authorizes an actor or replaces the existing access checks.",
+      "rationale": "IMPORT-JOURNEY: user-approved unified source collection and private evidence history. Authorize each provider through project_import_access using the active caller workspace and effective keys; Clockify/Jibble also require active admin, ClickUp retains its existing manage/view contract. Raw evidence, immutable versions, receipts, review history, source list mappings and resumable jobs have provider-scoped RLS and no direct authenticated writes. Native run-derived service actor, exact source binding, read-only and deny checks precede preservation and external GET. Normalization uses existing guarded native RPCs; invalid rows remain visible and are never forced into approved hours or financial data. Original files stay in private storage with provider-scoped signed download authorization. JSON and catalogues are internal contracts, not public endpoints. No automatic role grants. Five server boundary tests plus mandatory real PostgreSQL migration/RLS tests cover access and preservation. The maintenance check can only restrict existing Auth writes. It never authorizes an actor or replaces the existing access checks. Controlled uploads preserve caller storage permissions and require server admission before dispatch and a terminal receipt before success. Replacement files use distinct object keys.",
       "controls": [
         {
           "file": "src/lib/projects/imports/import-journey-access.server.ts",
@@ -30855,9 +30855,9 @@
         "src/components/projects/imports/jibble-source-setup.tsx": "fa091d31bdef688e87665777281f62bd0a52ca6edfe2b80227e56b5293711b60",
         "src/lib/integrations/clickup/clickup-api.server.ts": "a61d1f57b875f0db556b5208f674efccaf060a6eadef27761c328972150abbe0",
         "src/lib/integrations/clickup/clickup-collection.server.ts": "12ceed1100ae038d2b090fca9891a82485f1f491644268113cc07ed379db8170",
-        "src/lib/integrations/clickup/clickup-files.server.ts": "11f3055bd15ea3620629595ee33d12ca80fb2ac83c6ea7d2de90cbaf665fb62a",
+        "src/lib/integrations/clickup/clickup-files.server.ts": "69c036808c50a86f57b895a4538e07c1683a16af9e7f05c0e4efbe887684eb87",
         "src/lib/integrations/clockify/clockify-service.server.ts": "881177fe6313c632f17f19f9dc04558acd1eacb5f031d2e87a35c973955824b9",
-        "src/lib/integrations/jibble/jibble-files.server.ts": "2b372a81ad8f90f96cb2d85f550177dc2364e9fa47db69d8f05bfe96e61c85d4",
+        "src/lib/integrations/jibble/jibble-files.server.ts": "094469cd3c1090a9f9da8e533b59213df16158dbbc61bfc430b4dfb1fb588bab",
         "src/lib/projects/imports/import-journey-access.server.ts": "6c7ad880adeba17a3070d3e9df51bc987539b8e0f9f0bffc608f5884ddc7acdd",
         "src/lib/projects/imports/import-journey-engine.server.ts": "2e9e70e7a89f275f63cb795d3d8951287807f2ef0c2c82e515207797bac16da1",
         "src/lib/projects/imports/import-journey-records.server.ts": "7097850376a8e40075ef8cee0c99fd559d143a32a63f8965b0b725ace987620f",
@@ -31831,13 +31831,13 @@
     {
       "id": "purchase-technical-proposal-isolation",
       "kind": "business",
-      "rationale": "Packages2–4: purchase-only native visual catalogue, immutable own economic revisions, canonical authenticated RPC and user storage. Current active workspace/record visibility, separate explicit economic view/manage/template keys, deny and readonly enforced in PostgreSQL; no automatic grants. Own WK/supplier snapshot and finite purchase quantities/prices/dates; no sales proposal/deal context is rendered. Attachment audience, explicit sharing review and live economic gates precede privileged cached PDF reuse and public preparation; legacy bytes preserved, opposite audiences never silently exposed. Real PostgreSQL tests exercise production RBAC functions, not UI mocks. | P15–18 integration: protected child components are mounted only within existing source-record routes; planning does not bypass scoped reads/edits, and profitability is an internal dialog outside the central timeline. All child RPCs enforce their own dedicated keys and live RLS. No public document or financial mutation added to the route.",
+      "rationale": "Packages2–4: purchase-only native visual catalogue, immutable own economic revisions, canonical authenticated RPC and user storage. Current active workspace/record visibility, separate explicit economic view/manage/template keys, deny and readonly enforced in PostgreSQL; no automatic grants. Own WK/supplier snapshot and finite purchase quantities/prices/dates; no sales proposal/deal context is rendered. Attachment audience, explicit sharing review and live economic gates precede privileged cached PDF reuse and public preparation; legacy bytes preserved, opposite audiences never silently exposed. Real PostgreSQL tests exercise production RBAC functions, not UI mocks. | P15–18 integration: protected child components are mounted only within existing source-record routes; planning does not bypass scoped reads/edits, and profitability is an internal dialog outside the central timeline. All child RPCs enforce their own dedicated keys and live RLS. No public document or financial mutation added to the route. Controlled uploads preserve caller storage permissions and require server admission before dispatch and a terminal receipt before success. Replacement files use distinct object keys.",
       "files": {
         "drizzle/migrations/0487_purchase_technical_proposals.sql": "a9299dbbf330b1bee6fa5a752b07658337b2dcf3023b7f4d320a9ed6ef3a7f10",
         "drizzle/migrations/0488_purchase_document_audience.sql": "37189073ecca8ef45b458f35d40755ff56e161b529244eaa33553f586060b11a",
         "src/lib/contracts/document-audience.server.ts": "6c6c5e0df90f841c59b96a68a705ca4648de2cef0948481c6d7b7e501b140dd6",
         "src/lib/contracts/purchase-proposal.functions.ts": "765d86ea7b077062290c8f5cad16e55fc6a24e729aa9370edcaf0b68c17e706f",
-        "src/lib/contracts/purchase-proposal.server.ts": "6d31572519d07da5c599540dcf1f749ffe2d69801343b477c67aea3c5f45a7a9",
+        "src/lib/contracts/purchase-proposal.server.ts": "6e2ff888c471a0765590cd1a236c4a1862bf5ae0cf03aa5053b61d9a257cbfc9",
         "src/components/contracts/purchase-proposal-wizard.tsx": "bad4a2512690d143e7c3256fadb30df6feda3e7b5a8af23a523d538d52f8c1a4",
         "src/components/contracts/purchase-proposal-fields.tsx": "33fb25fbe3b9fb7d9baeb5d81af159e27e15d79521d5807b309a4167eb2e222b"
       },
@@ -34354,7 +34354,7 @@
         "techsales.prospecting_enrichment.update.team",
         "techsales.prospecting_enrichment.update.workspace"
       ],
-      "rationale": "Adds dedicated contacts.enriched_at timestamptz column with column-level SELECT/INSERT/UPDATE grants exclusively to authenticated and SELECT to techerp_shared_fields (no anon grants), exposes enriched_at on security_barrier view shared_fields_contacts without weakening field masking or RLS, backfills historical enrichment timestamps inside the migration transaction without firing workflow or audit side effects, and keeps enriched_at synchronized across contact enrichment writers (batch engine, Apollo/Lusha single enrichers, signed Apollo phone webhook, qualification enrichment, and LinkedIn auto-photo) as well as the recent-enrichment badge hook and Contacts Advanced Filters.",
+      "rationale": "Adds dedicated contacts.enriched_at timestamptz column with column-level SELECT/INSERT/UPDATE grants exclusively to authenticated and SELECT to techerp_shared_fields (no anon grants), exposes enriched_at on security_barrier view shared_fields_contacts without weakening field masking or RLS, backfills historical enrichment timestamps inside the migration transaction without firing workflow or audit side effects, and keeps enriched_at synchronized across contact enrichment writers (batch engine, Apollo/Lusha single enrichers, signed Apollo phone webhook, qualification enrichment, and LinkedIn auto-photo) as well as the recent-enrichment badge hook and Contacts Advanced Filters. Controlled uploads preserve caller storage permissions and require server admission before dispatch and a terminal receipt before success. Replacement files use distinct object keys.",
       "controls": [
         {
           "file": "src/lib/contact-advanced-filters.server.ts",
@@ -34421,7 +34421,7 @@
         "drizzle/migrations/0500_contacts_enriched_at_column_and_backfill.sql": "d93b1e558daf1a14c5220cc837579e525eb5ad7c71561cf62fbbecdcb336fb75",
         "src/hooks/use-recent-enrichment.ts": "97646deb0b95839bdc41fcbe41175d9e78ea47f3ca032d8677ac63e2cfc3972b",
         "src/lib/integrations/apollo-phone-webhook.server.ts": "724b64c6f1abdbee8bba7208bf8d7a3b34ed8fafdc9a112734456bc75b1b6d86",
-        "src/lib/people/person-photo.server.ts": "3babd0aa3e41a067c40d687fc718eeb968946062dce308de6a6a9b5a4f7edd1a",
+        "src/lib/people/person-photo.server.ts": "d8bca43bd8ff884c096ebda1079b7a34a51399f1666ca511931563263da96465",
         "src/lib/prospecting/qualification-enrichment.server.ts": "29b3f18a6f7e1cca93f22ed1dd18ea2e55cb1efafe5ddefad19fbfa105662b1d"
       }
     },
@@ -36873,7 +36873,7 @@
         "token_profile"
       ],
       "permission_keys": [],
-      "rationale": "02/12/2026 CI boundary review of the pre-existing client role-profile capability. A visitor supplies only a high-entropy token; consume hashes it and calls the service-only role_profile_link_consume RPC, which checks stored expiry/revocation and read/write budgets. It must return link_id/profile_id/workspace_id. Both publicView and publicSubmit bind profile reads to that exact profile and workspace and reject archived profiles. Allowed fields are sanitized and toClientView/applyClientProposal exclude internal commercial fields. Submission records a pending proposal at the base revision, scoped attachments/events and assignee notification; it does not overwrite the profile. No new browser grants or keys. The CI tests exercise the real helpers and payload filtering with a synthetic RPC/client, including missing/revoked/expired/incoherent token scopes; they do not claim GoTrue or full SQL implementation coverage. Creator membership does not automatically revoke existing tokens and is not claimed as this public capability boundary.",
+      "rationale": "02/12/2026 CI boundary review of the pre-existing client role-profile capability. A visitor supplies only a high-entropy token; consume hashes it and calls the service-only role_profile_link_consume RPC, which checks stored expiry/revocation and read/write budgets. It must return link_id/profile_id/workspace_id. Both publicView and publicSubmit bind profile reads to that exact profile and workspace and reject archived profiles. Allowed fields are sanitized and toClientView/applyClientProposal exclude internal commercial fields. Submission records a pending proposal at the base revision, scoped attachments/events and assignee notification; it does not overwrite the profile. No new browser grants or keys. The CI tests exercise the real helpers and payload filtering with a synthetic RPC/client, including missing/revoked/expired/incoherent token scopes; they do not claim GoTrue or full SQL implementation coverage. Creator membership does not automatically revoke existing tokens and is not claimed as this public capability boundary. Controlled uploads preserve caller storage permissions and require server admission before dispatch and a terminal receipt before success. Replacement files use distinct object keys.",
       "controls": [
         {
           "file": "src/lib/role-profiles/public-link.server.ts",
@@ -36905,7 +36905,7 @@
         "review_by": "2027-01-01"
       },
       "files": {
-        "src/lib/role-profiles/public-link.server.ts": "7bb02fbd9d63bd287cd3c65a3d5364201cef6f6491928e1c07c48a2ccb437004"
+        "src/lib/role-profiles/public-link.server.ts": "8e12c44811afb240930948ca5cdac49d5ff1e7a9b3504fac9e09b7ae0bff5983"
       },
       "tests": {
         "allowed": {
@@ -40477,7 +40477,7 @@
         "service"
       ],
       "permission_keys": [],
-      "rationale": "Temporary P2 migration controls, disabled by default: reversible write barrier with a ledger of admissions and terminal receipts, and the selective server-to-server transport. All administration (activate, deactivate, seal, mark coverage, arm, state) is private database functions in the non-exposed schema migration_private with no EXECUTE for anon, authenticated or service_role, and there is no route, server function or screen for it. The application server (service_role only) can only ask for an admission before a storage write, record the storage service definitive answer bound to request, admission, object hash, operation and barrier version, open a scheduled job log, read the gate and claim/acknowledge the armed transfer. Client roles get nothing except the read-only gate used by the restrictive storage policies. This is a service boundary without workspace or member: the five scenarios map to its own fail-closed cases (admitted write; no confirmed admission; barrier active; receipt bound elsewhere; job refused by the barrier) and the database tests in controls-postgres.test.ts cover the SQL with a disposable local PostgreSQL. The fixed upload window helper of 23/12/2026 is kept unchanged in behavior. A positive storage result without durable closure now stops the caller with pending confirmation and must not trigger automatic resubmission. Scheduled jobs require admission and a matching terminal row. Unconfirmed completion cannot authorize replay. Gate failures defer inbound processing and reject Auth administration. New global cron admissions persist one server-generated receipt. A lost response permits checking the same admission and at most one conditional repeat of the receipt write. It never authorizes replay of the job, closure of older logs or conclusions about external work.",
+      "rationale": "Temporary P2 migration controls, disabled by default: reversible write barrier with a ledger of admissions and terminal receipts, and the selective server-to-server transport. All administration (activate, deactivate, seal, mark coverage, arm, state) is private database functions in the non-exposed schema migration_private with no EXECUTE for anon, authenticated or service_role, and there is no route, server function or screen for it. The application server (service_role only) can only ask for an admission before a storage write, record the storage service definitive answer bound to request, admission, object hash, operation and barrier version, open a scheduled job log, read the gate and claim/acknowledge the armed transfer. Client roles get nothing except the read-only gate used by the restrictive storage policies. This is a service boundary without workspace or member: the five scenarios map to its own fail-closed cases (admitted write; no confirmed admission; barrier active; receipt bound elsewhere; job refused by the barrier) and the database tests in controls-postgres.test.ts cover the SQL with a disposable local PostgreSQL. The fixed upload window helper of 23/12/2026 is kept unchanged in behavior. A positive storage result without durable closure now stops the caller with pending confirmation and must not trigger automatic resubmission. Scheduled jobs require admission and a matching terminal row. Unconfirmed completion cannot authorize replay. Gate failures defer inbound processing and reject Auth administration. New global cron admissions persist one server-generated receipt. A lost response permits checking the same admission and at most one conditional repeat of the receipt write. It never authorizes replay of the job, closure of older logs or conclusions about external work. Controlled uploads preserve caller storage permissions and require server admission before dispatch and a terminal receipt before success. Replacement files use distinct object keys.",
       "exception": {
         "mechanism": "service_role-only RPCs public.migration_p2_* called from server code; private owner-only functions for every administrative action; restrictive storage policies read only gate_open().",
         "boundary": "No tenant data, path, file name or content is stored: objects are identified by SHA-256 of the path; a terminal state needs a stored receipt of the storage answer to the server own request; uncertainty keeps the admission open; the transport sends only the sealed fixed manifest to the fixed HTTPS destination from server secrets.",
@@ -40554,7 +40554,7 @@
         "drizzle/migrations/0576_migration_p2_private_controls.sql": "d14e3104bc0a0705970c486a8edcf6ec62c6344109e7d9c070a5a8d38fe8ffe6",
         "drizzle/migrations/0577_migration_p2_upload_terminal_proofs.sql": "aedf8a27bdfa868254a4c427a783debfb268d63fa7959f08b10c08be11565d75",
         "drizzle/migrations/0578_migration_p2_server_routed_uploads.sql": "efea093b92a5695767c974a77915371e464e0c27e6338503e5c3e607ce768852",
-        "src/lib/migration/write-barrier.server.ts": "f1d3b744199eadd189df833d613d0af9f0b93587ef7cc6655c05ac5961d02a69",
+        "src/lib/migration/write-barrier.server.ts": "5d53c09b72e82971821545d5d5e8461dc4a9065a4650324285a3327bc6af09d6",
         "src/lib/migration/selective-transport.server.ts": "e0a91a3d1e02f4ca2325ce28cec0820fc67f16a5c4bc85c99fb8b9fd7f15c78e",
         "src/lib/cron-observability.server.ts": "7476327614d9685ae1c90a26c5aae000b27c255fd4aeec59ec1be684fccee104",
         "src/lib/upload-window.server.ts": "2d62eb3f4efee61f122b51f3adac57a58004e86dbadf2362ad18833fbd18570d"
@@ -40938,6 +40938,65 @@
       "files": {
         "src/lib/prospecting/sdr/agent-identity.server.ts": "77a5a0b70584fd858c6454b7e29a91939f415ea113cd6a2dcfeb78f39b0c27fb"
       }
+    },
+    {
+      "id": "role-profile-import-admission",
+      "kind": "business",
+      "resources": [
+        "techsales.role_profiles"
+      ],
+      "actions": [
+        "create"
+      ],
+      "scopes": [
+        "workspace"
+      ],
+      "permission_keys": [
+        "techsales.role_profiles.create.workspace"
+      ],
+      "rationale": "The authenticated member must have workspace creation permission and visibility of the deal before reading an import. The server admits uploads for a new private object key and verifies the receipt before recording the reference.",
+      "files": {
+        "src/lib/role-profiles/import.server.ts": "a503a41f79890ef77320dbfbcc73cbad915929957dca792ffde59279054e1505"
+      },
+      "controls": [
+        {
+          "file": "src/lib/role-profiles/import.server.ts",
+          "symbol": "runRoleProfileImport"
+        },
+        {
+          "file": "src/lib/access-control/enforce.server.ts",
+          "symbol": "assertPermission"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0075_deal_role_profiles.sql",
+          "symbol": "drpi_insert"
+        }
+      ],
+      "tests": {
+        "allowed": {
+          "file": "src/lib/role-profiles/import-access.test.ts",
+          "name": "role import allowed"
+        },
+        "missing_permission": {
+          "file": "src/lib/role-profiles/import-access.test.ts",
+          "name": "role import missing permission"
+        },
+        "explicit_deny": {
+          "file": "src/lib/role-profiles/import-access.test.ts",
+          "name": "role import explicit deny"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/role-profiles/import-access.test.ts",
+          "name": "role import foreign workspace"
+        },
+        "inactive_member": {
+          "file": "src/lib/role-profiles/import-access.test.ts",
+          "name": "role import inactive member"
+        }
+      },
+      "exception": null
     }
   ],
   "retired": {

@@ -1,3 +1,4 @@
+import { trackedStorageUpload } from "@/lib/migration/write-barrier.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createHash, randomUUID } from "node:crypto";
 import { workRpc } from "@/lib/access-control/work-core.server";
@@ -132,10 +133,18 @@ export async function previewPurchaseProposalDocument(
   // Only the private PDF bucket created by migration 0367 exists in storage. The path keeps no
   // signature-hash segment, so a preview object can never be read as a signature package.
   const bucket = supabaseAdmin.storage.from("contract-signature-packages");
-  const uploaded = await bucket.upload(path, bytes, {
-    contentType: "application/pdf",
-    upsert: false,
-  });
+  const uploaded = await trackedStorageUpload(
+    supabaseAdmin,
+    "contract-signature-packages",
+    path,
+    bytes,
+    false,
+    (confirmedPath, payload) =>
+      bucket.upload(confirmedPath, payload, {
+        contentType: "application/pdf",
+        upsert: false,
+      }),
+  );
   if (uploaded.error) throw new Error("Não foi possível preparar a prévia privada.");
   try {
     sameDocument(
@@ -209,11 +218,19 @@ export async function generatePurchaseProposalDocument(
   } else {
     const bytes = await purchaseProposalPdf(document, context.branding?.logoUrl);
     sha = createHash("sha256").update(bytes).digest("hex");
-    const upload = await bucket.upload(prepared.path, bytes, {
-      contentType: "application/pdf",
-      upsert: false,
-      metadata: { sha256: sha },
-    });
+    const upload = await trackedStorageUpload(
+      (await import("@/integrations/supabase/client.server")).supabaseAdmin,
+      "contract-attachments",
+      prepared.path,
+      bytes,
+      false,
+      (confirmedPath, payload) =>
+        bucket.upload(confirmedPath, payload, {
+          contentType: "application/pdf",
+          upsert: false,
+          metadata: { sha256: sha },
+        }),
+    );
     if (upload.error)
       throw new Error("Não foi possível gravar o PDF da proposta. Recarregue e tente novamente.");
   }

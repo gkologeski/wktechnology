@@ -1,3 +1,4 @@
+import { trackedStorageUpload } from "@/lib/migration/write-barrier.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { workRpc } from "@/lib/access-control/work-core.server";
 import { randomUUID } from "node:crypto";
@@ -115,11 +116,19 @@ export async function prepareSignaturePackage(
         continue;
       }
       const sourcePath = `${context.workspace_id}/${contractId}/${hash}/${attachment.id}-${randomUUID()}.pdf`;
-      const copied = await bucket.upload(sourcePath, parts[i].bytes, {
-        contentType: "application/pdf",
-        upsert: false,
-        metadata: { sha256: pack.manifest[i].sha256 },
-      });
+      const copied = await trackedStorageUpload(
+        admin,
+        "contract-signature-packages",
+        sourcePath,
+        parts[i].bytes,
+        false,
+        (confirmedPath, payload) =>
+          bucket.upload(confirmedPath, payload, {
+            contentType: "application/pdf",
+            upsert: false,
+            metadata: { sha256: pack.manifest[i].sha256 },
+          }),
+      );
       if (copied.error) throw new Error("Não foi possível congelar um anexo comercial.");
       sourcePaths.push(sourcePath);
       Object.assign(pack.manifest[i], { source_pdf_path: sourcePath });
@@ -129,11 +138,19 @@ export async function prepareSignaturePackage(
     throw error;
   }
   const path = `${context.workspace_id}/${contractId}/${hash}/${randomUUID()}.pdf`;
-  const upload = await bucket.upload(path, pack.bytes, {
-    contentType: "application/pdf",
-    upsert: false,
-    metadata: { sha256: pack.sha256, contract_hash: hash },
-  });
+  const upload = await trackedStorageUpload(
+    admin,
+    "contract-signature-packages",
+    path,
+    pack.bytes,
+    false,
+    (confirmedPath, payload) =>
+      bucket.upload(confirmedPath, payload, {
+        contentType: "application/pdf",
+        upsert: false,
+        metadata: { sha256: pack.sha256, contract_hash: hash },
+      }),
+  );
   if (upload.error) {
     if (sourcePaths.length) await bucket.remove(sourcePaths);
     throw new Error("Não foi possível guardar o pacote com anexos. Nenhum convite foi enviado.");

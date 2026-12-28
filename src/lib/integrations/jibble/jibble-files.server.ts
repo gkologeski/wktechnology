@@ -1,3 +1,4 @@
+import { trackedStorageUpload } from "@/lib/migration/write-barrier.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createHash } from "node:crypto";
 import { prepareImportRecords } from "@/lib/projects/imports/import-preservation.server";
@@ -70,9 +71,17 @@ export async function preserveJibbleScreenshot(
     contentType = read.contentType;
     sha256 = hash(bytes);
     storagePath = `${input.workspaceId}/${input.sourceId}/${sha256}`;
-    const uploaded = await db.storage
-      .from(BUCKET)
-      .upload(storagePath, bytes, { upsert: false, contentType });
+    const uploaded = await trackedStorageUpload(
+      db,
+      BUCKET,
+      storagePath,
+      bytes,
+      false,
+      (confirmedPath, payload) =>
+        db.storage
+          .from(BUCKET)
+          .upload(confirmedPath, payload, { upsert: false, contentType: read.contentType }),
+    );
     if (uploaded.error && String((uploaded.error as { statusCode?: string }).statusCode) !== "409")
       throw new Error("Falha ao guardar a captura em armazenamento privado.");
   } catch (error) {

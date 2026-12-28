@@ -1,3 +1,4 @@
+import { trackedStorageUpload } from "@/lib/migration/write-barrier.server";
 import {
   PERSON_PHOTO_BUCKET,
   PERSON_PHOTO_MAX_BYTES,
@@ -57,11 +58,19 @@ export async function storeRemotePersonPhoto(
   const bytes = await readLimited(res, PERSON_PHOTO_MAX_BYTES);
   if (!bytes?.byteLength) return null;
   const ext = type!.includes("png") ? "png" : type!.includes("webp") ? "webp" : "jpg";
-  const path = photoPath(workspaceId, entity, id, ext);
+  const path = photoPath(workspaceId, entity, id + "-" + crypto.randomUUID(), ext);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { error } = await supabaseAdmin.storage
-    .from(PERSON_PHOTO_BUCKET)
-    .upload(path, bytes, { contentType: type!.split(";")[0], upsert: true });
+  const { error } = await trackedStorageUpload(
+    supabaseAdmin,
+    PERSON_PHOTO_BUCKET,
+    path,
+    bytes,
+    true,
+    (confirmedPath, payload) =>
+      supabaseAdmin.storage
+        .from(PERSON_PHOTO_BUCKET)
+        .upload(confirmedPath, payload, { contentType: type!.split(";")[0], upsert: false }),
+  );
   return error ? null : path;
 }
 

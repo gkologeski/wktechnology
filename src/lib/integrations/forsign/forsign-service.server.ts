@@ -1,3 +1,4 @@
+import { trackedStorageUpload } from "@/lib/migration/write-barrier.server";
 import { resolveSignerContacts } from "@/lib/contracts/signer-contacts.server";
 // Serviço server-only do ForSign. Toda ação de usuário confere permissão no workspace ativo
 // com o cliente do próprio usuário antes de qualquer leitura com a conta de serviço.
@@ -459,16 +460,24 @@ async function recordEvidence(op: any, client: ForsignClient, completedAt: strin
   const sha = createHash("sha256").update(bytes).digest("hex");
   const path = `${op.workspace_id}/${op.contract_id}/forsign-${op.operation_id}-${sha.slice(0, 12)}.pdf`;
   const bucket = db.storage.from("contract-signature-evidence");
-  const { error: ue } = await bucket.upload(path, bytes, {
-    contentType: "application/pdf",
-    upsert: false,
-    metadata: {
-      sha256: sha,
-      contract_hash: op.contract_hash,
-      actor_id: op.created_by,
-      provider: "forsign",
-    },
-  });
+  const { error: ue } = await trackedStorageUpload(
+    db,
+    "contract-signature-evidence",
+    path,
+    bytes,
+    false,
+    (confirmedPath, payload) =>
+      bucket.upload(confirmedPath, payload, {
+        contentType: "application/pdf",
+        upsert: false,
+        metadata: {
+          sha256: sha,
+          contract_hash: op.contract_hash,
+          actor_id: op.created_by,
+          provider: "forsign",
+        },
+      }),
+  );
   if (ue && !/exists|duplicate/i.test(ue.message))
     throw new Error("Não foi possível guardar o PDF assinado.");
   const signedOn = (completedAt ?? new Date().toISOString()).slice(0, 10);

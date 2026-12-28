@@ -1,3 +1,4 @@
+import { trackedStorageUpload } from "@/lib/migration/write-barrier.server";
 import { downloadCloudMedia } from "./cloud-runtime.server";
 // Baixa mídia recebida pelo gateway e guarda no armazenamento privado.
 import { INBOUND_MEDIA_TYPES, MAX_INBOUND_MEDIA_BYTES, audioSource } from "./inbound-media";
@@ -87,8 +88,16 @@ export async function storeInboundMedia(
   const safe = String(media.filename ?? `${m.type}`)
     .replace(/[^a-zA-Z0-9._-]/g, "_")
     .slice(0, 80);
-  const path = `${msg.workspace_id}/in/${msg.id}-${safe}`;
-  const up = await admin.storage.from(BUCKET).upload(path, bytes, { contentType, upsert: true });
+  const path = `${msg.workspace_id}/in/${msg.id}-${crypto.randomUUID()}-${safe}`;
+  const up = await trackedStorageUpload(
+    admin,
+    BUCKET,
+    path,
+    bytes,
+    true,
+    (confirmedPath, payload) =>
+      admin.storage.from(BUCKET).upload(confirmedPath, payload, { contentType, upsert: false }),
+  );
   if (up.error) throw new Error(up.error.message);
   const signed = await admin.storage.from(BUCKET).createSignedUrl(path, SIGNED_TTL);
   if (signed.error || !signed.data?.signedUrl) throw new Error("Falha ao gerar link do arquivo");

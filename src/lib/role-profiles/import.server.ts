@@ -1,3 +1,4 @@
+import { trackedStorageUpload } from "@/lib/migration/write-barrier.server";
 // Importação de perfil de vaga com IA: fonte → proposta revisável (sem gravar perfil).
 // Reaproveita leitura segura (document-source) e a IA do workspace (aiChatFetch).
 import type { Json } from "@/integrations/supabase/types";
@@ -121,10 +122,19 @@ export async function runRoleProfileImport(
     let sourcePath: string | null = null;
     if (prepared.bytes && prepared.mime) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      sourcePath = `${ctx.workspaceId}/imports/${importId}`;
-      await supabaseAdmin.storage
-        .from(BUCKET)
-        .upload(sourcePath, prepared.bytes, { contentType: prepared.mime, upsert: true });
+      sourcePath = `${ctx.workspaceId}/imports/${importId}-${crypto.randomUUID()}`;
+      const recorded = await trackedStorageUpload(
+        supabaseAdmin,
+        BUCKET,
+        sourcePath,
+        prepared.bytes,
+        true,
+        (confirmedPath, payload) =>
+          supabaseAdmin.storage
+            .from(BUCKET)
+            .upload(confirmedPath, payload, { contentType: prepared.mime, upsert: false }),
+      );
+      if (recorded.error) throw recorded.error;
     }
     const result = {
       ...norm,

@@ -1,3 +1,4 @@
+import { trackedStorageUpload } from "@/lib/migration/write-barrier.server";
 // Acesso do cliente por link seguro. Token → hash → linha; escopo = 1 perfil.
 // Serialização SÓ por allowlist (toClientView); comercial interno nunca é lido aqui.
 import type { Json } from "@/integrations/supabase/types";
@@ -113,9 +114,15 @@ export async function publicSubmit(
     if (!kind || bin.byteLength > 10 * 1024 * 1024)
       throw new LinkError("Anexo inválido (PDF, DOCX, PNG, JPG ou WebP até 10 MB).", 400);
     const path = `${link.workspace_id}/${p.id}/${crypto.randomUUID()}`;
-    const { error: upErr } = await admin.storage
-      .from(BUCKET)
-      .upload(path, bin, { contentType: kind.mime });
+    const { error: upErr } = await trackedStorageUpload(
+      admin,
+      BUCKET,
+      path,
+      bin,
+      false,
+      (confirmedPath, payload) =>
+        admin.storage.from(BUCKET).upload(confirmedPath, payload, { contentType: kind.mime }),
+    );
     if (!upErr)
       await admin.from("deal_role_profile_attachments").insert({
         profile_id: p.id,

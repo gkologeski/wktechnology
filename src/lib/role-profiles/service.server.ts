@@ -1,3 +1,4 @@
+import { trackedStorageUpload } from "@/lib/migration/write-barrier.server";
 // Perfis de vaga do negócio — regras de servidor. Usa o cliente do usuário (RLS)
 // para dados de negócio; o admin só entra em storage privado, link público
 // (após validar token) e avisos internos.
@@ -968,9 +969,17 @@ export async function uploadAttachment(
   const safeName = input.filename.replace(/[^\w.\- ]+/g, "_").slice(0, 120) || "arquivo";
   const path = `${ctx.workspaceId}/${input.id}/${crypto.randomUUID()}`;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { error: upErr } = await supabaseAdmin.storage
-    .from(BUCKET)
-    .upload(path, bin, { contentType: kind.mime, upsert: false });
+  const { error: upErr } = await trackedStorageUpload(
+    supabaseAdmin,
+    BUCKET,
+    path,
+    bin,
+    false,
+    (confirmedPath, payload) =>
+      supabaseAdmin.storage
+        .from(BUCKET)
+        .upload(confirmedPath, payload, { contentType: kind.mime, upsert: false }),
+  );
   if (upErr) throw new Error("Falha ao enviar arquivo.");
   const { data, error } = await supabaseAdmin
     .from("deal_role_profile_attachments")
