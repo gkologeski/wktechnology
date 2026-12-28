@@ -4,7 +4,9 @@ import { AsyncLocalStorage } from "node:async_hooks";
 // Only arm after independent event routing and drain of prior admissions.
 // One absolute UTC interval, never extended on restart. No client overrides.
 export function maintenanceResponse(now = Date.now()): Response | undefined {
-  const raw = process.env.TECHERP_MAINTENANCE_UTC;
+  return windowResponse(process.env.TECHERP_MAINTENANCE_UTC, now);
+}
+function windowResponse(raw: string | undefined, now: number): Response | undefined {
   if (!raw) return;
   const parts = raw.split("/");
   const [start, end] = parts.map(Date.parse);
@@ -25,6 +27,15 @@ export function maintenanceResponse(now = Date.now()): Response | undefined {
 // Evaluate at dispatch even for cached clients and requests started before the fence.
 export const maintenanceFetch: typeof fetch = async (input, init) => {
   if ((getIntake().getStore() || maintenanceResponse()) && !verificationRead(input, init)) throw new Error("TECHERP_MAINTENANCE");
+  const windowUTC = process.env.TECHERP_STORAGE_HOLD_UTC;
+  if (windowUTC && windowResponse(windowUTC, Date.now())) {
+    const req = input instanceof Request ? input : undefined;
+    const method = (init?.method ?? req?.method ?? "GET").toUpperCase();
+    const path = decodeURIComponent(new URL(req?.url ?? String(input)).pathname);
+    if (!["GET", "HEAD"].includes(method) && /^\/+storage\/+v1(?:\/|$)/i.test(path)) {
+      throw new Error("TECHERP_STORAGE_MAINTENANCE");
+    }
+  }
   return globalThis.fetch(input, init);
 };
 
