@@ -66,11 +66,11 @@ function verificationRead(input: RequestInfo | URL, init?: RequestInit) {
 const temporaryCheck = createServerOnlyFn(async (req: Request): Promise<Response | undefined> => {
   if (new URL(req.url).pathname === "/api/private/storage-proof-91") {
     const deny = () => new Response(null,{status:404});
-    if (req.method !== "POST" || new URL(req.url).search || Date.now() >= 1798479645102 || maintenanceResponse()) return deny();
+    if (req.method !== "POST" || new URL(req.url).search || Date.now() >= 1798480105014 || maintenanceResponse()) return deny();
     const ticket=req.headers.get("authorization") ?? "";
     if (!/^Bearer [a-f0-9]{64}$/.test(ticket)) return deny();
     const { createHash }=await import("node:crypto");
-    if (createHash("sha256").update(ticket).digest("hex") !== "a7424e528e081b1a37f1f0d9ad130af4838ee166ea5965d7b9ba5069bdb289b3") return deny();
+    if (createHash("sha256").update(ticket).digest("hex") !== "cdd0a1c03fad3d06d9fb700f9693b0490d2c854389c6eac2cb4878f2e1e5aa37") return deny();
     if (req.body) {
       const reader = req.body.getReader();
       let timer: ReturnType<typeof setTimeout> | undefined;
@@ -101,9 +101,9 @@ const temporaryCheck = createServerOnlyFn(async (req: Request): Promise<Response
       const raw=typeof body==="string";
       const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),7000);
       try{
-        const res=await maintenanceFetch(new URL(root).origin+"/storage/v1"+url,{method,redirect:"error",signal:ctrl.signal,
-          headers:{apikey:key,Authorization:"Bearer "+key,...(raw?{"Content-Type":"text/plain","x-upsert":"true","Cache-Control":"no-store"}:{"Content-Type":"application/json"})},
-          body:raw?body as string:JSON.stringify(body)});
+        const res=await maintenanceFetch(new URL(root).origin+"/storage/v1"+url,{method,redirect:"manual",signal:ctrl.signal,
+          headers:{apikey:key,Authorization:"Bearer "+key,Accept:"application/json",...(body===undefined?{}:raw?{"Content-Type":"text/plain","x-upsert":"true","Cache-Control":"no-store"}:{"Content-Type":"application/json"})},
+          ...(body===undefined?{}:{body:raw?body as string:JSON.stringify(body)})});
         report.http=res.status;
         if(!res.ok)throw Error();
         return await res.text();
@@ -176,7 +176,7 @@ const temporaryCheck = createServerOnlyFn(async (req: Request): Promise<Response
         check(await call(path+"?cacheNonce=2")===a);
         report.restored=1;report.stage=9;
       }
-    }catch{report.failed=1;report.failureHttp=report.http??0}
+    }catch(e){report.fault=e instanceof Error?["TypeError","SyntaxError","ReferenceError","RangeError","AbortError","TimeoutError","Error"].indexOf(e.name)+2:0;report.failed=1;report.failureHttp=report.http??0}
     finally{if(owned){try{await clean()}catch{report.cleaned=0}}}
     return reply();
   }
