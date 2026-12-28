@@ -52,40 +52,7 @@ function verificationRead(input: RequestInfo | URL, init?: RequestInit) {
   return url.origin === new URL(process.env.SUPABASE_URL).origin &&
     state.tables.some(table => url.pathname === "/rest/v1/" + table);
 }
-const temporaryCheck = createServerOnlyFn(async (req: Request): Promise<Response | undefined> => {
-  if (new URL(req.url).pathname === "/api/private/retention-proof-98") {
-    const deny = () => new Response(null,{status:404});
-    if (req.method !== "POST" || new URL(req.url).search || Date.now() >= 1798456198011 || maintenanceResponse()) return deny();
-    const ticket=req.headers.get("authorization") ?? "";
-    if (!/^Bearer [a-f0-9]{64}$/.test(ticket)) return deny();
-    const { createHash }=await import("node:crypto");
-    if (createHash("sha256").update(ticket).digest("hex") !== "9dbfd8318e738d76783bbda50c328f7a647ee02ed954e1521f1c08964327b772") return deny();
-    if (req.body) {
-      const reader = req.body.getReader();
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      try {
-        const empty = await Promise.race([
-          reader.read().then(part => part.done === true),
-          new Promise<boolean>(resolve => { timer = setTimeout(() => resolve(false), 1000); }),
-        ]);
-        if (!empty) return deny();
-      } catch {
-        return deny();
-      } finally {
-        clearTimeout(timer);
-        void reader.cancel().catch(() => {});
-      }
-    }
-    try {
-      const { proof100 }=await import("./retain.server");
-      return await getIntake().run({tables:[],confirmed:false}, () => proof100("9dbfd8318e738d76783bbda50c328f7a647ee02ed954e1521f1c08964327b772"));
-    } catch {return new Response(null,{status:503})}
-  }
-});
 export async function route96(req: Request, run: () => Promise<Response>) {
-
-  const proof = await temporaryCheck(req);
-  if (proof) return proof;
   const blocked = maintenanceResponse();
   if (!blocked) return run();
   const path = new URL(req.url).pathname;
