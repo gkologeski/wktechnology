@@ -4,6 +4,23 @@ import { AsyncLocalStorage } from "node:async_hooks";
 // Only arm after independent event routing and drain of prior admissions.
 // One absolute UTC interval, never extended on restart. No client overrides.
 export function maintenanceResponse(now = Date.now()): Response | undefined {
+  // Retention expiry is never a transfer of write authority. Disarm only
+  // after fencing the destination and reconciling any writes made there.
+  const cut = process.env.TECHERP_CUTOVER_UTC;
+  if (cut !== undefined) {
+    const until = "2026-12-31T19:04:00.000Z";
+    const from = Date.parse(cut.split("/")[0]);
+    const valid = Number.isFinite(from) &&
+      cut === new Date(from).toISOString() + "/" + until &&
+      from >= Date.parse("2026-12-28T19:04:00Z") &&
+      from + 49 * 3600000 <= Date.parse(until);
+    if (!valid || !Number.isFinite(now) || now >= from) {
+      return new Response("Manutenção temporária", {
+        status: 503,
+        headers: { "Cache-Control": "no-store", "Retry-After": "60" },
+      });
+    }
+  }
   return windowResponse(process.env.TECHERP_MAINTENANCE_UTC, now);
 }
 function windowResponse(raw: string | undefined, now: number): Response | undefined {
