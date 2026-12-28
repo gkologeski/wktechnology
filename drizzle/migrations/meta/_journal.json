@@ -4103,6 +4103,13 @@
       "when": 1798431167735,
       "tag": "0585_auth_storage_window",
       "breakpoints": true
+    },
+    {
+      "idx": 586,
+      "version": "7",
+      "when": 1798483265354,
+      "tag": "0586_hold_release_effects96",
+      "breakpoints": true
     }
   ]
 }
