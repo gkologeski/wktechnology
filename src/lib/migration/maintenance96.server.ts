@@ -99,6 +99,19 @@ export async function route96(req: Request, run: () => Promise<Response>) {
   return getIntake().run(state, async () => {
     try {
       const response = await run();
+      // Only rewrite the signed handler's final redirect after durable retention.
+      // Never redirect from the caller's query string or forward credentials.
+      if (state.confirmed && get && response.status === 302 &&
+          /^\/api\/public\/email\/click\/[a-f0-9-]{36}$/i.test(path)) {
+        const target = new URL(response.headers.get("Location") ?? "");
+        if (target.origin === "https://crm.wktechnology.com.br" && !target.username && !target.password &&
+            /^\/quote\/[a-zA-Z0-9_-]{16,128}$/.test(target.pathname) && !target.search && !target.hash) {
+          return new Response(null, { status: 302, headers: {
+            Location: "https://techerp-prod.pages.dev" + target.pathname,
+            "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+          } });
+        }
+      }
       return state.confirmed || response.status >= 400 ? response : blocked;
     } catch {
       return blocked;
