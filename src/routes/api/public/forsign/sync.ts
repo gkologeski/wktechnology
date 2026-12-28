@@ -1,3 +1,4 @@
+import { scheduledResponse } from "@/lib/migration/scheduled-response.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 
@@ -8,8 +9,10 @@ export const Route = createFileRoute("/api/public/forsign/sync")({
       POST: async ({ request }) => {
         const authFailure = await authenticateCronRequest(request);
         if (authFailure) return authFailure;
-        const { syncPending } = await import("@/lib/integrations/forsign/forsign-service.server");
-        return Response.json(await syncPending());
+        return scheduledResponse("forsign-sync", async () => {
+          const { syncPending } = await import("@/lib/integrations/forsign/forsign-service.server");
+          return Response.json(await syncPending());
+        });
       },
     },
   },

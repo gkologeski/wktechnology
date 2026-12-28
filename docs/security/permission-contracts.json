@@ -16848,7 +16848,7 @@
         "workspace"
       ],
       "permission_keys": [],
-      "rationale": "ForSign webhook: HMAC-SHA256 over the raw body with the workspace-specific secret plus fresh timestamp before parsing; the payload only names the operation, which is looked up inside that workspace and re-read from the ForSign API. Sync route is the managed cron (authenticateCronRequest) and only reconciles already-created pending operations. Capture mode returns before business effects and requires an authenticated receipt from the independent queue. After provider verification, a closed or unavailable gate blocks local handling. Independent capture still requires a durable receipt.",
+      "rationale": "ForSign webhook: HMAC-SHA256 over the raw body with the workspace-specific secret plus fresh timestamp before parsing; the payload only names the operation, which is looked up inside that workspace and re-read from the ForSign API. Sync route is the managed cron (authenticateCronRequest) and only reconciles already-created pending operations. Capture mode returns before business effects and requires an authenticated receipt from the independent queue. After provider verification, a closed or unavailable gate blocks local handling. Independent capture still requires a durable receipt. Sync must also pass scheduled admission before work.",
       "controls": [
         {
           "file": "src/lib/integrations/forsign/forsign-core.ts",
@@ -16911,7 +16911,7 @@
       },
       "files": {
         "src/routes/api/public/forsign/webhook.ts": "e52897b19b942e6a8adcf5a1d64daa841d48fa64cb35abdb1955d51f89f66fe0",
-        "src/routes/api/public/forsign/sync.ts": "0ae111ba49e7ddab8a774247c1fa58103eca9aad9ad002d8a1f0bf189e15080a"
+        "src/routes/api/public/forsign/sync.ts": "f6ed268ab1c046128165db3d844c4d239e99e03ed1cbfcf0989568169a651e87"
       }
     },
     {
@@ -41215,6 +41215,79 @@
         }
       },
       "exception": null
+    },
+    {
+      "id": "scheduled-maintenance-admission",
+      "kind": "service",
+      "resources": [
+        "scheduler"
+      ],
+      "actions": [
+        "admit"
+      ],
+      "scopes": [
+        "internal"
+      ],
+      "permission_keys": [],
+      "rationale": "Only existing authenticated scheduler requests may reach these fixed callbacks. No browser identity or workspace selector accepted.",
+      "controls": [
+        {
+          "file": "src/lib/migration/scheduled-response.server.ts",
+          "symbol": "scheduledResponse"
+        },
+        {
+          "file": "src/lib/cron-auth.server.ts",
+          "symbol": "requireCronAuth"
+        },
+        {
+          "file": "src/lib/access-control/finance-cron-auth.server.ts",
+          "symbol": "requireFinanceCronAuth"
+        },
+        {
+          "file": "src/lib/cron-observability.server.ts",
+          "symbol": "runCronWithLogging"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0576_migration_p2_private_controls.sql",
+          "symbol": "migration_p2_job_begin"
+        }
+      ],
+      "exception": {
+        "mechanism": "Existing server scheduler secret or validated per-job finance token followed by database admission.",
+        "boundary": "Only scheduled recurrences, dunning and voice health. No user grant. ForSign retains independent authentication.",
+        "revocation": "Disable scheduler credentials or deny execution with the existing write barrier.",
+        "review_by": "2027-01-27"
+      },
+      "tests": {
+        "allowed": {
+          "file": "src/lib/migration/scheduled-response.test.ts",
+          "name": "accepts configured scheduler"
+        },
+        "missing_permission": {
+          "file": "src/lib/migration/scheduled-response.test.ts",
+          "name": "rejects missing scheduler"
+        },
+        "explicit_deny": {
+          "file": "src/lib/migration/scheduled-response.test.ts",
+          "name": "rejects held work"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/migration/scheduled-response.test.ts",
+          "name": "rejects user workspace token"
+        },
+        "inactive_member": {
+          "file": "src/lib/migration/scheduled-response.test.ts",
+          "name": "rejects revoked finance credential"
+        }
+      },
+      "files": {
+        "src/lib/migration/scheduled-response.server.ts": "f088c3ca27236ac58b1ff0ddd670dc496ee5e77d4e763c4f64c348c1d27e51a4",
+        "src/routes/api/public/hooks/channel-health.ts": "5113636e92c53d7ddcd160b8c3879906a8f6306822de5474514309bcb04bd294",
+        "src/routes/api/public/hooks/recurrences-tick.ts": "9b07066479b7735451102d6008935603a24ebf235aa1b9dedb832061882c9552",
+        "src/routes/api/public/hooks/dunning-tick.ts": "debb12487490cda04b833e138ca162d324ea7854b02746f761a4af9e37ba375a"
+      }
     }
   ],
   "retired": {
