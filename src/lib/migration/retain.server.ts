@@ -159,17 +159,3 @@ export async function retainAccount98(account: string | null, state: string | nu
     return new Response(null, {status: 503});
   }
 }
-
-export async function proof100(batch:string) {
-  const {routes}=config.parse(JSON.parse(process.env.P2_HOLD_CONFIG ?? ""));
-  const keys=new Set(routes.map(r=>r.channel));
-  if (routes.length!==9 || keys.size!==8 || !captureOnly96()) throw Error();
-  for (const r of routes) resolveScope(r.provider,r.resource);
-  for (const r of routes) {
-    if (!keys.delete(r.channel)) continue;
-    const id="synthetic-noncommercial-"+digest(batch+r.channel);
-    const res=await retain(r.provider,r.resource,id,JSON.stringify({synthetic:true,do_not_process:true,id}));
-    if(res.status!==200) throw Error();
-  }
-  return new Response(null,{status:204,headers:{"Cache-Control":"no-store"}});
-}

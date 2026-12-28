@@ -53,19 +53,6 @@ function verificationRead(input: RequestInfo | URL, init?: RequestInit) {
     state.tables.some(table => url.pathname === "/rest/v1/" + table);
 }
 export async function route96(req: Request, run: () => Promise<Response>) {
-
-  if (new URL(req.url).pathname === "/api/private/retention-proof-98") {
-    const deny = () => new Response(null,{status:404});
-    if (req.method !== "POST" || req.body || new URL(req.url).search || Date.now() >= 1798454493619 || maintenanceResponse()) return deny();
-    const ticket=req.headers.get("authorization") ?? "";
-    if (!/^Bearer [a-f0-9]{64}$/.test(ticket)) return deny();
-    const { createHash }=await import("node:crypto");
-    if (createHash("sha256").update(ticket).digest("hex") !== "0e1b93c8778f4060cfcb9120f87c55f98d7f4aec33299d4f31513cdc76d5d669") return deny();
-    try {
-      const { proof100 }=await import("./retain.server");
-      return await getIntake().run({tables:[],confirmed:false}, () => proof100("0e1b93c8778f4060cfcb9120f87c55f98d7f4aec33299d4f31513cdc76d5d669"));
-    } catch {return new Response(null,{status:503})}
-  }
   const blocked = maintenanceResponse();
   if (!blocked) return run();
   const path = new URL(req.url).pathname;
