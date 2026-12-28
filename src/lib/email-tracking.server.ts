@@ -157,7 +157,7 @@ export async function holdSignedTracking(
   messageId: string,
   url?: string,
 ): Promise<Response | "held" | null> {
-  const until = process.env["P2_EMAIL_SECRET"] ? "1798657440000" : undefined;
+  const until = process.env["P2_EMAIL_SECRET"] ? "1798743840000" : undefined;
   const at = Date.now();
   const unavailable = () =>
     new Response(null, {

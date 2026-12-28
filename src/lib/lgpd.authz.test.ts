@@ -48,7 +48,7 @@ afterEach(() => {
 });
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-30T19:04:00Z"));
+  vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-31T19:04:00Z"));
   mock.user.mockResolvedValue({ data: { user: { id: "self" } }, error: null });
   mock.owner.mockResolvedValue({ data: null, error: null });
   mock.gate.mockResolvedValue({ data: true, error: null });
@@ -149,7 +149,7 @@ it("maintenance covers the original midnight boundary without touching linked ro
   expect(mock.authDelete).not.toHaveBeenCalled();
 });
 it("maintenance ends at 16:04 BRT and continues to enforce the independent write gate", async () => {
-  vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-30T19:04:00Z"));
+  vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-31T19:04:00Z"));
   mock.gate.mockResolvedValueOnce({ data: false, error: null });
   await expect(invoke()).rejects.toThrow();
   expect(mock.remove).not.toHaveBeenCalled();

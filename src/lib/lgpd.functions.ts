@@ -165,7 +165,7 @@ export const requestAccountDeletion = createServerFn({ method: "POST" })
     ).requireAuthAdminWrite(supabaseAdmin);
     // A maintenance hold blocks only self-deletion before any membership mutation.
     // The independent authorization and administrative write checks still apply after this deadline.
-    if (Date.now() < Date.parse("2026-12-30T19:04:00Z"))
+    if (Date.now() < Date.parse("2026-12-31T19:04:00Z"))
       throw new Error(
         "Exclusão de conta suspensa durante a manutenção. Nenhum vínculo foi removido.",
       );

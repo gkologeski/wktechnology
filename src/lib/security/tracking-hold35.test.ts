@@ -181,7 +181,7 @@ it("prevents 422, expired or missing links falling back during maintenance", asy
   state.gate.mockResolvedValue({ data: false, error: null });
   state.post.mockImplementation(async () => new Response(null, { status: 422 }));
   for (const reason of ["unknown", "expired", "unset"]) {
-    if (reason === "expired") vi.mocked(Date.now).mockReturnValue(1798657440000);
+    if (reason === "expired") vi.mocked(Date.now).mockReturnValue(1798743840000);
     if (reason === "unset") vi.stubEnv("P2_EMAIL_SECRET", undefined);
     expect((await get("click", signTrackedUrl(id, target))).status).toBe(503);
     expect((await get("pixel", signTrackedUrl(id, OPEN_PIXEL_SCOPE))).status).toBe(503);
