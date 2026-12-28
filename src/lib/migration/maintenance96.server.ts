@@ -52,24 +52,7 @@ function verificationRead(input: RequestInfo | URL, init?: RequestInit) {
   return url.origin === new URL(process.env.SUPABASE_URL).origin &&
     state.tables.some(table => url.pathname === "/rest/v1/" + table);
 }
-const temporaryCheck = createServerOnlyFn(async (req: Request): Promise<Response | undefined> => {
-  if (new URL(req.url).pathname === "/api/private/retention-proof-98") {
-    const deny = () => new Response(null,{status:404});
-    if (req.method !== "POST" || req.body || new URL(req.url).search || Date.now() >= 1798455358768 || maintenanceResponse()) return deny();
-    const ticket=req.headers.get("authorization") ?? "";
-    if (!/^Bearer [a-f0-9]{64}$/.test(ticket)) return deny();
-    const { createHash }=await import("node:crypto");
-    if (createHash("sha256").update(ticket).digest("hex") !== "785bf6e6196537ed6695db55b738f025f7751b2059c375446855e44ea733f292") return deny();
-    try {
-      const { proof100 }=await import("./retain.server");
-      return await getIntake().run({tables:[],confirmed:false}, () => proof100("785bf6e6196537ed6695db55b738f025f7751b2059c375446855e44ea733f292"));
-    } catch {return new Response(null,{status:503})}
-  }
-});
 export async function route96(req: Request, run: () => Promise<Response>) {
-
-  const proof = await temporaryCheck(req);
-  if (proof) return proof;
   const blocked = maintenanceResponse();
   if (!blocked) return run();
   const path = new URL(req.url).pathname;
