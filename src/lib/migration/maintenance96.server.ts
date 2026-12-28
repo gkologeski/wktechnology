@@ -1,3 +1,6 @@
+import { createServerOnlyFn } from "@tanstack/react-start";
+import { AsyncLocalStorage } from "node:async_hooks";
+
 // Only arm after independent event routing and drain of prior admissions.
 // One absolute UTC interval, never extended on restart. No client overrides.
 export function maintenanceResponse(now = Date.now()): Response | undefined {
@@ -21,22 +24,24 @@ export function maintenanceResponse(now = Date.now()): Response | undefined {
 
 // Evaluate at dispatch even for cached clients and requests started before the fence.
 export const maintenanceFetch: typeof fetch = async (input, init) => {
-  if ((intake.getStore() || maintenanceResponse()) && !verificationRead(input, init)) throw new Error("TECHERP_MAINTENANCE");
+  if ((getIntake().getStore() || maintenanceResponse()) && !verificationRead(input, init)) throw new Error("TECHERP_MAINTENANCE");
   return globalThis.fetch(input, init);
 };
 
-import { AsyncLocalStorage } from "node:async_hooks";
 type Intake = { tables: string[]; confirmed: boolean };
-const intake = new AsyncLocalStorage<Intake>();
+let intake: AsyncLocalStorage<Intake> | undefined;
+const getIntake = createServerOnlyFn(
+  () => (intake ??= new AsyncLocalStorage<Intake>()),
+);
 export function captureOnly96() {
-  return !!intake.getStore() || process.env.P2_CAPTURE_ONLY === "1";
+  return !!getIntake().getStore() || process.env.P2_CAPTURE_ONLY === "1";
 }
 export function confirm96() {
-  const state = intake.getStore();
+  const state = getIntake().getStore();
   if (state) state.confirmed = true;
 }
 function verificationRead(input: RequestInfo | URL, init?: RequestInit) {
-  const state = intake.getStore();
+  const state = getIntake().getStore();
   if (!state || !process.env.SUPABASE_URL) return false;
   const request = input instanceof Request ? input : undefined;
   if ((init?.method ?? request?.method ?? "GET") !== "GET") return false;
@@ -63,7 +68,7 @@ export async function route96(req: Request, run: () => Promise<Response>) {
            !((get || post) && /^\/api\/public\/email\/unsubscribe\/[a-zA-Z0-9_-]{1,256}$/.test(path)))
     return blocked;
   const state = { tables, confirmed: false };
-  return intake.run(state, async () => {
+  return getIntake().run(state, async () => {
     try {
       const response = await run();
       return state.confirmed || response.status >= 400 ? response : blocked;
