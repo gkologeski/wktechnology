@@ -1,3 +1,4 @@
+import { uploadViaSession } from "@/lib/migration/browser-upload.functions";
 import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/access-control/use-permissions";
 import { useWorkCapabilities } from "@/lib/access-control/use-work-capabilities";
@@ -143,9 +144,7 @@ export function ContractAttachmentsCard({
     }
     await run(async () => {
       const reservation = await reserve({ data: { contractId, name: file.name } });
-      const { error } = await supabase.storage
-        .from("contract-attachments")
-        .upload(reservation.path, file, { contentType: file.type, upsert: false });
+      const { error } = await uploadViaSession("contract-attachments", reservation.path, file, { contentType: file.type, upsert: false });
       if (error) {
         await remove({ data: { contractId, id: reservation.id } });
         throw new Error(error.message);

@@ -1,3 +1,4 @@
+import { trackedStorageUpload } from "@/lib/migration/write-barrier.server";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -218,10 +219,18 @@ export const previewContractSignaturePackage = createServerFn({ method: "POST" }
       const { randomUUID } = await import("node:crypto");
       const path = `${current.workspace_id}/${data.contractId}/${signature.hash}/preview-${randomUUID()}.pdf`;
       const bucket = supabaseAdmin.storage.from("contract-signature-packages");
-      const uploaded = await bucket.upload(path, bytes, {
-        contentType: "application/pdf",
-        upsert: false,
-      });
+      const uploaded = await trackedStorageUpload(
+        supabaseAdmin,
+        "contract-signature-packages",
+        path,
+        bytes,
+        false,
+        (key, payload) =>
+          bucket.upload(key, payload, {
+            contentType: "application/pdf",
+            upsert: false,
+          }),
+      );
       if (uploaded.error) throw new Error("Não foi possível guardar a prévia privada.");
       await workRpc(context.supabase, "contract_attachment_signing_context", {
         p_contract: data.contractId,

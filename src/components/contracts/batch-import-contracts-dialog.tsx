@@ -1,3 +1,4 @@
+import { uploadViaSession } from "@/lib/migration/browser-upload.functions";
 // Importação em lote de contratos (.pdf / .docx).
 // Fluxo: 1) Seleção de vários arquivos → 2) Grid de revisão (tipo: prestação/compra)
 // → 3) Processar: IA extrai, cria rascunhos e tenta vincular compra ↔ prestação.
@@ -249,9 +250,7 @@ export function BatchImportContractsDialog({ open, onOpenChange, onImported }: P
       if (!uid) throw new Error("Falha ao enviar o original: sessão expirada.");
       const safeName = f.name.replace(/[^\w.-]+/g, "_");
       const path = `${uid}/${current.operationId}-${safeName}`;
-      const { error } = await supabase.storage
-        .from("contract-imports")
-        .upload(path, f, { contentType: f.type || undefined, upsert: false });
+      const { error } = await uploadViaSession("contract-imports", path, f, { contentType: f.type || undefined, upsert: false });
       if (error && !/exists|duplicate/i.test(error.message)) {
         if (required)
           throw new Error(`Falha ao enviar o original (${error.message}); nada foi criado.`);

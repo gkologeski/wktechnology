@@ -1,3 +1,4 @@
+import { trackedStorageUpload } from "@/lib/migration/write-barrier.server";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -88,11 +89,19 @@ export const attestExternalSignature = createServerFn({ method: "POST" })
     const path = `${ws}/${data.contractId}/${randomUUID()}.pdf`;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const bucket = supabaseAdmin.storage.from("contract-signature-evidence");
-    const { error } = await bucket.upload(path, bytes, {
-      contentType: "application/pdf",
-      upsert: false,
-      metadata: { sha256: sha, contract_hash: data.hash, actor_id: context.userId },
-    });
+    const { error } = await trackedStorageUpload(
+      supabaseAdmin,
+      "contract-signature-evidence",
+      path,
+      bytes,
+      false,
+      (key, payload) =>
+        bucket.upload(key, payload, {
+          contentType: "application/pdf",
+          upsert: false,
+          metadata: { sha256: sha, contract_hash: data.hash, actor_id: context.userId },
+        }),
+    );
     if (error) throw new Error("Não foi possível guardar o PDF assinado.");
     // Do not delete on ambiguous commit failure: a successfully recorded evidence may reference this object.
     return workRpc<string>(context.supabase, "hiring_contract_external_attest", {

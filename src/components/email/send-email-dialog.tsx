@@ -1,3 +1,4 @@
+import { uploadViaSession } from "@/lib/migration/browser-upload.functions";
 import { useEmailSendAttempt } from "@/hooks/use-message-send-attempt";
 import { parseEmailList } from "@/lib/email-address";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -157,9 +158,7 @@ export function SendEmailDialog({
       const uploaded: Attachment[] = [];
       for (const f of newFiles) {
         const path = await requestStorageUploadPath("email-attachments", f.name);
-        const { error } = await supabase.storage
-          .from("email-attachments")
-          .upload(path, f, { contentType: f.type || "application/octet-stream", upsert: false });
+        const { error } = await uploadViaSession("email-attachments", path, f, { contentType: f.type || "application/octet-stream", upsert: false });
         if (error) throw new Error(`${f.name}: ${error.message}`);
         uploaded.push({
           path,

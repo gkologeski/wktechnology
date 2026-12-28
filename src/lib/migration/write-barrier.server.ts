@@ -395,6 +395,7 @@ export async function trackedStorageUpload<
   body: ArrayBuffer | ArrayBufferView | Blob,
   replace: boolean,
   dispatch: (confirmedPath: string, payload: ArrayBuffer) => PromiseLike<T>,
+  requestId: string = crypto.randomUUID(),
 ): Promise<T> {
   const bytes =
     body instanceof Blob
@@ -405,7 +406,7 @@ export async function trackedStorageUpload<
   const digest = await sha256OfBytes(bytes);
   const adm = await admitServerWrite(
     control,
-    crypto.randomUUID(),
+    requestId,
     "server_upload_12",
     replace ? "replace" : "create",
     bucket,

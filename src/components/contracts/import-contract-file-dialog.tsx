@@ -1,3 +1,4 @@
+import { uploadViaSession } from "@/lib/migration/browser-upload.functions";
 // Wizard de importação de contrato (.pdf / .docx).
 // Fluxo: 1) Upload → 2) Revisão dos campos extraídos → 3) Cria contrato em draft.
 import { usePermissions } from "@/lib/access-control/use-permissions";
@@ -267,9 +268,7 @@ export function ImportContractFileDialog({ open, onOpenChange }: Props) {
       if (!uid) throw new Error("Falha ao enviar o arquivo original: sessão expirada.");
       const safeName = f.name.replace(/[^\w.-]+/g, "_");
       const path = `${uid}/${current.operationId}-${safeName}`;
-      const { error } = await supabase.storage
-        .from("contract-imports")
-        .upload(path, f, { contentType: f.type || undefined, upsert: false });
+      const { error } = await uploadViaSession("contract-imports", path, f, { contentType: f.type || undefined, upsert: false });
       if (error && !/exists|duplicate/i.test(error.message)) {
         if (originalRequired(mode))
           throw new Error(

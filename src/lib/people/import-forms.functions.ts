@@ -530,6 +530,12 @@ export const importPeopleFromPublicSheet = createServerFn({ method: "POST" })
     const cpfFormattedList = slice.map((r) => r.cpf_formatted);
 
     // Busca existentes (procura tanto por dígitos quanto por formato "###.###.###-##")
+    const {
+      trackedStorageUpload,
+      WriteBarrierClosedError,
+      UploadUncertainError,
+      UploadReplayError,
+    } = await import("@/lib/migration/write-barrier.server");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: existingPublicRows, error: existingError } = await supabase
       .from("people")
@@ -735,14 +741,19 @@ export const importPeopleFromPublicSheet = createServerFn({ method: "POST" })
                 attachmentsFailed++;
                 continue;
               }
-              const path = `${key}.${dl.ext}`;
+              const path = `${key}.${crypto.randomUUID()}.${dl.ext}`;
               await assertHrRecordAccess(supabase, "person_documents", "create", personId);
-              const { error: upErr } = await supabaseAdmin.storage
-                .from("people-documents")
-                .upload(path, dl.bytes, {
-                  contentType: dl.mime,
-                  upsert: true,
-                });
+              const { error: upErr } = await trackedStorageUpload(
+                supabaseAdmin,
+                "people-documents",
+                path,
+                dl.bytes,
+                false,
+                (confirmedPath, payload) =>
+                  supabaseAdmin.storage
+                    .from("people-documents")
+                    .upload(confirmedPath, payload, { contentType: dl.mime, upsert: false }),
+              );
               if (upErr) {
                 attachmentsFailed++;
                 continue;
@@ -768,13 +779,26 @@ export const importPeopleFromPublicSheet = createServerFn({ method: "POST" })
                 attachmentsFailed++;
                 continue;
               }
+              existingPaths.add(path);
               attachmentsOk++;
-            } catch {
+            } catch (e) {
+              if (
+                e instanceof WriteBarrierClosedError ||
+                e instanceof UploadUncertainError ||
+                e instanceof UploadReplayError
+              )
+                throw e;
               attachmentsFailed++;
             }
           }
         }
       } catch (e) {
+        if (
+          e instanceof WriteBarrierClosedError ||
+          e instanceof UploadUncertainError ||
+          e instanceof UploadReplayError
+        )
+          throw e;
         failures.push({
           cpf: row.cpf_formatted,
           name: row.full_name,
@@ -832,6 +856,12 @@ export const reimportBrokenAttachments = createServerFn({ method: "POST" })
       await assertAnyPermission(supabase, userId, workspaceId, [key]);
     }
 
+    const {
+      trackedStorageUpload,
+      WriteBarrierClosedError,
+      UploadUncertainError,
+      UploadReplayError,
+    } = await import("@/lib/migration/write-barrier.server");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // Encontra documentos com extensão .bin ou nome terminando em .bin.
@@ -886,11 +916,19 @@ export const reimportBrokenAttachments = createServerFn({ method: "POST" })
           });
           continue;
         }
-        const newPath = `${row.owner_id}/${row.person_id}/forms-import/${driveId}.${dl.ext}`;
+        const newPath = `${row.owner_id}/${row.person_id}/forms-import/${driveId}.${crypto.randomUUID()}.${dl.ext}`;
         await assertHrRecordAccess(supabase, "documents", "update", row.id);
-        const { error: upErr } = await supabaseAdmin.storage
-          .from("people-documents")
-          .upload(newPath, dl.bytes, { contentType: dl.mime, upsert: true });
+        const { error: upErr } = await trackedStorageUpload(
+          supabaseAdmin,
+          "people-documents",
+          newPath,
+          dl.bytes,
+          Boolean(row.file_url),
+          (confirmedPath, payload) =>
+            supabaseAdmin.storage
+              .from("people-documents")
+              .upload(confirmedPath, payload, { contentType: dl.mime, upsert: false }),
+        );
         if (upErr) {
           stillFailed++;
           failures.push({ id: row.id, person_id: row.person_id, reason: upErr.message });
@@ -916,18 +954,15 @@ export const reimportBrokenAttachments = createServerFn({ method: "POST" })
           });
           continue;
         }
-        // Only remove a replaced file after the database saved its successor,
-        // and only within this document's verified person directory.
-        if (
-          row.file_url &&
-          row.file_url !== newPath &&
-          !row.file_url.includes("..") &&
-          row.file_url.startsWith(`${row.owner_id}/${row.person_id}/`)
-        ) {
-          await supabaseAdmin.storage.from("people-documents").remove([row.file_url]);
-        }
+        // A versão anterior permanece disponível para reversão.
         fixed++;
       } catch (e) {
+        if (
+          e instanceof WriteBarrierClosedError ||
+          e instanceof UploadUncertainError ||
+          e instanceof UploadReplayError
+        )
+          throw e;
         stillFailed++;
         failures.push({
           id: row.id,

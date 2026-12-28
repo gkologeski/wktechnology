@@ -1,3 +1,4 @@
+import { uploadViaSession } from "@/lib/migration/browser-upload.functions";
 // Thread de mensagens de uma conversa (lista + composer).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -99,7 +100,7 @@ export function ChatThread({
       for (const f of files) {
         const safeName = f.name.replace(/[^\w.-]+/g, "_");
         const path = `ws/${conversation.id}/${messageId}/${safeName}`;
-        const { error } = await supabase.storage.from("chat-attachments").upload(path, f, {
+        const { error } = await uploadViaSession("chat-attachments", path, f, {
           upsert: false,
           contentType: f.type || undefined,
         });

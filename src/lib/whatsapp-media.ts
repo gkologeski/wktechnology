@@ -1,3 +1,4 @@
+import { uploadViaSession } from "@/lib/migration/browser-upload.functions";
 import { supabase } from "@/integrations/supabase/client";
 
 const BUCKET = "whatsapp-media";
@@ -18,9 +19,7 @@ export async function uploadWhatsAppMedia(file: File): Promise<{
 
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
   const path = `${user.id}/out/${Date.now()}-${crypto.randomUUID()}-${safeName}`;
-  const { error } = await supabase.storage
-    .from(BUCKET)
-    .upload(path, file, { contentType: file.type || "application/octet-stream", upsert: false });
+  const { error } = await uploadViaSession(BUCKET, path, file, { contentType: file.type || "application/octet-stream", upsert: false });
   if (error) throw new Error(error.message);
   // Bucket é privado: gera URL assinada de 24h (a Meta busca a mídia no envio).
   const { data: signed, error: sErr } = await supabase.storage

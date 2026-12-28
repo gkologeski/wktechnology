@@ -809,10 +809,11 @@ export const consumeInvite = createServerFn({ method: "POST" })
       // da conta. Inclusive contas nunca usadas exigem autenticação real; ausência
       // de last_sign_in_at não autoriza o convidador a definir ou trocar a senha.
       const { createClient } = await import("@supabase/supabase-js");
+      const { maintenanceFetch } = await import("@/lib/migration/maintenance96.server");
       const probe = createClient(
         process.env["SUPABASE_URL"] ?? "",
         process.env["SUPABASE_PUBLISHABLE_KEY"] ?? "",
-        { auth: { persistSession: false, autoRefreshToken: false } },
+        { global: { fetch: maintenanceFetch }, auth: { persistSession: false, autoRefreshToken: false } },
       );
       const { data: authenticated, error: pErr } = await probe.auth.signInWithPassword({
         email,

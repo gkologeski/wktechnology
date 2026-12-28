@@ -1,3 +1,4 @@
+import { uploadViaSession } from "@/lib/migration/browser-upload.functions";
 import { usePermissions } from "@/lib/access-control/use-permissions";
 import { readViewAs } from "@/lib/view-as-client";
 import { getPublicAppUrl } from "@/lib/app-url";
@@ -194,7 +195,7 @@ function FilesPage() {
       for (let i = 0; i < files.length; i++) {
         const f = files[i];
         const path = `${user.id}/${crypto.randomUUID()}-${sanitize(f.name)}`;
-        const up = await supabase.storage.from("user-files").upload(path, f, {
+        const up = await uploadViaSession("user-files", path, f, {
           contentType: f.type || "application/octet-stream",
           upsert: false,
         });

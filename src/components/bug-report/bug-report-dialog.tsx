@@ -1,3 +1,4 @@
+import { uploadViaSession } from "@/lib/migration/browser-upload.functions";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import {
@@ -243,9 +244,7 @@ export function BugReportDialog({ open, onOpenChange, qaContext, onSubmitted }: 
       if (recorder.blob) {
         const fileId = crypto.randomUUID();
         const path = `${user.id}/${fileId}.webm`;
-        const { error: upErr } = await supabase.storage
-          .from("bug-reports")
-          .upload(path, recorder.blob, {
+        const { error: upErr } = await uploadViaSession("bug-reports", path, recorder.blob, {
             contentType: recorder.blob.type || "video/webm",
             upsert: false,
           });
@@ -260,7 +259,7 @@ export function BugReportDialog({ open, onOpenChange, qaContext, onSubmitted }: 
           (img.file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "") ||
           "png";
         const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
-        const { error: upErr } = await supabase.storage.from("bug-reports").upload(path, img.file, {
+        const { error: upErr } = await uploadViaSession("bug-reports", path, img.file, {
           contentType: img.file.type || `image/${ext}`,
           upsert: false,
         });

@@ -1,3 +1,4 @@
+import { trackedStorageUpload } from "@/lib/migration/write-barrier.server";
 import { isClosedInterviewStatus } from "@/lib/security/public-capability-guards";
 // Endpoint público para o candidato confirmar horário e/ou enviar
 // respostas em vídeo assíncrono. Usa o token enviado por e-mail.
@@ -135,10 +136,18 @@ export const Route = createFileRoute("/api/public/interview/$token")({
             return Response.json({ ok: false, error: "invalid_file_type" }, { status: 415 });
           const path = `${row.owner_id}/${row.id}/${questionId}-${Date.now()}.${ext}`;
           const bytes = new Uint8Array(await file.arrayBuffer());
-          const { error: upErr } = await admin.storage.from(BUCKET).upload(path, bytes, {
-            contentType: baseType,
-            upsert: false,
-          });
+          const { error: upErr } = await trackedStorageUpload(
+            supabaseAdmin,
+            BUCKET,
+            path,
+            bytes,
+            false,
+            (key, payload) =>
+              supabaseAdmin.storage.from(BUCKET).upload(key, payload, {
+                contentType: baseType,
+                upsert: false,
+              }),
+          );
           if (upErr) return Response.json({ ok: false, error: upErr.message }, { status: 500 });
 
           const { error: insErr } = await admin.from("ats_async_video_responses").insert({

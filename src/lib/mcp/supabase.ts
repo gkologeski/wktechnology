@@ -1,3 +1,4 @@
+import { maintenanceFetch } from "@/lib/migration/maintenance96.server";
 import { createClient } from "@supabase/supabase-js";
 import type { ToolContext } from "@lovable.dev/mcp-js";
 
@@ -51,11 +52,16 @@ function supabasePublishableKey(): string {
 }
 
 /** Encaminha o token verificado para que a RLS rode como o usuário autenticado. */
-export function supabaseForUser(ctx: ToolContext) {
+function requireCallerToken(ctx: ToolContext) {
   const token = ctx.getToken();
   if (!token) throw new Error("supabaseForUser requer um token OAuth verificado");
+  if (!token.trim()) throw Error("Token vazio");
+  return token;
+}
+export function supabaseForUser(ctx: ToolContext) {
+  const token = requireCallerToken(ctx);
   return createClient(supabaseProjectUrl(), supabasePublishableKey(), {
-    global: { headers: { Authorization: `Bearer ${token}` } },
+    global: { fetch: maintenanceFetch, headers: { Authorization: `Bearer ${token}` } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }

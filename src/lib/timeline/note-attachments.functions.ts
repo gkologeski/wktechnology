@@ -1,3 +1,4 @@
+import { trackedStorageUpload } from "@/lib/migration/write-barrier.server";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -27,7 +28,17 @@ export const uploadNoteAttachment = createServerFn({ method: "POST" })
     const bucket = supabaseAdmin.storage.from("notes-attachments");
     return uploadAuthorizedNoteAttachment(
       rpc,
-      { upload: (path, bytes, opts) => bucket.upload(path, bytes, opts) },
+      {
+        upload: (path, bytes, opts) =>
+          trackedStorageUpload(
+            supabaseAdmin,
+            "notes-attachments",
+            path,
+            bytes,
+            false,
+            (key, payload) => bucket.upload(key, payload, { ...opts, upsert: false }),
+          ),
+      },
       context.userId,
       data,
     );
