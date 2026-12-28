@@ -1,3 +1,4 @@
+import { maintenanceFetch } from "@/lib/migration/maintenance96.server";
 // Avalia regras de platform_alert_rules e grava eventos em platform_alert_events.
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
@@ -16,7 +17,7 @@ export const Route = createFileRoute("/api/public/hooks/platform-alerts-tick")({
           const supabase = createClient(
             process.env.SUPABASE_URL!,
             process.env.SUPABASE_SERVICE_ROLE_KEY!,
-            { auth: { persistSession: false, autoRefreshToken: false } },
+            { global: { fetch: maintenanceFetch }, auth: { persistSession: false, autoRefreshToken: false } },
           );
 
           const { data: rules } = await supabase

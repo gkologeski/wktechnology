@@ -1,3 +1,4 @@
+import { captureOnly96, confirm96 } from "@/lib/migration/maintenance96.server";
 // Somente servidor. Habilitar em janela de manutenção com os envios já suspensos.
 import { Buffer } from "node:buffer";
 import { inlineProcessingAllowed } from "@/lib/migration/write-barrier.server";
@@ -21,6 +22,7 @@ const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 
 // A retenção confirmada independe do banco. Só o retorno à origem exige a barreira aberta.
 export async function localEmailFallbackAllowed(): Promise<boolean> {
+  if (captureOnly96()) return false;
   const capture = process.env.P2_CAPTURE_ONLY;
   if (capture !== undefined && capture !== "0") return false;
   try {
@@ -88,7 +90,7 @@ export async function retainSuppression(event: Event): Promise<boolean> {
     const lookup = sign("v1.lookup." + hash("v1.link." + event.token));
     const matches = links.filter(([id]) => timingSafeEqual(Buffer.from(id), Buffer.from(lookup)));
     if (matches.length !== 1) invalid();
-    if (!event.confirm) return true;
+    if (!event.confirm) { confirm96(); return true; }
     packet = {
       kind: "terminal",
       id: sign("v1.legacy." + lookup),
@@ -141,6 +143,7 @@ export async function retainSuppression(event: Event): Promise<boolean> {
     !timingSafeEqual(Buffer.from(proof), Buffer.from(sign("v1.committed." + mac)))
   )
     invalid();
+  confirm96();
   return true;
 }
 

@@ -1,3 +1,4 @@
+import { maintenanceFetch } from "@/lib/migration/maintenance96.server";
 // Registro (somente notificação) dos eventos terminais de e-mail entregues pela
 // infraestrutura gerenciada da Lovable. A supressão real é aplicada no envio
 // pela própria plataforma — estas tabelas seguem existindo apenas como histórico
@@ -30,7 +31,7 @@ function adminClient(): SupabaseClient {
     throw new Error("Supabase service credentials are not configured");
   }
   return createClient(supabaseUrl, serviceKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: maintenanceFetch }, auth: { persistSession: false, autoRefreshToken: false },
   });
 }
 

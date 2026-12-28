@@ -1,3 +1,4 @@
+import { captureOnly96 } from "@/lib/migration/maintenance96.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { createHmac, timingSafeEqual } from "crypto";
 
@@ -58,11 +59,16 @@ export const Route = createFileRoute("/api/public/payments/webhook")({
           };
           const quoteId = obj.metadata?.quote_id || obj.client_reference_id;
           if (quoteId && obj.payment_status === "paid") {
-            if (process.env.P2_CAPTURE_ONLY === "1") {
+            if (captureOnly96()) {
               const { retain } = await import("@/lib/migration/retain.server");
+              if (typeof quoteId !== "string" || !/^[0-9a-f-]{36}$/i.test(quoteId))
+                return new Response(null, {status: 503});
+              const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+              const {data, error} = await supabaseAdmin.from("quotes").select("workspace_id").eq("id", quoteId).single();
+              if (error || !data?.workspace_id) return new Response(null, {status: 503});
               return retain(
                 "payments",
-                JSON.stringify([env, quoteId]),
+                env + ":" + data.workspace_id,
                 (event as { id?: string }).id,
                 body,
               );

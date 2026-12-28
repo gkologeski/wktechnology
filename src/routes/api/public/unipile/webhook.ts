@@ -1,3 +1,4 @@
+import { captureOnly96 } from "@/lib/migration/maintenance96.server";
 // Webhook público chamado pela Unipile quando uma conta termina o
 // fluxo Hosted Auth (sucesso/erro), muda de estado ou recebe mensagem.
 //
@@ -79,9 +80,9 @@ export const Route = createFileRoute("/api/public/unipile/webhook")({
         const unipileAccountId = event.unipileAccountId;
         const connectToken = event.connectToken;
 
-        if (process.env.P2_CAPTURE_ONLY === "1") {
-          const { retain } = await import("@/lib/migration/retain.server");
-          return retain("unipile", String(unipileAccountId || ""), body, body);
+        if (captureOnly96()) {
+          const { retainAccount98 } = await import("@/lib/migration/retain.server");
+          return retainAccount98(unipileAccountId, connectToken, body);
         }
         const { inlineProcessingAllowed } = await import("@/lib/migration/write-barrier.server");
         if (!(await inlineProcessingAllowed(supabaseAdmin))) {

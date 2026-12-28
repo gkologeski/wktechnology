@@ -11,7 +11,7 @@ const route = {
   encryption: "ab".repeat(32),
   authentication: "cd".repeat(32),
 };
-const endpoint = "https://test.invalid/private/hold8/v1";
+const endpoint = "https://techerp-hold8.wk-technology.workers.dev/private/hold8/v1";
 const post = vi.fn();
 beforeEach(() => {
   vi.stubEnv("P2_CAPTURE_ONLY", "1");

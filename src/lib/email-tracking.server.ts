@@ -1,3 +1,4 @@
+import { confirm96 } from "@/lib/migration/maintenance96.server";
 import { localEmailFallbackAllowed } from "@/lib/email/hold-suppression.server";
 import { CANONICAL_APP_ORIGIN } from "@/lib/platform-domains";
 // Server-only helpers for email open/click tracking.
@@ -201,7 +202,7 @@ export async function holdSignedTracking(
     if (response.status >= 300 && response.status < 400) return unavailable();
     // Unknown message outside the retained scope. Receiver guarantees no commit on 422.
     if (response.status === 422) return fallback();
-    if (response.status === 200 && response.headers.get("x-hold-receipt") === id) return "held";
+    if (response.status === 200 && response.headers.get("x-hold-receipt") === id) { confirm96(); return "held"; }
   } catch {
     // An uncertain commit must not trigger a second write to the source.
   }

@@ -1,3 +1,4 @@
+import { maintenanceFetch } from "@/lib/migration/maintenance96.server";
 // Recurring security scan. Runs daily at 03:00 UTC via pg_cron.
 // Combines four checks: RLS coverage, anon grants, SECURITY DEFINER search_path,
 // and presence of required webhook/cron secrets. Persists results to
@@ -62,7 +63,7 @@ export const Route = createFileRoute("/api/public/hooks/security-scan-tick")({
           const supabase = createClient(
             process.env.SUPABASE_URL!,
             process.env.SUPABASE_SERVICE_ROLE_KEY!,
-            { auth: { persistSession: false, autoRefreshToken: false } },
+            { global: { fetch: maintenanceFetch }, auth: { persistSession: false, autoRefreshToken: false } },
           );
 
           const t0 = Date.now();

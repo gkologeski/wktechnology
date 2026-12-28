@@ -1,3 +1,4 @@
+import { captureOnly96 } from "@/lib/migration/maintenance96.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { inlineProcessingAllowed } from "@/lib/migration/write-barrier.server";
@@ -29,7 +30,7 @@ export const Route = createFileRoute("/api/public/forsign/webhook")({
         } catch {
           return new Response("Bad request", { status: 400 });
         }
-        if (process.env.P2_CAPTURE_ONLY === "1") {
+        if (captureOnly96()) {
           const { retain } = await import("@/lib/migration/retain.server");
           return retain("forsign", ws, raw, raw);
         }

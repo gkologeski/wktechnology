@@ -1,3 +1,4 @@
+import { route96 } from "./lib/migration/maintenance96.server";
 import { withServerTransport } from "./lib/restricted.server";
 import "./lib/error-capture";
 
@@ -90,6 +91,7 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
 
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    return route96(request, async () => {
     try {
       const handler = await getServerEntry();
       const response = await withServerTransport(env, () => handler.fetch(request, env, ctx));
@@ -99,5 +101,6 @@ export default {
       console.error(error);
       return brandedErrorResponse();
     }
+    });
   },
 };
