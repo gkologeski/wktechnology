@@ -80,7 +80,7 @@ function verificationRead(input: RequestInfo | URL, init?: RequestInit) {
   return url.origin === new URL(process.env.SUPABASE_URL).origin &&
     state.tables.some(table => url.pathname === "/rest/v1/" + table);
 }
-export async function route96(req: Request, run: () => Promise<Response>) {
+export const route96 = createServerOnlyFn(async (req: Request, run: () => Promise<Response>) => {
   const blocked = maintenanceResponse();
   if (!blocked) return run();
   const path = new URL(req.url).pathname;
@@ -142,4 +142,4 @@ export async function route96(req: Request, run: () => Promise<Response>) {
       return blocked;
     }
   });
-}
+});
