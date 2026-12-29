@@ -86,6 +86,31 @@ export async function route96(req: Request, run: () => Promise<Response>) {
   const path = new URL(req.url).pathname;
   const post = req.method === "POST";
   const get = req.method === "GET";
+  // Explicit navigation-only contingency. Never issue a tracking receipt.
+  if (get && process.env.TECHERP_LEGACY_MODE === "navigation-only" &&
+      Date.now() >= Date.parse("2027-01-01T19:03:45Z") &&
+      new URL(req.url).origin === "https://wktechnology.lovable.app") {
+    const match = /^\/api\/public\/email\/click\/([a-f0-9-]{36})$/i.exec(path);
+    if (match) {
+      const args = new URL(req.url).searchParams;
+      const raw = args.get("u"), sig = args.get("s");
+      if (!raw || !sig || [...args].length !== 2 || !/^[a-f0-9]{32}$/.test(sig))
+        return blocked;
+      try {
+        const { verifyTrackedUrl } = await import("@/lib/email-tracking.server");
+        if (!verifyTrackedUrl(match[1], raw, sig)) return blocked;
+        const dest = new URL(raw);
+        if (dest.protocol !== "https:" || dest.username || dest.password || dest.port) return blocked;
+        if (dest.hostname === "crm.wktechnology.com.br" &&
+            /^\/quote\/[a-zA-Z0-9_-]{16,128}$/.test(dest.pathname) && !dest.search && !dest.hash)
+          dest.hostname = "techerp-prod.pages.dev";
+        else if (!["facebook.com","www.instagram.com","www.linkedin.com","wktechnology.com.br"].includes(dest.hostname))
+          return blocked;
+        return new Response(null, {status: 302,headers:{Location:dest.href,
+          "Cache-Control":"no-store","Referrer-Policy":"no-referrer"}});
+      } catch { return blocked; }
+    }
+  }
   const tables: string[] = [];
   if (post && path === "/api/public/forsign/webhook") tables.push("forsign_connections");
   else if (post && path === "/api/public/payments/webhook") tables.push("quotes");
