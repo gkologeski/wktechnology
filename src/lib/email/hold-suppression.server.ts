@@ -54,7 +54,7 @@ function activeConfig() {
     c.project !== "68dcfa85-b6da-4030-a825-b896ca621e0c" ||
     typeof c.key !== "string" ||
     !/^[a-f0-9]{84}$/.test(c.key) ||
-    (c.until !== Date.parse("2026-12-30T19:04:00Z") && c.until !== Date.parse("2026-12-31T19:04:00Z") && c.until !== Date.parse("2027-01-01T19:04:00Z")) ||
+    (c.until !== Date.parse("2026-12-30T19:04:00Z") && c.until !== Date.parse("2026-12-31T19:04:00Z") && c.until !== Date.parse("2027-01-01T19:04:00Z") && !(Number.isSafeInteger(c.until) && String(c.until) === process.env.TECHERP_EMAIL_UNTIL_MS && c.until > 1798830240000 && c.until <= 1801422240000)) ||
     Date.now() + 5000 >= c.until ||
     !Array.isArray(c.links) ||
     c.links.length !== 18 ||

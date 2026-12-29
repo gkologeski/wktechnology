@@ -137,7 +137,7 @@ export async function holdSignedTracking(
   messageId: string,
   url?: string,
 ): Promise<Response | "held" | null> {
-  const until = process.env["P2_EMAIL_SECRET"] ? "1798830240000" : undefined;
+  const until = process.env["P2_EMAIL_SECRET"] ? (process.env.TECHERP_EMAIL_UNTIL_MS ?? "1798830240000") : undefined;
   const at = Date.now();
   const unavailable = () =>
     new Response(null, {
@@ -147,6 +147,7 @@ export async function holdSignedTracking(
   const fallback = async () => ((await localEmailFallbackAllowed()) ? null : unavailable());
   if (!until) return fallback();
   if (!/^[0-9]{13}$/.test(until)) return unavailable();
+  if (Number(until) > 1801422240000) return unavailable();
   if (at + 15000 >= Number(until)) return fallback();
   const origin = "https://techerp-hold8.wk-technology.workers.dev";
   const secret = process.env["P2_EMAIL_SECRET"];
