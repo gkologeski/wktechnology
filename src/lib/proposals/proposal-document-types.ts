@@ -1,5 +1,6 @@
 // Tipos do documento da proposta (compartilhados entre servidor e telas).
 export type ProposalDocumentData = {
+  technicalFiles?: import("./technical-files").TechnicalFile[];
   proposal: {
     id: string;
     title: string;

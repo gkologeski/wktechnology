@@ -117,3 +117,10 @@ Se o sistema não conseguir confirmar o resultado do transporte, siga o estado e
 Na jornada do negócio, use **Começar por outra etapa → Proposta sem cotação**. Também é possível criar pela listagem de propostas. Além da criação normal, é necessária `techsales.proposals.create_without_quote.workspace`. Informe o motivo com pelo menos 10 caracteres e continue no assistente. Na ficha, o registro **Entrada avulsa registrada** guarda motivo, autor e data apenas para consulta interna.
 
 Uma proposta iniciada sem cotação segue normalmente a revisão, o envio e o aceite do cliente. A cotação aparece como **Não utilizada**, sem aprovação presumida. Editar uma proposta histórica sem cotação não exige inventar uma origem ou justificativa antiga. O motivo não vai para o escopo, o PDF nem o link público.
+
+## Combinar escopo por item e documentos técnicos
+
+1. Em **Conteúdo**, descreva o escopo por item. Em **Documentos técnicos da proposta**, escolha arquivos DOCX, XLSX ou PDF destinados ao cliente. Use até oito arquivos com nomes distintos, somando até 6 MB. Confira comentários, revisões, abas ocultas e dados internos antes de anexar.
+2. Para substituir um arquivo, remova a versão anterior e selecione a nova. Em **Revisão**, baixe os documentos pelo nome e confira o conjunto antes de salvar. Alterações no conjunto geram uma nova versão do rascunho.
+3. Envie o link da proposta. Os arquivos são baixados separadamente na página do cliente. O PDF comercial isolado não contém os arquivos. O botão de aceite da versão abrange a proposta e todos os documentos listados.
+4. Após o aceite, vincule a proposta ao contrato de venda pelo fluxo habitual. Em **Anexos do contrato**, quem tem acesso ao contrato e à proposta pode consultar os arquivos da versão aceita. O vínculo não envia documentos a fornecedores nem inclui arquivos automaticamente em pacotes de assinatura externos.

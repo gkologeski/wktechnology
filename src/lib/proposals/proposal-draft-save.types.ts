@@ -1,3 +1,4 @@
+import { technicalFiles } from "./technical-files";
 import { z } from "zod";
 import { proposalServiceScopeSchema } from "./proposal-service-scope";
 import { standaloneReasonSchema } from "@/lib/sales/standalone-entry";
@@ -38,6 +39,7 @@ export const proposalDraftSaveSchema = z
     paymentMethod: z.string().max(100).nullable(),
     paymentNotes: z.string().max(12_000).nullable(),
     paymentTerms: z.unknown().nullable(),
+    technicalFiles: technicalFiles.optional(),
     serviceScope: proposalServiceScopeSchema.nullable().optional(),
     technicalScopeReference: proposalTechnicalScopeReferenceSchema.optional(),
     technicalScopeCommercialCompletion: proposalTechnicalScopeCommercialCompletionSchema.optional(),

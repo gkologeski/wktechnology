@@ -1,3 +1,5 @@
+import { TechnicalFiles } from "./technical-files";
+import { readTechnicalFiles, type TechnicalFile } from "@/lib/proposals/technical-files";
 // Assistente da proposta (mesmo padrão do assistente de cotação):
 // Identificação -> Itens e valores -> Conteúdo (modelo de proposta) -> Revisão.
 // Nada é gravado até "Criar proposta"; ao concluir, abre o documento.
@@ -214,7 +216,10 @@ export function ProposalWizard({
   const [expires, setExpires] = useState<string | null>(null);
   const [assignee, setAssignee] = useState<string | null>(null);
   const [templateId, setTemplateId] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [writing, setSaving] = useState(false);
+  const [reading, setReading] = useState(false);
+  const saving = writing || reading;
+  const [files, setFiles] = useState<TechnicalFile[]>([]);
   const [installments, setInstallments] = useState<number | null>(null);
   const [dueDay, setDueDay] = useState<number | null>(null);
   const [validityDays, setValidityDays] = useState<number>(DEFAULT_VALIDITY_DAYS);
@@ -318,6 +323,7 @@ export function ProposalWizard({
     const sourceKey = JSON.stringify([identity, effectiveSource]);
     if (initializedSource.current === sourceKey) return;
     initializedSource.current = sourceKey;
+    setFiles(readTechnicalFiles(draft.variables));
     setOpenedVersion(draft.version);
     setOpenedScope(draft.service_scope ?? null);
     setOpenedLegacyScope(draft.scope_brief ?? null);
@@ -616,6 +622,7 @@ export function ProposalWizard({
           paymentMethod,
           paymentNotes: paymentNotes.trim() || null,
           paymentTerms: payTerms,
+          technicalFiles: files,
           ...(effectiveScope ? { serviceScope: effectiveScope } : {}),
           ...(activeTechnicalReference
             ? { technicalScopeReference: activeTechnicalReference }
@@ -1125,6 +1132,12 @@ export function ProposalWizard({
                     </p>
                   )}
                 </div>
+                <TechnicalFiles
+                  files={files}
+                  change={canEditDraft ? setFiles : undefined}
+                  busy={saving}
+                  setBusy={setReading}
+                />
                 {draft.deal_id && (
                   <TechnicalScopeProposalSupport
                     source={{ dealId: draft.deal_id, quoteId: draft.quote_id, proposalId: editId }}
@@ -1182,6 +1195,7 @@ export function ProposalWizard({
 
             {step === 3 && (
               <div className="space-y-3 text-sm">
+                <TechnicalFiles files={files} />
                 {scopeAuthorship}
                 {composedPreview.error && (
                   <p role="alert" className="text-destructive">

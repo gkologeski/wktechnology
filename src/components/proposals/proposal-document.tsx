@@ -1,3 +1,4 @@
+import { TechnicalFiles } from "./technical-files";
 // Documento da proposta (mesmo visual do documento da cotação). Componente
 // puramente presentacional: recebe os dados prontos.
 import { forwardRef } from "react";
@@ -17,6 +18,7 @@ export const ProposalDocument = forwardRef<HTMLDivElement, { doc: ProposalDocume
           <div className="overflow-x-auto">
             <div className="mx-auto w-fit" dangerouslySetInnerHTML={{ __html: doc.visualHtml }} />
           </div>
+          <TechnicalFiles files={doc.technicalFiles} />
           {p.status === "accepted" && p.decided_at && (
             <div className="mx-auto max-w-[210mm] rounded-md border-2 border-primary/30 bg-primary/5 p-4 text-sm font-medium">
               Aceita em {formatDateTime(p.decided_at)}
@@ -99,6 +101,7 @@ export const ProposalDocument = forwardRef<HTMLDivElement, { doc: ProposalDocume
             </div>
           )}
 
+          <TechnicalFiles files={doc.technicalFiles} />
           {p.status === "accepted" && p.decided_at && (
             <div className="rounded-md border-2 border-primary/30 bg-primary/5 p-4 text-sm font-medium">
               Aceita em {formatDateTime(p.decided_at)}

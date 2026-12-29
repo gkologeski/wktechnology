@@ -1,3 +1,4 @@
+import { verifyTechnicalFiles } from "./technical-files.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Json } from "@/integrations/supabase/types";
 import {
@@ -26,6 +27,11 @@ function mergeScopeVariables(existing: unknown, data: ProposalDraftSaveInput): J
       ? { ...(existing as Record<string, Json | undefined>) }
       : {};
   if (data.serviceScope != null) variables.service_scope = data.serviceScope as Json;
+  if (data.technicalFiles !== undefined) {
+    if (data.technicalFiles.length) variables.technical_files = data.technicalFiles;
+    else delete variables.technical_files;
+  }
+  verifyTechnicalFiles(variables);
   delete variables.__standalone_entry;
   // A one-use command, consumed by the database and never retained in the document.
   if (data.source.dealId && data.standaloneReason)

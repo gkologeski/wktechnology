@@ -36,7 +36,15 @@ function PublicProposalPage() {
     retry: false,
   });
   const respondMut = useMutation({
-    mutationFn: (action: "accept" | "decline") => respond({ data: { token, action } }),
+    mutationFn: (action: "accept" | "decline") =>
+      respond({
+        data: {
+          token,
+          action,
+          jointVersion:
+            action === "accept" && data?.technicalFiles?.length ? data.proposal.version : undefined,
+        },
+      }),
     onSuccess: (_r, action) => {
       toast.success(action === "accept" ? "Proposta aceita. Obrigado!" : "Resposta registrada.");
       void qc.invalidateQueries({ queryKey: ["public-proposal", token] });
@@ -84,7 +92,10 @@ function PublicProposalPage() {
               <X className="mr-1 h-4 w-4" /> Recusar
             </Button>
             <Button onClick={() => respondMut.mutate("accept")} disabled={respondMut.isPending}>
-              <Check className="mr-1 h-4 w-4" /> Aceitar
+              <Check className="mr-1 h-4 w-4" />{" "}
+              {data.technicalFiles?.length
+                ? "Aceitar proposta e documentos técnicos (v" + p.version + ")"
+                : "Aceitar"}
             </Button>
           </div>
         )}

@@ -35,6 +35,46 @@ export type ContractAttachment = {
 export type ContractAttachmentSource = { id: string; kind: "quote" | "proposal"; title: string };
 const contractInput = z.object({ contractId: z.string().uuid() });
 
+export const acceptedTechnicalFiles = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(contractInput)
+  .handler(async ({ data, context }) => {
+    const sb = context.supabase;
+    await assertWorkRecord(sb, "techcontracts.contracts", data.contractId, "view");
+    const { data: c, error } = await sb
+      .from("contracts")
+      .select("proposal_id,metadata,workspace_id,role")
+      .eq("id", data.contractId)
+      .single();
+    if (error || !c) throw Error("Contrato indisponível.");
+    if (c.role !== "provider") return null;
+    const source = (
+      c.metadata as {
+        accepted_proposal?: {
+          proposal?: { technical_manifest?: unknown; id: string; version: number };
+        };
+      } | null
+    )?.accepted_proposal?.proposal;
+    if (!source?.technical_manifest) return null;
+    if (!c.proposal_id || source.id !== c.proposal_id) throw Error("Vínculo divergente.");
+    const { assertSalesRecord } = await import("@/lib/access-control/sales-core.server");
+    await assertSalesRecord(sb, "proposals", source.id, "view");
+    const { data: proposal, error: failed } = await sb
+      .from("proposals")
+      .select("variables")
+      .eq("workspace_id", c.workspace_id)
+      .eq("id", source.id)
+      .eq("version", source.version)
+      .eq("status", "accepted")
+      .eq("locked", true)
+      .single();
+    if (failed || !proposal) throw Error("Proposta aceita indisponível.");
+    const { verifyTechnicalFiles } = await import("@/lib/proposals/technical-files.server");
+    return {
+      version: source.version,
+      files: verifyTechnicalFiles(proposal.variables, source.technical_manifest).files,
+    };
+  });
 export const listContractAttachments = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(contractInput)

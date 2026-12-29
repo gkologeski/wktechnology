@@ -1,3 +1,4 @@
+import { verifyTechnicalFiles } from "./technical-files.server";
 // Dados do documento da proposta (página, link público e PDF).
 // O chamador escolhe o cliente: o do usuário (RLS) na ficha interna, ou o
 // administrativo após validar o token público.
@@ -257,7 +258,11 @@ export async function loadProposalDocument(
     });
   }
 
+  const sealed = (preserved?.proposal as { technical_manifest?: unknown } | undefined)
+    ?.technical_manifest;
+  const { files } = verifyTechnicalFiles(p.variables, p.locked ? (sealed ?? []) : undefined);
   return {
+    ...(files.length ? { technicalFiles: files } : {}),
     proposal: {
       id: p.id,
       title: content.title,

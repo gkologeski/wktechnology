@@ -1,3 +1,5 @@
+import { acceptedTechnicalFiles } from "@/lib/contracts/attachments.functions";
+import { TechnicalFiles } from "@/components/proposals/technical-files";
 import { uploadViaSession } from "@/lib/migration/browser-upload.functions";
 import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/access-control/use-permissions";
@@ -49,6 +51,14 @@ export function ContractAttachmentsCard({
   const { user } = useAuth();
   const permissions = usePermissions();
   const access = useWorkCapabilities("techcontracts.contracts", [contractId]);
+  const fetchTechnical = useServerFn(acceptedTechnicalFiles);
+  const technical = useQuery({
+    queryKey: ["contract-technical", contractId, readViewAs()],
+    queryFn: () => fetchTechnical({ data: { contractId } }),
+    enabled: access.for(contractId).can_view,
+    gcTime: 0,
+    retry: false,
+  });
   const viewAs = readViewAs();
   const canEdit =
     allowEdit &&
@@ -144,7 +154,10 @@ export function ContractAttachmentsCard({
     }
     await run(async () => {
       const reservation = await reserve({ data: { contractId, name: file.name } });
-      const { error } = await uploadViaSession("contract-attachments", reservation.path, file, { contentType: file.type, upsert: false });
+      const { error } = await uploadViaSession("contract-attachments", reservation.path, file, {
+        contentType: file.type,
+        upsert: false,
+      });
       if (error) {
         await remove({ data: { contractId, id: reservation.id } });
         throw new Error(error.message);
@@ -162,6 +175,18 @@ export function ContractAttachmentsCard({
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
+        {technical.isError && (
+          <p role="alert">
+            Não foi possível conferir os documentos técnicos da proposta aceita. Verifique seu
+            acesso.
+          </p>
+        )}
+        {technical.data && (
+          <div>
+            Proposta aceita · v{technical.data.version}
+            <TechnicalFiles files={technical.data.files} />
+          </div>
+        )}
         <p className="text-sm text-muted-foreground">
           {!policy.isSuccess
             ? "Confira os arquivos e a finalidade deste contrato antes de preparar documentos para assinatura."

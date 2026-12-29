@@ -40,6 +40,7 @@ export const respondToProposal = createServerFn({ method: "POST" })
       .object({
         token: z.string().min(16).max(128),
         action: z.enum(["accept", "decline"]),
+        jointVersion: z.number().int().positive().optional(),
       })
       .parse(d),
   )
@@ -50,6 +51,6 @@ export const respondToProposal = createServerFn({ method: "POST" })
       p_kind: "proposals",
       p_token: data.token,
       p_action: data.action,
-      p_signature: null,
+      p_signature: data.jointVersion ? "technical-v" + data.jointVersion : null,
     });
   });

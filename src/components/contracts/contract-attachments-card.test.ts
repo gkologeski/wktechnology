@@ -24,6 +24,7 @@ const m = vi.hoisted(() => ({
 }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@/lib/contracts/attachments.functions", () => ({
+  acceptedTechnicalFiles: async () => null,
   getContractAttachmentPolicy: m.policy,
   listContractAttachments: m.list,
   listContractAttachmentSources: m.sources,
@@ -51,6 +52,7 @@ vi.mock("@/lib/access-control/use-work-capabilities", () => ({
   useWorkCapabilities: () => ({ for: () => ({ can_view: m.canView, can_update: m.canUpdate }) }),
 }));
 vi.mock("@/lib/view-as-client", () => ({ readViewAs: () => ({ readOnly: m.readonly }) }));
+vi.mock("@/lib/migration/browser-upload.functions", () => ({ uploadViaSession: m.upload }));
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: { storage: { from: () => ({ upload: m.upload }) } },
 }));
