@@ -2,7 +2,7 @@ import { confirm96 } from "@/lib/migration/maintenance96.server";
 import { localEmailFallbackAllowed } from "@/lib/email/hold-suppression.server";
 import { CANONICAL_APP_ORIGIN } from "@/lib/platform-domains";
 // Server-only helpers for email open/click tracking.
-import { createHmac, randomUUID, timingSafeEqual } from "crypto";
+import { createHmac, randomUUID } from "crypto";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 export function trackingBaseUrl(): string {
@@ -12,28 +12,8 @@ export function trackingBaseUrl(): string {
   );
 }
 
-function trackingSecret(): string {
-  const secret = process.env["EMAIL_TRACKING_SECRET"] || process.env["SUPABASE_SERVICE_ROLE_KEY"];
-  if (!secret) throw new Error("Rastreamento de e-mail não configurado");
-  return secret;
-}
-
-export function signTrackedUrl(messageId: string, url: string): string {
-  return createHmac("sha256", trackingSecret())
-    .update(`${messageId}:${url}`)
-    .digest("hex")
-    .slice(0, 32);
-}
-
-export function verifyTrackedUrl(messageId: string, url: string, sig: string): boolean {
-  try {
-    const expected = signTrackedUrl(messageId, url);
-    if (sig.length !== expected.length) return false;
-    return timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
-  } catch {
-    return false;
-  }
-}
+import { signTrackedUrl, verifyTrackedUrl } from "@/lib/tracked-signature.server";
+export { signTrackedUrl, verifyTrackedUrl };
 
 /** Escopo assinado do pixel de abertura (não é uma URL real). */
 export const OPEN_PIXEL_SCOPE = "open-pixel";

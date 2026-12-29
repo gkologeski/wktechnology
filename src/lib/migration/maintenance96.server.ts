@@ -89,7 +89,7 @@ export async function route96(req: Request, run: () => Promise<Response>) {
   // Explicit navigation-only contingency. Never issue a tracking receipt.
   if (get && process.env.TECHERP_LEGACY_MODE === "navigation-only" &&
       Date.now() >= Date.parse("2027-01-01T19:03:45Z") &&
-      new URL(req.url).origin === "https://wktechnology.lovable.app") {
+      ["https://wktechnology.lovable.app", "https://app.wktechnology.com.br"].includes(new URL(req.url).origin)) {
     const match = /^\/api\/public\/email\/click\/([a-f0-9-]{36})$/i.exec(path);
     if (match) {
       const args = new URL(req.url).searchParams;
@@ -97,7 +97,7 @@ export async function route96(req: Request, run: () => Promise<Response>) {
       if (!raw || !sig || [...args].length !== 2 || !/^[a-f0-9]{32}$/.test(sig))
         return blocked;
       try {
-        const { verifyTrackedUrl } = await import("@/lib/email-tracking.server");
+        const { verifyTrackedUrl } = await import("@/lib/tracked-signature.server");
         if (!verifyTrackedUrl(match[1], raw, sig)) return blocked;
         const dest = new URL(raw);
         if (dest.protocol !== "https:" || dest.username || dest.password || dest.port) return blocked;
