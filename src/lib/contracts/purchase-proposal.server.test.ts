@@ -7,6 +7,7 @@ import { createPurchaseFactoryTemplate } from "./purchase-proposal-render";
 
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
+  barrier: vi.fn(),
   active: vi.fn(),
   adminUpload: vi.fn(),
   signed: vi.fn(),
@@ -17,6 +18,7 @@ vi.mock("@/lib/access-control/work-core.server", () => ({ workRpc: mocks.rpc }))
 vi.mock("@/lib/access-control/enforce.server", () => ({ getActiveWorkspaceId: mocks.active }));
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
+    rpc: mocks.barrier,
     storage: {
       from: (name: string) => {
         mocks.from(name);
@@ -106,7 +108,21 @@ beforeEach(() => {
   fetchMock = vi.fn().mockResolvedValue(new Response(bytes, { status: 200 }));
   vi.stubGlobal("fetch", fetchMock);
   mocks.active.mockResolvedValue("workspace");
-  mocks.adminUpload.mockResolvedValue({ error: null });
+  mocks.barrier.mockImplementation(async (name: string) => ({
+    error: null,
+    data:
+      name === "migration_p2_admit_server"
+        ? { admitted: true, admission_id: ATTACHMENT, version: 1 }
+        : name === "migration_p2_upload_proof"
+          ? { recorded: true }
+          : name === "migration_p2_complete"
+            ? true
+            : null,
+  }));
+  mocks.adminUpload.mockImplementation(async (path: string) => ({
+    data: { id: ATTACHMENT, path },
+    error: null,
+  }));
   mocks.signed.mockResolvedValue({
     data: { signedUrl: "https://private.invalid/preview" },
     error: null,
@@ -114,7 +130,10 @@ beforeEach(() => {
   mocks.remove.mockResolvedValue({ error: null });
   storage.mockReturnValue({ download, upload });
   download.mockResolvedValue({ data: null, error: { message: "Not found" } });
-  upload.mockResolvedValue({ error: null });
+  upload.mockImplementation(async (path: string) => ({
+    data: { id: ATTACHMENT, path },
+    error: null,
+  }));
   mocks.rpc.mockImplementation(async (_sb: unknown, name: string) => {
     if (name === "purchase_proposal_context") return context();
     if (name === "purchase_proposal_prepare")
@@ -180,7 +199,7 @@ it("lost finalization resumes own reserved PDF without rerendering or overwrite"
 it("fresh generation uploads only a private PDF and its own content hash", async () => {
   await generatePurchaseProposalDocument(sb, input);
   expect(storage).toHaveBeenCalledWith("contract-attachments");
-  expect(upload).toHaveBeenCalledWith(PATH, bytes, {
+  expect(upload).toHaveBeenCalledWith(PATH, bytes.buffer, {
     contentType: "application/pdf",
     upsert: false,
     metadata: { sha256: createHash("sha256").update(bytes).digest("hex") },
@@ -188,7 +207,16 @@ it("fresh generation uploads only a private PDF and its own content hash", async
   expect(mocks.adminUpload).not.toHaveBeenCalled();
 });
 it("upload collision never overwrites the reserved artifact or marks it ready", async () => {
-  upload.mockResolvedValue({ error: { message: "Already exists" } });
+  upload.mockResolvedValue({
+    data: null,
+    error: {
+      __isStorageError: true,
+      name: "StorageApiError",
+      status: 409,
+      statusCode: "409",
+      message: "Already exists",
+    },
+  });
   await expect(generatePurchaseProposalDocument(sb, input)).rejects.toThrow("gravar o PDF");
   expect(upload.mock.calls[0][2].upsert).toBe(false);
   expect(mocks.rpc.mock.calls.some((call) => call[1] === "purchase_proposal_finish")).toBe(false);
@@ -247,4 +275,14 @@ it("save uses canonical purchase parties and compiled design instead of caller d
   expect(call?.[2].p_data).toEqual(data);
   expect(JSON.stringify(call?.[2])).not.toContain("saleTotal");
   expect(fetchMock).not.toHaveBeenCalled();
+});
+
+it("closed storage admission cannot upload or finalize a purchase PDF", async () => {
+  mocks.barrier.mockResolvedValue({
+    data: { admitted: false, reason: "barrier_active" },
+    error: null,
+  });
+  await expect(generatePurchaseProposalDocument(sb, input)).rejects.toThrow();
+  expect(upload).not.toHaveBeenCalled();
+  expect(mocks.rpc.mock.calls.some((call) => call[1] === "purchase_proposal_finish")).toBe(false);
 });

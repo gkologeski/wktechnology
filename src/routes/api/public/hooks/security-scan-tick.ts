@@ -63,7 +63,10 @@ export const Route = createFileRoute("/api/public/hooks/security-scan-tick")({
           const supabase = createClient(
             process.env.SUPABASE_URL!,
             process.env.SUPABASE_SERVICE_ROLE_KEY!,
-            { global: { fetch: maintenanceFetch }, auth: { persistSession: false, autoRefreshToken: false } },
+            {
+              global: { fetch: maintenanceFetch },
+              auth: { persistSession: false, autoRefreshToken: false },
+            },
           );
 
           const t0 = Date.now();

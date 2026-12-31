@@ -54,7 +54,15 @@ it("sends only with the user session and records completion", async () => {
   expect(t.upload.mock.calls[0][2].upsert).toBe(false);
 });
 it("rejects foreign keys and traversal before admission", async () => {
-  for (const path of ["other/f", "u/../f", "u/%2e%2e/f"])
+  for (const path of [
+    "other/f",
+    "u/../f",
+    "u/%2e%2e/f",
+    "u/f?x",
+    "u/f#x",
+    "u/f\\x",
+    ...Array.from({ length: 32 }, (_, code) => "u/f" + String.fromCharCode(code)),
+  ])
     await expect(send("user-files", path)).rejects.toThrow();
   await expect(send("unknown")).rejects.toThrow();
   expect(t.rpc).not.toHaveBeenCalled();

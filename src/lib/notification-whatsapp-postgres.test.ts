@@ -21,6 +21,7 @@ vi.mock("@/lib/inbox-auto-assignment.server", () => ({ autoAssignInboxConversati
 vi.mock("./whatsapp/inbound-media.server", () => ({ storeInboundMedia: vi.fn() }));
 import { handleCloudWebhook } from "./whatsapp/cloud-webhook.server";
 import {
+  assertCloudReceiptProjection,
   verifiedCloudReceipt,
   recordNotificationCloudReceipt,
 } from "./whatsapp/notification-receipt.server";
@@ -834,7 +835,7 @@ it("preserves a shared finite cooldown without email fallback after four read-on
   expect(await jobs()).toHaveLength(1);
 });
 
-it("checks the signed sender and destination against an existing Inbox projection before mutating either history", async () => {
+it("quarantines every signed status and independently checks sender and destination on the isolated Inbox projection", async () => {
   const c = await ready();
   await finish(c.id, c.token);
   await cloudFixture();
@@ -870,9 +871,42 @@ it("checks the signed sender and destination against an existing Inbox projectio
   expect((await handleCloudWebhook(await signedCloudRequest(signedStatus("read")), X)).status).toBe(
     200,
   );
+  // Containment intentionally never projects even a valid status inline.
+  expect((await jobs())[0].status).toBe("accepted");
+  expect((await db`select status from whatsapp_messages where id=${message}`)[0].status).toBe(
+    "accepted",
+  );
+  const held =
+    await db`select payload,processed_at,processing_error,attempts,next_attempt_at::text due from whatsapp_webhook_events`;
+  expect(held).toHaveLength(3);
+  for (const row of held) {
+    expect(row).toMatchObject({
+      processed_at: null,
+      processing_error: "P2_REVIEW_REQUIRED",
+      attempts: 0,
+      due: "infinity",
+    });
+    const value = row.payload.entry[0].changes[0].value;
+    const verified = verifiedCloudReceipt(value, value.statuses[0]);
+    if (!verified) throw Error("Missing verified receipt in owned fixture");
+    const projection = (await db`select * from whatsapp_messages where id=${message}`)[0];
+    if (verified.senderId !== sender || verified.recipient !== recipient) {
+      await expect(
+        assertCloudReceiptProjection(cloudTest.admin, verified, projection),
+      ).rejects.toThrow();
+    } else {
+      await expect(
+        assertCloudReceiptProjection(cloudTest.admin, verified, projection),
+      ).resolves.toBeUndefined();
+      expect(await recordNotificationCloudReceipt(cloudTest.admin, verified)).toMatchObject({
+        matched: true,
+        updated: true,
+      });
+    }
+  }
   expect((await jobs())[0].status).toBe("read");
   expect((await db`select status from whatsapp_messages where id=${message}`)[0].status).toBe(
-    "read",
+    "accepted",
   );
 });
 
@@ -2206,4 +2240,15 @@ describe("WhatsApp received Workflow occurrence", () => {
     );
     expect(await db`select singleton from notification_whatsapp_gateway_binding`).toHaveLength(1);
   });
+});
+
+it("real closed migration gate rejects signed receipts before storage or Inbox projection", async () => {
+  const c = await ready();
+  await finish(c.id, c.token);
+  await cloudFixture();
+  await db`update migration_private.write_barrier set state='sealed',activated_at=clock_timestamp(),expires_at=clock_timestamp()+interval '5 minutes'`;
+  expect((await handleCloudWebhook(await signedCloudRequest(signedStatus()), X)).status).toBe(503);
+  expect((await db`select count(*)::int n from whatsapp_webhook_events`)[0].n).toBe(0);
+  expect((await jobs())[0].status).toBe("accepted");
+  expect(cloudTest.inbound).not.toHaveBeenCalled();
 });

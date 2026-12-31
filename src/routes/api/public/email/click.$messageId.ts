@@ -1,6 +1,10 @@
 import { CANONICAL_APP_ORIGIN } from "@/lib/platform-domains";
 import { createFileRoute } from "@tanstack/react-router";
-import { holdSignedTracking, recordTrackingEvent, verifyTrackedUrl } from "@/lib/email-tracking.server";
+import {
+  holdSignedTracking,
+  recordTrackingEvent,
+  verifyTrackedUrl,
+} from "@/lib/email-tracking.server";
 
 const FALLBACK = CANONICAL_APP_ORIGIN;
 
@@ -28,7 +32,10 @@ export const Route = createFileRoute("/api/public/email/click/$messageId")({
         const isValidId = /^[0-9a-f-]{36}$/i.test(id);
         // The sender signs the original href. Keep canonical signature compatibility.
         const isSigned =
-          !!candidate && !!rawTarget && isValidId && !!sig &&
+          !!candidate &&
+          !!rawTarget &&
+          isValidId &&
+          !!sig &&
           (verifyTrackedUrl(id, rawTarget, sig) ||
             (rawTarget !== candidate && verifyTrackedUrl(id, candidate, sig)));
 

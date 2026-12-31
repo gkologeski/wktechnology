@@ -268,7 +268,10 @@ export function ImportContractFileDialog({ open, onOpenChange }: Props) {
       if (!uid) throw new Error("Falha ao enviar o arquivo original: sessão expirada.");
       const safeName = f.name.replace(/[^\w.-]+/g, "_");
       const path = `${uid}/${current.operationId}-${safeName}`;
-      const { error } = await uploadViaSession("contract-imports", path, f, { contentType: f.type || undefined, upsert: false });
+      const { error } = await uploadViaSession("contract-imports", path, f, {
+        contentType: f.type || undefined,
+        upsert: false,
+      });
       if (error && !/exists|duplicate/i.test(error.message)) {
         if (originalRequired(mode))
           throw new Error(

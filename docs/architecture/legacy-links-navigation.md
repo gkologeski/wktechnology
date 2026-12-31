@@ -17,3 +17,13 @@ Before deploying this candidate, configure only the legacy server variable `TECH
 ## Local preparation status
 
 127 focal cases in seven test files passed on the Mac, with a sandbox denying external network and access to personal credentials. This is a focused diagnostic result, not full certification. The approved validator compatibility now inventories the unchanged historical migrations 0583, 0584 and 0585 with exact scope and negative tests; permissions:check passed. The baseline, historical migrations and workflows remain unchanged. Full verification/build/performance and CI are still required before release. No remote CI, push, PR, deployment, database operation or Lovable primary-marker change occurred.
+
+## Certificação local e compatibilidade das fixtures (31/12/2026)
+
+O gate reconhece somente os dois instaladores históricos registrados por caminho, hash e símbolos imutáveis, além do arquivo inteiro `SELECT 1;`. Os testes adversos continuam bloqueando SQL extra, caminhos/símbolos desconhecidos e contratos incompletos. Nenhuma migration, baseline, workflow ou limite foi modificado.
+
+A primeira rodada integral encontrou fixtures anteriores aos controles de migração e 30 arquivos com formatação pendente. A formatação foi comparada por AST antes da aplicação, sem mudança de comportamento; apenas os hashes dos arquivos efetivamente formatados foram atualizados nos contratos existentes. A rejeição dos 32 controles ASCII no caminho de upload foi expressa sem uma regex recusada pelo lint, mantendo a mesma política e acrescentando casos negativos.
+
+As fixtures passam a fornecer respostas completas de admissão/comprovante/encerramento e mocks do framework, sem substituir as barreiras reais da aplicação. No banco descartável de notificações são carregadas as definições reais e ACLs de `migration_p2_gate`; um caso adicional comprova que a barreira fechada recusa recibos assinados antes da persistência. O suporte SQL local usa o Docker descartável existente quando Postgres.app não está instalado. Um teste obsoleto que esperava projeção inline de status agora comprova retenção de todos os recibos, recusa de identidade divergente e conferência independente no banco isolado; o processamento de produção não foi alterado.
+
+Após essas correções, 188 casos direcionados passaram. Isso é feedback específico, não substitui `verify`, `build`, `perf:check` e CI obrigatória da revisão final. A publicação permanece condicionada a esses resultados.

@@ -18,6 +18,14 @@ const input = {
 function client(allowed = true) {
   const rpc = vi.fn(async (_name: string, _args: Record<string, unknown>) => ({
     error: allowed ? null : { message: "permission denied" },
+    data:
+      _name === "migration_p2_admit_server"
+        ? { admitted: true, admission_id: input.runId, version: 1 }
+        : _name === "migration_p2_upload_proof"
+          ? { recorded: true }
+          : _name === "migration_p2_complete"
+            ? true
+            : null,
   }));
   const upsert = vi.fn(async (_row: unknown, _options?: unknown) => ({ error: null }));
   const chain = {
@@ -27,7 +35,7 @@ function client(allowed = true) {
   chain.eq.mockReturnValue(chain);
   const update = vi.fn(() => chain);
   const from = vi.fn(() => ({ upsert, update }));
-  const upload = vi.fn(async () => ({ error: null }));
+  const upload = vi.fn(async (path: string) => ({ data: { id: input.runId, path }, error: null }));
   const db = { rpc, from, storage: { from: vi.fn(() => ({ upload })) } };
   return { db: db as unknown as SupabaseClient, rpc, upsert, from, upload };
 }

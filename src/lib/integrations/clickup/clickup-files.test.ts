@@ -81,15 +81,22 @@ class MemoryQuery {
 function client(): SupabaseClient {
   return {
     rpc: async (name: string) => ({
-      data: name === "clickup_import_access" ? true : null,
+      data:
+        name === "clickup_import_access" || name === "migration_p2_complete"
+          ? true
+          : name === "migration_p2_admit_server"
+            ? { admitted: true, admission_id: RUN, version: 1 }
+            : name === "migration_p2_upload_proof"
+              ? { recorded: true }
+              : null,
       error: null,
     }),
     from: (table: string) => new MemoryQuery(table),
     storage: {
       from: (bucket: string) => ({
-        upload: async (path: string, bytes: Uint8Array) => {
+        upload: async (path: string, bytes: ArrayBuffer) => {
           objects.set(`${bucket}/${path}`, new Uint8Array(bytes));
-          return { data: { path }, error: null };
+          return { data: { id: randomUUID(), path }, error: null };
         },
         createSignedUrl: async (path: string) => ({
           data: { signedUrl: `https://private-storage.example.test/${bucket}/${path}` },

@@ -11480,7 +11480,7 @@
         "src/components/workflows/builder/step-forms/hiring-forms.tsx": "3609246e0df6303db1051562d2609514236297d41b8a4c52b48e80764f0f9783",
         "src/lib/people/allocations.functions.ts": "462fc4923d9722430e112cd51965545af07896ee2bed5f14632051cf221c5053",
         "src/lib/workflows/engine/actions-hiring.server.ts": "8f688c012bae973d19f27c9b8ffea768d4df9c535ceace50669ec66b0109055c",
-        "src/lib/workspace-invites.functions.ts": "6b547fabed56a232283699225444a13b34822aabb65de9050a5c808824280650",
+        "src/lib/workspace-invites.functions.ts": "5a26f30ff5e065195dafae82ceb24a5bc3d32c298d42cbf3964a6b90a5f29809",
         "src/routes/_authenticated/people.$id.tsx": "7fec61238a38eac97337c9afc6d3b18aa3c4730bf2715ed7cda9652de905b691",
         "src/routes/_authenticated/settings.permissions.tsx": "a0950fe8296a5573020ae903b29b3db04c115de817a5635b71e154a024fd3b68",
         "src/routes/accept-invite.$token.tsx": "d81930c12fe257571c584fd418a5a446531cb8646654a58044cef937b93a96ef",
@@ -13743,7 +13743,7 @@
       },
       "files": {
         "src/components/contracts/contract-form/contract-field-input.tsx": "c20c744b4055d35a15d2399af2b87ffc8d99d73846aab3d9cb58245dffe07051",
-        "src/components/contracts/import-contract-file-dialog.tsx": "261095140876e818379ebd739c39574ab5e74c222171dd210701dc8b6f11fd5c",
+        "src/components/contracts/import-contract-file-dialog.tsx": "d7fa2cc87c943a7a652a5a9859bf40ca766aea831706bc61862f7d9920482c76",
         "src/components/contracts/import-contract-template-dialog.tsx": "7df6975f4edea9277cdc7630c2e2e6ff9dbb8548443f51d56269d27f98f66aae",
         "src/lib/contracts/import.functions.ts": "d7b6d45c0514f74c01098b78c2e6f6c790499ad3a290c9aad9b0bfc1c663f004",
         "src/lib/contracts/template-import.server.ts": "5c5d3a9ad8fc2ef9d2ffcfa801ed137918c8b8e87a24849a370683adafead285",
@@ -13753,7 +13753,7 @@
         "src/routes/_authenticated/contracts.templates.index.tsx": "804337a7c0fceceabd916f6a30232432d1c15efcf8edb84b2d006274002ce835",
         "src/components/contracts/contract-template-actions-menu.tsx": "a4d89311fce43da22b7d356cdb3258210fe63da0f4071ec6b002103186d56fe9",
         "drizzle/migrations/0322_contract_templates_allow_archived.sql": "dbde6b67be72afbcfffeae038d38c5ca438bb430cab08d9010e1758856bf5e3c",
-        "src/components/contracts/batch-import-contracts-dialog.tsx": "2496ad15f01879cc214b53912def4f0965fe21b66639c1c2e6167e1be6753408",
+        "src/components/contracts/batch-import-contracts-dialog.tsx": "2364d82aef7998185cc3732c537eeaff9a54816c72479125dbb4f56a990cc0dc",
         "src/components/contracts/contract-body-from-source-button.tsx": "a55350285dc6125b298bc3f75f00efbb65988eb8b120f782b1176432d5110290",
         "src/components/contracts/import/import-mode-chooser.tsx": "5d93832db95909e70eff018099c6d721a47796755304128f11b13400daa2493c"
       }
@@ -17531,7 +17531,7 @@
       },
       "files": {
         "src/lib/contracts/attachments.functions.ts": "ce6433f61c7d302f011ccf95224469ea71bcd87788b8cf6da9c5a32aac479ce8",
-        "src/components/contracts/contract-attachments-card.tsx": "f70b66b25d5523c5d50883b3ab7fd7645dd28bd22ba8f9afabe57f92201ee805",
+        "src/components/contracts/contract-attachments-card.tsx": "55ed950b1159ffde47a0640b05f2f777b6204990ff49f6f6eb5bc085121b318d",
         "drizzle/migrations/0366_contract_attachments.sql": "572bbe652ee2afe4a50a84d785ba6c633b44d522cfa34f4947a2844944d9ddd7",
         "src/lib/contracts/signature-package.server.ts": "f18e0c11c155953982617f3a007a54603b58c2d667dde6857cec53b8fe82c608",
         "src/lib/contracts/signature-package-pdf.server.ts": "3fdc7bc18c0a461c9c4ed10c7780f9b9152c4af11324b3d9b1bedf6c120f17e7",
@@ -27037,9 +27037,9 @@
       "kind": "public",
       "rationale": "Both tracking routes verify the signed message and purpose before any write. Click also requires an HTTP(S) target signed in its original or canonical form. During retention only HTTP 200 matching the generated receipt acknowledges delivery. An uncertain response returns 503. Explicit 422, absence of retention credentials and the 15-second expiry margin request a local fallback. This is not a complete write barrier. Each local fallback now requires a positive gate and capture mode off. A failed check cannot authorize local recording. | 2026-12-31 review for legacy link certification: Reviewed verifyTrackedUrl moved unchanged to tracked-signature.server.ts. Signing scope and timingSafeEqual remain unchanged; original parser/handler validates capability before retention, durable receipt must match, captured requests cannot fall back to local tracking. Existing five negative/positive signature tests remain authoritative.",
       "files": {
-        "src/lib/email-tracking.server.ts": "7f00b16ef9a8d2fd1103059800a077a492664c5294a8f2c08bf1abb30c11f13a",
-        "src/routes/api/public/email/pixel.$messageId.ts": "ecbab3bba4706369f782627e67d94c8ee01458eaa86ba44d8abfcaef2f0a20ed",
-        "src/routes/api/public/email/click.$messageId.ts": "6da2e236f27e9026e8ea5905e208f24feb63bca75535732d38f1e90df5f19be5",
+        "src/lib/email-tracking.server.ts": "183a48fac68df7e7b83b8be7d9fc24d4995e0a32d3c1f967d7cd8ec0905119c1",
+        "src/routes/api/public/email/pixel.$messageId.ts": "6229222ba858911a795bda3a5f95d666b3db63f26def5d6012b76f45ec479638",
+        "src/routes/api/public/email/click.$messageId.ts": "8d1a1a5011a8f16bd93ba1ba5a7b99dbf87b66c89d40aa0876f5a46ab9633823",
         "src/lib/tracked-signature.server.ts": "3e48e866d58e296ba4f9f498492f36674fd51f6fcec810770d962580ab11d656"
       },
       "resources": [
@@ -27262,8 +27262,8 @@
         "src/lib/grid/bulk-edit.functions.ts": "249b47ea9e31b85f604e5a8c1bd69f8b79d48e9daa89ddcd0c1f4f6e9f499dee",
         "src/components/grid/bulk-edit-fields-dialog.tsx": "5314bcdac63d46b917e0fdde7ced479cbe812458de35a8a08845963380244d92",
         "src/lib/db/delete-guarded.ts": "e5ad5ee01728aafd302e6451b8606b4c4d8530c3cfb20c1c73ab6a1bf35a7507",
-        "src/lib/platform-admin.functions.ts": "62187cce0966af943169047cdb39562e4945e6f49137e60d4c7d2550573af307",
-        "src/lib/teams.functions.ts": "af44390d77ce0c8ad39d03ed501f34e97a88ac8ac599011a0b128de1db5c0760",
+        "src/lib/platform-admin.functions.ts": "a16d7932e95278d031f935c6f9fd5652871dd997adeb27643dc1e0827e93e203",
+        "src/lib/teams.functions.ts": "288d117bbd98a20da4b489c8c63aef08fc4b315ddd3fa416e67b5fd63c29545c",
         "src/lib/sentiment.functions.ts": "d799e3e52f978552f3ff026872b53622d84dd0423ea200c2de56e0438eacf2c1",
         "src/lib/sentiment/engine.server.ts": "75a5e708b097c796c1d0579ce84a5a73b3bb13fa8490e2f3da691a98aa8b80d5",
         "src/lib/webhooks.functions.ts": "cbd03d003725babff10ee636dbb7226b7137165a14464581a980bf89cff554e8",
@@ -28278,7 +28278,7 @@
       ],
       "files": {
         "src/lib/email-send.functions.ts": "30f4d6eb771c6d1baebd6a8fc2cd6eb12cc3b7a30ec7dd618b4fe77107dab817",
-        "src/components/email/send-email-dialog.tsx": "d5b7dcba0baef804968aa93f9ac5bb472e7857e9e26caca9f4b31a658c6fe65d",
+        "src/components/email/send-email-dialog.tsx": "60191dfdfeb0ed280115874674caf4594f020b41cb65a9c51f38fb515d6b0ab0",
         "src/hooks/use-message-send-attempt.ts": "61ac0b439efb4d50b5f1775d3dc1f892dc1c3aa7104a1429475a9cb2e6e16b55"
       },
       "tests": {
@@ -36390,7 +36390,7 @@
       "id": "member-person-invitation-and-test-transport",
       "kind": "service",
       "files": {
-        "src/lib/integrations/hubspot-owner-provision.server.ts": "8925ab30114d86bb119f8afa811427bb33f62be3910d3bf6f0a728fa19da79d9",
+        "src/lib/integrations/hubspot-owner-provision.server.ts": "211ff85b29b109af525cb19b7717630138de23ed01ac8210f30b60ca3d03c660",
         "src/lib/teams/unlinked.server.ts": "d89d7a616bc0a34de1656fcfea2cf573b7f1a9d7462ad24f9f92ed05a6a46653",
         "src/lib/view-as.server.ts": "d593eb956f928811974edc29154a26da09d591a7027876b8350647b11f1121d8",
         "drizzle/migrations/0517_workspace_invite_person_identity.sql": "cd802bf9d0d0a45d62d4870f27740461f7ce01bdf22a4d93419ebcadd4fff9a9",
@@ -40373,7 +40373,7 @@
         }
       },
       "files": {
-        "src/lib/twilio-voice.functions.ts": "a832ac556df75da644a191ebe549dfad7d7b40f9233406ebe05830321f7f29b2"
+        "src/lib/twilio-voice.functions.ts": "7086d905dc03d5c1733919b0b8427eff220789bdba34ceaa7028945dfa703767"
       }
     },
     {
@@ -40431,7 +40431,7 @@
         }
       },
       "files": {
-        "src/lib/twilio-voice-probe.server.ts": "b7be5baf997598eadb7a5bcd916d9198bd228f38762e123e7a0974b4c3264bad"
+        "src/lib/twilio-voice-probe.server.ts": "c85a9f5aee22a92e0516c8f865913dc09c530361a2c435ae8e7847a1e1442273"
       }
     },
     {
@@ -40439,7 +40439,7 @@
       "kind": "presentation",
       "rationale": "Pure mapping from an HTTP status of the Twilio probe to a ready flag and a generic Portuguese reason. No server call, data access, route, UI event or authorization decision; callers own every permission check.",
       "files": {
-        "src/lib/twilio-voice-probe.ts": "fc06e87b592344a64db13b8a4ab386863e24ce92d94936517b8029ca5b7db2c6"
+        "src/lib/twilio-voice-probe.ts": "9420d70e6e9b5011990f429c51b2e50dc28e72ca7bc861254378a8483ae117cc"
       }
     },
     {
@@ -40739,8 +40739,8 @@
         }
       },
       "files": {
-        "src/routes/api/public/payments/webhook.ts": "ed1f2c5c84f6ef3d19ef814da19fcbefbf5c1b53d1505d8e0688c7e49e7a00bb",
-        "src/lib/migration/retain.server.ts": "94e909051bde6be3c841b11906a5b75a677bf9d80a0ec4d6e2c64a9f5b1a3ddb"
+        "src/routes/api/public/payments/webhook.ts": "ef1e6486fe5d7c8d3448e63bf1f836c6561a7768f778eab2fe765dd8d0f18885",
+        "src/lib/migration/retain.server.ts": "07e394303222f1db6dc5f5b6bea6188473884bcb62c0d4cb953b9fcae1b03d09"
       }
     },
     {
@@ -40825,7 +40825,7 @@
       "files": {
         "src/lib/restricted.server.ts": "f42c9f274fe8602b60ef1f971a2f352618cfd4cd3b30fe135dc97debad7eec02",
         "src/lib/access-control/user-data-context.server.ts": "35588abb61e1fdc8c2b1233491619d304688c958c1ad4bd4f9cbc706e78d875f",
-        "src/server.ts": "835cbcc855122bdfa6e605c14020f531cb3b3a0311b10ec8cc4b95427023b58e"
+        "src/server.ts": "a3f96965840ce2e850b339f14569a88eac7ece1d66d541056a8c8d93069e8077"
       }
     },
     {
@@ -41080,11 +41080,11 @@
       ],
       "rationale": "Each bucket retains its own database policy. Personal bug reports require the active caller prefix. Chat requires membership, CVs require a reservation, and contract files require their dedicated path check. Only authenticated user storage dispatch is allowed after positive session and object decisions. Administrative RPCs handle admission and settlement only.",
       "files": {
-        "src/lib/migration/browser-upload.functions.ts": "746309dca5c802ef87c75b75113a00aa75a948f2d98167d5a72fb961a6356b10",
-        "src/components/ats/cv-pdf-upload-button.tsx": "c3b7a80074127ec8b140d231c022d53addd81ccebe836a9402eb0a0cae413b95",
-        "src/components/bug-report/bug-report-dialog.tsx": "d35d2866e9bfc732c7fdb5c1ffeb8f7d514e2d995c769f5770d9a51fcba09a6c",
+        "src/lib/migration/browser-upload.functions.ts": "0919a2b4ac851067a0824b6c2a3753237b53af2dbab995e2a469d53facf1fdb0",
+        "src/components/ats/cv-pdf-upload-button.tsx": "c3ece8246d931d9263a352c0627fa62db76030113f07e536015ed8d902d5a328",
+        "src/components/bug-report/bug-report-dialog.tsx": "9419d658b559e84b0843ea86d411dc6bf1b6e374522624a11a8101170a1eff7f",
         "src/components/chat/chat-thread.tsx": "bd20919928e9303e4b0f4ebc6b5d8e4108a7bd0586595adfc080c374f5d3fa52",
-        "src/lib/whatsapp-media.ts": "659749734c904304b59563682589fb582f32edf101d98a014a43c11b637c199a",
+        "src/lib/whatsapp-media.ts": "126d0f813ccc64a338dc60793d920c12611b3d1bda9745abaceb2c36e0d5419f",
         "src/routes/_authenticated/files.tsx": "981f168fdd8c7cd3ef2c88051e63ac426cd95e54a5291218d3fc894131aeeb72"
       },
       "controls": [
@@ -41428,11 +41428,11 @@
       },
       "files": {
         "src/lib/migration/maintenance96.server.ts": "6eaef633264935d877c13718bd97f5fa3fc94279552d1ae8dfd55ffd3b078d97",
-        "src/integrations/supabase/client.server.ts": "e20747852bce0c5e4cd006232ccfa7a98927dbc7dda8b6c6bdaa7295d7d53d48",
-        "src/lib/email/events-record.server.ts": "33e6b31b161a7eaa36bd869f1e507862fd031f591303ceb0bd77a1d0e799351f",
+        "src/integrations/supabase/client.server.ts": "396607b4825294775926533b890b66ee5e3a8c129f01f3f5e0d1f6614deadadc",
+        "src/lib/email/events-record.server.ts": "4e7bfa5b794f97392476276895b02a903c75df3b9ac15ff8a80c75888ed8020d",
         "src/routes/api/public/hooks/email-broadcast-tick.ts": "88fec1eb62e56eee3c55b38710476e71d721553f94a4bbc6f39bb6ae5970f860",
-        "src/routes/api/public/hooks/platform-alerts-tick.ts": "b7ab0708fb65d347150a09ccb9384e235ba240476468329f5ee4bbef70c7f035",
-        "src/routes/api/public/hooks/security-scan-tick.ts": "faa05f523f6b118570f5f0c5132966916c9a53c53a6241154414f38d6bee2d4d"
+        "src/routes/api/public/hooks/platform-alerts-tick.ts": "07f6d81a7360537f88d21cfc3e7b2cc5b338e4427368de6cf58e5f221047fdc2",
+        "src/routes/api/public/hooks/security-scan-tick.ts": "d22b16f34ebc7925b54130688f91ee3e7c5eb3354f5c294a67235f52c473dace"
       }
     }
   ],

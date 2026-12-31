@@ -144,7 +144,10 @@ export function ContractAttachmentsCard({
     }
     await run(async () => {
       const reservation = await reserve({ data: { contractId, name: file.name } });
-      const { error } = await uploadViaSession("contract-attachments", reservation.path, file, { contentType: file.type, upsert: false });
+      const { error } = await uploadViaSession("contract-attachments", reservation.path, file, {
+        contentType: file.type,
+        upsert: false,
+      });
       if (error) {
         await remove({ data: { contractId, id: reservation.id } });
         throw new Error(error.message);

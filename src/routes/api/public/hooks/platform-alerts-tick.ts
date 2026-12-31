@@ -17,7 +17,10 @@ export const Route = createFileRoute("/api/public/hooks/platform-alerts-tick")({
           const supabase = createClient(
             process.env.SUPABASE_URL!,
             process.env.SUPABASE_SERVICE_ROLE_KEY!,
-            { global: { fetch: maintenanceFetch }, auth: { persistSession: false, autoRefreshToken: false } },
+            {
+              global: { fetch: maintenanceFetch },
+              auth: { persistSession: false, autoRefreshToken: false },
+            },
           );
 
           const { data: rules } = await supabase

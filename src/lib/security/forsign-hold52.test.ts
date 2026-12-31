@@ -15,7 +15,7 @@ const workspace = "11111111-1111-4111-8111-111111111111";
 const channel = "22222222-2222-4222-8222-222222222222";
 const key = "synthetic-forsign-key";
 const raw = JSON.stringify({ OperationId: 1, Action: 2 });
-const endpoint = "https://receiver.invalid/private/hold8/v1";
+const endpoint = "https://techerp-hold8.wk-technology.workers.dev/private/hold8/v1";
 const authentication = "2".repeat(64);
 function event(w = workspace, secret = key, age = 0) {
   const route = Route as unknown as {

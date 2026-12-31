@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   invite: null as null | Record<string, unknown>,
 }));
 vi.mock("@tanstack/react-start", () => ({
+  createServerOnlyFn: (fn: unknown) => fn,
   createServerFn: () => {
     const chain = {
       middleware: () => chain,
@@ -108,13 +109,15 @@ it("completes the exact recipient through one atomic RPC before releasing accoun
   expect(await call()).toEqual({ ok: true, email: "recipient@example.test" });
   expect(mocks.rpc.mock.calls).toEqual([
     ["workspace_invite_identity_preflight", { p_token: token }],
+    ["migration_p2_gate", undefined],
     [
       "workspace_invite_identity_complete",
       { p_token: token, p_user: "recipient", p_default_role: "canonical-role" },
     ],
+    ["migration_p2_gate", undefined],
   ]);
   expect(mocks.update).toHaveBeenCalledWith("recipient", { ban_duration: "none" });
-  expect(mocks.rpc.mock.invocationCallOrder[1]).toBeLessThan(
+  expect(mocks.rpc.mock.invocationCallOrder[2]).toBeLessThan(
     mocks.update.mock.invocationCallOrder[0],
   );
 });
@@ -175,4 +178,15 @@ it("accepts an existing account only after real authentication and never writes 
   expect(mocks.signIn.mock.invocationCallOrder[0]).toBeLessThan(
     mocks.profile.mock.invocationCallOrder[0],
   );
+});
+
+it("closed auth administration gate refuses account creation and preserves invitation", async () => {
+  mocks.rpc.mockImplementation(async (name: string) => ({
+    data: name !== "migration_p2_gate",
+    error: null,
+  }));
+  await expect(call()).rejects.toThrow("temporariamente indisponível");
+  expect(mocks.create).not.toHaveBeenCalled();
+  expect(mocks.update).not.toHaveBeenCalled();
+  expect(mocks.profile).not.toHaveBeenCalled();
 });

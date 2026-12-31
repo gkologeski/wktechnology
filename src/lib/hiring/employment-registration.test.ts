@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
+  gate: vi.fn(),
   from: vi.fn(),
   list: vi.fn(),
   create: vi.fn(),
@@ -17,6 +18,7 @@ vi.mock("@tanstack/react-start", () => ({
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
+    rpc: mocks.gate,
     from: mocks.from,
     auth: {
       admin: { listUsers: mocks.list, createUser: mocks.create, updateUserById: mocks.update },
@@ -37,6 +39,7 @@ const call = () =>
   });
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.gate.mockResolvedValue({ data: true, error: null });
   mocks.invite = {
     id: "invite",
     workspace_id: "workspace",

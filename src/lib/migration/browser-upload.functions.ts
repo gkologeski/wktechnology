@@ -31,7 +31,8 @@ const schema = z
       .max(1024)
       .refine(
         (path) =>
-          !/[\\?#%\x00-\x1f]/.test(path) &&
+          !/[\\?#%]/.test(path) &&
+          !Array.from(path).some((character) => character.charCodeAt(0) < 32) &&
           path.split("/").every((p) => p && p !== "." && p !== ".."),
       ),
     contentType: z

@@ -61,7 +61,10 @@ function resolveScope(p: z.infer<typeof provider>, resource: string) {
   const r = matches[0];
   if (p === "whatsapp" && resource.startsWith("meta:") && resource !== "meta:" + r.channel)
     throw Error("Wrong Meta channel");
-  if (p === "payments" && !["live","sandbox"].some(mode => resource === mode + ":" + r.workspace))
+  if (
+    p === "payments" &&
+    !["live", "sandbox"].some((mode) => resource === mode + ":" + r.workspace)
+  )
     throw Error("Wrong payment scope");
   if ((p === "forsign" && r.workspace !== resource) || r.encryption.equals(r.authentication))
     throw Error("Invalid scope");
@@ -150,12 +153,20 @@ export async function retainAccount98(account: string | null, state: string | nu
       ...(state ? ["state:" + digest(state)] : []),
     ];
     if (!selectors.length) throw Error();
-    const scopes = selectors.map(key => resolveScope("unipile", key));
+    const scopes = selectors.map((key) => resolveScope("unipile", key));
     const first = scopes[0];
-    if (scopes.some(r => r.channel !== first.channel || r.workspace !== first.workspace ||
-      !r.authentication.equals(first.authentication) || !r.encryption.equals(first.encryption))) throw Error();
+    if (
+      scopes.some(
+        (r) =>
+          r.channel !== first.channel ||
+          r.workspace !== first.workspace ||
+          !r.authentication.equals(first.authentication) ||
+          !r.encryption.equals(first.encryption),
+      )
+    )
+      throw Error();
     return retain("unipile", selectors[0], raw, raw);
   } catch {
-    return new Response(null, {status: 503});
+    return new Response(null, { status: 503 });
   }
 }

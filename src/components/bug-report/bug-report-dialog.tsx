@@ -245,9 +245,9 @@ export function BugReportDialog({ open, onOpenChange, qaContext, onSubmitted }: 
         const fileId = crypto.randomUUID();
         const path = `${user.id}/${fileId}.webm`;
         const { error: upErr } = await uploadViaSession("bug-reports", path, recorder.blob, {
-            contentType: recorder.blob.type || "video/webm",
-            upsert: false,
-          });
+          contentType: recorder.blob.type || "video/webm",
+          upsert: false,
+        });
         if (upErr) throw upErr;
         recordingPath = path;
         hasAudio = includeMic;

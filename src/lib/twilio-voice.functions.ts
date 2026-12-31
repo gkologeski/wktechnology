@@ -82,7 +82,8 @@ export const getVoiceAccessToken = createServerFn({ method: "POST" })
       return { ok: false, error: "TWILIO_TWIML_APP_SID inválido (deve começar com AP)." } as const;
     }
 
-    const { probeTwilioVoiceCredentials, saveCallHealth } = await import("@/lib/twilio-voice-probe.server");
+    const { probeTwilioVoiceCredentials, saveCallHealth } =
+      await import("@/lib/twilio-voice-probe.server");
     const probe = await probeTwilioVoiceCredentials();
     await saveCallHealth(probe);
     if (!probe.ok) {

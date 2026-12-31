@@ -29,9 +29,13 @@ it("0581 gates every statement under the phase lock", () => {
 });
 
 it("0581 rejects another inventory or a stale run", () => {
-  expect(ddl).toContain("IF n<>650 OR s IS DISTINCT FROM '87c6c575594e401d525dadf7e724b95c3e574fe8348ac0dfa0257889bed772c8'");
+  expect(ddl).toContain(
+    "IF n<>650 OR s IS DISTINCT FROM '87c6c575594e401d525dadf7e724b95c3e574fe8348ac0dfa0257889bed772c8'",
+  );
   expect(ddl).toContain("IF t<>n THEN RAISE EXCEPTION 'guard drift'");
-  expect(ddl).toContain("IF run IS DISTINCT FROM a.pair OR local_stamp IS DISTINCT FROM a.stamp OR expected IS DISTINCT FROM a.seq");
+  expect(ddl).toContain(
+    "IF run IS DISTINCT FROM a.pair OR local_stamp IS DISTINCT FROM a.stamp OR expected IS DISTINCT FROM a.seq",
+  );
   expect(ddl).toContain("RAISE EXCEPTION 'stale or missing evidence'");
 });
 

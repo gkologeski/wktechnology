@@ -62,10 +62,14 @@ export const Route = createFileRoute("/api/public/payments/webhook")({
             if (captureOnly96()) {
               const { retain } = await import("@/lib/migration/retain.server");
               if (typeof quoteId !== "string" || !/^[0-9a-f-]{36}$/i.test(quoteId))
-                return new Response(null, {status: 503});
+                return new Response(null, { status: 503 });
               const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-              const {data, error} = await supabaseAdmin.from("quotes").select("workspace_id").eq("id", quoteId).single();
-              if (error || !data?.workspace_id) return new Response(null, {status: 503});
+              const { data, error } = await supabaseAdmin
+                .from("quotes")
+                .select("workspace_id")
+                .eq("id", quoteId)
+                .single();
+              if (error || !data?.workspace_id) return new Response(null, { status: 503 });
               return retain(
                 "payments",
                 env + ":" + data.workspace_id,
