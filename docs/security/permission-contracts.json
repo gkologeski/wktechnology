@@ -161,6 +161,26 @@
         {
           "file": "drizzle/migrations/0586_hold_release_effects96.sql",
           "symbol": "migration_private.release_effects96"
+        },
+        {
+          "file": "drizzle/migrations/0583_conditional_schedule_recovery.sql",
+          "symbol": "migration_private.recover36_v82",
+          "sql_surface": "reviewed_legacy_installer"
+        },
+        {
+          "file": "drizzle/migrations/0583_conditional_schedule_recovery.sql",
+          "symbol": "migration_private.arm36_v82",
+          "sql_surface": "reviewed_legacy_installer"
+        },
+        {
+          "file": "drizzle/migrations/0584_noop_apply_pending_0583.sql",
+          "symbol": "select_one",
+          "sql_surface": "literal_select_noop"
+        },
+        {
+          "file": "drizzle/migrations/0585_auth_storage_window.sql",
+          "symbol": "migration_private.lock_metadata_0585",
+          "sql_surface": "reviewed_legacy_installer"
         }
       ],
       "tests": {

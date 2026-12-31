@@ -8,7 +8,7 @@ Historic tracking and unsubscribe routes remain in their original signed retenti
 
 Deployment order: complete the mandatory permission/verify/build/performance and CI checks; publish the reviewed legacy revision; then unset only the Lovable primary-domain marker. Preserve DNS, all domain bindings, source data, permissions and inactive business schedules. Recheck the public path without following real client links. Roll back the source revision and original primary marker if the hosted checks fail; do not consume retention queues or shut down the legacy service.
 
-Release status: BLOCKED pending inherited legacy certification findings. A green focused routing matrix is not release approval. See the local execution report in Documents/ChatGPT/TechERP/outputs/correcao-links-antigos-20261231.
+Release status: prepared for certification after the specifically approved restricted gate compatibility. A green focused routing matrix is not release approval. See the local execution report in Documents/ChatGPT/TechERP/outputs/correcao-links-antigos-20261231.
 
 ## Server project binding
 
@@ -16,4 +16,4 @@ Before deploying this candidate, configure only the legacy server variable `TECH
 
 ## Local preparation status
 
-127 focal cases in seven test files passed on the Mac, with a sandbox denying external network and access to personal credentials. This is a focused diagnostic result, not full certification. The mandatory permission gate remains blocked by the unchanged historical migrations 0583, 0584 and 0585, which require an approved representation in the validator. No scanner, baseline or workflow was changed. No remote CI, push, PR, deployment, database operation or Lovable primary-marker change occurred.
+127 focal cases in seven test files passed on the Mac, with a sandbox denying external network and access to personal credentials. This is a focused diagnostic result, not full certification. The approved validator compatibility now inventories the unchanged historical migrations 0583, 0584 and 0585 with exact scope and negative tests; permissions:check passed. The baseline, historical migrations and workflows remain unchanged. Full verification/build/performance and CI are still required before release. No remote CI, push, PR, deployment, database operation or Lovable primary-marker change occurred.
