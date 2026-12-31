@@ -1,0 +1,19 @@
+# Legacy navigation and historical links
+
+Candidate for the 2026-12-31 approved link repair. Published source base: 9ae87d85ab83864f214637b243ead825bf3b2041.
+
+During an active cutover fence and explicit retention-only/navigation-only mode, GET/HEAD navigation on the known legacy/CRM/ATS hosts redirects with 302/no-store/no-referrer to the fixed canonical HTTPS origin. The page-root list comes from the published route inventory. Explicit public PDF, draft proposal PDF, acceptance attachment and shared-file paths are also navigation-only redirects; destination capability validation remains mandatory. API/webhook/server-function/MCP transports, unknown roots, encoded separators/controls and mutable methods are denied. Requests already on the canonical origin never redirect to themselves. No old renderer is invoked for navigation; no credentials are forwarded by the server.
+
+Historic tracking and unsubscribe routes remain in their original signed retention flow, requiring existing durable confirmation before success. Provider authentication, retention keys, source write barrier and receiver deadline remain unchanged. The routing tests use fictional identifiers only, the real platform domain catalogue and server wrapper identity shim; they do not claim a hosted receipt or real-client link validation.
+
+Deployment order: complete the mandatory permission/verify/build/performance and CI checks; publish the reviewed legacy revision; then unset only the Lovable primary-domain marker. Preserve DNS, all domain bindings, source data, permissions and inactive business schedules. Recheck the public path without following real client links. Roll back the source revision and original primary marker if the hosted checks fail; do not consume retention queues or shut down the legacy service.
+
+Release status: BLOCKED pending inherited legacy certification findings. A green focused routing matrix is not release approval. See the local execution report in Documents/ChatGPT/TechERP/outputs/correcao-links-antigos-20261231.
+
+## Server project binding
+
+Before deploying this candidate, configure only the legacy server variable `TECHERP_LEGACY_PROJECT_ID` with the unchanged original Lovable project ID `68dcfa85-b6da-4030-a825-b896ca621e0c`. It is an identifier, not an authentication key; do not change the existing suppression/signing secrets. The configured binding must equal both the original signed notification project and the original retained mapping project. Missing, malformed or foreign values fail closed. Configure before code activation; old code ignores this additional variable. No production setting has been changed during preparation.
+
+## Local preparation status
+
+127 focal cases in seven test files passed on the Mac, with a sandbox denying external network and access to personal credentials. This is a focused diagnostic result, not full certification. The mandatory permission gate remains blocked by the unchanged historical migrations 0583, 0584 and 0585, which require an approved representation in the validator. No scanner, baseline or workflow was changed. No remote CI, push, PR, deployment, database operation or Lovable primary-marker change occurred.

@@ -118,7 +118,7 @@ it("WhatsApp hold window refuses an unsigned acknowledgement and rejects expired
   vi.stubEnv(
     "P2_HOLD_CONFIG",
     JSON.stringify({
-      endpoint: "https://receiver.invalid/private/hold8/v1",
+      endpoint: "https://techerp-hold8.wk-technology.workers.dev/private/hold8/v1",
       routes: [
         {
           provider: "whatsapp",
@@ -138,7 +138,7 @@ it("WhatsApp hold window refuses an unsigned acknowledgement and rejects expired
   expect(state.post).toHaveBeenCalledOnce();
 });
 it("every signed 3xx is rejected without forwarding the encrypted delivery", async () => {
-  const endpoint = "https://receiver.invalid/private/hold8/v1";
+  const endpoint = "https://techerp-hold8.wk-technology.workers.dev/private/hold8/v1";
   const authentication = "bb".repeat(32);
   vi.stubEnv("P2_CAPTURE_ONLY", "1");
   vi.stubEnv(
@@ -181,7 +181,7 @@ it("prevents 422, expired or missing links falling back during maintenance", asy
   state.gate.mockResolvedValue({ data: false, error: null });
   state.post.mockImplementation(async () => new Response(null, { status: 422 }));
   for (const reason of ["unknown", "expired", "unset"]) {
-    if (reason === "expired") vi.mocked(Date.now).mockReturnValue(1798743840000);
+    if (reason === "expired") vi.mocked(Date.now).mockReturnValue(1798830240000);
     if (reason === "unset") vi.stubEnv("P2_EMAIL_SECRET", undefined);
     expect((await get("click", signTrackedUrl(id, target))).status).toBe(503);
     expect((await get("pixel", signTrackedUrl(id, OPEN_PIXEL_SCOPE))).status).toBe(503);
@@ -209,5 +209,37 @@ it("rejects uncertain gate and capture only while preserving verified external r
   expect((await get("click", signature)).status).toBe(302);
   expect((await get("pixel", signTrackedUrl(id, OPEN_PIXEL_SCOPE))).status).toBe(200);
   expect(state.gate).toHaveBeenCalledOnce();
+  expect(state.record).not.toHaveBeenCalled();
+});
+
+it("January retention stops before the absolute deadline without reopening the source", async () => {
+  const until = Date.parse("2027-01-31T19:04:00Z");
+  vi.stubEnv("TECHERP_EMAIL_UNTIL_MS", String(until));
+  vi.stubEnv("P2_CAPTURE_ONLY", "1");
+  vi.mocked(Date.now).mockReturnValue(until - 30_000);
+  state.post.mockImplementation(
+    async (_url, options) =>
+      new Response(null, {
+        status: 200,
+        headers: { "x-hold-receipt": JSON.parse(options.body).id },
+      }),
+  );
+  expect((await get("click", signTrackedUrl(id, target))).status).toBe(302);
+  expect((await get("pixel", signTrackedUrl(id, OPEN_PIXEL_SCOPE))).status).toBe(200);
+  vi.mocked(Date.now).mockReturnValue(until - 15_000);
+  expect((await get("click", signTrackedUrl(id, target))).status).toBe(503);
+  expect((await get("pixel", signTrackedUrl(id, OPEN_PIXEL_SCOPE))).status).toBe(503);
+  vi.mocked(Date.now).mockReturnValue(until + 1);
+  expect((await get("click", signTrackedUrl(id, target))).status).toBe(503);
+  expect(state.post).toHaveBeenCalledTimes(2);
+  expect(state.record).not.toHaveBeenCalled();
+  expect(state.gate).not.toHaveBeenCalled();
+});
+it("January retention rejects a configured deadline beyond the fixed cap", async () => {
+  vi.stubEnv("TECHERP_EMAIL_UNTIL_MS", String(Date.parse("2027-02-01T00:00:00Z")));
+  vi.stubEnv("P2_CAPTURE_ONLY", "1");
+  expect((await get("click", signTrackedUrl(id, target))).status).toBe(503);
+  expect((await get("pixel", signTrackedUrl(id, OPEN_PIXEL_SCOPE))).status).toBe(503);
+  expect(state.post).not.toHaveBeenCalled();
   expect(state.record).not.toHaveBeenCalled();
 });

@@ -72,8 +72,9 @@ async function keepNotification(event: {
     if (!(await localEmailFallbackAllowed())) throw new Error("Confirmation unavailable");
     return false;
   }
+  const { configuredLegacyProject } = await import("@/lib/email/hold-suppression.server");
   if (
-    event.project_id !== "68dcfa85-b6da-4030-a825-b896ca621e0c" ||
+    event.project_id !== configuredLegacyProject() ||
     event.environment !== "prod" ||
     event.data?.event !== event.type ||
     event.replay_id !== undefined

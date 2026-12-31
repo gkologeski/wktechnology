@@ -17,10 +17,10 @@
         "single_recipient"
       ],
       "permission_keys": [],
-      "rationale": "One opaque campaign link, a mapped historical link or a signed provider event for this production project only. No addresses returned. Confirmation requires an atomic service-only RPC under the existing invoker privileges or a signed acknowledgement of durable retention. No fallback after uncertain delivery. No delivery or reactivation by this path. Fallback to the source requires a confirmed open gate with independent capture off. No uncertain receipt or closed gate permits a local acknowledgement.",
+      "rationale": "One opaque campaign link, a mapped historical link or a signed provider event for this production project only. No addresses returned. Confirmation requires an atomic service-only RPC under the existing invoker privileges or a signed acknowledgement of durable retention. No fallback after uncertain delivery. No delivery or reactivation by this path. Fallback to the source requires a confirmed open gate with independent capture off. No uncertain receipt or closed gate permits a local acknowledgement. | 2026-12-31 review for legacy link certification: Reviewed historical consent capabilities, the exact 18-link mapping, signed receipt before acknowledgement, no local fallback while captured, original absolute January deadline and configured server project binding. TECHERP_LEGACY_PROJECT_ID must be configured to the same original project before deployment; missing/foreign binding fails closed. No secret, link, consent or provider SDK verification is replaced.",
       "files": {
-        "src/lib/email/hold-suppression.server.ts": "4aa388afe4753d282266fda806cb2f67e6033d1bd6e88e7e1b64ab99408d9b6b",
-        "src/routes/lovable/email/events.ts": "b2572066389748ccb81166ad4da51a326763b87cc2dcc49c71acf354fb08e469",
+        "src/lib/email/hold-suppression.server.ts": "0c07cf1b13d5b122a0316b3361138aa166387f7c1c4b74eada7606ceb871a0a4",
+        "src/routes/lovable/email/events.ts": "dbf727463a00978938af2711bc883aa59d7a6c4467a8a6174a6ebc27005448db",
         "src/routes/unsubscribe.tsx": "27f74aae3793a10714b975603e1f6fbe8ae77b6f27a31ff998394588acef616e",
         "src/routes/api/public/email/unsubscribe.$token.ts": "17022530b92059a4e7cf364f14227a98ed650373392a1599ffba3e17d7419973",
         "drizzle/migrations/0582_campaign_unsubscribe_commit.sql": "a56eea8aab64781cb8bd99d70d591da5bd2a819c8e2fd4e37d0b66571c782a66"
@@ -49,6 +49,10 @@
         {
           "file": "src/lib/email/hold-suppression.server.ts",
           "symbol": "localEmailFallbackAllowed"
+        },
+        {
+          "file": "src/lib/email/hold-suppression.server.ts",
+          "symbol": "configuredLegacyProject"
         }
       ],
       "database": [
@@ -83,7 +87,7 @@
         "mechanism": "The signed webhook is verified with the official SDK. Historical lookups use an exact, time-limited server-only mapping. Campaign references are looked up only by opaque capability. Deny unknown or unavailable evidence during retention.",
         "boundary": "No client SQL execution. No dynamic recipient or caller-controlled route. Scope limited by token, previously verified workspace, service-side binding and signed response. Restrict delivery separately until reconciliation.",
         "revocation": "Stop sending first. Reconcile outstanding receipts, disable hold at the origin, revoke the dedicated binding, and keep the protected journal. The worker rejects events after its deadline.",
-        "review_by": "2026-12-29"
+        "review_by": "2027-01-31"
       }
     },
     {
@@ -99,9 +103,13 @@
         "service"
       ],
       "permission_keys": [],
-      "rationale": "Source installation only. Internal operator scope. Static scenarios cover primary installation, revoked application access, statement denial, foreign inventory or run, and inactive observation. No operational transitions or drainage attested.",
+      "rationale": "Source installation only. Internal operator scope. Static scenarios cover primary installation, revoked application access, statement denial, foreign inventory or run, and inactive observation. No operational transitions or drainage attested. | 2026-12-31 review for legacy link certification: Reviewed immutable source-only administrative installers 0583-0586 as existing dormant private operator functions, not application endpoints. 0583 requires the fixed source pair, original primary phase/sequence, serializable transaction, locks and exact agenda inventory; 0585 requires the original source authority, operator, bounded transaction and fixed metadata inventory. 0586 keeps private owner-only invoker functions and barrier/version/lock checks. 0584 is SELECT 1 only. No SQL changed, applied, scheduled or called by this package. Existing original source-role/phase tests are documentary regression evidence, not a new production transition or runtime execution proof for every installer. Review date renewal changes no observer deadline or write authority.",
       "files": {
-        "drizzle/migrations/0581_handoff_observe_source.sql": "4d6a3b9e4911d5dd3a0b556009e2ab243926406bc20e8565bad38de632a82eea"
+        "drizzle/migrations/0581_handoff_observe_source.sql": "4d6a3b9e4911d5dd3a0b556009e2ab243926406bc20e8565bad38de632a82eea",
+        "drizzle/migrations/0583_conditional_schedule_recovery.sql": "8a29198aa03a29c1dfe15763ede132098e5b07ba2255a6ef9408f226ca16f7ce",
+        "drizzle/migrations/0584_noop_apply_pending_0583.sql": "17db4fd369edb9244b9f91d9aeed145c3d04ad8ba6e95d06247f07a63527d11a",
+        "drizzle/migrations/0585_auth_storage_window.sql": "84adb07858204120448d9d692217312b0be7a81e0feb25d528c7f227b7f27fa6",
+        "drizzle/migrations/0586_hold_release_effects96.sql": "8e1eaf7c754bff96b2935e83b7bcbd097a2f583749ebe09539311bdde371202e"
       },
       "controls": [
         {
@@ -119,6 +127,14 @@
         {
           "file": "drizzle/migrations/0581_handoff_observe_source.sql",
           "symbol": "techerp_watch26.capture"
+        },
+        {
+          "file": "drizzle/migrations/0586_hold_release_effects96.sql",
+          "symbol": "migration_private.hold_effects96"
+        },
+        {
+          "file": "drizzle/migrations/0586_hold_release_effects96.sql",
+          "symbol": "migration_private.release_effects96"
         }
       ],
       "database": [
@@ -137,6 +153,14 @@
         {
           "file": "drizzle/migrations/0581_handoff_observe_source.sql",
           "symbol": "techerp_watch26.capture"
+        },
+        {
+          "file": "drizzle/migrations/0586_hold_release_effects96.sql",
+          "symbol": "migration_private.hold_effects96"
+        },
+        {
+          "file": "drizzle/migrations/0586_hold_release_effects96.sql",
+          "symbol": "migration_private.release_effects96"
         }
       ],
       "tests": {
@@ -165,7 +189,7 @@
         "mechanism": "Private operator only. Fixed search path, locked phase read by definer trigger. Invoker step checks pair, stamp, sequence and scope. Application roles excluded.",
         "boundary": "650 inventoried tables. Auth and Storage sampled only. Proof format alone cannot verify peer commit. External coordination and separate approval required before any transfer or activation.",
         "revocation": "No client grants. Observer starts inactive and stops on deadline, operator stop or size. No automatic write reopening. Abort only while frozen before release. Preserve evidence and require independent recovery after release.",
-        "review_by": "2026-12-29"
+        "review_by": "2027-01-31"
       }
     },
     {
@@ -13304,9 +13328,9 @@
     {
       "id": "whatsapp-cloud-database-types",
       "kind": "presentation",
-      "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; 0527 adds type declarations for private service_role-only Clockify backup/force/undo objects; 0528 adds type declarations for private service_role-only Jibble backup/force-return/undo objects; 0529 adds type declarations for reconciliation suggestion alias RPCs (project_link_suggestion_aliases and p_allow_alias on project_link_suggestions_decide); 0531–0534 add type declarations for private service_role-only workspace_member_merge_backup/apply/undo objects and helper workspace_member_merge_row_only; declarations do not grant EXECUTE or bypass RLS. Includes generated project_reference_events row types and the two scoped TechProjects reference RPC signatures from 0536. Regeneration after 0538 adds only project_task_comments declarations and its scoped comment-removal RPC signature; declarations do not grant EXECUTE or bypass RLS. This remains a type-only schema declaration, with no execution, authority or data access. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access. | Regeneration after 0553–0556 (release marker 0558) adds only declarations for project_reference_notes and the project_hours_grid_read, project_finance_*, project_party_links_compatible and project_update_parties signatures; declarations do not grant EXECUTE or bypass RLS. | Regeneration after 0572/0573 adds only purchasing_user_id and the existing handoff function declarations; no runtime grant or access change is conferred by these types.",
+      "rationale": "Generated database types only. Runtime personal-session transport is separately classified by personal-session-storage-broker; these declarations confer no runtime access. Regenerated declarations and static enum Constants reviewed 02/12/2026: no IO, function calls, handlers, storage or grants; per-consumer authorization is unchanged. Tracked 0526 runner regeneration adds only the two reviewed SECURITY INVOKER function signatures from 0524/0525; 0527 adds type declarations for private service_role-only Clockify backup/force/undo objects; 0528 adds type declarations for private service_role-only Jibble backup/force-return/undo objects; 0529 adds type declarations for reconciliation suggestion alias RPCs (project_link_suggestion_aliases and p_allow_alias on project_link_suggestions_decide); 0531–0534 add type declarations for private service_role-only workspace_member_merge_backup/apply/undo objects and helper workspace_member_merge_row_only; declarations do not grant EXECUTE or bypass RLS. Includes generated project_reference_events row types and the two scoped TechProjects reference RPC signatures from 0536. Regeneration after 0538 adds only project_task_comments declarations and its scoped comment-removal RPC signature; declarations do not grant EXECUTE or bypass RLS. This remains a type-only schema declaration, with no execution, authority or data access. | Projects x Spaces unification (0539): projects belong to a space (column-level SELECT grant preserving planned_cost protection), lists require a project, tree reads gate each resource separately via workCanRead + RLS without granting extra project access. | Regeneration after 0553–0556 (release marker 0558) adds only declarations for project_reference_notes and the project_hours_grid_read, project_finance_*, project_party_links_compatible and project_update_parties signatures; declarations do not grant EXECUTE or bypass RLS. | Regeneration after 0572/0573 adds only purchasing_user_id and the existing handoff function declarations; no runtime grant or access change is conferred by these types. | 2026-12-31 review for legacy link certification: Reviewed generated type-only declarations/static enum catalogue. No runtime data query, grant or capability introduced.",
       "files": {
-        "src/integrations/supabase/types.ts": "70bd8a030d04b6db8458aaa416351ffd631cf1fe128ffe2979610aaa42cd3ac7"
+        "src/integrations/supabase/types.ts": "11ec2b68617b34e87cc855a071be9629b581236014ce92b5f60c386cb5d2c211"
       }
     },
     {
@@ -15570,7 +15594,7 @@
         "own"
       ],
       "permission_keys": [],
-      "rationale": "Verified signed callback resolves only an exact already mapped provider account. It never activates or adopts an account. Private inbound journal and cadence pause are atomic and deduplicated by account/message ID; reply is distinct from opt-out. CANAIS-ATENDIMENTO: route persists SHA256 of the verified envelope, signed provider timestamp and explicit provenance through an atomic service-only RPC. Message date comes only from provider timestamp or exact authenticated message hydration, never envelope creation or local time. Unknown direction requires hydration; self/history are excluded. Complete SQL dispatch/cutoff acceptance remains unverified. A preexisting journal row or history discovery cannot become a live occurrence on retry. Raw body, credentials, signature headers and tokens are not stored in occurrence snapshots. Route/parser/signature unit tests passed; user-JWT/RLS and live provider integration acceptance remain UNVERIFIED and the release lock remains closed. Capture mode returns before business effects and requires an authenticated receipt from the independent queue. A closed or unavailable gate after signed capture routing blocks local account access, hydration and processing.",
+      "rationale": "Verified signed callback resolves only an exact already mapped provider account. It never activates or adopts an account. Private inbound journal and cadence pause are atomic and deduplicated by account/message ID; reply is distinct from opt-out. CANAIS-ATENDIMENTO: route persists SHA256 of the verified envelope, signed provider timestamp and explicit provenance through an atomic service-only RPC. Message date comes only from provider timestamp or exact authenticated message hydration, never envelope creation or local time. Unknown direction requires hydration; self/history are excluded. Complete SQL dispatch/cutoff acceptance remains unverified. A preexisting journal row or history discovery cannot become a live occurrence on retry. Raw body, credentials, signature headers and tokens are not stored in occurrence snapshots. Route/parser/signature unit tests passed; user-JWT/RLS and live provider integration acceptance remain UNVERIFIED and the release lock remains closed. Capture mode returns before business effects and requires an authenticated receipt from the independent queue. A closed or unavailable gate after signed capture routing blocks local account access, hydration and processing. | 2026-12-31 review for legacy link certification: Reviewed captureOnly96 branch after original provider signature validation, exact account/state mapping and retained raw body. Inline processing remains behind the original gate, with no fallback on uncertain retention.",
       "controls": [
         {
           "file": "src/lib/unipile/webhook-signature.server.ts",
@@ -15637,7 +15661,7 @@
       },
       "files": {
         "src/lib/unipile/webhook-signature.server.ts": "00179df612bd1e48a0969bb7f656732412b0df7cbc01002ee007c504816d607c",
-        "src/routes/api/public/unipile/webhook.ts": "735638f2b9808a3b7f126081686cf112d22c8f37425236f42cfe5d792530735c",
+        "src/routes/api/public/unipile/webhook.ts": "25378a6f08254f17f343d7498da99af052497c4c4e5b3a139f83b8ccb16ea081",
         "src/lib/unipile/webhook-events.server.ts": "932e89424f9c59ce222875c54961489648f2f57a83087e32bb4317e4c75ace79",
         "drizzle/migrations/0339_unipile_inbound_idempotency.sql": "2013d61eb5fd683c8e626c0fec177f7e0ac24bae937bc1883870ce68b5e0e7cc",
         "drizzle/migrations/0414_inbox_unipile_atomic_producer.sql": "e80f7c58935006260a7ece01360504638020469ac721b79bc3ba326743156b7f"
@@ -16848,7 +16872,7 @@
         "workspace"
       ],
       "permission_keys": [],
-      "rationale": "ForSign webhook: HMAC-SHA256 over the raw body with the workspace-specific secret plus fresh timestamp before parsing; the payload only names the operation, which is looked up inside that workspace and re-read from the ForSign API. Sync route is the managed cron (authenticateCronRequest) and only reconciles already-created pending operations. Capture mode returns before business effects and requires an authenticated receipt from the independent queue. After provider verification, a closed or unavailable gate blocks local handling. Independent capture still requires a durable receipt. Sync must also pass scheduled admission before work.",
+      "rationale": "ForSign webhook: HMAC-SHA256 over the raw body with the workspace-specific secret plus fresh timestamp before parsing; the payload only names the operation, which is looked up inside that workspace and re-read from the ForSign API. Sync route is the managed cron (authenticateCronRequest) and only reconciles already-created pending operations. Capture mode returns before business effects and requires an authenticated receipt from the independent queue. After provider verification, a closed or unavailable gate blocks local handling. Independent capture still requires a durable receipt. Sync must also pass scheduled admission before work. | 2026-12-31 review for legacy link certification: Reviewed captureOnly96 branch after original workspace-secret signature and freshness validation. It retains only the mapped workspace body and does not synchronize locally in capture mode; original inline gate remains mandatory.",
       "controls": [
         {
           "file": "src/lib/integrations/forsign/forsign-core.ts",
@@ -16910,7 +16934,7 @@
         }
       },
       "files": {
-        "src/routes/api/public/forsign/webhook.ts": "e52897b19b942e6a8adcf5a1d64daa841d48fa64cb35abdb1955d51f89f66fe0",
+        "src/routes/api/public/forsign/webhook.ts": "8d69cd0edea3ece05ad5d162edad9f02607be4ee36ef4724e6a3930a45208ecd",
         "src/routes/api/public/forsign/sync.ts": "f6ed268ab1c046128165db3d844c4d239e99e03ed1cbfcf0989568169a651e87"
       }
     },
@@ -26991,11 +27015,12 @@
     {
       "id": "security-tracking-message-capability",
       "kind": "public",
-      "rationale": "Both tracking routes verify the signed message and purpose before any write. Click also requires an HTTP(S) target signed in its original or canonical form. During retention only HTTP 200 matching the generated receipt acknowledges delivery. An uncertain response returns 503. Explicit 422, absence of retention credentials and the 15-second expiry margin request a local fallback. This is not a complete write barrier. Each local fallback now requires a positive gate and capture mode off. A failed check cannot authorize local recording.",
+      "rationale": "Both tracking routes verify the signed message and purpose before any write. Click also requires an HTTP(S) target signed in its original or canonical form. During retention only HTTP 200 matching the generated receipt acknowledges delivery. An uncertain response returns 503. Explicit 422, absence of retention credentials and the 15-second expiry margin request a local fallback. This is not a complete write barrier. Each local fallback now requires a positive gate and capture mode off. A failed check cannot authorize local recording. | 2026-12-31 review for legacy link certification: Reviewed verifyTrackedUrl moved unchanged to tracked-signature.server.ts. Signing scope and timingSafeEqual remain unchanged; original parser/handler validates capability before retention, durable receipt must match, captured requests cannot fall back to local tracking. Existing five negative/positive signature tests remain authoritative.",
       "files": {
-        "src/lib/email-tracking.server.ts": "f6fefa36e06ab952eaaae6f9f1662b6aa48cf5c585347509285923b224f4041a",
+        "src/lib/email-tracking.server.ts": "7f00b16ef9a8d2fd1103059800a077a492664c5294a8f2c08bf1abb30c11f13a",
         "src/routes/api/public/email/pixel.$messageId.ts": "ecbab3bba4706369f782627e67d94c8ee01458eaa86ba44d8abfcaef2f0a20ed",
-        "src/routes/api/public/email/click.$messageId.ts": "6da2e236f27e9026e8ea5905e208f24feb63bca75535732d38f1e90df5f19be5"
+        "src/routes/api/public/email/click.$messageId.ts": "6da2e236f27e9026e8ea5905e208f24feb63bca75535732d38f1e90df5f19be5",
+        "src/lib/tracked-signature.server.ts": "3e48e866d58e296ba4f9f498492f36674fd51f6fcec810770d962580ab11d656"
       },
       "resources": [
         "techsales.email_messages",
@@ -27017,7 +27042,7 @@
           "symbol": "verifyOpenPixel"
         },
         {
-          "file": "src/lib/email-tracking.server.ts",
+          "file": "src/lib/tracked-signature.server.ts",
           "symbol": "verifyTrackedUrl"
         },
         {
@@ -27027,6 +27052,10 @@
         {
           "file": "src/lib/email/hold-suppression.server.ts",
           "symbol": "localEmailFallbackAllowed"
+        },
+        {
+          "file": "src/lib/tracked-signature.server.ts",
+          "symbol": "trackingSecret"
         }
       ],
       "database": [
@@ -40640,7 +40669,7 @@
         "workspace"
       ],
       "permission_keys": [],
-      "rationale": "Verified provider ingress only. Payments validates the signed checkout before legacy processing or encrypted retention. The capture transport can only request an idempotent insert within a configured scope. Acknowledgement requires a signed commit receipt. Only WhatsApp may additionally enter retention within a configured window of at most one hour. A malformed window fails closed. The signed receipt requirement remains mandatory. The configured HTTPS endpoint uses manual redirect handling instead of transport-level error handling. Only a signed 204 succeeds. Every 3xx, including signed responses, must fail with a single request to the configured endpoint. Provider authentication remains the responsibility of each calling route. After signature validation, payment writes require an affirmative local gate outside independent capture.",
+      "rationale": "Verified provider ingress only. Payments validates the signed checkout before legacy processing or encrypted retention. The capture transport can only request an idempotent insert within a configured scope. Acknowledgement requires a signed commit receipt. Only WhatsApp may additionally enter retention within a configured window of at most one hour. A malformed window fails closed. The signed receipt requirement remains mandatory. The configured HTTPS endpoint uses manual redirect handling instead of transport-level error handling. Only a signed 204 succeeds. Every 3xx, including signed responses, must fail with a single request to the configured endpoint. Provider authentication remains the responsibility of each calling route. After signature validation, payment writes require an affirmative local gate outside independent capture. | 2026-12-31 review for legacy link certification: Reviewed signed payment capture: UUID source quote is read only to resolve workspace, then resource is live/sandbox plus that workspace. Retention requires the pinned HTTPS receiver, distinct scoped encryption/authentication keys and signed 204 receipt. Every 3xx or uncertain acknowledgement fails closed, no local update.",
       "controls": [
         {
           "file": "src/routes/api/public/payments/webhook.ts",
@@ -40690,8 +40719,8 @@
         }
       },
       "files": {
-        "src/routes/api/public/payments/webhook.ts": "f5a319cef7a4df5660319af0be19cb680404ddaa918fa5fbb50bca08f205e074",
-        "src/lib/migration/retain.server.ts": "7518bb801cca8fb4adb84d5dfa55d8a1e18ade4255065eff0d66f5687d3569fa"
+        "src/routes/api/public/payments/webhook.ts": "ed1f2c5c84f6ef3d19ef814da19fcbefbf5c1b53d1505d8e0688c7e49e7a00bb",
+        "src/lib/migration/retain.server.ts": "94e909051bde6be3c841b11906a5b75a677bf9d80a0ec4d6e2c64a9f5b1a3ddb"
       }
     },
     {
@@ -40714,7 +40743,7 @@
         "techcontracts.supplier_requests.fiscal_documents.create.workspace",
         "techcontracts.legacy_contracts.approve.workspace"
       ],
-      "rationale": "Authenticated reservation via private request binding only. Recheck subject, active workspace, bucket, reservation, metadata and returned bytes. Deny if the issuer is unavailable. Unit scenarios exercise the application boundary with a simulated issuer. A separate hosted proof of service permissions and RPC compatibility is required before rollout. The existing verified business-table context remains mandatory. Privileged object mutations and administrative account mutations on the shared server client require an open database gate on each call. Reads and security sign-out remain available. This check is separate from service admission and does not attest completion.",
+      "rationale": "Authenticated reservation via private request binding only. Recheck subject, active workspace, bucket, reservation, metadata and returned bytes. Deny if the issuer is unavailable. Unit scenarios exercise the application boundary with a simulated issuer. A separate hosted proof of service permissions and RPC compatibility is required before rollout. The existing verified business-table context remains mandatory. Privileged object mutations and administrative account mutations on the shared server client require an open database gate on each call. Reads and security sign-out remain available. This check is separate from service admission and does not attest completion. | 2026-12-31 review for legacy link certification: Reviewed outer route96 wrapper in server.ts and inner unchanged withServerTransport reservation boundary. Navigation never runs the inner renderer; retained events have explicit intake, constrained verification reads and durable confirmation. No protected data transport bypass.",
       "controls": [
         {
           "file": "src/lib/restricted.server.ts",
@@ -40776,7 +40805,7 @@
       "files": {
         "src/lib/restricted.server.ts": "f42c9f274fe8602b60ef1f971a2f352618cfd4cd3b30fe135dc97debad7eec02",
         "src/lib/access-control/user-data-context.server.ts": "35588abb61e1fdc8c2b1233491619d304688c958c1ad4bd4f9cbc706e78d875f",
-        "src/server.ts": "569b4e6d9a257422c41155767c96cf210990afb18dc9ea05e4b33fd3984ad5a7"
+        "src/server.ts": "835cbcc855122bdfa6e605c14020f531cb3b3a0311b10ec8cc4b95427023b58e"
       }
     },
     {
@@ -40798,9 +40827,9 @@
         "own"
       ],
       "permission_keys": [],
-      "rationale": "Subject-only account operations. Verify current account and signed subject, exclude workspace-owner and credential fields. Refuse uncertain ownership or closed write gate. No rights over another user. Independent membership removals still require atomicity review. Temporary maintenance review approved for this subject-only scope through 2026-12-30 19:04 UTC. Refuse self-deletion before any linked data mutation until 2026-12-30 19:04 UTC. Personal export remains read-only and subject-bound. No change to authentication, roles or owners. The time guard does not make the subsequent multi-call deletion atomic.",
+      "rationale": "Subject-only account operations. Verify current account and signed subject, exclude workspace-owner and credential fields. Refuse uncertain ownership or closed write gate. No rights over another user. Independent membership removals still require atomicity review. Temporary maintenance review approved for this subject-only scope through 2026-12-30 19:04 UTC. Refuse self-deletion before any linked data mutation until 2026-12-30 19:04 UTC. Personal export remains read-only and subject-bound. No change to authentication, roles or owners. The time guard does not make the subsequent multi-call deletion atomic. | 2026-12-31 review for legacy link certification: Reviewed authenticated subject match, current Auth account lookup, self-only export/deletion, ownership check and administrative write barrier. The original additional date hold ends Dec31 19:04 UTC; global cutover fence remains closed indefinitely until separately authorized recovery. Source private writes and client endpoints remain closed after that time. No deletion/retirement invoked. Review date is documentation, not an extension or activation of runtime privileges.",
       "files": {
-        "src/lib/lgpd.functions.ts": "0bbc76fc884dadf470b2a204576a71c8f1dced51456ea0af9a909f2cc5e8ec5b"
+        "src/lib/lgpd.functions.ts": "5da4d745b5d7329aba2fb721d1b0b4e6e57ea9f9571e1bf7dd2ec15448f1b9b2"
       },
       "controls": [
         {
@@ -40848,7 +40877,7 @@
         "mechanism": "Personal scope only. Authenticated middleware validates token claims. Both endpoints check the signed subject against the server user and current Auth record before any personal operation.",
         "boundary": "Maintenance protection concerns deletion of the authenticated account only, until 2026-12-30 19:04 UTC. All independent Auth, ownership and write checks still apply after expiry. Personal read and export restrictions unchanged.",
         "revocation": "No anonymous, missing or banned Auth identity. Invalid subject or uncertain account lookup denies both operations. Closed or unavailable migration gate also refuses deletion. No new database grants.",
-        "review_by": "2026-12-30"
+        "review_by": "2027-01-31"
       }
     },
     {
@@ -41287,6 +41316,103 @@
         "src/routes/api/public/hooks/channel-health.ts": "5113636e92c53d7ddcd160b8c3879906a8f6306822de5474514309bcb04bd294",
         "src/routes/api/public/hooks/recurrences-tick.ts": "9b07066479b7735451102d6008935603a24ebf235aa1b9dedb832061882c9552",
         "src/routes/api/public/hooks/dunning-tick.ts": "debb12487490cda04b833e138ca162d324ea7854b02746f761a4af9e37ba375a"
+      }
+    },
+    {
+      "id": "legacy-navigation-retention-boundary",
+      "kind": "public",
+      "resources": [
+        "system.migration_p2",
+        "migration.webhook_retention"
+      ],
+      "actions": [
+        "navigate",
+        "retain"
+      ],
+      "scopes": [
+        "public-capability"
+      ],
+      "permission_keys": [],
+      "rationale": "Legacy routing only: known HTTPS hosts and page roots or explicit document GET/HEAD routes redirect to the fixed canonical origin. No renderer, fetch, credential forwarding, database read or mutation occurs for navigation. The canonical server retains its existing authorization and token revocation. Historic signed tracking/unsubscribe/webhooks remain inside the unchanged durable-retention intake. Source writes remain closed after retention expiry. This is a public routing exception, not a grant of user/tenant access. Its five cases exercise deployment authority, explicit method denial, foreign host and expired write authority rather than fabricate membership assertions. | Existing shared admin/terminal-email clients and three scheduled hooks are inventoried with their unchanged maintenanceFetch transport. The global route fence denies these hook transports before business execution; their existing cron authentication remains intact. No scheduled hook, provider callback, write, user grant or SQL installer is enabled by this inventory review.",
+      "controls": [
+        {
+          "file": "src/lib/migration/maintenance96.server.ts",
+          "symbol": "legacyNavigation"
+        },
+        {
+          "file": "src/lib/migration/maintenance96.server.ts",
+          "symbol": "route96"
+        },
+        {
+          "file": "src/lib/migration/maintenance96.server.ts",
+          "symbol": "maintenanceResponse"
+        },
+        {
+          "file": "src/lib/migration/maintenance96.server.ts",
+          "symbol": "maintenanceFetch"
+        },
+        {
+          "file": "src/lib/migration/maintenance96.server.ts",
+          "symbol": "verificationRead"
+        },
+        {
+          "file": "src/lib/migration/maintenance96.server.ts",
+          "symbol": "confirm96"
+        },
+        {
+          "file": "src/lib/cron-auth.server.ts",
+          "symbol": "requireCronAuth"
+        },
+        {
+          "file": "src/lib/access-control/user-data-context.server.ts",
+          "symbol": "protectAdminBusinessData"
+        },
+        {
+          "file": "src/lib/email/events-record.server.ts",
+          "symbol": "adminClient"
+        }
+      ],
+      "database": [
+        {
+          "file": "drizzle/migrations/0581_handoff_observe_source.sql",
+          "symbol": "techerp_handoff26.guard"
+        }
+      ],
+      "exception": {
+        "mechanism": "Explicit deployed retention/navigation mode, known source HTTPS host, navigation-only method/path allowlist and fixed canonical destination. Existing signed public capabilities and durable receipt validation remain the sole retained-event authority.",
+        "boundary": "No source business writes, caller-supplied destination, credential transfer, queue replay or schedule execution. Navigation does not return protected records; destination still validates identity/workspace/membership/deny or public capability.",
+        "revocation": "Remove the explicit deployed legacy mode or stop the legacy endpoint only under a separately approved plan. Expiry never reopens source writes; receiver retains its absolute January deadline.",
+        "review_by": "2027-01-31"
+      },
+      "tests": {
+        "allowed": {
+          "file": "src/lib/migration/maintenance96.test.ts",
+          "name": "legacy navigation permits the fixed canonical destination without running the old app"
+        },
+        "missing_permission": {
+          "file": "src/lib/migration/maintenance96.test.ts",
+          "name": "legacy navigation without the deployment mode remains blocked"
+        },
+        "explicit_deny": {
+          "file": "src/lib/migration/maintenance96.test.ts",
+          "name": "legacy navigation denies mutating requests even for an allowed page"
+        },
+        "foreign_workspace": {
+          "file": "src/lib/migration/maintenance96.test.ts",
+          "name": "legacy navigation rejects a foreign host"
+        },
+        "inactive_member": {
+          "file": "src/lib/migration/maintenance96.test.ts",
+          "name": "legacy navigation never reopens a retired write barrier after expiry"
+        }
+      },
+      "files": {
+        "src/lib/migration/maintenance96.server.ts": "6eaef633264935d877c13718bd97f5fa3fc94279552d1ae8dfd55ffd3b078d97",
+        "src/integrations/supabase/client.server.ts": "e20747852bce0c5e4cd006232ccfa7a98927dbc7dda8b6c6bdaa7295d7d53d48",
+        "src/lib/email/events-record.server.ts": "33e6b31b161a7eaa36bd869f1e507862fd031f591303ceb0bd77a1d0e799351f",
+        "src/routes/api/public/hooks/email-broadcast-tick.ts": "88fec1eb62e56eee3c55b38710476e71d721553f94a4bbc6f39bb6ae5970f860",
+        "src/routes/api/public/hooks/platform-alerts-tick.ts": "b7ab0708fb65d347150a09ccb9384e235ba240476468329f5ee4bbef70c7f035",
+        "src/routes/api/public/hooks/security-scan-tick.ts": "faa05f523f6b118570f5f0c5132966916c9a53c53a6241154414f38d6bee2d4d"
       }
     }
   ],
