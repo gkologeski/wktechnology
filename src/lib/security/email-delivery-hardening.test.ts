@@ -54,6 +54,7 @@ vi.mock("@/lib/runtime-config.server", () => ({
 vi.mock("@/lib/access-control/sales-worker.server", () => ({ assertSalesWorker: state.authorize }));
 vi.mock("@/lib/gmail-sync.server", () => ({ syncAccount: state.sync }));
 vi.mock("@tanstack/react-start", () => ({
+  createServerOnlyFn: (fn: unknown) => fn,
   createServerFn: () => {
     const builder = {
       middleware: () => builder,

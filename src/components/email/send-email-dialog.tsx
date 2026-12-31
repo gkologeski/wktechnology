@@ -158,7 +158,10 @@ export function SendEmailDialog({
       const uploaded: Attachment[] = [];
       for (const f of newFiles) {
         const path = await requestStorageUploadPath("email-attachments", f.name);
-        const { error } = await uploadViaSession("email-attachments", path, f, { contentType: f.type || "application/octet-stream", upsert: false });
+        const { error } = await uploadViaSession("email-attachments", path, f, {
+          contentType: f.type || "application/octet-stream",
+          upsert: false,
+        });
         if (error) throw new Error(`${f.name}: ${error.message}`);
         uploaded.push({
           path,

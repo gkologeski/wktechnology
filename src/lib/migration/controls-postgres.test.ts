@@ -1,14 +1,15 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import postgres from "postgres";
+import { disposablePostgresStorageArgs } from "../../../tests/fixtures/disposable-postgres-storage";
 import { execFileSync } from "node:child_process";
-import { chownSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { chownSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 // Banco PostgreSQL descartável e local, somente com dados fictícios. Nunca um
-// banco configurado ou compartilhado. Rode com TECHERP_NATIVE_PG=1 e
-// TECHERP_PG_BIN apontando para os binários; sem isso o arquivo é ignorado.
+// banco configurado ou compartilhado. Usa Docker descartável por padrão;
+// PostgreSQL nativo permanece opt-in com os binários explicitamente configurados.
 const MIGRATIONS = [
   "drizzle/migrations/0576_migration_p2_private_controls.sql",
   "drizzle/migrations/0577_migration_p2_upload_terminal_proofs.sql",
@@ -16,6 +17,19 @@ const MIGRATIONS = [
 ];
 const PG = process.env["TECHERP_PG_BIN"] ?? "";
 const native = process.env["TECHERP_NATIVE_PG"] === "1" && PG !== "";
+const image = "postgres@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b";
+const container = "techerp-migration-controls-" + randomUUID();
+const dockerBinary =
+  process.platform === "darwin"
+    ? "/Applications/Docker.app/Contents/Resources/bin/docker"
+    : "docker";
+let dockerEndpoint = "";
+const docker = (...args: string[]) =>
+  execFileSync(dockerBinary, ["--host", dockerEndpoint, ...args], {
+    encoding: "utf8",
+    timeout: 90000,
+    stdio: ["ignore", "pipe", "pipe"],
+  }).trim();
 const root = process.platform === "linux" && process.getuid?.() === 0;
 const pg = (command: string, args: string[]) =>
   root
@@ -50,39 +64,94 @@ const denied = async (role: string, query: string) => {
   await expect(asRole(role, (tx) => tx.unsafe(query))).rejects.toMatchObject({ code: "42501" });
 };
 
-describe.skipIf(!native)("migration P2 private controls (disposable PostgreSQL)", () => {
+describe("migration P2 private controls (disposable PostgreSQL)", () => {
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), "techerp-migration-p2-"));
-    if (root) chownSync(dir, 65534, 65534);
-    pg("initdb", [
-      "-D",
-      join(dir, "data"),
-      "-U",
-      "postgres",
-      "--auth-local=trust",
-      "--auth-host=reject",
-      "--no-locale",
-      "--encoding=UTF8",
-    ]);
-    pg("pg_ctl", [
-      "-D",
-      join(dir, "data"),
-      "-l",
-      join(dir, "pg.log"),
-      "-o",
-      "-k " + dir + " -h '' -F",
-      "-w",
-      "start",
-    ]);
-    started = true;
-    db = postgres({
-      host: dir,
-      database: "postgres",
-      username: "postgres",
-      max: 3,
-      connect_timeout: 5,
-      onnotice: () => {},
-    });
+    if (native) {
+      if (root) chownSync(dir, 65534, 65534);
+      pg("initdb", [
+        "-D",
+        join(dir, "data"),
+        "-U",
+        "postgres",
+        "--auth-local=trust",
+        "--auth-host=reject",
+        "--no-locale",
+        "--encoding=UTF8",
+      ]);
+      pg("pg_ctl", [
+        "-D",
+        join(dir, "data"),
+        "-l",
+        join(dir, "pg.log"),
+        "-o",
+        "-k " + dir + " -h '' -F",
+        "-w",
+        "start",
+      ]);
+      started = true;
+      db = postgres({
+        host: dir,
+        database: "postgres",
+        username: "postgres",
+        max: 3,
+        connect_timeout: 5,
+        onnotice: () => {},
+      });
+    } else {
+      dockerEndpoint = execFileSync(
+        dockerBinary,
+        ["context", "inspect", "--format", "{{.Endpoints.docker.Host}}"],
+        { encoding: "utf8", timeout: 10000 },
+      ).trim();
+      if (!dockerEndpoint.startsWith("unix://"))
+        throw Error("Only a local Unix Docker socket is allowed");
+      const password = randomUUID() + randomUUID();
+      const envFile = join(dir, "postgres.env");
+      writeFileSync(envFile, "POSTGRES_DB=postgres\nPOSTGRES_PASSWORD=" + password + "\n", {
+        mode: 0o600,
+      });
+      docker(
+        "run",
+        "-d",
+        "--rm",
+        "--name",
+        container,
+        ...disposablePostgresStorageArgs,
+        "--env-file",
+        envFile,
+        "-p",
+        "127.0.0.1::5432",
+        image,
+        "-c",
+        "fsync=off",
+      );
+      started = true;
+      const mapped = docker("port", container, "5432/tcp");
+      if (!/^127\.0\.0\.1:\d+$/.test(mapped))
+        throw Error("Unexpected disposable PostgreSQL binding");
+      db = postgres({
+        host: "127.0.0.1",
+        port: Number(mapped.split(":")[1]),
+        database: "postgres",
+        username: "postgres",
+        password,
+        max: 3,
+        connect_timeout: 1,
+        onnotice: () => {},
+      });
+      let ready = false;
+      for (let attempt = 0; attempt < 100; attempt++) {
+        try {
+          await db`select 1`;
+          ready = true;
+          break;
+        } catch {
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+      }
+      if (!ready) throw Error("Disposable PostgreSQL did not become ready");
+    }
     await db.unsafe(`
       CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;
       CREATE ROLE service_role NOLOGIN BYPASSRLS;
@@ -125,15 +194,18 @@ describe.skipIf(!native)("migration P2 private controls (disposable PostgreSQL)"
   }, 120000);
 
   afterAll(async () => {
-    await db?.end({ timeout: 2 }).catch(() => {});
-    if (started) {
+    try {
+      await db?.end({ timeout: 2 });
+    } finally {
       try {
-        pg("pg_ctl", ["-D", join(dir, "data"), "-m", "immediate", "stop"]);
-      } catch {
-        /* best effort */
+        if (started) {
+          if (native) pg("pg_ctl", ["-D", join(dir, "data"), "-m", "immediate", "stop"]);
+          else docker("rm", "-f", "-v", container);
+        }
+      } finally {
+        if (dir) rmSync(dir, { recursive: true, force: true });
       }
     }
-    if (dir) rmSync(dir, { recursive: true, force: true });
   });
 
   it("both controls start disabled", async () => {

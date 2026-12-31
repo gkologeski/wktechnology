@@ -132,3 +132,12 @@ Quando o runner gerenciado exige uma migração neutra para aplicar arquivos já
 
 
 A referência `database` com `sql_surface: permission_catalog_seed` e `symbol: public.permissions` inventaria apenas um arquivo inteiro contendo um único INSERT literal no catálogo, com as oito colunas canônicas e `ON CONFLICT (key) DO NOTHING`. Não aceita comentários, expressões, outros comandos, concessões a cargos ou atualização de registros. Ela não pode ser controle em `controls` e não dispensa o controle executável, os hashes revisados nem os cinco cenários de autorização.
+
+### Inventário restrito dos instaladores históricos da origem
+
+Aprovado por Guilherme em 31/12/2026 para concluir a correção dos links antigos:
+
+- `sql_surface: literal_select_noop`, `symbol: select_one`: aceita somente o arquivo inteiro `SELECT 1;`, com variações de caixa/espaço e ponto-e-vírgula opcional. Comentários, strings, chamadas, consultas a tabelas e comandos adicionais falham.
+- `sql_surface: reviewed_legacy_installer`: inventaria somente os bytes, caminhos e símbolos fixados no registro interno do gate para `0583_conditional_schedule_recovery.sql` e `0585_auth_storage_window.sql`. Eles instalam funções privadas por SQL literal condicionado, imutável e revisado. Outro caminho, hash ou símbolo é recusado; não existe aceitação genérica de SQL dinâmico. A revisão não executa esses instaladores, autoriza recuperar agendas nem comprova transições reais.
+
+Ambos os subtipos são apenas referências de `database`. Nunca são controles de autorização e não dispensam controles executáveis, cinco cenários, hashes, expiração de revisão, baseline imutável ou CI integral. Os testes de mutação verificam essas restrições. Um PostgreSQL17 descartável verifica os instaladores reais fora da autoridade original, execução privada, propriedade/invocação e ausência de ativação de agendas, com dados fictícios e sem conexões configuradas.

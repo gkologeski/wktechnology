@@ -421,7 +421,9 @@ export const inviteTeamMember = createServerFn({ method: "POST" })
 
     // Se não existir OU existir mas ainda não confirmou, envia (re)convite
     if (!foundId || !alreadyConfirmed) {
-      await (await import("@/lib/migration/write-barrier.server")).requireAuthAdminWrite(supabaseAdmin);
+      await (
+        await import("@/lib/migration/write-barrier.server")
+      ).requireAuthAdminWrite(supabaseAdmin);
       const { data: invited, error: invErr } = await supabaseAdmin.auth.admin.inviteUserByEmail(
         target,
         {
@@ -508,7 +510,9 @@ export const resendTeamInvite = createServerFn({ method: "POST" })
 
     const redirectTo = `${resolveInviteOrigin(data.redirect_origin)}/accept-invite`;
     const meta = (u.user.user_metadata ?? {}) as { full_name?: string; phone?: string };
-    await (await import("@/lib/migration/write-barrier.server")).requireAuthAdminWrite(supabaseAdmin);
+    await (
+      await import("@/lib/migration/write-barrier.server")
+    ).requireAuthAdminWrite(supabaseAdmin);
     const { error: invErr } = await supabaseAdmin.auth.admin.inviteUserByEmail(u.user.email, {
       data: { full_name: meta.full_name, phone: meta.phone },
       redirectTo,
@@ -677,7 +681,9 @@ export const updateTeamMember = createServerFn({ method: "POST" })
     const isOwner = data.member_user_id === userId;
     await assertTargetMember(workspace.id, data.member_user_id);
 
-    await (await import("@/lib/migration/write-barrier.server")).requireAuthAdminWrite(supabaseAdmin);
+    await (
+      await import("@/lib/migration/write-barrier.server")
+    ).requireAuthAdminWrite(supabaseAdmin);
     const { error: pErr } = await supabaseAdmin.from("profiles").upsert(
       {
         id: data.member_user_id,

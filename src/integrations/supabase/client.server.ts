@@ -23,7 +23,8 @@ function createSupabaseAdminClient() {
 
   return protectAdminBusinessData(
     createClient<Database>(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
-      global: { fetch: maintenanceFetch }, auth: {
+      global: { fetch: maintenanceFetch },
+      auth: {
         storage: undefined,
         persistSession: false,
         autoRefreshToken: false,

@@ -1,15 +1,22 @@
 import { it, expect, vi, afterEach } from "vitest";
 import { createHmac } from "node:crypto";
 import { Route } from "../../routes/api/public/payments/webhook";
-const { retain, write, gate } = vi.hoisted(() => ({
+const { retain, write, gate, read } = vi.hoisted(() => ({
   retain: vi.fn(),
   write: vi.fn(),
   gate: vi.fn(),
+  read: vi.fn(async () => ({
+    data: { workspace_id: "00000000-0000-4000-8000-000000000002" },
+    error: null,
+  })),
 }));
 vi.mock("@tanstack/react-router", () => ({ createFileRoute: () => (o: unknown) => o }));
 vi.mock("./retain.server", () => ({ retain }));
 vi.mock("@/integrations/supabase/client.server", () => ({
-  supabaseAdmin: { from: write, rpc: gate },
+  supabaseAdmin: {
+    from: () => ({ select: () => ({ eq: () => ({ single: read }) }), update: write }),
+    rpc: gate,
+  },
 }));
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -18,7 +25,9 @@ afterEach(() => {
 const body = JSON.stringify({
   id: "evt",
   type: "checkout.session.completed",
-  data: { object: { payment_status: "paid", client_reference_id: "quote" } },
+  data: {
+    object: { payment_status: "paid", client_reference_id: "00000000-0000-4000-8000-000000000001" },
+  },
 });
 function receive(valid: boolean, capture = true) {
   vi.stubEnv("PAYMENTS_SANDBOX_WEBHOOK_SECRET", "fixture");
@@ -55,7 +64,7 @@ it("does not mark paid on missing durable receipt", async () => {
   expect((await receive(true)).status).toBe(503);
   expect(retain).toHaveBeenCalledWith(
     "payments",
-    JSON.stringify(["sandbox", "quote"]),
+    "sandbox:00000000-0000-4000-8000-000000000002",
     "evt",
     body,
   );

@@ -54,7 +54,10 @@ export function CvPdfUploadButton({ onExtracted, disabled }: Props) {
         const uid = u.user?.id;
         if (!uid) throw new Error("Não autenticado");
         const path = await requestStorageUploadPath("ats-cvs", file.name);
-        const { error: upErr } = await uploadViaSession("ats-cvs", path, file, { contentType: file.type || "application/pdf", upsert: false });
+        const { error: upErr } = await uploadViaSession("ats-cvs", path, file, {
+          contentType: file.type || "application/pdf",
+          upsert: false,
+        });
         if (upErr) throw upErr;
         const { data: signed } = await supabase.storage
           .from("ats-cvs")

@@ -10,9 +10,11 @@ export async function probeTwilioVoiceCredentials(): Promise<ProbeResult> {
   if (!twilioEnvReady({ accountSid, apiKeySid, apiKeySecret, twimlAppSid })) {
     return { ok: false, reason: "Telefonia não configurada", transient: false };
   }
-  if (!/^AC[a-f0-9]{32}$/i.test(accountSid ?? "") ||
-      !/^SK[a-f0-9]{32}$/i.test(apiKeySid ?? "") ||
-      !/^AP[a-f0-9]{32}$/i.test(twimlAppSid ?? "")) {
+  if (
+    !/^AC[a-f0-9]{32}$/i.test(accountSid ?? "") ||
+    !/^SK[a-f0-9]{32}$/i.test(apiKeySid ?? "") ||
+    !/^AP[a-f0-9]{32}$/i.test(twimlAppSid ?? "")
+  ) {
     return { ok: false, reason: "Identificador de telefonia inválido", transient: false };
   }
   try {

@@ -489,6 +489,24 @@ beforeAll(async () => {
   );
   await db.unsafe(channelSchema.slice(policyStart, policyEnd));
   await db.unsafe(readFileSync("drizzle/migrations/0403_whatsapp_template_center.sql", "utf8"));
+  const barrierMigration = "drizzle/migrations/0576_migration_p2_private_controls.sql";
+  const barrierSource = readFileSync(barrierMigration, "utf8");
+  const barrierStart = barrierSource.indexOf("CREATE TABLE migration_private.write_barrier (");
+  const barrierEnd = barrierSource.indexOf(
+    "CREATE TABLE migration_private.control_events",
+    barrierStart,
+  );
+  if (barrierStart < 0 || barrierEnd <= barrierStart)
+    throw Error("Missing production barrier schema");
+  await db.unsafe(
+    "CREATE SCHEMA migration_private; REVOKE ALL ON SCHEMA migration_private FROM PUBLIC; GRANT USAGE ON SCHEMA migration_private TO anon,authenticated",
+  );
+  await db.unsafe(barrierSource.slice(barrierStart, barrierEnd));
+  await db.unsafe("ALTER TABLE migration_private.write_barrier ENABLE ROW LEVEL SECURITY");
+  await load(barrierMigration, ["migration_private.gate_open", "migration_p2_gate"]);
+  await db.unsafe(
+    "REVOKE ALL ON ALL TABLES IN SCHEMA migration_private FROM PUBLIC,anon,authenticated,service_role; REVOKE ALL ON ALL FUNCTIONS IN SCHEMA migration_private FROM PUBLIC,anon,authenticated,service_role; GRANT EXECUTE ON FUNCTION migration_private.gate_open() TO anon,authenticated; REVOKE ALL ON FUNCTION public.migration_p2_gate() FROM PUBLIC,anon,authenticated; GRANT EXECUTE ON FUNCTION public.migration_p2_gate() TO service_role",
+  );
   const historic = await db`select count(*)::integer n from notification_workspace_context`;
   if (historic[0].n !== 0) throw Error("Historical rows were attributed to a workspace");
   const authenticatorPassword = randomBytes(32).toString("hex");
@@ -612,6 +630,9 @@ export async function reset() {
   // back the complete reset on failure, without a round trip per seed row.
   await db.begin((tx) => {
     const statements: PromiseLike<unknown>[] = [];
+    statements.push(
+      tx`update migration_private.write_barrier set state='open',activated_at=null,expires_at=null`,
+    );
     // Direct starts bind contracts to preparation requests. Reset that synthetic
     // graph together, including immutable audit children, before reseeding it.
     // Visit the same complete FK closure once, without repeating CASCADE

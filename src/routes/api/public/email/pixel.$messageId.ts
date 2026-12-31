@@ -1,5 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { pixelResponse, holdSignedTracking, recordTrackingEvent, verifyOpenPixel } from "@/lib/email-tracking.server";
+import {
+  pixelResponse,
+  holdSignedTracking,
+  recordTrackingEvent,
+  verifyOpenPixel,
+} from "@/lib/email-tracking.server";
 
 export const Route = createFileRoute("/api/public/email/pixel/$messageId")({
   server: {

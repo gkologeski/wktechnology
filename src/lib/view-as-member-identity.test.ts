@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({
   actor: vi.fn(),
+  gate: vi.fn(),
   prepare: vi.fn(),
   from: vi.fn(),
   create: vi.fn(),
@@ -12,7 +13,8 @@ const m = vi.hoisted(() => ({
 }));
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
-    rpc: m.prepare,
+    rpc: (name: string, args?: unknown) =>
+      name === "migration_p2_gate" ? m.gate() : m.prepare(name, args),
     from: m.from,
     auth: {
       admin: {
@@ -34,6 +36,7 @@ const S = "10000000-0000-4000-8000-000000000005";
 const invoke = () => start({ rpc: m.actor } as never, A, { role_id: R });
 beforeEach(() => {
   vi.clearAllMocks();
+  m.gate.mockResolvedValue({ data: true, error: null });
   m.workspace.mockResolvedValue(W);
   m.actor.mockResolvedValue({ data: true, error: null });
   m.prepare.mockResolvedValue({ data: null, error: null });
@@ -101,4 +104,12 @@ it("does not create an account or exception for a caller without workspace admin
   await expect(invoke()).rejects.toThrow("proprietários e administradores");
   expect(m.create).not.toHaveBeenCalled();
   expect(m.prepare).not.toHaveBeenCalled();
+});
+
+it("closed auth gate cannot create a technical identity or generate a login capability", async () => {
+  m.gate.mockResolvedValue({ data: false, error: null });
+  await expect(invoke()).rejects.toThrow("temporariamente indisponível");
+  expect(m.create).not.toHaveBeenCalled();
+  expect(m.prepare).not.toHaveBeenCalled();
+  expect(m.magic).not.toHaveBeenCalled();
 });

@@ -58,7 +58,9 @@ export async function provisionHubspotOwners(workspaceId: string): Promise<Provi
       if (d.kind === "link") {
         userId = d.userId;
       } else {
-        await (await import("@/lib/migration/write-barrier.server")).requireAuthAdminWrite(supabaseAdmin);
+        await (
+          await import("@/lib/migration/write-barrier.server")
+        ).requireAuthAdminWrite(supabaseAdmin);
         const created = await supabaseAdmin.auth.admin.createUser({
           email: d.email,
           email_confirm: true,

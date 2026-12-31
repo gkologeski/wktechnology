@@ -98,6 +98,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-12-27T05:21:00Z"));
   vi.stubEnv("P2_SUPPRESSION_MODE", "hold");
+  vi.stubEnv("TECHERP_LEGACY_PROJECT_ID", project);
   vi.stubEnv("P2_SUPPRESSION_SECRET", JSON.stringify(cfg));
   vi.stubEnv("LOVABLE_API_KEY", legacyKey);
   vi.stubGlobal("fetch", spies.post);
@@ -253,4 +254,23 @@ it("uses the original authority when the gate is open", async () => {
   expect(spies.gate).toHaveBeenCalledOnce();
   expect(spies.legacy).toHaveBeenCalledOnce();
   expect(spies.post).not.toHaveBeenCalled();
+});
+
+it("missing server project binding refuses retention without fallback", async () => {
+  vi.stubEnv("TECHERP_LEGACY_PROJECT_ID", undefined);
+  expect((await history(tokens[0], true)).status).toBe(503);
+  expect(spies.post).not.toHaveBeenCalled();
+  expect(spies.rpc).not.toHaveBeenCalled();
+});
+it("a foreign configured project cannot accept an existing retained capability", async () => {
+  vi.stubEnv("TECHERP_LEGACY_PROJECT_ID", "00000000-0000-4000-8000-000000000001");
+  expect((await history(tokens[0], true)).status).toBe(503);
+  const err = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    expect((await callback()).status).toBe(500);
+  } finally {
+    err.mockRestore();
+  }
+  expect(spies.post).not.toHaveBeenCalled();
+  expect(spies.rpc).not.toHaveBeenCalled();
 });

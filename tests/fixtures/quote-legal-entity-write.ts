@@ -1,6 +1,6 @@
 import postgres from "postgres";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
@@ -8,8 +8,8 @@ import { disposablePostgresStorageArgs } from "./disposable-postgres-storage";
 
 // Fresh local clusters only: no configured database URL, project credentials or
 // production connections. SQL claims exercise PostgreSQL roles/RLS, not GoTrue.
-const native = process.platform === "darwin";
 const pgBin = "/Applications/Postgres.app/Contents/Versions/16/bin/";
+const native = process.platform === "darwin" && existsSync(pgBin + "initdb");
 const image = "postgres@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b";
 const container = "techerp-quote-issuer-" + randomUUID();
 export const W = "aaaaaaaa-0000-4000-8000-00000000000a";

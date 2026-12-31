@@ -328,13 +328,13 @@ describe("Cloud maintenance boundary", () => {
       vi.stubEnv(
         "P2_HOLD_CONFIG",
         JSON.stringify({
-          endpoint: "https://example.invalid/private/hold8/v1",
+          endpoint: "https://techerp-hold8.wk-technology.workers.dev/private/hold8/v1",
           routes: [
             {
               provider: "whatsapp",
               resource: "meta:" + id,
               workspace: id,
-              channel: "dd000000-0000-4000-8000-000000000001",
+              channel: id,
               encryption: "cd".repeat(32),
               authentication,
             },

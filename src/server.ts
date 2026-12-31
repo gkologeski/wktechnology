@@ -92,15 +92,15 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     return route96(request, async () => {
-    try {
-      const handler = await getServerEntry();
-      const response = await withServerTransport(env, () => handler.fetch(request, env, ctx));
-      return await normalizeCatastrophicSsrResponse(response);
-    } catch (error) {
-      if (isRequestAbort(error)) return abortedRequestResponse();
-      console.error(error);
-      return brandedErrorResponse();
-    }
+      try {
+        const handler = await getServerEntry();
+        const response = await withServerTransport(env, () => handler.fetch(request, env, ctx));
+        return await normalizeCatastrophicSsrResponse(response);
+      } catch (error) {
+        if (isRequestAbort(error)) return abortedRequestResponse();
+        console.error(error);
+        return brandedErrorResponse();
+      }
     });
   },
 };

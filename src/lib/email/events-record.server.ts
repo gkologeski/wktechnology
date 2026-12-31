@@ -31,7 +31,8 @@ function adminClient(): SupabaseClient {
     throw new Error("Supabase service credentials are not configured");
   }
   return createClient(supabaseUrl, serviceKey, {
-    global: { fetch: maintenanceFetch }, auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: maintenanceFetch },
+    auth: { persistSession: false, autoRefreshToken: false },
   });
 }
 

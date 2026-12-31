@@ -1,3 +1,4 @@
+import { maintenanceResponse } from "@/lib/migration/maintenance96.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { tickEmailBroadcasts } from "@/lib/email-broadcast/engine.server";
 import { campaignHoldActive } from "@/lib/email/hold-suppression.server";
@@ -20,7 +21,11 @@ export const Route = createFileRoute("/api/public/hooks/email-broadcast-tick")({
           return Response.json({ ok: false, error: run.error }, { status: 500 });
         return Response.json({ ok: true, duration_ms: run.duration_ms, ...run.metrics });
       },
-      GET: async () => Response.json({ ok: true, info: "POST with Bearer CRON_SECRET" }),
+      GET: async () => {
+        const blocked = maintenanceResponse();
+        if (blocked) return blocked;
+        return Response.json({ ok: true, info: "POST with Bearer CRON_SECRET" });
+      },
     },
   },
 });

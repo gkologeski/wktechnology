@@ -18,7 +18,9 @@ type Ref = {
     | "trigger_drop"
     | "schema_cache_notify"
     | "schema_cache_release_marker"
-    | "permission_catalog_seed";
+    | "permission_catalog_seed"
+    | "literal_select_noop"
+    | "reviewed_legacy_installer";
 };
 type Evidence = { file: string; name: string };
 export type Contract = {
@@ -387,12 +389,40 @@ function serverBoundaries(root: string, file: string, controls: Ref[]): string[]
   }
   return missing;
 }
+// Approved 2026-12-31: inventory-only recognition of two immutable source
+// installers. This is not SQL parsing, runtime authorization or permission to
+// execute either installer. Different bytes, paths and symbols remain denied.
+const reviewedLegacyInstallers: Readonly<
+  Record<string, { sha256: string; symbols: readonly string[] }>
+> = {
+  "drizzle/migrations/0583_conditional_schedule_recovery.sql": {
+    sha256: "8a29198aa03a29c1dfe15763ede132098e5b07ba2255a6ef9408f226ca16f7ce",
+    symbols: ["migration_private.recover36_v82", "migration_private.arm36_v82"],
+  },
+  "drizzle/migrations/0585_auth_storage_window.sql": {
+    sha256: "84adb07858204120448d9d692217312b0be7a81e0feb25d528c7f227b7f27fa6",
+    symbols: ["migration_private.lock_metadata_0585"],
+  },
+};
+
 function hasDefinition(root: string, ref: Ref): boolean {
   if (!ref || typeof ref.file !== "string" || typeof ref.symbol !== "string" || !ref.symbol.trim())
     return false;
   const source = readSource(root, ref.file);
   if (ref.sql_surface !== undefined && !ref.file.endsWith(".sql")) return false;
   if (ref.file.endsWith(".sql")) {
+    if (ref.sql_surface === "literal_select_noop") {
+      // Entire-file, data-free inventory marker. Comments, calls, strings and
+      // additional statements never count. It cannot be a runtime control.
+      return ref.symbol === "select_one" && /^\s*SELECT\s+1\s*;?\s*$/i.test(source);
+    }
+    if (ref.sql_surface === "reviewed_legacy_installer") {
+      const pinned = Object.hasOwn(reviewedLegacyInstallers, ref.file)
+        ? reviewedLegacyInstallers[ref.file]
+        : undefined;
+      return !!pinned && hash(source) === pinned.sha256 && pinned.symbols.includes(ref.symbol);
+    }
+
     if (ref.sql_surface === "schema_cache_release_marker") {
       // Explicit inventory subtype for immutable managed-runner markers. Only
       // whole-line prefix comments plus the one literal cache signal are valid.

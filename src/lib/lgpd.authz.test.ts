@@ -141,7 +141,7 @@ it("maintenance refuses deletion before any irreversible step", async () => {
 });
 
 it("maintenance covers the original midnight boundary without touching linked rows", async () => {
-  for(const when of ["2026-12-27T03:00:00Z","2026-12-30T19:03:59.999Z"]){
+  for (const when of ["2026-12-27T03:00:00Z", "2026-12-30T19:03:59.999Z"]) {
     vi.mocked(Date.now).mockReturnValue(Date.parse(when));
     await expect(invoke()).rejects.toThrow("suspensa");
   }

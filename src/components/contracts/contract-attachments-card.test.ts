@@ -22,6 +22,10 @@ const m = vi.hoisted(() => ({
   canView: true,
   canUpdate: true,
 }));
+vi.mock("@/lib/migration/browser-upload.functions", () => ({
+  uploadViaSession: (_bucket: string, _path: string, file: unknown, options: unknown) =>
+    m.upload(_path, file, options),
+}));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@/lib/contracts/attachments.functions", () => ({
   getContractAttachmentPolicy: m.policy,

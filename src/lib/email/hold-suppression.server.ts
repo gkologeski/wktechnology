@@ -20,6 +20,13 @@ function invalid(): never {
 }
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 
+// Server-owned, explicit project binding; absence never widens retention scope.
+export function configuredLegacyProject(): string {
+  const expected = process.env["TECHERP_LEGACY_PROJECT_ID"];
+  if (!expected || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(expected)) invalid();
+  return expected;
+}
+
 // A retenção confirmada independe do banco. Só o retorno à origem exige a barreira aberta.
 export async function localEmailFallbackAllowed(): Promise<boolean> {
   if (captureOnly96()) return false;
@@ -51,10 +58,18 @@ function activeConfig() {
   }
   if (
     !c ||
-    c.project !== "68dcfa85-b6da-4030-a825-b896ca621e0c" ||
+    c.project !== configuredLegacyProject() ||
     typeof c.key !== "string" ||
     !/^[a-f0-9]{84}$/.test(c.key) ||
-    (c.until !== Date.parse("2026-12-30T19:04:00Z") && c.until !== Date.parse("2026-12-31T19:04:00Z") && c.until !== Date.parse("2027-01-01T19:04:00Z") && !(Number.isSafeInteger(c.until) && String(c.until) === process.env.TECHERP_EMAIL_UNTIL_MS && c.until > 1798830240000 && c.until <= 1801422240000)) ||
+    (c.until !== Date.parse("2026-12-30T19:04:00Z") &&
+      c.until !== Date.parse("2026-12-31T19:04:00Z") &&
+      c.until !== Date.parse("2027-01-01T19:04:00Z") &&
+      !(
+        Number.isSafeInteger(c.until) &&
+        String(c.until) === process.env.TECHERP_EMAIL_UNTIL_MS &&
+        c.until > 1798830240000 &&
+        c.until <= 1801422240000
+      )) ||
     Date.now() + 5000 >= c.until ||
     !Array.isArray(c.links) ||
     c.links.length !== 18 ||
@@ -90,7 +105,10 @@ export async function retainSuppression(event: Event): Promise<boolean> {
     const lookup = sign("v1.lookup." + hash("v1.link." + event.token));
     const matches = links.filter(([id]) => timingSafeEqual(Buffer.from(id), Buffer.from(lookup)));
     if (matches.length !== 1) invalid();
-    if (!event.confirm) { confirm96(); return true; }
+    if (!event.confirm) {
+      confirm96();
+      return true;
+    }
     packet = {
       kind: "terminal",
       id: sign("v1.legacy." + lookup),

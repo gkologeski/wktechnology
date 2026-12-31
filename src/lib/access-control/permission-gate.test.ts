@@ -1156,3 +1156,125 @@ describe("immutable comment-only migration markers", () => {
     expect(f.run().findings.some((x) => x.code === "denial_evidence")).toBe(true);
   });
 });
+
+describe("restricted legacy SQL inventory", () => {
+  function sqlFixture(
+    file: string,
+    source: string,
+    symbol: string,
+    sql_surface: "literal_select_noop" | "reviewed_legacy_installer",
+  ) {
+    const f = fixture();
+    f.write(file, source);
+    f.c.files[file] = hash(source);
+    const ref = { file, symbol, sql_surface };
+    f.c.database.push(ref);
+    return { ...f, ref };
+  }
+  const noop = "drizzle/migrations/0584_noop_apply_pending_0583.sql";
+  for (const source of ["SELECT 1;", "select 1", "  SeLeCt\n1 ;\n"]) {
+    it(`inventories only a literal data-free SELECT 1: ${JSON.stringify(source)}`, () => {
+      expect(sqlFixture(noop, source, "select_one", "literal_select_noop").run().findings).toEqual(
+        [],
+      );
+    });
+  }
+  for (const source of [
+    "SELECT 1; SELECT 2;",
+    "SELECT 1; DELETE FROM records;",
+    "SELECT dangerous();",
+    "SELECT '1';",
+    "-- SELECT 1;\nSELECT 2;",
+    "/* inventory */ SELECT 1;",
+    "DO $$BEGIN PERFORM 1;END$$;",
+    "SELECT 1 FROM records;",
+    "SELECT 1 AS x;",
+    "SELECT 1; GRANT ALL ON records TO public;",
+    "SELECT 1; CREATE FUNCTION public.foo() RETURNS int LANGUAGE sql AS $$SELECT 1$$;",
+  ]) {
+    it(`rejects extra effects or disguised SELECT markers: ${JSON.stringify(source)}`, () => {
+      const f = sqlFixture(noop, source, "select_one", "literal_select_noop");
+      expect(f.run().findings.some((x) => x.code === "control_definition" && x.file === noop)).toBe(
+        true,
+      );
+    });
+  }
+  const installers = [
+    {
+      file: "drizzle/migrations/0583_conditional_schedule_recovery.sql",
+      symbols: ["migration_private.recover36_v82", "migration_private.arm36_v82"],
+    },
+    {
+      file: "drizzle/migrations/0585_auth_storage_window.sql",
+      symbols: ["migration_private.lock_metadata_0585"],
+    },
+  ];
+  for (const { file, symbols } of installers) {
+    const original = readFileSync(file, "utf8");
+    for (const symbol of symbols) {
+      it(`inventories exactly the approved immutable installer ${symbol}`, () => {
+        expect(
+          sqlFixture(file, original, symbol, "reviewed_legacy_installer").run().findings,
+        ).toEqual([]);
+      });
+    }
+    for (const mutate of [
+      (s: string) => s + "\n-- new bytes\n",
+      (s: string) =>
+        s + "\nGRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA migration_private TO authenticated;",
+      (s: string) => s.replace("current_user <> 'postgres'", "current_user <> 'authenticated'"),
+      (s: string) => s.replace("phase='primary'", "phase='secondary'"),
+      (s: string) => s + "\nCREATE POLICY unexpected ON public.records USING(true);",
+      (s: string) => "SELECT '" + s.replaceAll("'", "''") + "';",
+      (s: string) => "/*" + s + "*/",
+    ]) {
+      it(`rejects installer mutation even with a refreshed contract hash ${file}: ${mutate.toString()}`, () => {
+        const changed = mutate(original);
+        expect(changed).not.toBe(original);
+        const f = sqlFixture(file, changed, symbols[0], "reviewed_legacy_installer");
+        expect(
+          f.run().findings.some((x) => x.code === "control_definition" && x.file === file),
+        ).toBe(true);
+      });
+    }
+    it(`rejects exact installer bytes copied to an unknown path ${file}`, () => {
+      const alias = "drizzle/migrations/9999_alias.sql";
+      expect(
+        sqlFixture(alias, original, symbols[0], "reviewed_legacy_installer")
+          .run()
+          .findings.some((x) => x.code === "control_definition" && x.file === alias),
+      ).toBe(true);
+    });
+    it(`rejects another claimed control in the pinned installer ${file}`, () => {
+      expect(
+        sqlFixture(file, original, "public.unrelated", "reviewed_legacy_installer")
+          .run()
+          .findings.some((x) => x.code === "control_definition"),
+      ).toBe(true);
+    });
+    it(`never uses an inventory-only installer subtype as runtime authorization ${file}`, () => {
+      const f = sqlFixture(file, original, symbols[0], "reviewed_legacy_installer");
+      f.c.controls.push(f.ref);
+      expect(f.run().findings.some((x) => x.code === "control_definition")).toBe(true);
+    });
+  }
+  it("still requires fresh hashes and all five scenarios for a no-op inventory", () => {
+    const f = sqlFixture(noop, "SELECT 1;", "select_one", "literal_select_noop");
+    f.c.files[noop] = "0".repeat(64);
+    delete f.c.tests.inactive_member;
+    const findings = f.run().findings;
+    expect(findings.some((x) => x.code === "stale_contract")).toBe(true);
+    expect(findings.some((x) => x.code === "denial_evidence")).toBe(true);
+  });
+  it("does not accept a no-op or an unrecognized installer declaration as a control", () => {
+    const f = sqlFixture(noop, "SELECT 1;", "select_one", "literal_select_noop");
+    f.c.controls.push(f.ref);
+    expect(f.run().findings.some((x) => x.code === "control_definition")).toBe(true);
+    f.c.database[1] = {
+      file: noop,
+      symbol: "select_one",
+      sql_surface: "reviewed_legacy_installer",
+    };
+    expect(f.run().findings.some((x) => x.code === "control_definition")).toBe(true);
+  });
+});
